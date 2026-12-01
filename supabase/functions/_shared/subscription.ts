@@ -4,7 +4,23 @@ export type SubscriptionConfig = {
   product_ids: string[];
   public_api_key: string;
   allow_sandbox: boolean;
+  /**
+   * Stores whose receipts may grant access, e.g. ['app_store', 'play_store'] once the app sells on both.
+   * Empty or missing keeps the original rule: only the store that matches public_api_key's prefix.
+   */
+  allowed_stores?: string[] | null;
 };
+
+const KEY_STORES: [prefix: string, store: string][] = [['appl_', 'app_store'], ['goog_', 'play_store'], ['test_', 'test_store']];
+
+function allowedStores(config: SubscriptionConfig): Set<string> {
+  if (config.allowed_stores?.length) return new Set(config.allowed_stores);
+  const derived = KEY_STORES.find(([prefix]) => config.public_api_key.startsWith(prefix))?.[1];
+  return new Set(derived ? [derived] : []);
+}
+
+// Google Play reports subscriptions as "<subscription id>:<base plan id>"; Apple has no base plan.
+const baseProductId = (productId: string) => productId.split(':')[0];
 
 type Subscriber = {
   entitlements?: Record<string, {
@@ -25,16 +41,18 @@ type Subscriber = {
 export function subscriptionSnapshot(subscriber: Subscriber, config: SubscriptionConfig, now = Date.now()) {
   const entitlement = subscriber.entitlements?.[config.entitlement_id];
   const productId = entitlement?.product_identifier;
-  const subscription = productId ? subscriber.subscriptions?.[productId] : undefined;
-  const expectedStore = config.public_api_key.startsWith('appl_') ? 'app_store'
-    : config.public_api_key.startsWith('goog_') ? 'play_store'
-      : config.public_api_key.startsWith('test_') ? 'test_store' : null;
+  const subscription = productId
+    ? subscriber.subscriptions?.[productId] ?? subscriber.subscriptions?.[baseProductId(productId)]
+    : undefined;
+  const stores = allowedStores(config);
+  const knownProduct = Boolean(productId
+    && (config.product_ids.includes(productId) || config.product_ids.includes(baseProductId(productId))));
   const dates = [entitlement?.expires_date, entitlement?.grace_period_expires_date,
     subscription?.grace_period_expires_date]
     .flatMap(value => value && Number.isFinite(Date.parse(value)) ? [Date.parse(value)] : []);
   const expires = dates.length ? Math.max(...dates) : 0;
-  const active = Boolean(entitlement && productId && config.product_ids.includes(productId)
-    && subscription && expectedStore && subscription.store === expectedStore && !subscription.refunded_at
+  const active = Boolean(entitlement && knownProduct
+    && subscription && subscription.store && stores.has(subscription.store) && !subscription.refunded_at
     && (config.allow_sandbox || subscription.is_sandbox === false) && expires > now);
   return {
     active,

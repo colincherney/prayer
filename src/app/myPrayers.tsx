@@ -23,7 +23,9 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { useAppDisplay } from '@/components/saint/appDisplay';
 import { PrimaryButton, Squiggle } from '@/components/saint/Common';
-import { ArrowIcon, BackIcon, CloseIcon, GlobeIcon, HeartIcon, LockIcon, PenIcon, PrayingIcon } from '@/components/saint/Icons';
+import { ArrowIcon, BackIcon, CloseIcon, FlagIcon, GlobeIcon, HeartIcon, LockIcon, PenIcon, PrayingIcon } from '@/components/saint/Icons';
+import { ReportDialog } from '@/components/saint/Dialogs';
+import { isHidden, reportContent, useHiddenContent } from '@/lib/reports';
 import { PageAmbience } from '@/components/saint/PageAmbience';
 import { SafeAreaView } from '@/components/saint/SafeArea';
 import { DURATION, EASE_DRAWER, EASE_OUT } from '@/components/saint/motion';
@@ -77,7 +79,10 @@ function PrayerCard({ prayer, onPress }: { prayer: MyPrayer; onPress: () => void
       <View style={styles.prayerFooter}>
         <View style={styles.prayerMeta}>
           <Text style={styles.smallText}>{prayer.prayedCount.toLocaleString()} {prayer.prayedCount === 1 ? 'prayer' : 'prayers'} for you</Text>
-          {prayer.reflections.length > 0 ? <Text style={styles.smallText}>· {prayer.reflections.length} {prayer.reflections.length === 1 ? 'note' : 'notes'}</Text> : null}
+          {(() => {
+            const notes = prayer.reflections.filter(r => !isHidden('note', r.id)).length;
+            return notes > 0 ? <Text style={styles.smallText}>· {notes} {notes === 1 ? 'note' : 'notes'}</Text> : null;
+          })()}
           {prayer.updates.length > 0 ? <Text style={styles.smallText}>· {prayer.updates.length} {prayer.updates.length === 1 ? 'update' : 'updates'}</Text> : null}
         </View>
         <ArrowIcon size={16} color={theme.accent} />
@@ -373,10 +378,15 @@ const ReflectSheet: React.FC<{
   const reducedMotion = useReducedMotion();
   const [displayPrayer, setDisplayPrayer] = useState(prayer);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  // Notes come from other people, so each can be reported; a reported note is hidden for you from then on.
+  const [reportTarget, setReportTarget] = useState<{ kind: 'note'; id: string } | null>(null);
+  const { hidden, refresh: refreshHidden } = useHiddenContent();
   const timeline = useMemo(() => displayPrayer ? [
-    ...displayPrayer.reflections.map(r => ({ id: `note-${r.id}`, label: 'A note of encouragement', content: r.content, createdAt: r.createdAt, private: false })),
-    ...displayPrayer.updates.map(u => ({ id: `update-${u.id}`, label: KIND_LABEL[u.kind], content: u.note, createdAt: u.createdAt, private: u.visibility === 'private' })),
-  ].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : [], [displayPrayer]);
+    ...displayPrayer.reflections
+      .filter(r => !hidden('note', r.id))
+      .map(r => ({ id: `note-${r.id}`, noteId: r.id as string | undefined, label: 'A note of encouragement', content: r.content, createdAt: r.createdAt, private: false })),
+    ...displayPrayer.updates.map(u => ({ id: `update-${u.id}`, noteId: undefined, label: KIND_LABEL[u.kind], content: u.note, createdAt: u.createdAt, private: u.visibility === 'private' })),
+  ].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : [], [displayPrayer, hidden]);
 
   const slide = useSharedValue(SCREEN_HEIGHT);
   const fade = useSharedValue(0);
@@ -579,7 +589,20 @@ const ReflectSheet: React.FC<{
                 <View key={entry.id} style={styles.timelineEntry}>
                   <View style={styles.timelineTop}>
                     <Text style={styles.timelineLabel}>{entry.label}</Text>
-                    <Text style={styles.smallText}>{formatDate(entry.createdAt)}</Text>
+                    <View style={styles.timelineMeta}>
+                      <Text style={styles.smallText}>{formatDate(entry.createdAt)}</Text>
+                      {entry.noteId ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel="Report this note"
+                          hitSlop={10}
+                          onPress={() => setReportTarget({ kind: 'note', id: entry.noteId! })}
+                          style={({ pressed }) => [styles.reportLink, pressed && { opacity: 0.6 }]}>
+                          <FlagIcon size={12} color={THEME.muted} />
+                          <Text style={styles.smallText}>Report</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
                   </View>
                   <Text selectable style={styles.timelineBody}>{entry.content}</Text>
                   {entry.private ? <View style={styles.timelinePrivate}><LockIcon size={12} color={THEME.inkSoft} /><Text style={styles.smallText}>Only you</Text></View> : null}
@@ -613,6 +636,16 @@ const ReflectSheet: React.FC<{
           </View>
         </Animated.View>
       </KeyboardAvoidingView>
+      <ReportDialog
+        target={reportTarget}
+        onClose={() => setReportTarget(null)}
+        onReport={async reason => {
+          if (!reportTarget) return { error: null };
+          const result = await reportContent(reportTarget.kind, reportTarget.id, reason);
+          refreshHidden();
+          return result;
+        }}
+      />
     </Modal>
   );
 };
@@ -705,6 +738,8 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   timelineLabel: { fontFamily: FONTS.bodySemi, fontSize: 12, lineHeight: 18, color: theme.ink },
   timelineBody: { fontFamily: FONTS.body, fontSize: 14, lineHeight: 23, color: theme.inkSoft },
   timelinePrivate: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  timelineMeta: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  reportLink: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 28 },
   sheetLabel: { fontFamily: FONTS.bodySemi, fontSize: 11, lineHeight: 18, color: theme.inkSoft, marginTop: 18, marginBottom: 9 },
   kindRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   kindChip: { minHeight: 44, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 16, borderWidth: 1, justifyContent: 'center' },

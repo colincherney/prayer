@@ -20,13 +20,17 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#10182A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.saintcentral.app"
+      "package": "com.saintcentral.app",
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "web": {
       "output": "static",
@@ -52,7 +56,8 @@
       [
         "expo-notifications",
         {
-          "color": "#208AEF",
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#FF6E00",
           "defaultChannel": "default"
         }
       ],
@@ -60,10 +65,15 @@
         "@howincodes/expo-dynamic-app-icon",
         {
           "pink": {
-            "ios": "./assets/images/icon-pink.png"
+            "ios": "./assets/images/icon-pink.png",
+            "android": {
+              "foregroundImage": "./assets/images/android-icon-pink-foreground.png",
+              "backgroundColor": "#EC9BAA"
+            }
           }
         }
       ],
+      "./plugins/with-pink-icon-fallback",
       "@react-native-community/datetimepicker",
       "expo-image",
       "expo-status-bar",

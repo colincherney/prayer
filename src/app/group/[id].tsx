@@ -35,9 +35,12 @@ import {
   HeartIcon,
   LockIcon,
   PenIcon,
+  FlagIcon,
   PrayingIcon,
   UsersIcon,
 } from '@/components/saint/Icons';
+import { ReportDialog } from '@/components/saint/Dialogs';
+import { reportContent, useHiddenContent } from '@/lib/reports';
 import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
@@ -116,6 +119,9 @@ export default function GroupScreen() {
   const [noteError, setNoteError] = useState<string | null>(null);
   const [notesSent, setNotesSent] = useState<Set<string>>(new Set());
   const [tab, setTab] = useState<'circle' | 'yours'>('circle');
+  // Reporting: what's being reported now, and what this person has reported before (hidden for them).
+  const [reportTarget, setReportTarget] = useState<{ kind: 'prayer'; id: string } | null>(null);
+  const { hidden, refresh: refreshHidden } = useHiddenContent();
   // How many of your prayers were here when you went to share; on return, a new one flares the fire.
   const flareAfterShare = useRef<number | null>(null);
   const [joiningHere, setJoiningHere] = useState(false);
@@ -450,7 +456,7 @@ export default function GroupScreen() {
   };
 
   // Circle = everyone else's requests to pray for; Yours = what you shared and who prayed.
-  const circlePrayers = prayers.filter(p => !p.mine);
+  const circlePrayers = prayers.filter(p => !p.mine && !hidden('prayer', p.id));
   const myPrayers = prayers.filter(p => p.mine);
   // What each of your requests showed last time you opened this group, so new prayers stand out.
   const seenCounts = new Map((saved?.prayers ?? []).map(p => [p.id, p.prayedCount]));
@@ -605,7 +611,17 @@ export default function GroupScreen() {
                 <View key="circle" style={{ gap: 12 }}>
                   {circlePrayers.map((p, i) => (
                     <Animated.View key={p.id} entering={enter(i)} style={styles.prayerCard}>
-                      <Text style={styles.category}>{p.category}</Text>
+                      <View style={styles.cardTopRow}>
+                        <Text style={styles.category}>{p.category}</Text>
+                        <Pressable
+                          onPress={() => setReportTarget({ kind: 'prayer', id: p.id })}
+                          accessibilityRole="button"
+                          accessibilityLabel="Report this prayer"
+                          hitSlop={8}
+                          style={({ pressed }) => [styles.reportBtn, pressed && styles.pressed]}>
+                          <FlagIcon size={13} color={THEME.muted} />
+                        </Pressable>
+                      </View>
                       <Text style={styles.prayerText}>{p.text}</Text>
                       <View style={styles.prayerFootRow}>
                         <View style={styles.countRow}>
@@ -789,6 +805,16 @@ export default function GroupScreen() {
           </View>
         </ScrollView>
       )}
+      <ReportDialog
+        target={reportTarget}
+        onClose={() => setReportTarget(null)}
+        onReport={async reason => {
+          if (!reportTarget) return { error: null };
+          const result = await reportContent(reportTarget.kind, reportTarget.id, reason);
+          refreshHidden();
+          return result;
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -937,6 +963,8 @@ const makeStyles = (THEME: Theme) => {
     paddingHorizontal: 18,
     paddingBottom: 14,
   },
+  cardTopRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
+  reportBtn: { width: 32, height: 28, marginTop: -4, marginRight: -8, alignItems: 'center', justifyContent: 'center' },
   category: {
     alignSelf: 'flex-start',
     fontFamily: FONTS.bodySemi,

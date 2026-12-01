@@ -253,3 +253,16 @@ export const BackIcon: React.FC<IconProps> = ({ size = 16, color = 'currentColor
     />
   </Svg>
 );
+
+export const FlagIcon: React.FC<IconProps> = ({ size = 16, color = 'currentColor' }) => (
+  <Svg width={size} height={size} viewBox="0 0 16 16">
+    <Path
+      d="M3.5 14.5 V2.5 M3.5 3 C6 1.6 8 4.4 12.5 3 V9 C8 10.4 6 7.6 3.5 9"
+      stroke={color}
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
+  </Svg>
+);

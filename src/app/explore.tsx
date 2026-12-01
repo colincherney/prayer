@@ -35,7 +35,8 @@ import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { ScreenPet } from '@/components/pets/ScreenPet';
 import { useAppDisplay } from '@/components/saint/appDisplay';
-import { BackIcon, CheckIcon, HeartIcon } from '@/components/saint/Icons';
+import { ReportDialog } from '@/components/saint/Dialogs';
+import { BackIcon, CheckIcon, FlagIcon, HeartIcon } from '@/components/saint/Icons';
 import { authHaptic, prayerHaptic, softHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
 import { EASE_OUT, SPRING_SNAP } from '@/components/saint/motion';
@@ -45,6 +46,7 @@ import { useAuth } from '@/lib/auth';
 import { fetchPrayerFeedPage, startPrayerFeed, type PrayerRequest } from '@/lib/prayerFeed';
 import { refreshPrayerStreakActivity } from '@/lib/prayerStreakActivity';
 import { refreshPrayerStreakWidget } from '@/lib/prayerStreakWidget';
+import { isHidden, reportContent, type ReportReason } from '@/lib/reports';
 import { supabase } from '@/lib/supabase';
 import { refreshAllEvents } from '@/lib/winterEvent';
 import { PageLoader } from '@/components/saint/PageLoader';
@@ -273,6 +275,7 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
   const [note, setNote] = useState('');
   const [noteSending, setNoteSending] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
+  const [reportTarget, setReportTarget] = useState<{ kind: 'prayer'; id: string } | null>(null);
 
   // Animations
   const flicker = useSharedValue(0.5);
@@ -302,7 +305,8 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
           if (controller.signal.aborted) return;
           nextFeedPage.current = next;
           setFeedError(null);
-          setRequests(requests);
+          // Prayers this person reported stay out of their feed.
+          setRequests(requests.filter(request => !isHidden('prayer', request.id)));
           setIndex(0);
           setPrayedIds(new Set());
           setNotesSent(new Set());
@@ -339,6 +343,21 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
     if (!nextFeedPage.current || activeFeedLoad.current) return;
     setLoadingFeed(true);
     loadFeed(nextFeedPage.current);
+  };
+
+  // A reported prayer leaves the feed at once; the next one takes its place.
+  const onReport = async (reason: ReportReason) => {
+    const id = reportTarget?.id;
+    if (!id) return { error: null };
+    const result = await reportContent('prayer', id, reason);
+    const remaining = requests.filter(request => request.id !== id);
+    setRequests(remaining);
+    setIndex(current => Math.min(current, Math.max(0, remaining.length - 1)));
+    setNoteOpen(false);
+    setNote('');
+    setNoteError(null);
+    if (remaining.length === 0) onLoadMore();
+    return result;
   };
 
   const req = requests[index];
@@ -573,7 +592,18 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
               <Text style={{ color: NIGHT.muted }}>/ {total}</Text>
             </Text>}
           </View>
-          <View style={styles.topBarSpacer} />
+          {req ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Report this prayer"
+              onPress={() => setReportTarget({ kind: 'prayer', id: req.id })}
+              style={styles.iconBtn}
+              hitSlop={8}>
+              <FlagIcon size={15} color={NIGHT.muted} />
+            </Pressable>
+          ) : (
+            <View style={styles.topBarSpacer} />
+          )}
         </View>
 
         {loadingFeed ? (
@@ -783,6 +813,7 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
         )}
         </KeyboardAvoidingView>
       </SafeAreaView>
+      <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} onReport={onReport} />
     </View>
   );
 }
