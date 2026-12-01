@@ -4,14 +4,14 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-naviga
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
 import React, { useEffect, useRef, useState } from 'react';
-import { Appearance, AppState, Platform, useColorScheme } from 'react-native';
+import { Appearance, AppState, LogBox, Platform, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AccountTour } from '@/components/saint/AccountTour';
-import { AppearanceModeProvider } from '@/components/saint/appearanceMode';
+import { AppearanceModeProvider, preloadAppearanceMode } from '@/components/saint/appearanceMode';
 import { AppDisplayProvider, useAppDisplay } from '@/components/saint/appDisplay';
-import { PrayerRoomProvider } from '@/components/saint/prayerRoom';
-import { SaintThemeProvider, THEMES, useTheme } from '@/components/saint/theme';
+import { preloadPrayerRoom, PrayerRoomProvider } from '@/components/saint/prayerRoom';
+import { preloadSaintTheme, SaintThemeProvider, THEMES, useTheme } from '@/components/saint/theme';
 import { saintWidgetFontDesign, useSaintFonts } from '@/components/saint/useFonts';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { syncCloudProgress } from '@/lib/cloudProgress';
@@ -29,6 +29,9 @@ import { preloadWinter } from '@/lib/winterEvent';
 import { preloadWinterLook } from '@/components/saint/winterLord';
 import { WinterGate } from '@/components/winter/WinterGate';
 import { DropGate } from '@/components/drops/DropGate';
+
+// Supabase reports a stale saved login before it signs out on its own (handled in lib/auth); don't flash it in dev.
+LogBox.ignoreLogs(['Invalid Refresh Token']);
 
 const useNotificationResponse = Platform.OS === 'web' ? () => null : Notifications.useLastNotificationResponse;
 
@@ -170,11 +173,14 @@ function RootStack() {
         <Stack.Screen name="group/[id]" options={{ presentation: 'card' }} />
         <Stack.Screen name="groupNook" options={{ presentation: 'card' }} />
         <Stack.Screen name="quests" options={{ presentation: 'card' }} />
+      <Stack.Screen name="bible" options={{ presentation: 'card' }} />
+      <Stack.Screen name="bibleHistory" options={{ presentation: 'card' }} />
         <Stack.Screen name="trinkets" options={{ presentation: 'card' }} />
         <Stack.Screen name="createGroup" options={{ presentation: 'card' }} />
         <Stack.Screen name="winter" options={{ presentation: 'card' }} />
         <Stack.Screen name="beloved" options={{ presentation: 'card' }} />
         <Stack.Screen name="swamp" options={{ presentation: 'card' }} />
+        <Stack.Screen name="sword" options={{ presentation: 'card' }} />
         <Stack.Screen name="patchNotes" options={{ presentation: 'card' }} />
       </Stack.Protected>
     </Stack>
@@ -201,7 +207,7 @@ export default function RootLayout() {
   // The splash stays up during these quick reads, so no screen ever draws the default pet first.
   const [preloaded, setPreloaded] = useState(false);
   useEffect(() => {
-    Promise.all([preloadPet(), preloadReleases(), preloadLocal(), preloadWinter(), preloadWinterLook()]).finally(() => setPreloaded(true));
+    Promise.all([preloadPet(), preloadReleases(), preloadLocal(), preloadWinter(), preloadWinterLook(), preloadPrayerRoom(), preloadAppearanceMode(), preloadSaintTheme()]).finally(() => setPreloaded(true));
   }, []);
   if (!preloaded) return null;
 

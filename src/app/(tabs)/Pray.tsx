@@ -1,20 +1,21 @@
-import { router } from 'expo-router';
+import { router } from '@/lib/nav';
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
   LayoutChangeEvent,
   Platform,
-  Pressable,
   StatusBar,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { Pressable } from '@/components/saint/HapticPressable';
 import Animated, {
   Easing,
   SharedValue,
   useAnimatedProps,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withDelay,
   withSequence,
@@ -31,6 +32,8 @@ import { Pet, petStageName } from '@/components/pets/registry';
 import { useAppDisplay } from '@/components/saint/appDisplay';
 import { SimpleHome } from '@/components/saint/SimpleHome';
 import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
+import { authHaptic } from '@/components/saint/authHaptics';
+import { DURATION, EASE_OUT, SPRING_LAND } from '@/components/saint/motion';
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { savePetName, usePetProgress, XP, XP_PER_LEVEL } from '@/lib/pet';
 import { useQuests } from '@/lib/quests';
@@ -106,6 +109,12 @@ const StarIcon = ({ color, size }: IconProps) => (
     <Path d="M12 2l2.2 6.8H21l-5.5 4 2.1 6.7L12 15.4l-5.6 4.1 2.1-6.7L3 8.8h6.8Z" stroke={color} {...strokeProps} />
   </Svg>
 );
+const BibleIcon = ({ color, size }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6.5A1.5 1.5 0 0 1 5 19.5v-15A1.5 1.5 0 0 1 6.5 3Z" stroke={color} {...strokeProps} />
+    <Path d="M12 7v8 M9 10h6" stroke={color} {...strokeProps} />
+  </Svg>
+);
 const JournalIcon = ({ color, size }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24">
     <Path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3Z" stroke={color} {...strokeProps} />
@@ -139,6 +148,7 @@ function ActionCell({ name, xp, label, onPress, icon, colW, orb, slot, primary, 
         {primary ? <PulseRing orb={orb} color={THEME.accent} /> : null}
         <Pressable
           onPress={onPress}
+          haptic="press"
           accessibilityRole="button"
           accessibilityLabel={label}
           style={({ pressed }) => [
@@ -199,15 +209,17 @@ function Ring({ v, color, width, size }: { v: SharedValue<number>; color: string
 /** Two expanding rings centered on the pet's box when it levels up. */
 function LevelUpRings({ trigger, box }: { trigger: boolean; box: { top: number; left: number; w: number; h: number } }) {
   const { theme: THEME } = useTheme();
+  const reduce = useReducedMotion();
   const a = useSharedValue(0);
   const b = useSharedValue(0);
   useEffect(() => {
-    if (!trigger) return;
+    // Reduce Motion: no rings bursting out; the haptic and the level number still mark the moment.
+    if (!trigger || reduce) return;
     a.set(0);
     b.set(0);
-    a.set(withTiming(1, { duration: 1100, easing: Easing.out(Easing.quad) }));
-    b.set(withDelay(180, withTiming(1, { duration: 1100, easing: Easing.out(Easing.quad) })));
-  }, [trigger, a, b]);
+    a.set(withTiming(1, { duration: 1100, easing: EASE_OUT }));
+    b.set(withDelay(180, withTiming(1, { duration: 1100, easing: EASE_OUT })));
+  }, [trigger, reduce, a, b]);
   return (
     <View
       pointerEvents="none"
@@ -276,7 +288,7 @@ type HeroArcProps = {
 function HeroArc({ width, height, top, path, len, cx, cy, r, stroke, knobR, pct, track, fill, knobColor }: HeroArcProps) {
   const p = useSharedValue(pct);
   useEffect(() => {
-    p.set(withTiming(pct, { duration: 500, easing: Easing.out(Easing.quad) }));
+    p.set(withTiming(pct, { duration: 600, easing: EASE_OUT }));
   }, [pct, p]);
   const fillProps = useAnimatedProps(() => ({ strokeDashoffset: len * (1 - p.get() / 100) }));
   const knobProps = useAnimatedProps(() => {
@@ -305,7 +317,7 @@ function HeroArc({ width, height, top, path, len, cx, cy, r, stroke, knobR, pct,
 function XpFill({ pct, color }: { pct: number; color: string }) {
   const p = useSharedValue(pct);
   useEffect(() => {
-    p.set(withTiming(pct, { duration: 500, easing: Easing.out(Easing.quad) }));
+    p.set(withTiming(pct, { duration: 600, easing: EASE_OUT }));
   }, [pct, p]);
   const style = useAnimatedStyle(() => ({ width: `${p.get()}%` }));
   return <Animated.View style={[{ height: '100%', borderRadius: 999, backgroundColor: color }, style]} />;
@@ -331,26 +343,34 @@ function PrayLauncherContent() {
   const [hero, setHero] = useState<Size | null>(null);
   const [actions, setActions] = useState<Size | null>(null);
 
-  // Level-up hop: 0.9s, up 40pt and 1.12x at 30%, squashed to 0.94x at 62%, settled by the end.
-  const hop = useSharedValue(1);
+  // Level-up hop: rises 40pt and swells, slowing at the top; falls back under gravity, squashes, and springs to rest.
+  const reduce = useReducedMotion();
+  const hopY = useSharedValue(0);
+  const hopScale = useSharedValue(1);
   useEffect(() => {
     if (!leveledUp) return;
-    hop.set(0);
-    hop.set(withTiming(1, { duration: 900, easing: Easing.linear }));
-  }, [leveledUp, hop]);
+    authHaptic('success');
+    if (reduce) return;
+    hopY.set(withSequence(
+      withTiming(-40, { duration: 260, easing: Easing.out(Easing.quad) }),
+      withTiming(0, { duration: 220, easing: Easing.in(Easing.quad) }),
+    ));
+    hopScale.set(withSequence(
+      withTiming(1.12, { duration: 260, easing: EASE_OUT }),
+      withTiming(0.94, { duration: 220, easing: Easing.in(Easing.quad) }),
+      withSpring(1, SPRING_LAND),
+    ));
+  }, [leveledUp, reduce, hopY, hopScale]);
   const hopStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: keyframe(hop.get(), [0, 0.3, 0.62, 1], [0, -40, 0, 0]) },
-      { scale: keyframe(hop.get(), [0, 0.3, 0.62, 1], [1, 1.12, 0.94, 1]) },
-    ],
+    transform: [{ translateY: hopY.get() }, { scale: hopScale.get() }],
   }));
 
   // The pet grows a little with each level, with a springy settle.
   const petScale = 1 + Math.min((progress.level - 1) * 0.02, 0.08);
   const growth = useSharedValue(petScale);
   useEffect(() => {
-    growth.set(withSpring(petScale, { damping: 8, stiffness: 140 }));
-  }, [petScale, growth]);
+    growth.set(reduce ? petScale : withSpring(petScale, { damping: 12, stiffness: 150 }));
+  }, [petScale, reduce, growth]);
   const growthStyle = useAnimatedStyle(() => ({ transform: [{ scale: growth.get() }] }));
 
   // Level-up toast: slides in over the first ~12% of 2.2s, holds, fades out by the end.
@@ -361,13 +381,13 @@ function PrayLauncherContent() {
       return;
     }
     toastIn.set(withSequence(
-      withTiming(1, { duration: 264 }),
-      withDelay(1600, withTiming(0, { duration: 336 })),
+      withTiming(1, { duration: DURATION.enter, easing: EASE_OUT }),
+      withDelay(1600, withTiming(0, { duration: 240, easing: EASE_OUT })),
     ));
   }, [leveledUp, toastIn]);
   const toastStyle = useAnimatedStyle(() => ({
     opacity: toastIn.get(),
-    transform: [{ translateY: (1 - toastIn.get()) * -10 }, { scale: 0.9 + 0.1 * toastIn.get() }],
+    transform: [{ translateY: (1 - toastIn.get()) * -10 }, { scale: 0.95 + 0.05 * toastIn.get() }],
   }));
 
   if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: THEME.bg }} />;
@@ -487,16 +507,21 @@ function PrayLauncherContent() {
     );
   }
 
-  // ---- Action layout: four orbs at the corners, "Pray right now" in the middle, Journal at the bottom center. ----
+  // ---- Action layout: four orbs at the corners; down the middle, the Bible, "Pray right now", then Journal. ----
   let gridNode: React.ReactNode = null;
   if (actions) {
     const W = actions.w;
     const H = actions.h;
     const colW = (W - SIDE_PAD * 2) / 3;
     const orb = clamp(Math.min(colW * ORB_OF_COL, (H - 2 * ORB_CHROME) / 2), ORB_MIN, ORB_MAX);
-    const center = clamp(Math.min(colW * CENTER_OF_COL, (H - 2 * ORB_CHROME) / 2), orb, CENTER_MAX);
     const reflect = Math.max(ORB_MIN, orb * REFLECT_OF_ORB);
     const cellH = (o: number) => o + ORB_CHROME;
+    // The middle column stacks three cells, so on a short screen "Pray right now" gives up a little size to fit.
+    const center = clamp(
+      Math.min(colW * CENTER_OF_COL, (H - 2 * ORB_CHROME) / 2, H - 2 * cellH(reflect) - ORB_CHROME - 4),
+      reflect,
+      CENTER_MAX,
+    );
 
     const xLeft = SIDE_PAD;
     const xRight = W - SIDE_PAD - colW;
@@ -505,11 +530,13 @@ function PrayLauncherContent() {
     // Corners: top pair flush with the top, bottom pair flush with the bottom.
     const yTop = 0;
     const yBottomCorner = H - cellH(orb);
-    // Journal sits at the very bottom of the middle column; the middle orb floats above it,
-    // as close to the vertical midpoint of the corner orbs as that column allows.
+    // The Bible sits at the top of the middle column and Journal at the bottom, the same size, so the column mirrors
+    // itself; "Pray right now" floats between them, as close to the corner orbs' midpoint as the room allows.
+    // Its caption lines up with the top corners' captions, as Journal's does with the bottom pair.
+    const yBible = yTop + orb - reflect;
     const yReflect = H - cellH(reflect);
     const midOrbCenter = (yTop + orb / 2 + yBottomCorner + orb / 2) / 2;
-    const yCenter = Math.max(0, Math.min(midOrbCenter - center / 2, yReflect - cellH(center) - 2));
+    const yCenter = clamp(midOrbCenter - center / 2, yBible + cellH(reflect) + 2, yReflect - cellH(center) - 2);
 
     const at = (x: number, y: number) => ({ position: 'absolute' as const, left: x, top: y });
 
@@ -538,6 +565,18 @@ function PrayLauncherContent() {
             label="Pray for others"
             icon={(c, s) => <FlameIcon color={c} size={s} />}
             onPress={() => router.push('/explore')}
+          />
+        </View>
+        <View style={at(xMid, yBible)}>
+          <ActionCell
+            colW={colW}
+            orb={reflect}
+            slot={reflect}
+            name="Bible"
+            xp=""
+            label="Read the Bible"
+            icon={(c, s) => <BibleIcon color={c} size={s} />}
+            onPress={() => router.push('/bible')}
           />
         </View>
         <View style={at(xMid, yCenter)}>
@@ -638,6 +677,9 @@ function PrayLauncherContent() {
                 ) : liveEvent.skin.palLine === 'beloved' ? (
                   // a heart for the Beloved
                   <Path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill={liveEvent.skin.palette.gold} />
+                ) : liveEvent.skin.palLine === 'gladi' ? (
+                  // a sword for the Sword of the Spirit
+                  <Path d="M12 2v14 M7 15h10 M12 15v6 M10 21h4" stroke={liveEvent.skin.palette.gold} strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
                 ) : (
                   // a crown for the Swamp King
                   <Path d="M4 18h16 M4 18L3 7l5 4 4-6 4 6 5-4-1 11" stroke={liveEvent.skin.palette.gold} strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />

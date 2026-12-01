@@ -1003,3 +1003,116 @@ every event shows finished, with its final stage and keepsakes. Then the dev acc
 do $$ declare src text := pg_get_functiondef('private.evaluate_event(uuid,text,date)'::regprocedure);
 begin execute regexp_replace(src, '  -- dev accounts: every challenge counts as done.*?  end if;\n\n', '', 's'); end $$;
 ```
+
+---
+
+## Bible reading and notes earn XP (2026-11-25)
+
+**Why:** reading the Bible and taking notes on it now feed your companion and your account level.
+
+**What:**
+- New table `bible_reads` (user, book, chapter, day): one row the first time you finish a chapter each day. +3 XP each.
+  Rows can only be added for today and only for yourself (RLS), and the key stops the same chapter counting twice a day.
+- New table `bible_notes` (user, book, chapter, optional verse, version, body up to 2000 chars). +5 XP each. Private to
+  the writer (RLS: select, insert, update, delete own rows only).
+- `account_xp(uid)` also counts those two tables (×3 and ×5), in step with `xpFromCounts()` in `src/lib/pet.ts`.
+- Both tables go away with their account (`on delete cascade`).
+
+**Applied as:** `supabase/migrations/20261124_bible_reads_and_notes.sql`. Applied to the live project on 2026-11-25
+through the Supabase connector. Checked afterwards as a guest (anonymous) account in a rolled-back test: a note and a
+chapter read both saved, a second read of the same chapter that day was ignored, and `account_xp` went up by exactly 8.
+
+**Revert:**
+
+```sql
+create or replace function public.account_xp(uid uuid)
+ returns integer language sql stable security definer set search_path to 'public'
+as $function$
+  select (
+      (select count(*) from prayer_interactions where user_id = uid and action = 'prayed') * 10
+    + (select count(*) from prayers where user_id = uid) * 20
+    + (select count(*) from biography_entries where user_id = uid) * 5
+    + (select coalesce(sum(xp), 0) from quest_completions where user_id = uid)
+  )::integer;
+$function$;
+revoke all on function public.account_xp(uuid) from public, anon, authenticated;
+drop table if exists public.bible_notes;
+drop table if exists public.bible_reads;
+```
+
+---
+
+## Bible highlights earn XP (2026-11-25)
+
+**Why:** highlighting a verse now feeds your companion and your account level, like reading and notes.
+
+**What:**
+- New table `bible_highlights` (user, book, chapter, verse, colour gold/rose/sage/sky). +2 XP each. One highlight per
+  verse (primary key), so recolouring or re-highlighting can't stack XP; removing one takes its XP back. Private to the
+  owner (RLS: select, insert, update, delete own rows only). Goes away with its account (`on delete cascade`).
+- `account_xp(uid)` also counts highlights (×2), in step with `xpFromCounts()` in `src/lib/pet.ts`.
+
+**Applied as:** `supabase/migrations/20261125_bible_highlights.sql`. Applied to the live project on 2026-11-25 through the
+Supabase connector. Checked afterwards as a guest (anonymous) account in a rolled-back test: a highlight saved and
+`account_xp` went up by 2; recolouring it updated the colour and left XP unchanged.
+
+**Revert:**
+
+```sql
+create or replace function public.account_xp(uid uuid)
+ returns integer language sql stable security definer set search_path to 'public'
+as $function$
+  select (
+      (select count(*) from prayer_interactions where user_id = uid and action = 'prayed') * 10
+    + (select count(*) from prayers where user_id = uid) * 20
+    + (select count(*) from biography_entries where user_id = uid) * 5
+    + (select coalesce(sum(xp), 0) from quest_completions where user_id = uid)
+    + (select count(*) from bible_reads where user_id = uid) * 3
+    + (select count(*) from bible_notes where user_id = uid) * 5
+  )::integer;
+$function$;
+revoke all on function public.account_xp(uuid) from public, anon, authenticated;
+drop table if exists public.bible_highlights;
+```
+
+---
+
+## The Sword of the Spirit June event, in testing mode (2026-11-25)
+
+**Why:** the June event (Jun 1–30, 2027): Shard → Gladi → Gladius, the angel-sword wallpaper, 6 anytime challenges,
+the armour-of-God keepsakes and the Sea of Galilee nook as the community reward. Testing mode is on so it can be tried
+now.
+
+**What:**
+- New row `sword-2027` in `public.events`, the `swords_raised` community counter, and the `event:sword` content
+  window (Jun 1 00:00 ET to Jul 1 00:00 ET).
+- `'gladi'` added to the pet-id checks on `group_members`, `pet_xp`, `pet_state` and to `switch_pet()`.
+- **Testing mode ON:** `starts_on` and the window open Nov 25, 2026, `allow_test_dates` true, `test_today` 2027-06-01.
+
+**Applied as:** `supabase/migrations/20261125_sword_event.sql` then `20261125_sword_testing_mode_on.sql`, through the
+Supabase connector on 2026-11-25. Checked afterwards: the event row, window and counter are there, and `gladi` is in the
+checks.
+
+**Leave testing mode (before release):** run `supabase/migrations/20261125_sword_testing_mode_off.sql`.
+
+**Revert completely:**
+
+```sql
+delete from public.user_event_progress where event_id = 'sword-2027';
+delete from public.community_counters where event_id = 'sword-2027';
+delete from public.events where id = 'sword-2027';
+delete from public.content_windows where id = 'event:sword';
+-- then re-run the pet-id checks and switch_pet() from supabase/migrations/20261119_beloved_event.sql (without 'gladi'),
+-- after moving anyone whose active pet is 'gladi' to another pet.
+```
+
+## The Sword of the Spirit leaves testing mode (2026-11-27)
+
+**Why:** testing done; the June event now runs on its real schedule.
+
+**Applied as:** `supabase/migrations/20261125_sword_testing_mode_off.sql`, through the Supabase connector on 2026-11-27.
+`sword-2027` starts 2027-06-01 (ends 2027-06-30), `allow_test_dates` false, `test_today` removed, the `event:sword`
+window opens Jun 1 00:00 ET, and the `swords_raised` community count was reset to 0. Test progress was kept (earned is
+forever).
+
+**Revert (back to testing mode):** run `supabase/migrations/20261125_sword_testing_mode_on.sql`.

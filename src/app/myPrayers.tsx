@@ -1,11 +1,23 @@
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
+import { router } from '@/lib/nav';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Dimensions, FlatList, KeyboardAvoidingView, Modal, Platform,
-  Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
+  ActivityIndicator,
+  Dimensions,
+  FlatList,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
+import { Pressable } from '@/components/saint/HapticPressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -14,6 +26,7 @@ import { PrimaryButton, Squiggle } from '@/components/saint/Common';
 import { ArrowIcon, BackIcon, CloseIcon, GlobeIcon, HeartIcon, LockIcon, PenIcon, PrayingIcon } from '@/components/saint/Icons';
 import { PageAmbience } from '@/components/saint/PageAmbience';
 import { SafeAreaView } from '@/components/saint/SafeArea';
+import { DURATION, EASE_DRAWER, EASE_OUT } from '@/components/saint/motion';
 import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
@@ -21,6 +34,7 @@ import {
   fetchPrayerHistory, fetchPrayerStats, MyPrayer, PrayerFilter, PrayerStats, UpdateKind, UpdateVisibility,
 } from '@/lib/prayerHistory';
 import { supabase } from '@/lib/supabase';
+import { PageLoader } from '@/components/saint/PageLoader';
 
 const KIND_LABEL: Record<UpdateKind, string> = {
   progress: 'Progress', answered: 'Answered', setback: 'Setback', note: 'Reflection',
@@ -302,7 +316,7 @@ export default function MyPrayersScreen() {
           </>
         )}
         ListEmptyComponent={historyLoading ? (
-          <View style={styles.emptyCard}><ActivityIndicator color={theme.accent} accessibilityLabel="Loading prayer history" /></View>
+          <View style={styles.emptyCard}><PageLoader color={theme.accent} accessibilityLabel="Loading prayer history" /></View>
         ) : historyError ? (
           <View style={styles.emptyCard}>
             <Text style={styles.emptyTitle}>Couldn’t load your prayers</Text>
@@ -380,18 +394,15 @@ const ReflectSheet: React.FC<{
       setMounted(true);
       slide.set(SCREEN_HEIGHT);
       fade.set(0);
-      fade.set(withTiming(1, { duration: reducedMotion ? 0 : 180, easing: Easing.out(Easing.quad) }));
-      slide.set(withTiming(0, {
-        duration: reducedMotion ? 0 : 320,
-        easing: Easing.bezier(0.22, 1, 0.36, 1),
-      }));
+      fade.set(withTiming(1, { duration: reducedMotion ? 0 : DURATION.quick, easing: EASE_OUT }));
+      slide.set(withTiming(0, { duration: reducedMotion ? 0 : DURATION.sheet, easing: EASE_DRAWER }));
       });
       return () => cancelAnimationFrame(frame);
     } else {
-      fade.set(withTiming(0, { duration: reducedMotion ? 0 : 160, easing: Easing.in(Easing.quad) }));
+      fade.set(withTiming(0, { duration: reducedMotion ? 0 : DURATION.quick, easing: EASE_OUT }));
       slide.set(withTiming(
         SCREEN_HEIGHT,
-        { duration: reducedMotion ? 0 : 240, easing: Easing.in(Easing.cubic) },
+        { duration: reducedMotion ? 0 : 280, easing: EASE_DRAWER },
         finished => {
           if (finished) scheduleOnRN(setMounted, false);
         },

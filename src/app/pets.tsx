@@ -1,7 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
+import { router } from '@/lib/nav';
 import React, { memo, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StatusBar, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable } from '@/components/saint/HapticPressable';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { COMPANION_INFO, CompanionGroup, companionGroup, GROUP_LABELS, STAGE_LEVELS } from '@/components/pets/companionInfo';
@@ -186,7 +187,7 @@ export default function PrayerPalsScreen() {
 
         {live && liveSkin ? (
           <Pressable onPress={() => router.push(liveSkin.route)} accessibilityRole="button" style={styles.winterRow}>
-            <Text style={styles.winterText}>{liveSkin.palLine === 'frostLord' ? '❄' : liveSkin.palLine === 'beloved' ? '♥' : '✦'} {live.event.title}</Text>
+            <Text style={styles.winterText}>{liveSkin.palLine === 'frostLord' ? '❄' : liveSkin.palLine === 'beloved' ? '♥' : liveSkin.palLine === 'gladi' ? '†' : '✦'} {live.event.title}</Text>
             <Text style={styles.winterSub}>{liveStage >= 1 ? `Grow ${liveNames[0]} into ${liveNames[2]}` : `Meet ${liveNames[0]}`}  ›</Text>
           </Pressable>
         ) : null}

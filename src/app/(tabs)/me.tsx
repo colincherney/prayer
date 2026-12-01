@@ -1,4 +1,5 @@
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
+import { router } from '@/lib/nav';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
@@ -17,7 +18,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
-  FadeInDown,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -49,6 +49,8 @@ import {
 import { Squiggle } from '@/components/saint/Common';
 import { LegalLinks } from '@/components/saint/LegalLinks';
 import { PageAmbience } from '@/components/saint/PageAmbience';
+import { authHaptic } from '@/components/saint/authHaptics';
+import { DURATION, EASE_OUT, enterUp } from '@/components/saint/motion';
 import { FONTS, mixColors, Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
@@ -57,7 +59,7 @@ import { afterLaunch } from '@/lib/launch';
 import { LOCAL_KEYS, readForUser, readLocal, writeForUser, writeLocal } from '@/lib/localCache';
 import { showPrayerStreakActivityControls } from '@/lib/prayerStreakActivity';
 import { supabase } from '@/lib/supabase';
-import { usePetProgress } from '@/lib/pet';
+import { useAccountLevel, usePetProgress } from '@/lib/pet';
 import { stripUnowned, useOwned } from '@/lib/store';
 import { useTrinkets } from '@/lib/trinkets';
 import { latestDropDay, patchNotesSeenDay } from '@/lib/drops';
@@ -102,8 +104,12 @@ function NookButton({ children, style, disabled, ...props }: Omit<PressableProps
       {...props}
       disabled={disabled}
       accessibilityState={{ ...props.accessibilityState, disabled: !!disabled }}
-      onPressIn={() => pressed.set(withTiming(1, { duration: reducedMotion ? 0 : 120 }))}
-      onPressOut={() => pressed.set(withTiming(0, { duration: reducedMotion ? 0 : 180 }))}
+      onPressIn={() => pressed.set(withTiming(1, { duration: reducedMotion ? 0 : DURATION.press, easing: EASE_OUT }))}
+      onPress={e => {
+        authHaptic('press');
+        props.onPress?.(e);
+      }}
+      onPressOut={() => pressed.set(withTiming(0, { duration: reducedMotion ? 0 : 200, easing: EASE_OUT }))}
       style={[style, feedback, disabled && { opacity: 0.45 }]}>
       {children}
     </AnimatedPressable>
@@ -238,6 +244,7 @@ function MeContent() {
   const { petId, name: petName, progress: petProgress } = usePetProgress();
   const { width: screenW, height: screenH, fontScale } = useWindowDimensions();
   const { trinkets, currentStreak } = useTrinkets();
+  const accountLevel = useAccountLevel();
   const streakUserId = Platform.OS === 'ios' ? session?.user.id : undefined;
   const StreakChip = streakUserId ? Pressable : View;
   const pageW = Math.min(screenW, 500);
@@ -357,6 +364,15 @@ function MeContent() {
             <Text style={styles.metaText}>{currentStreak} day streak</Text>
             {streakUserId ? <ArrowIcon size={9} color={theme.inkSoft} /> : null}
           </StreakChip>
+          {/* The account's own level: everything earned with every companion, all together. */}
+          {accountLevel ? (
+            <View style={styles.levelRow} accessible accessibilityLabel={`Account level ${accountLevel.level}, ${accountLevel.xpInLevel} of ${accountLevel.xpForLevel} XP to the next`}>
+              <Text style={styles.metaText}>Level {accountLevel.level}</Text>
+              <View style={styles.levelTrack}>
+                <View style={[styles.levelFill, { width: `${Math.min(100, (accountLevel.xpInLevel / accountLevel.xpForLevel) * 100)}%` }]} />
+              </View>
+            </View>
+          ) : null}
         </View>
         <NookButton onPress={() => setSettingsOpen(true)} accessibilityLabel="Settings and account. Always anonymous."
           hitSlop={6} style={styles.gear}>
@@ -374,7 +390,7 @@ function MeContent() {
             )}
           </NookAlcove>
           <View style={styles.below}>
-            <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(600)}
+            <Animated.View entering={reducedMotion ? undefined : enterUp(1)}
               onLayout={e => setBelowH(e.nativeEvent.layout.height)} style={styles.content}>
               <KeepsakeShelf trinkets={trinkets} onOpen={() => router.push('/trinkets')} />
               <View style={styles.actions}>
@@ -516,6 +532,9 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   titleAccent: { color: theme.accent },
   metaText: { flexShrink: 1, fontFamily: FONTS.bodyBold, fontSize: 10.5, lineHeight: 15, letterSpacing: 1, textTransform: 'uppercase', fontVariant: ['lining-nums'], color: theme.inkSoft },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 },
+  levelRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 3 },
+  levelTrack: { flex: 1, maxWidth: 90, height: 4, borderRadius: 2, backgroundColor: theme.line, overflow: 'hidden' },
+  levelFill: { height: '100%', borderRadius: 2, backgroundColor: theme.accent },
   gear: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.bgSoft, borderWidth: 1, borderColor: theme.line },
   below: { flex: 1, justifyContent: 'center' },
   content: { paddingHorizontal: PAGE_MARGIN, paddingTop: 6 },

@@ -184,10 +184,22 @@ const ThemeContext = createContext<ThemeCtx>({
   setTheme: () => {},
 });
 
+// The saved theme, read behind the splash screen so the first frame is already in it.
+let savedTheme: ThemeName | null = null;
+export async function preloadSaintTheme(): Promise<void> {
+  try {
+    const stored = await AsyncStorage.getItem(STORAGE_KEY);
+    if (stored && stored in THEMES) {
+      savedTheme = stored as ThemeName;
+      Object.assign(THEME, THEMES[savedTheme]);
+    }
+  } catch {}
+}
+
 export const SaintThemeProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [name, setName] = useState<ThemeName>('cream');
+  const [name, setName] = useState<ThemeName>(() => savedTheme ?? 'cream');
 
   const cloudVersion = useCloudVersion();
   useEffect(() => {
@@ -354,6 +366,17 @@ export const SWAMP_VERSES = [
   { text: 'He is not here: for he is risen', ref: 'Matthew 28:6' },
   { text: 'Weeping may endure for a night, but joy cometh in the morning', ref: 'Psalm 30:5' },
   { text: 'I will make a way in the wilderness, and rivers in the desert', ref: 'Isaiah 43:19' },
+];
+
+/** Verses for the Sword of the Spirit room (KJV, Ephesians 6 and the Word of God), laid out the same way. */
+export const SWORD_VERSES = [
+  { text: 'Take the helmet of salvation, and the sword of the Spirit, which is the word of God', ref: 'Ephesians 6:17' },
+  { text: 'Put on the whole armour of God', ref: 'Ephesians 6:11' },
+  { text: 'Be strong in the Lord, and in the power of his might', ref: 'Ephesians 6:10' },
+  { text: 'For the word of God is quick, and powerful, and sharper than any twoedged sword', ref: 'Hebrews 4:12' },
+  { text: 'Above all, taking the shield of faith', ref: 'Ephesians 6:16' },
+  { text: 'Praying always with all prayer and supplication in the Spirit', ref: 'Ephesians 6:18' },
+  { text: 'Having done all, to stand', ref: 'Ephesians 6:13' },
 ];
 
 export const VERSES = [
