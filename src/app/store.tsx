@@ -31,6 +31,14 @@ import { formatPrice, owns, PLUS_PRODUCT, Product, useStore } from '@/lib/store'
 
 const NO_STATS = { offered: 0, shared: 0, sent: 0, received: 0 };
 
+// California's automatic renewal law (Bus. & Prof. Code 17600 ff.) wants the renewal terms next to the button that
+// starts the subscription, and AB 2426 (Bus. & Prof. Code 17500.1) wants "buy" for digital goods paired with a plain
+// statement that it's a license. Keep both visible wherever a purchase can start.
+const RENEWAL_TERMS = (price: string) =>
+  `Saint Central+ is ${price}, billed to your Apple ID. It renews automatically each month until you cancel, which you can do anytime in Settings › Apple ID › Subscriptions at least 24 hours before it renews.`;
+const LICENSE_NOTE =
+  'Buying an item gives you a license to use it in Saint Central, not ownership of it. It stays on your account, but access depends on the app being available. See the Terms of Use.';
+
 /** A nook that shows off a product: scenes get a bare nook, decor goes in its spot, the bundle shows the Sanctuary set. */
 function showcaseNook(product: Product): NookState {
   const base: NookState = { scene: DEFAULT_NOOK.scene, items: [...DEFAULT_NOOK.items], offsets: {} };
@@ -54,7 +62,7 @@ function ProductRow({ product, owned, onOpen }: RowProps) {
     <Pressable
       onPress={onOpen}
       accessibilityRole="button"
-      accessibilityLabel={`${product.name}, ${owned ? 'owned' : product.availableForPurchase ? formatPrice(product) : 'not available yet'}. Opens details.`}
+      accessibilityLabel={`${product.name}, ${owned ? 'unlocked' : product.availableForPurchase ? formatPrice(product) : 'not available yet'}. Opens details.`}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}>
       <View style={styles.swatch}>
         <CosmeticIcon kind={product.kind} id={product.id.split(':')[1] ?? product.id} size={34} />
@@ -67,7 +75,7 @@ function ProductRow({ product, owned, onOpen }: RowProps) {
         </Text>
       </View>
       {owned ? (
-        <Text style={styles.owned}>Owned</Text>
+        <Text style={styles.owned}>Unlocked</Text>
       ) : (
         <View style={styles.pricePill}>
           <Text style={styles.priceText}>{product.availableForPurchase ? formatPrice(product) : 'Soon'}</Text>
@@ -148,17 +156,19 @@ function ProductDetail({ product, owned, busy, pricesLoading, needsAccount, onCl
             <View style={{ flex: 1 }} />
             {product.interval && product.availableForPurchase && !owned ? (
               <Text style={styles.accountNote}>
-                {formatPrice(product)}. Renews automatically until canceled. Manage or cancel in your store account.
+                {RENEWAL_TERMS(formatPrice(product))}
               </Text>
+            ) : !product.interval && product.availableForPurchase && !owned && !needsAccount ? (
+              <Text style={styles.accountNote}>{LICENSE_NOTE}</Text>
             ) : null}
             {owned ? (
               <View style={[styles.detailBtn, styles.detailBtnOwned]}>
-                <Text style={styles.detailOwnedText}>{product.kind === 'bundle' ? 'You are subscribed' : 'You own this'}</Text>
+                <Text style={styles.detailOwnedText}>{product.kind === 'bundle' ? 'You are subscribed' : 'Unlocked'}</Text>
               </View>
             ) : needsAccount ? (
               <>
                 <Text style={styles.accountNote}>
-                  Purchases need an account so you never lose what you buy, even if you change phones.
+                  Purchases need an account so they stay with you, even if you change phones.
                 </Text>
                 <Pressable
                   onPress={onCreateAccount}
@@ -262,7 +272,7 @@ export default function StoreScreen() {
             style={({ pressed }) => [styles.accountBanner, pressed && { opacity: 0.85 }]}>
             <Text style={styles.accountBannerTitle}>Create an account to buy</Text>
             <Text style={styles.accountBannerBody}>
-              Purchases are tied to your account, so you never lose them. Your prayers and companion come along.
+              Purchases are tied to your account, so they stay with you if you change phones. Your prayers and companion come along.
             </Text>
           </Pressable>
         ) : null}
@@ -294,6 +304,10 @@ export default function StoreScreen() {
           </Pressable>
         ) : null}
 
+        {bundle && !hasPlus && !isGuest && bundle.availableForPurchase ? (
+          <Text style={[styles.accountNote, styles.renewalNote]}>{RENEWAL_TERMS(formatPrice(bundle))}</Text>
+        ) : null}
+
         {bundle && priceError && !hasPlus && !isGuest ? (
           <Text accessibilityRole="alert" style={[styles.accountNote, { marginHorizontal: 22, marginTop: 10 }]}>{priceError}</Text>
         ) : null}
@@ -309,6 +323,7 @@ export default function StoreScreen() {
             <Text style={styles.restore}>{restoring ? 'Restoring…' : loaded ? 'Restore purchases' : 'Loading…'}</Text>
           </Pressable>
         </View>
+        <Text style={[styles.accountNote, styles.renewalNote]}>{LICENSE_NOTE}</Text>
         <LegalLinks />
       </ScrollView>
 
@@ -423,6 +438,7 @@ const makeStyles = (THEME: Theme) => StyleSheet.create({
   },
   accountBannerTitle: { fontFamily: FONTS.bodyBold, fontSize: 14, color: THEME.pillInk },
   accountBannerBody: { fontFamily: FONTS.body, fontSize: 12.5, lineHeight: 18, color: THEME.pillInk, opacity: 0.85 },
+  renewalNote: { marginHorizontal: 22, marginTop: 10, marginBottom: 0, fontSize: 11.5, lineHeight: 16 },
   accountNote: { fontFamily: FONTS.body, fontSize: 13, lineHeight: 19, color: THEME.muted, textAlign: 'center', marginBottom: 12 },
   detail: { flex: 1, backgroundColor: THEME.bg, paddingHorizontal: 22 },
   detailContent: { flex: 1 },

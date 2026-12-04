@@ -30,6 +30,8 @@ import { preloadWinter } from '@/lib/winterEvent';
 import { preloadWinterLook } from '@/components/saint/winterLord';
 import { WinterGate } from '@/components/winter/WinterGate';
 import { DropGate } from '@/components/drops/DropGate';
+import { LegalGate } from '@/components/saint/LegalGate';
+import { isAccepted, useLegalRecord } from '@/lib/legal';
 
 // Supabase reports a stale saved login before it signs out on its own (handled in lib/auth); don't flash it in dev.
 LogBox.ignoreLogs(['Invalid Refresh Token']);
@@ -57,6 +59,8 @@ function RootStack() {
   const notificationResponse = useNotificationResponse();
   const handledNotification = useRef<string | null>(null);
   const pendingWidgetDestination = useRef<'/prayerRequest' | '/explore' | '/biography' | null>(null);
+  // Age band + Terms + health-data consent come before anything else (src/lib/legal.ts).
+  const legalOk = isAccepted(useLegalRecord());
 
   const currentScreen = segments[0];
   const widgetDestination = currentScreen === 'prayerRequest' || currentScreen === 'explore' || currentScreen === 'biography'
@@ -66,7 +70,7 @@ function RootStack() {
   // On the right side of the sign-in wall: signed out on the auth screens, or signed in anywhere else.
   const navSettled = !loading && !session === inAuth;
   // Let a linked widget destination open before the tour.
-  const showAccountTour = navSettled && fontsLoaded && accountTourPending &&
+  const showAccountTour = legalOk && navSettled && fontsLoaded && accountTourPending &&
     (currentScreen === '(tabs)' || currentScreen === 'createAccount');
 
   useEffect(() => {
@@ -122,7 +126,7 @@ function RootStack() {
 
   // Register the device for push notifications once we have a session.
   useEffect(() => {
-    if (!signedInId || !navSettled || accountTourPending) return;
+    if (!signedInId || !navSettled || accountTourPending || !legalOk) return;
     let cancelled = false;
     (async () => {
       const token = await registerForPushNotifications();
@@ -132,7 +136,7 @@ function RootStack() {
     return () => {
       cancelled = true;
     };
-  }, [signedInId, navSettled, accountTourPending]);
+  }, [signedInId, navSettled, accountTourPending, legalOk]);
 
   // The last response includes taps that launch the app. Wait for sign-in and navigation.
   useEffect(() => {
@@ -198,9 +202,10 @@ function RootStack() {
       />
     ) : null}
     {/* The running event's intro clip and evolution moments, over whatever screen is showing (home only). */}
-    {!showAccountTour && !simple && navSettled && session ? <WinterGate /> : null}
+    {legalOk && !showAccountTour && !simple && navSettled && session ? <WinterGate /> : null}
     {/* "What's new": companions and wallpapers that just dropped, shown once each. */}
-    {!showAccountTour && !simple && navSettled && session ? <DropGate /> : null}
+    {legalOk && !showAccountTour && !simple && navSettled && session ? <DropGate /> : null}
+    {fontsLoaded && !loading ? <LegalGate /> : null}
     </ThemeProvider>
   );
 }

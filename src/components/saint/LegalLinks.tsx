@@ -8,6 +8,7 @@ import { FONTS } from './theme';
 const LEGAL_LINKS = [
   { label: 'Terms of Use', href: 'https://saintcentral.app/terms' },
   { label: 'Privacy Policy', href: 'https://saintcentral.app/privacy' },
+  { label: 'Health Data Policy', href: 'https://saintcentral.app/health-data' },
   { label: 'Apple EULA', href: 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/' },
 ] as const;
 

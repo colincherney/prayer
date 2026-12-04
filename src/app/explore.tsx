@@ -54,6 +54,8 @@ import { refreshPrayerStreakWidget } from '@/lib/prayerStreakWidget';
 import { supabase } from '@/lib/supabase';
 import { refreshAllEvents } from '@/lib/winterEvent';
 import { PageLoader } from '@/components/saint/PageLoader';
+import { ReportSheet } from '@/components/saint/ReportSheet';
+import type { ReportTarget } from '@/lib/safety';
 
 type NightPalette = {
   bg: string;
@@ -296,6 +298,7 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
   const [note, setNote] = useState('');
   const [noteSending, setNoteSending] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
+  const [reporting, setReporting] = useState<ReportTarget | null>(null);
 
   // Animations
   const flicker = useSharedValue(0.5);
@@ -727,6 +730,14 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
                   {simple ? (req.prayedCount === 1 ? 'person prayed' : 'people prayed') : lit ? 'have lit a candle with you' : 'have lit a candle'}
                 </Text>
               </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Report this prayer or hide posts from its author"
+                onPress={() => setReporting({ type: 'prayer', id: req.id })}
+                hitSlop={10}
+                style={styles.reportLink}>
+                <Text style={styles.reportLinkText}>Report</Text>
+              </Pressable>
             </View>
           </ScrollView>
         </Animated.View>
@@ -886,6 +897,20 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
         )}
         </KeyboardAvoidingView>
       </SafeAreaView>
+      <ReportSheet
+        target={reporting}
+        onClose={() => setReporting(null)}
+        onDone={() => {
+          // Whatever was reported or hidden leaves this vigil right away.
+          const goneId = reporting?.id;
+          if (!goneId) return;
+          setRequests(prev => {
+            const next = prev.filter(r => r.id !== goneId);
+            setIndex(i => Math.max(0, Math.min(i, next.length - 1)));
+            return next;
+          });
+        }}
+      />
     </View>
   );
 }
@@ -1001,6 +1026,8 @@ const makeStyles = (NIGHT: NightPalette) => StyleSheet.create({
     paddingBottom: 8,
     flexGrow: 1,
   },
+  reportLink: { alignSelf: 'center', marginTop: 14, minHeight: 32, justifyContent: 'center', paddingHorizontal: 8 },
+  reportLinkText: { fontFamily: FONTS.body, fontSize: 12, color: NIGHT.muted, textDecorationLine: 'underline' },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',

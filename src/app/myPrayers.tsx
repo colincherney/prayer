@@ -35,6 +35,8 @@ import {
 } from '@/lib/prayerHistory';
 import { supabase } from '@/lib/supabase';
 import { PageLoader } from '@/components/saint/PageLoader';
+import { ReportSheet } from '@/components/saint/ReportSheet';
+import type { ReportTarget } from '@/lib/safety';
 
 const KIND_LABEL: Record<UpdateKind, string> = {
   progress: 'Progress', answered: 'Answered', setback: 'Setback', note: 'Reflection',
@@ -372,6 +374,7 @@ const ReflectSheet: React.FC<{
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const [displayPrayer, setDisplayPrayer] = useState(prayer);
+  const [reporting, setReporting] = useState<ReportTarget | null>(null);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const timeline = useMemo(() => displayPrayer ? [
     ...displayPrayer.reflections.map(r => ({ id: `note-${r.id}`, label: 'A note of encouragement', content: r.content, createdAt: r.createdAt, private: false })),
@@ -583,6 +586,16 @@ const ReflectSheet: React.FC<{
                   </View>
                   <Text selectable style={styles.timelineBody}>{entry.content}</Text>
                   {entry.private ? <View style={styles.timelinePrivate}><LockIcon size={12} color={THEME.inkSoft} /><Text style={styles.smallText}>Only you</Text></View> : null}
+                  {entry.id.startsWith('note-') ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Report this note or hide notes from its author"
+                      hitSlop={8}
+                      onPress={() => setReporting({ type: 'note', id: entry.id.slice('note-'.length) })}
+                      style={styles.noteReport}>
+                      <Text style={styles.noteReportText}>Report</Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               )) : <Text style={styles.timelineBody}>No notes or updates yet. You can add what’s changed, or simply leave a reflection for yourself.</Text>}
             </>}
@@ -613,6 +626,16 @@ const ReflectSheet: React.FC<{
           </View>
         </Animated.View>
       </KeyboardAvoidingView>
+      <ReportSheet
+        target={reporting}
+        onClose={() => setReporting(null)}
+        onDone={() => {
+          const noteId = reporting?.id;
+          setDisplayPrayer(current => current && noteId
+            ? { ...current, reflections: current.reflections.filter(r => r.id !== noteId) }
+            : current);
+        }}
+      />
     </Modal>
   );
 };
@@ -702,6 +725,8 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   timelineHeading: { fontFamily: FONTS.display, fontSize: 23, lineHeight: 30, color: theme.ink, marginTop: 24, marginBottom: 12 },
   timelineEntry: { borderLeftWidth: 2, borderLeftColor: theme.line, paddingLeft: 16, paddingVertical: 4, marginBottom: 16, gap: 6 },
   timelineTop: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' },
+  noteReport: { alignSelf: 'flex-start', minHeight: 30, justifyContent: 'center', marginTop: 2 },
+  noteReportText: { fontFamily: FONTS.body, fontSize: 12, color: theme.muted, textDecorationLine: 'underline' },
   timelineLabel: { fontFamily: FONTS.bodySemi, fontSize: 12, lineHeight: 18, color: theme.ink },
   timelineBody: { fontFamily: FONTS.body, fontSize: 14, lineHeight: 23, color: theme.inkSoft },
   timelinePrivate: { flexDirection: 'row', alignItems: 'center', gap: 5 },

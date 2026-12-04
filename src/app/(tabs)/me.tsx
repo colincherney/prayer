@@ -50,6 +50,7 @@ import {
 } from '@/components/saint/Icons';
 import { Squiggle } from '@/components/saint/Common';
 import { LegalLinks } from '@/components/saint/LegalLinks';
+import { HiddenPeopleRow } from '@/components/saint/HiddenPeopleRow';
 import { PageAmbience } from '@/components/saint/PageAmbience';
 import { authHaptic } from '@/components/saint/authHaptics';
 import { DURATION, EASE_OUT, enterUp } from '@/components/saint/motion';
@@ -502,6 +503,7 @@ function MeContent() {
                 />
               </View>
             ) : null}
+            <HiddenPeopleRow />
             <NookButton onPress={onSignOut} style={styles.accountButton}><Text style={styles.rowTitle}>Sign out</Text></NookButton>
             {session?.user?.email ? <Text style={styles.accountEmail}>Signed in as {session.user.email}</Text> : null}
             {!isGuest && session?.user?.email ? (

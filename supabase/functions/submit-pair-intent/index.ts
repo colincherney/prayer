@@ -176,7 +176,7 @@ Deno.serve(async (req) => {
   const [candidatesRes, seenRes] = await Promise.all([
     admin
       .from('pair_intents')
-      .select('id')
+      .select('id, user_id')
       .eq('approved', true)
       .neq('user_id', user.id),
     admin
@@ -197,7 +197,14 @@ Deno.serve(async (req) => {
   const seenSet = new Set(
     (seenRes.data ?? []).map((r: { pair_intent_id: string }) => r.pair_intent_id),
   );
+  // Never pair someone with a person they've hidden (report_content's "hide everything from this person").
+  // Ignore a lookup failure so pairing still works before the user_blocks migration is applied.
+  const hiddenRes = await admin.from('user_blocks').select('blocked_id').eq('blocker_id', user.id);
+  const hiddenAuthors = new Set(
+    (hiddenRes.error ? [] : hiddenRes.data ?? []).map((r: { blocked_id: string }) => r.blocked_id),
+  );
   const eligibleIds = (candidatesRes.data ?? [])
+    .filter((r: { id: string; user_id: string }) => !hiddenAuthors.has(r.user_id))
     .map((r: { id: string }) => r.id)
     .filter(id => !seenSet.has(id));
 

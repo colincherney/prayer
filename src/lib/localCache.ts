@@ -21,6 +21,7 @@ export const LOCAL_KEYS = {
   groupPages: 'groups.pages.v1',
   bibleVersion: 'bible.version',
   bibleLastRead: 'bible.lastRead',
+  legal: 'legal.v1',
 } as const;
 
 type LocalKey = (typeof LOCAL_KEYS)[keyof typeof LOCAL_KEYS];
