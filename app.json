@@ -12,7 +12,8 @@
       "buildNumber": "10",
       "supportsTablet": true,
       "entitlements": {
-        "com.apple.developer.applesignin": ["Default"]
+        "com.apple.developer.applesignin": ["Default"],
+        "com.apple.developer.declared-age-range": true
       },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false

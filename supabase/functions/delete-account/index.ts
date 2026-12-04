@@ -177,6 +177,22 @@ Deno.serve(async (req) => {
       return json({ error: error.message }, 500);
     }
   }
+  // 9. Ask RevenueCat to delete its copy too (CCPA/state privacy laws: pass deletions on to service providers).
+  //    Needs a RevenueCat *secret* API key in the REVENUECAT_SECRET_API_KEY secret; skipped without one. This does
+  //    not cancel an App Store subscription, which only the person can do in their Apple ID settings.
+  const revenueCatSecret = Deno.env.get('REVENUECAT_SECRET_API_KEY');
+  if (revenueCatSecret) {
+    try {
+      const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${revenueCatSecret}` },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!res.ok && res.status !== 404) console.error('RevenueCat delete failed', res.status);
+    } catch (e) {
+      console.error('RevenueCat delete failed', e);
+    }
+  }
 
   return json({ ok: true });
 });

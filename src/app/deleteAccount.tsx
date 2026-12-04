@@ -98,6 +98,10 @@ export default function DeleteAccountScreen() {
           This permanently removes your account, your prayers, the notes you sent, and the prayers others sent in
           response. It can&apos;t be undone.
         </Text>
+        <Text style={styles.body}>
+          Deleting your account doesn&apos;t cancel a Saint Central+ subscription. Cancel it first in Settings › Apple ID ›
+          Subscriptions so you aren&apos;t charged again.
+        </Text>
         {needsCode ? (
           <Text style={styles.body}>To make sure it&apos;s really you, we&apos;ll email a code to {email}.</Text>
         ) : null}

@@ -49,10 +49,12 @@ import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/them
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
+import { ReportSheet } from '@/components/saint/ReportSheet';
 
 type Phase = 'intent' | 'searching' | 'paired' | 'praying' | 'blessing';
 
-type Partner = { body: string };
+/** id is null for the built-in starter intentions, which can't be reported. */
+type Partner = { id: string | null; body: string };
 
 export default function PairingScreen() {
   const fontsLoaded = useSaintFonts();
@@ -118,6 +120,7 @@ export default function PairingScreen() {
         return;
       }
       setPartner({
+        id: typeof p.id === 'string' ? p.id : null,
         body: p.body as string,
       });
       setSubmitting(false);
@@ -352,9 +355,19 @@ const PairedPhase: React.FC<{ intent: string; partner: Partner; onBegin: () => v
 }) => {
   const { theme: THEME } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reported, setReported] = useState(false);
   return (
   <SafeAreaView style={styles.safe} edges={['top']}>
     <StatusBar barStyle="dark-content" />
+    <ReportSheet
+      target={reportOpen && partner.id ? { type: 'pair_intent', id: partner.id } : null}
+      onClose={() => {
+        setReportOpen(false);
+        if (reported) router.back();
+      }}
+      onDone={() => setReported(true)}
+    />
     <ScrollView contentContainerStyle={{ paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
       <View style={{ paddingTop: 20, paddingHorizontal: 22, alignItems: 'center' }}>
         <Pill icon={<SparkleIcon size={11} color={THEME.pillInk} />}>Paired anonymously</Pill>
@@ -374,6 +387,16 @@ const PairedPhase: React.FC<{ intent: string; partner: Partner; onBegin: () => v
             </View>
           </View>
           <Text style={styles.partnerBody}>&ldquo;{partner.body}&rdquo;</Text>
+          {partner.id ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Report this intention"
+              hitSlop={8}
+              onPress={() => setReportOpen(true)}
+              style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center', marginTop: 6 }}>
+              <Text style={{ fontFamily: FONTS.body, fontSize: 12, color: THEME.muted, textDecorationLine: 'underline' }}>Report</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         {/* You card */}

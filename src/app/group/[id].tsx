@@ -48,6 +48,8 @@ import { LOCAL_KEYS, readForUser, writeForUser } from '@/lib/localCache';
 import { supabase } from '@/lib/supabase';
 import { refreshAllEvents } from '@/lib/winterEvent';
 import { PageLoader } from '@/components/saint/PageLoader';
+import { ReportSheet } from '@/components/saint/ReportSheet';
+import type { ReportTarget } from '@/lib/safety';
 
 type GroupInfo = {
   id: string;
@@ -116,6 +118,7 @@ export default function GroupScreen() {
   const [noteError, setNoteError] = useState<string | null>(null);
   const [notesSent, setNotesSent] = useState<Set<string>>(new Set());
   const [tab, setTab] = useState<'circle' | 'yours'>('circle');
+  const [reporting, setReporting] = useState<ReportTarget | null>(null);
   // How many of your prayers were here when you went to share; on return, a new one flares the fire.
   const flareAfterShare = useRef<number | null>(null);
   const [joiningHere, setJoiningHere] = useState(false);
@@ -645,6 +648,14 @@ export default function GroupScreen() {
                           </PressScale>
                         )}
                       </View>
+                      <Pressable
+                        onPress={() => setReporting({ type: 'prayer', id: p.id })}
+                        accessibilityRole="button"
+                        accessibilityLabel="Report this prayer or hide posts from its author"
+                        hitSlop={8}
+                        style={styles.reportLink}>
+                        <Text style={styles.reportLinkText}>Report</Text>
+                      </Pressable>
 
                       {/* Anonymous encouragement — same flow as the vigil page. */}
                       {notesSent.has(p.id) ? (
@@ -786,9 +797,27 @@ export default function GroupScreen() {
                 <Text style={styles.deleteBtnText}>Delete this group</Text>
               </Pressable>
             ) : null}
+            {group.myRole !== 'owner' ? (
+              <Pressable
+                onPress={() => setReporting({ type: 'group', id: group.id })}
+                style={styles.reportLink}
+                accessibilityRole="button">
+                <Text style={styles.reportLinkText}>Report this group</Text>
+              </Pressable>
+            ) : null}
           </View>
         </ScrollView>
       )}
+      <ReportSheet
+        target={reporting}
+        onClose={() => setReporting(null)}
+        onDone={({ hidden }) => {
+          const target = reporting;
+          if (target?.type === 'prayer') setPrayers(prev => prev.filter(p => p.id !== target.id));
+          // Hiding a person hides all their prayers here; reload so the list matches the server.
+          if (hidden) load();
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -955,6 +984,8 @@ const makeStyles = (THEME: Theme) => {
     lineHeight: 26,
     color: THEME.ink,
   },
+  reportLink: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center', marginTop: 2 },
+  reportLinkText: { fontFamily: FONTS.body, fontSize: 12, color: THEME.muted, textDecorationLine: 'underline' },
   prayerFootRow: {
     flexDirection: 'row',
     alignItems: 'center',
