@@ -23,12 +23,9 @@ posting. A one-time review of documents this short usually costs a few hundred d
 
 ## Still on you
 
-1. **Apply the database migration.** The permission system blocked me from applying it to the live database myself.
-   Either let me apply it, or paste `supabase/migrations/20261204_legal_compliance.sql` into the dashboard's SQL editor.
-   Until then, Report/Hide shows an error and acceptances save only on the phone (they sync later).
-   Then log it in `supabase/SQL_CHANGES.md`.
-2. **Redeploy 3 edge functions by hand** (dashboard › Edge Functions › Code › paste › Deploy):
-   `delete-account`, `notify-daily-reminder`, `submit-pair-intent`.
+1. ~~Apply the database migration~~ Done 2026-12-04 through the connector (logged in `supabase/SQL_CHANGES.md`).
+2. ~~Redeploy 3 edge functions~~ Done 2026-12-04: `submit-pair-intent` v9, `delete-account` v8,
+   `notify-daily-reminder` v4.
 3. **RevenueCat secret key:** add `REVENUECAT_SECRET_API_KEY` (RevenueCat › API keys › secret, v1) as an edge function
    secret. Without it, account deletion just skips RevenueCat.
 4. **New build:** `expo-age-range` is a native module, so it needs a fresh EAS build. In the Apple Developer portal,
