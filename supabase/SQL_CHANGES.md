@@ -1116,3 +1116,55 @@ window opens Jun 1 00:00 ET, and the `swords_raised` community count was reset t
 forever).
 
 **Revert (back to testing mode):** run `supabase/migrations/20261125_sword_testing_mode_on.sql`.
+
+## Legal compliance: reports, hidden authors, consent records, renewal reminders (2026-12-04)
+
+**Why:** the California + U.S. legal pass (`docs/legal-pass-2026-12.md`). The content policy promised reporting that
+didn't exist; the app now records age band, Terms and consumer-health-data consent; the auto-renewal law wants a
+yearly reminder.
+
+**What:**
+- `content_reports` accepts `pair_intent` and `group`; clients can no longer insert directly (only through
+  `report_content()`).
+- New `user_blocks` (who hid whom; clients can't read it), `is_hidden_author()`, `report_content()`,
+  `hidden_author_count()`, `unhide_all_authors()`. Three reports hold a prayer (`approved = 'held'`), a paired intention
+  (`approved = false`) or a public group (`is_public = false`) for review.
+- Select policies on `prayers` ("group prayers members only"), `reflections` ("reflections owner of prayer can read")
+  and `prayer_updates` (`prayer_updates_supporter_select`) now also require `not is_hidden_author(...)`.
+- Moderator view `private.open_reports`.
+- New `user_legal` + `record_legal_acceptance()`; new `subscription_reminders` + `claim_subscription_reminders()`
+  (service role only).
+- `community_counters.fen_lights` reset to 0 (test-mode lights, before the Mar 1 start).
+
+**Applied as:** `supabase/migrations/20261204_legal_compliance.sql`, through the Supabase connector on 2026-12-04.
+Checked afterwards: the 3 tables and the functions exist, the prayers policy includes `is_hidden_author`, and fen_lights
+is 0. Edge functions deployed the same day through the connector: `submit-pair-intent` v9 (skips hidden authors; also
+shipped the 1000-character limit that was committed but never deployed), `delete-account` v8 (RevenueCat deletion),
+`notify-daily-reminder` v4 (no invented count; yearly subscription reminder).
+
+**Revert:**
+
+```sql
+drop policy if exists "group prayers members only" on public.prayers;
+create policy "group prayers members only" on public.prayers for select using
+  ((group_id is null) or (user_id = auth.uid()) or public.is_group_member(group_id));
+drop policy if exists "reflections owner of prayer can read" on public.reflections;
+create policy "reflections owner of prayer can read" on public.reflections for select using
+  (exists (select 1 from public.prayers p where p.id = reflections.prayer_id and p.user_id = auth.uid()));
+drop policy if exists prayer_updates_supporter_select on public.prayer_updates;
+create policy prayer_updates_supporter_select on public.prayer_updates for select using
+  (visibility = 'public' and exists (select 1 from public.prayer_interactions pi
+    where pi.prayer_id = prayer_updates.prayer_id and pi.user_id = auth.uid() and pi.action = 'prayed'));
+drop view if exists private.open_reports;
+drop function if exists public.report_content(text, text, text, boolean);
+drop function if exists public.hidden_author_count();
+drop function if exists public.unhide_all_authors();
+drop function if exists public.is_hidden_author(uuid);
+drop function if exists public.record_legal_acceptance(text, text, text, text);
+drop function if exists public.claim_subscription_reminders(integer);
+drop table if exists public.user_blocks, public.user_legal, public.subscription_reminders;
+alter table public.content_reports drop constraint if exists content_reports_content_type_check;
+alter table public.content_reports add constraint content_reports_content_type_check
+  check (content_type = any (array['prayer', 'note']));
+update public.prayers set approved = 'y' where approved = 'held';
+```
