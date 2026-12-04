@@ -1,4 +1,6 @@
 import { useFocusEffect } from 'expo-router';
+
+import { FocusedOnly } from '@/components/saint/FocusedOnly';
 import { router } from '@/lib/nav';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -344,7 +346,7 @@ function MeContent() {
     <View style={[styles.safe, { paddingTop: insets.top }]}>
       <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} />
       <CornerTiles color={theme.ink} />
-      {decorating ? null : <PageAmbience name={themeName} />}
+      {decorating ? null : <FocusedOnly><PageAmbience name={themeName} /></FocusedOnly>}
       <View style={styles.header}>
         <View style={styles.titleBlock}>
           <Text accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.title}>
@@ -386,7 +388,10 @@ function MeContent() {
             sparkleColor={theme.accent}
             greeting="Stay a while. Pray with me?">
             {sceneW => (
-              <Nook nook={nook} stats={stats} lighting={lighting} petId={petId} stage={petProgress.stage} width={sceneW} compact immersive />
+              // The nook's scene and decor are let go while you're on another tab for a while.
+              <FocusedOnly>
+                <Nook nook={nook} stats={stats} lighting={lighting} petId={petId} stage={petProgress.stage} width={sceneW} compact immersive />
+              </FocusedOnly>
             )}
           </NookAlcove>
           <View style={styles.below}>

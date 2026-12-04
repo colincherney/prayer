@@ -8,6 +8,7 @@ import { Appearance, AppState, LogBox, Platform, useColorScheme } from 'react-na
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AccountTour } from '@/components/saint/AccountTour';
+import { installMemoryPressureHandler } from '@/lib/memoryPressure';
 import { AppearanceModeProvider, preloadAppearanceMode } from '@/components/saint/appearanceMode';
 import { AppDisplayProvider, useAppDisplay } from '@/components/saint/appDisplay';
 import { preloadPrayerRoom, PrayerRoomProvider } from '@/components/saint/prayerRoom';
@@ -39,6 +40,7 @@ const useNotificationResponse = Platform.OS === 'web' ? () => null : Notificatio
 export const unstable_settings = { anchor: '(tabs)' };
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+installMemoryPressureHandler();
 // Match the RN root view background to the splash so there's no white
 // frame exposed as the native splash fades out into the app.
 const splashBackground = Appearance.getColorScheme() === 'dark' ? THEMES.navy.bg : THEMES.cream.bg;

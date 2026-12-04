@@ -39,8 +39,9 @@ import {
 } from '@/lib/appIcon';
 
 const APP_ICONS: { key: AppIconChoice; label: string; image: number }[] = [
-  { key: 'default', label: 'Default', image: require('../../assets/images/icon.png') },
-  { key: 'pink', label: 'Pink', image: require('../../assets/images/icon-pink.png') },
+  // Small copies of the app icons: the full 1254px icons cost 6 MB each to draw at this size.
+  { key: 'default', label: 'Default', image: require('../../assets/images/icon-thumb.png') },
+  { key: 'pink', label: 'Pink', image: require('../../assets/images/icon-pink-thumb.png') },
 ];
 
 const ModePicker: React.FC = () => {
