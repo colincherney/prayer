@@ -10,6 +10,7 @@
 // The record lives on the phone first (so it works before sign-in) and is copied to public.user_legal for each account
 // that signs in on it, with server timestamps, as proof of consent.
 
+import { isRunningInExpoGo, requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
 import { useSyncExternalStore } from 'react';
 
@@ -97,13 +98,20 @@ export type OsAgeResult = { band: AgeBand | 'under'; source: AgeSource } | null;
 /**
  * Asks the OS for the person's age range. Null when there's no usable signal (older iOS, declined, Expo Go, web),
  * and the app falls back to asking. On iOS before 26, Apple's framework answers "18+" for everyone, so we don't ask.
+ *
+ * The OS may show its own sheet and wait on the person, so this can take as long as they do, and nothing promises it
+ * answers at all. Whoever calls it mustn't keep the person waiting on it (see GateFlow in LegalGate).
  */
 export async function requestOsAgeRange(): Promise<OsAgeResult> {
   if (Platform.OS === 'web') return null;
   if (Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) < 26) return null;
+  // Expo Go can't answer: it isn't this app, so it has neither the age-range entitlement nor a Play listing.
+  if (isRunningInExpoGo()) return null;
+  // An older build without the native module. Checked here because requiring a package whose native half is missing
+  // is reported as a fatal error (a red screen in development, a crash in a release) even from inside try/catch.
+  if (!requireOptionalNativeModule('ExpoAgeRange')) return null;
   let AgeRange: typeof import('expo-age-range') | null = null;
   try {
-    // Optional native module: missing in Expo Go and older builds.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     AgeRange = require('expo-age-range');
   } catch {

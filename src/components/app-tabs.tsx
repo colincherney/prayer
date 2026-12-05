@@ -1,7 +1,7 @@
 import { useSegments } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import React, { useEffect, useRef } from 'react';
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 
 import { authHaptic } from '@/components/saint/authHaptics';
 import { FONTS } from '@/components/saint/theme';
@@ -44,8 +44,9 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Icon src={require('@/assets/images/tabIcons/tab-pray.png')} renderingMode="original" />
       </NativeTabs.Trigger>
 
-      {/* The Long Way Home, the story game. */}
-      <NativeTabs.Trigger name="story">
+      {/* The Long Way Home, the story game. It is a web page that leaves its own room for the tab bar, so on iOS the
+          system mustn't add more to the page's scrolling (on Android the tab already ends above the bar). */}
+      <NativeTabs.Trigger name="story" disableAutomaticContentInsets={Platform.OS === 'ios'}>
         <NativeTabs.Trigger.Label>Story</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon src={require('@/assets/images/tabIcons/tab-story.png')} renderingMode="original" />
       </NativeTabs.Trigger>

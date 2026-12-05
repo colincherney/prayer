@@ -136,10 +136,13 @@ export const WF = {
   bold: 'PlayfairDisplay_700Bold',
 } as const;
 
-/** The event screens always use Playfair Display, whatever font the rest of the app is in. */
+/**
+ * The event screens always use Playfair Display, whatever font the rest of the app is in. True once it's in, or once
+ * it has failed to load: the intro clip's Skip and Begin buttons wait on this, so they mustn't wait for good.
+ */
 export function useWinterFonts(): boolean {
-  const [loaded] = useFonts({ PlayfairDisplay_400Regular, PlayfairDisplay_500Medium, PlayfairDisplay_600SemiBold, PlayfairDisplay_700Bold });
-  return loaded;
+  const [loaded, error] = useFonts({ PlayfairDisplay_400Regular, PlayfairDisplay_500Medium, PlayfairDisplay_600SemiBold, PlayfairDisplay_700Bold });
+  return loaded || error != null;
 }
 
 /* ------------------------------------------------ backdrops ------------------------------------------------ */

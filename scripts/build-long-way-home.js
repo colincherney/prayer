@@ -172,7 +172,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* On the big island a swipe on the board moves the island. On the small chapter boards, which don't move, it scrolls
    the page like a swipe anywhere else. (lwhPan is set while the board has a camera, see the end of the page.) */
 html.lwhPan #board{touch-action:none!important}
-/* The page ends above the tab bar (--lwh-bottom is its height, set by the app). */
+/* The page ends above the tab bar. --lwh-bottom is the room to leave: what the app asks for, or the phone's own
+   measure of the bar (the bottom safe area) when that is bigger, so a taller bar on another phone is still cleared. */
 main{padding-top:10px;padding-bottom:calc(40px + var(--lwh-bottom,0px))}
 /* The banner is smaller and its tagline goes (the title screen says both), so the board, the words and the buttons
    all fit above the tab bar without scrolling on most phones. */
@@ -238,15 +239,17 @@ swap('</head>', `${css}\n</head>`, 'end of head');
 const tail = `<script>
 (function(){
 var B=window.__LWH||{},post=window.__lwhPost||function(){};
-document.documentElement.style.setProperty('--lwh-bottom',(+B.bottom||0)+'px');
+document.documentElement.style.setProperty('--lwh-bottom','max(env(safe-area-inset-bottom,0px),'+(+B.bottom||0)+'px)');
 if(!B.dev){var u=document.getElementById('tUnlock');if(u)u.style.display='none'}
 document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;var b=t.closest('button');if(b?!b.disabled:!!t.closest('#vn'))post({t:'tap'})},true);
 // Keep the buttons in reach. When the choices, the commands or the hand of cards end up under the tab bar, the page
 // slides up just enough to show them, but never so far that the top of the board leaves the screen.
-var bar=+B.bottom||0,pend=0;
+var pend=0,main=document.querySelector('main');
 function reveal(){pend=0;
 var a=document.getElementById('acts'),s=document.getElementById('stageWrap');
-if(!a||!s||!a.firstElementChild)return;
+if(!a||!s||!main||!a.firstElementChild)return;
+// the room left for the bar is main's bottom padding less its own 40px
+var bar=Math.max(0,(parseFloat(getComputedStyle(main).paddingBottom)||0)-40);
 var over=a.getBoundingClientRect().bottom-(window.innerHeight-bar-8);
 if(over<=1)return;
 var dy=Math.min(over,s.getBoundingClientRect().top-6);

@@ -32,6 +32,13 @@ const open = (url: string) => WebBrowser.openBrowserAsync(url).catch(() => {});
 type Step = 'checking' | 'age' | 'consent';
 
 /**
+ * How long the spinner waits on the OS for an age range before the gate asks the person itself. The OS isn't cut off:
+ * it may be showing its own sheet, and its answer is still used whenever it comes while this gate is open. But a
+ * request that never answers must not leave someone on a spinner with no way into the app.
+ */
+const OS_AGE_WAIT_MS = 3000;
+
+/**
  * Shown over everything until this phone has an age band and the current Terms + health-data consent, and forever
  * (with nothing behind it) for someone under 13. Also copies the acceptance to each account that signs in.
  */
@@ -59,24 +66,42 @@ function GateFlow() {
   const [band, setBand] = useState<AgeBand | null>(null);
   const [source, setSource] = useState<AgeSource>('self');
   const asked = useRef(false);
+  const mounted = useRef(true);
 
-  // Ask the OS first; fall back to asking the person.
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  // Ask the OS first; fall back to asking the person, when it has no answer or hasn't given one in time.
   useEffect(() => {
     if (asked.current) return;
     asked.current = true;
-    requestOsAgeRange().then(result => {
-      if (result?.band === 'under') {
-        markUnderMinimum();
-        return;
-      }
-      if (result) {
-        setBand(result.band);
-        setSource(result.source);
-        setStep('consent');
-      } else {
-        setStep('age');
-      }
-    });
+    // Only ever moves on from the spinner: someone already answering for themselves is left where they are.
+    const askPerson = () => {
+      if (mounted.current) setStep(current => (current === 'checking' ? 'age' : current));
+    };
+    setTimeout(askPerson, OS_AGE_WAIT_MS);
+    requestOsAgeRange()
+      .catch(() => null)
+      .then(result => {
+        // Under 13 locks the app whenever the OS says so, even if this gate has closed in the meantime.
+        if (result?.band === 'under') {
+          markUnderMinimum();
+          return;
+        }
+        if (!mounted.current) return;
+        if (result) {
+          // The OS's answer stands in for (or replaces) the person's own.
+          setBand(result.band);
+          setSource(result.source);
+          setStep('consent');
+        } else {
+          askPerson();
+        }
+      });
   }, []);
 
   return (
