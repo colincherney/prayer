@@ -62,7 +62,9 @@ swap(
 swap(' Progress saves in this browser only.</p>', ' Your progress is saved as you go.</p>', 'browser-save note');
 
 // ---------------------------------------------------------------- saving and sound belong to the app
-// Runs before the game's own script. "__LWH_BOOT__" is replaced by the screen with { save, bottom, dev }.
+// Also here: __lwhPause(true) stops everything (looping animations, the game's timers, the music) while the player is
+// on another tab or the app is put away, so a game left open costs no battery.
+// Runs before the game's own script. "__LWH_BOOT__" is replaced by the screen with { save, bottom, dev, close }.
 const boot = `<script>
 window.__LWH="__LWH_BOOT__";
 (function(){
@@ -90,7 +92,11 @@ Storage.prototype.setItem=function(k,v){set.call(this,k,v);if(k===KEY)post({t:'s
 }catch(e){}}
 var ctxs=[];
 ['AudioContext','webkitAudioContext'].forEach(function(n){var C=window[n];if(!C)return;var W=function(o){var c=o?new C(o):new C();ctxs.push(c);return c};W.prototype=C.prototype;window[n]=W});
-window.__lwhPause=function(p){ctxs.forEach(function(c){try{if(p)c.suspend();else c.resume()}catch(e){}})};
+var paused=false;
+var si=window.setInterval;
+window.setInterval=function(f,ms){var a=Array.prototype.slice.call(arguments,2);return si(function(){if(!paused&&typeof f==='function')f.apply(window,a)},ms)};
+try{var hd=Object.getOwnPropertyDescriptor(Document.prototype,'hidden');Object.defineProperty(document,'hidden',{configurable:true,get:function(){return paused||!!(hd&&hd.get&&hd.get.call(document))}})}catch(e){}
+window.__lwhPause=function(p){paused=!!p;document.documentElement.classList.toggle('lwhPaused',paused);ctxs.forEach(function(c){try{if(paused)c.suspend();else c.resume()}catch(e){}})};
 })();
 </script>`;
 swap('<title>The Long Way Home</title>', `<title>The Long Way Home</title>\n${boot}`, 'title tag');
@@ -115,6 +121,28 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .card2:not(:disabled):hover{transform:none;box-shadow:0 3px 0 rgba(0,0,0,.35)}
 .card2.gold:not(:disabled):hover{box-shadow:0 0 0 2px #ffe08a,0 0 18px rgba(255,224,138,.6)}
 }
+/* looked at from another tab or with the app put away, nothing moves */
+html.lwhPaused *,html.lwhPaused *::before,html.lwhPaused *::after{animation-play-state:paused!important}
+/* the board is its own layer, so its redraws never touch the rest of the page */
+.stage{contain:layout paint;transform:translateZ(0)}
+/* The island has ~160 looping animations over ~2000 shapes. Left smooth, the phone redraws the whole board 60 times a
+   second, for good, and gets warm. Stepped, each one only changes a few times a second, which looks the same for slow
+   glows, twinkles and breathing, and the board is redrawn a fraction as often. The twinkles step on a shared beat, so a
+   hundred stars change in a few groups instead of one by one. */
+.tw{animation-timing-function:steps(3)}
+.glow{animation-timing-function:steps(8)}
+.rip{animation-timing-function:steps(8)}
+.hl{animation-timing-function:steps(5)}
+.cloud{animation-timing-function:steps(120)}
+.rays{animation-timing-function:steps(220)}
+.swirl{animation-timing-function:steps(72)}
+.ring ellipse{animation-timing-function:steps(84)}
+.idle{animation-timing-function:steps(6)}
+.bob{animation-timing-function:steps(3)}
+.hover{animation-timing-function:steps(8)}
+.mark{animation-timing-function:steps(4)}
+.flame{animation-timing-function:steps(4)}
+.vn .next{animation-timing-function:steps(3)}
 .btn:not(:disabled):active,.card2:not(:disabled):active,.palpick:active,.stagebtns button:active{transform:scale(.97)}
 </style>`;
 swap('</head>', `${css}\n</head>`, 'end of head');
@@ -124,7 +152,7 @@ const tail = `<script>
 (function(){
 var B=window.__LWH||{},post=window.__lwhPost||function(){};
 document.documentElement.style.setProperty('--lwh-bottom',(+B.bottom||0)+'px');
-if(B.host){
+if(B.close){
 var x=document.createElement('button');x.id='lwhClose';x.setAttribute('aria-label','Close the game');
 x.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5l11 11M13.5 2.5l-11 11" stroke="#cfdcf5" stroke-width="2" stroke-linecap="round" fill="none"/></svg>';
 x.onclick=function(e){e.stopPropagation();post({t:'close'})};
@@ -150,7 +178,7 @@ const out = `// Made by scripts/build-long-way-home.js from design/the-long-way-
 /** The companions the game can draw; the app's current one is used when the player hasn't picked. */
 export const LONG_WAY_HOME_PALS: readonly string[] = ${JSON.stringify(palIds)};
 
-/** Swapped for the boot settings ({ save, bottom, dev, host }) when the screen opens. */
+/** Swapped for the boot settings ({ save, bottom, dev, close }) when the screen opens. */
 export const LONG_WAY_HOME_BOOT_MARK = '"__LWH_BOOT__"';
 
 export const LONG_WAY_HOME_HTML: string = ${JSON.stringify(html)};

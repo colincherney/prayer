@@ -1,5 +1,5 @@
 import { useSegments } from 'expo-router';
-import { NativeTabs } from 'expo-router/unstable-native-tabs';
+import { NativeTabs } from 'expo-router/native-tabs';
 import React, { useEffect, useRef } from 'react';
 import { useColorScheme } from 'react-native';
 
@@ -42,6 +42,12 @@ export default function AppTabs() {
       <NativeTabs.Trigger name="Pray">
         <NativeTabs.Trigger.Label>Pray</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon src={require('@/assets/images/tabIcons/tab-pray.png')} renderingMode="original" />
+      </NativeTabs.Trigger>
+
+      {/* The Long Way Home, the story game. */}
+      <NativeTabs.Trigger name="story">
+        <NativeTabs.Trigger.Label>Story</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon src={require('@/assets/images/tabIcons/tab-story.png')} renderingMode="original" />
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="me">

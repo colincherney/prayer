@@ -664,18 +664,6 @@ function PrayLauncherContent() {
             <Text style={styles.questBadgeText}>Quests</Text>
             <Text style={styles.questBadgeCount}>{questsDone}/4</Text>
           </Pressable>
-          {/* The Long Way Home, the story game. */}
-          <Pressable
-            onPress={() => router.push('/longWayHome')}
-            accessibilityRole="button"
-            accessibilityLabel="The Long Way Home, story game"
-            style={({ pressed }) => [styles.questBadge, styles.storyBadge, pressed && { transform: [{ scale: 0.95 }] }]}>
-            <Svg width={18} height={18} viewBox="0 0 24 24">
-              <Path d="M6 21V11a6 6 0 0 1 12 0v10 M3 21h18" stroke={THEME.accent} strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-              <Path d="M12 12.5c1.4 1.5 1.4 3.4 0 4.5-1.4-1.1-1.4-3 0-4.5z" fill={THEME.accent} />
-            </Svg>
-            <Text style={styles.questBadgeText}>Story</Text>
-          </Pressable>
           {/* The running event is always reachable from here, even after its home banner is put away for the day. */}
           {liveEvent ? (
             <Pressable
@@ -757,7 +745,6 @@ const makeStyles = (THEME: Theme) => StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: THEME.line,
   },
-  storyBadge: { top: 44 },
   questBadgeText: { fontFamily: FONTS.bodySemi, fontSize: 12.5, color: THEME.ink },
   winterBadge: {
     position: 'absolute',
