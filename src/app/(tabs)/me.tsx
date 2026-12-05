@@ -346,7 +346,8 @@ function MeContent() {
     // Padding from the insets, not a SafeAreaView: that one first draws under the status bar, then drops into place.
     <View style={[styles.safe, { paddingTop: insets.top }]}>
       <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} />
-      <CornerTiles color={theme.ink} />
+      {/* laid over the corner of the page, so it can go while you're on another tab (it's a 230 by 380 drawing) */}
+      <FocusedOnly><CornerTiles color={theme.ink} /></FocusedOnly>
       {decorating ? null : <FocusedOnly><PageAmbience name={themeName} /></FocusedOnly>}
       <View style={styles.header}>
         <View style={styles.titleBlock}>

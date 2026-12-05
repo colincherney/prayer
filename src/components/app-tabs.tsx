@@ -7,9 +7,12 @@ import { authHaptic } from '@/components/saint/authHaptics';
 import { FONTS } from '@/components/saint/theme';
 import { useAppDisplay } from '@/components/saint/appDisplay';
 import { Colors } from '@/constants/theme';
+import { useStoryFull } from '@/lib/storyFull';
 
 export default function AppTabs() {
   const { simple } = useAppDisplay();
+  // The story game can be played full screen, on its side: the bar steps out of the way while it is.
+  const storyFull = useStoryFull();
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
 
@@ -25,7 +28,7 @@ export default function AppTabs() {
 
   return (
     <NativeTabs
-      hidden={simple}
+      hidden={simple || storyFull}
       backgroundColor={colors.background}
       indicatorColor={colors.backgroundElement}
       iconColor={{ default: '#FFFFFF', selected: '#FFFFFF' }}

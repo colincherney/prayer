@@ -5,13 +5,15 @@
 //
 // The design page stays untouched. Everything the phone needs is added here: the font is packed in (no network
 // needed), the layout fits a phone with a tab bar over it, the board takes finger drags, taps don't leave hover styles
-// behind, saving goes to the app instead of the browser, and the whole game can be paused from outside. Every edit
-// checks that the text it replaces is still there, so a changed design page fails loudly instead of quietly shipping a
+// behind, saving goes to the app instead of the browser, the whole game can be paused from outside, the island is
+// decorated with the Prayer Nook's own pieces, and the page can be played full screen on its side. Every edit checks
+// that the text it replaces is still there, so a changed design page fails loudly instead of quietly shipping a
 // half-patched game.
 
 /* global __dirname */
 const fs = require('fs');
 const path = require('path');
+const { islandKit } = require('./long-way-home-island');
 
 const root = path.join(__dirname, '..');
 const SRC = path.join(root, 'design', 'the-long-way-home.html');
@@ -94,10 +96,70 @@ swap('localStorage.setItem(SKEY,JSON.stringify(SAVE))', 'window.__lwhStore.setIt
 if (/localStorage|sessionStorage|indexedDB|document\.cookie/.test(html)) throw new Error('build-long-way-home: the design page keeps something in browser storage that the app would lose');
 if (!html.includes("const SKEY='sc-longway-v1';")) throw new Error('build-long-way-home: the save key changed in the design page');
 
+// ---------------------------------------------------------------- the island is decorated from the Prayer Nook
+// The design page's Decorate tray says "pick something from your nook", but it had a catalogue of its own: other
+// names, other drawings, and all of it free. Now the tray is the nook: the app's own drawings and names (see
+// long-way-home-island.js), and a locked piece only when the player owns it. The island keeps its own outdoor pieces
+// (trees, flower beds, the well...) for everybody. The chapters are not touched: they draw their scenery through the
+// same lookup, so the nook's pieces are only looked up on the island itself (the one world whose sky is 'hub').
+const catalogueText = html.slice(html.indexOf('const CAT={'), html.indexOf('const CAT_ORDER='));
+const catalogue = [...catalogueText.matchAll(/([A-Za-z]+):\{n:'/g)].map(m => m[1]);
+const listed = /const CAT_ORDER=(\[[^\]]*\]);/.exec(html);
+const started = /const DEFAULT_ISLAND=(\{[^}]*\});/.exec(html);
+if (!catalogue.length || !listed || !started) throw new Error('build-long-way-home: the island catalogue changed in the design page');
+const island = islandKit({
+  catalogue,
+  order: JSON.parse(listed[1].replace(/'/g, '"')),
+  start: JSON.parse(started[1].replace(/'/g, '"')),
+});
+// (Two worlds have that sky: the island, and the empty meadow behind the title screen, which has no scenery at all.)
+if (
+  html.split("sky:'hub'").length !== 3 ||
+  html.split("WORLD={sky:'hub',ground:'grass',decor:Object.entries(SAVE.island)").length !== 2 ||
+  html.split("WORLD={sky:'hub',ground:'grass',decor:[],").length !== 2
+) {
+  throw new Error("build-long-way-home: the island is told apart by its sky ('hub'), and another world has that sky now");
+}
+// the nook's drawings go in here, each one the first time it is needed
+swap(
+  'aria-label="Isometric island game board">\n<defs>',
+  'aria-label="Isometric island game board">\n<defs>\n<g id="nkdefs"></g>',
+  'board defs',
+);
+swap(
+  'const decArt=a=>(CAT[a]&&CAT[a].art)||ART[a];\nconst isFlat=a=>FLAT.has(a)||!!(CAT[a]&&CAT[a].flat);',
+  "const decArt=a=>WORLD&&WORLD.sky=='hub'?isleArt(a):(CAT[a]&&CAT[a].art)||ART[a];\n" +
+    "const isFlat=a=>WORLD&&WORLD.sky=='hub'?!!(ISLE[a]&&ISLE[a].flat):FLAT.has(a)||!!(CAT[a]&&CAT[a].flat);" +
+    island.script,
+  'decoration lookup',
+);
+// an island from before this (or a new one, which starts from the design page's list) is turned into the new pieces
+swap(
+  'N=HN;if(!SAVE.island)SAVE.island=Object.assign({},DEFAULT_ISLAND);',
+  'N=HN;if(!SAVE.island){SAVE.island=Object.assign({},DEFAULT_ISLAND);SAVE.nk=0}isleMigrate();',
+  'island start',
+);
+swap('.filter(d=>decArt(d.a)&&d.r<N&&d.c<N)', '.filter(d=>isleArt(d.a)&&d.r<N&&d.c<N)', 'island pieces');
+swap(
+  'CAT_ORDER.forEach(id=>mk(id,CAT[id].n,`<svg viewBox="-24 -46 48 54">${CAT[id].art(0,0)}</svg>`));',
+  'isleTray(mk);',
+  'tray pieces',
+);
+// Picking a piece used to draw the whole tray again, which sent a long tray back to its start. Now only the
+// highlight moves.
+swap(
+  "b.onclick=()=>{DECO.sel=id;SFX.select();decoTray();say('Decorate',id=='remove'?'Tap a decoration to put it back in your nook.':`Tap any open tile to place: ${CAT[id].n.toLowerCase()}.`)};",
+  "b.onclick=()=>{DECO.sel=id;SFX.select();a.querySelectorAll('.deco.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');say('Decorate',id=='remove'?'Tap a decoration to put it away.':`Tap any open tile to place: ${ISLE[id].n}.`)};",
+  'tray pick',
+);
+
 // ---------------------------------------------------------------- the app's side of the page
-// Runs before the game's own script. "__LWH_BOOT__" is replaced by the screen with { save, bottom, dev }.
+// Runs before the game's own script. "__LWH_BOOT__" is replaced by the screen with { save, bottom, dev, nook, off, full }:
+// the save, the room to leave for the tab bar, whether testers' tools show, the locked nook pieces the player owns
+// (['*'] for all of them), the nook pieces that aren't out yet, and whether this screen can turn the page on its side.
 //   __lwhStore        the save (see above)
-//   __lwhPost(msg)    a message to the app: save, tap (a tick under the thumb), ready, error
+//   __lwhPost(msg)    a message to the app: save, tap (a tick under the thumb), ready, error, full (asks the app to
+//                     go into or out of full screen)
 //   __lwhPause(bool)  stops everything while nobody is looking: looping animations, the game's timers, its music.
 //                     A game left open on another tab, or with the app put away, costs no battery.
 //
@@ -232,6 +294,51 @@ html.lwhPaused *,html.lwhPaused *::before,html.lwhPaused *::after{animation-play
 .mark{animation-timing-function:steps(6)}
 .flame{animation-timing-function:steps(4)}
 .vn .next{animation-timing-function:steps(3)}
+/* ---- the decorate tray ---- */
+/* It holds the whole nook now, so it is two rows that slide sideways, with Remove and Done always first. The nook's
+   pieces have longer names than the old ones, and there are two groups (your nook, the island). */
+.acts.tray{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,88px);grid-auto-columns:max-content;gap:6px;overflow-x:auto;padding:4px 2px 8px}
+.deco{width:72px;height:88px;line-height:1.08;text-align:center;overflow:hidden}
+.deco svg{flex:none}
+.deco.tool{order:-1}
+.deco.long{font-size:9.5px}
+.deco.xl{font-size:9px}
+.deco.xl svg{height:40px}
+.decosec{grid-row:1/span 2;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);padding:0 1px;font:600 11px/1 'Playfair Display',serif;letter-spacing:.05em;color:var(--sub);white-space:nowrap}
+/* ---- full screen, on its side ---- */
+/* The app turns the page a quarter turn and hides its tab bar (see __lwhFull at the end of the page). The board
+   stays put on the left at the full height of the screen. Beside it, under a strip that keeps the title and the way
+   back out always in reach, go the words, the buttons and the decorate tray, which scroll when there are many.
+   --lwh-l and --lwh-r are what the notch and the home bar take of the two short ends; --lwh-sw is how wide the board
+   is: as tall as the screen allows, leaving 340px for the words. */
+main{position:relative}
+main>h1{max-width:calc(100% - 52px)}
+.lwhfs{position:absolute;top:8px;right:14px;z-index:9;width:40px;height:40px;display:grid;place-items:center;padding:0;border-radius:10px;border:2px solid var(--frame);background:rgba(19,32,63,.85);color:#fff;cursor:pointer}
+.lwhfs svg{display:block}
+.lwhfs:active{transform:scale(.97)}
+html.lwhFull{--lwh-sw:min(calc(100vh * 1.2 - 14px),calc(100vw - var(--lwh-l,0px) - var(--lwh-r,0px) - 340px));--lwh-col:calc(var(--lwh-l,0px) + var(--lwh-sw) + 18px)}
+html.lwhFull main{max-width:none;margin:0;min-height:100vh;padding:54px calc(var(--lwh-r,0px) + 10px) 12px var(--lwh-col)}
+html.lwhFull main::before{content:'';position:fixed;z-index:8;top:0;right:0;left:calc(var(--lwh-col) - 8px);height:50px;background:var(--bg)}
+html.lwhFull main>h1{position:fixed;z-index:9;top:11px;left:var(--lwh-col);max-width:calc(100vw - var(--lwh-col) - var(--lwh-r,0px) - 66px);margin:0;font-size:16px;padding:3px 12px 3px 8px;border-left-width:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.lwhFull .lwhfs{position:fixed;top:5px;right:calc(var(--lwh-r,0px) + 10px)}
+html.lwhFull .stage{position:fixed;left:calc(var(--lwh-l,0px) + 8px);top:50%;width:var(--lwh-sw);transform:translateY(-50%)}
+html.lwhFull .track{padding:7px 10px;margin-bottom:8px}
+html.lwhFull .vn{margin-top:0}
+html.lwhFull .vn .body{min-height:104px;padding-top:18px;padding-right:12px;padding-bottom:14px}
+html.lwhFull .vn:not(.nop) .body{padding-left:94px}
+html.lwhFull .vn .por{left:10px;bottom:10px;width:74px;height:93px}
+html.lwhFull .vn .say{font-size:15.5px;line-height:1.42;min-height:44px}
+html.lwhFull .acts.cmd .btn,html.lwhFull .acts.pick .btn{min-height:46px;font-size:15px}
+html.lwhFull .acts.tray{display:flex;flex-wrap:wrap;overflow:visible;padding:4px 0 8px}
+html.lwhFull .acts.tray .deco{flex:1 1 68px;max-width:92px}
+html.lwhFull .decosec{flex:0 0 100%;writing-mode:horizontal-tb;transform:none;justify-content:flex-start;padding:6px 2px 0}
+/* decorating: the board, what the game just said about your last tap, and as much of the tray as fits */
+html.lwhFull main:has(.acts.tray) .track{display:none}
+html.lwhFull main:has(.acts.tray) .vn{position:sticky;top:62px;z-index:7;margin-top:8px}
+html.lwhFull main:has(.acts.tray) .vn .body{min-height:0;padding-top:16px;padding-bottom:10px}
+html.lwhFull main:has(.acts.tray) .vn .say{font-size:14px;min-height:0}
+html.lwhFull .tools{margin-top:10px}
+html.lwhFull .note{display:none}
 </style>`;
 swap('</head>', `${css}\n</head>`, 'end of head');
 
@@ -248,11 +355,14 @@ var pend=0,main=document.querySelector('main');
 function reveal(){pend=0;
 var a=document.getElementById('acts'),s=document.getElementById('stageWrap');
 if(!a||!s||!main||!a.firstElementChild)return;
+// (full screen, decorating: the tray is a long list beside the board, and scrolling it is the player's business)
+if(wide&&a.classList.contains('tray'))return;
 // the room left for the bar is main's bottom padding less its own 40px
 var bar=Math.max(0,(parseFloat(getComputedStyle(main).paddingBottom)||0)-40);
 var over=a.getBoundingClientRect().bottom-(window.innerHeight-bar-8);
 if(over<=1)return;
-var dy=Math.min(over,s.getBoundingClientRect().top-6);
+// (full screen: the board doesn't scroll with the page; there it's the top of the buttons that stays, under the strip)
+var dy=Math.min(over,wide?a.getBoundingClientRect().top-58:s.getBoundingClientRect().top-6);
 if(dy>1)window.scrollBy({top:dy,behavior:'smooth'})}
 function soon(){if(!pend)pend=setTimeout(reveal,180)}
 try{
@@ -266,6 +376,23 @@ var cam=document.getElementById('cam');
 var pan=function(){document.documentElement.classList.toggle('lwhPan',cam.hasAttribute('transform'))};
 new MutationObserver(pan).observe(cam,{attributes:true,attributeFilter:['transform']});pan();
 }catch(e){}
+// Full screen, on its side. The button asks the app; the app turns the page, hides its tab bar and calls __lwhFull
+// with how much the notch (l) and the home bar (r) take of the two short ends. The phone itself is never told to
+// turn, so nothing else in the app can end up sideways. (No button where the screen can't do it: the web.)
+var wide=false,fsb=null;
+var fsIcon=function(d){return '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
+var fsOut=fsIcon('M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5'),fsIn=fsIcon('M8 3v5H3M17 8h-5V3M12 17v-5h5M3 12h5v5');
+window.__lwhFull=function(on,l,r){
+wide=!!on;var h=document.documentElement;
+h.classList.toggle('lwhFull',wide);
+h.style.setProperty('--lwh-l',(+l||0)+'px');h.style.setProperty('--lwh-r',(+r||0)+'px');
+if(fsb){fsb.innerHTML=wide?fsIn:fsOut;fsb.setAttribute('aria-label',wide?'Leave full screen':'Play full screen, sideways')}
+window.scrollTo(0,0);soon()};
+if(B.full&&main){
+fsb=document.createElement('button');fsb.type='button';fsb.id='lwhFs';fsb.className='lwhfs';
+fsb.innerHTML=fsOut;fsb.setAttribute('aria-label','Play full screen, sideways');
+fsb.onclick=function(){post({t:'full',on:!wide})};
+main.insertBefore(fsb,main.firstChild)}
 // ok: the game got as far as drawing its title screen. If it didn't, the app says so instead of showing a blank page.
 var ts=document.getElementById('ts');
 post({t:'ready',ok:!!(ts&&ts.firstElementChild)});
@@ -279,6 +406,22 @@ if (!pals) throw new Error('build-long-way-home: PAL_ORDER not found in the desi
 const palIds = JSON.parse(pals[1].replace(/'/g, '"'));
 if (html.split('"__LWH_BOOT__"').length !== 2) throw new Error('build-long-way-home: the boot marker must appear exactly once');
 
+// ---------------------------------------------------------------- plain ASCII, to take half the memory
+// The app holds this page as one string, and on the phone a string with even one character outside ASCII takes two
+// bytes a character instead of one. So each of those few characters (dashes, curly quotes, an accent) is written as
+// an escape that means the same thing where it stands: \uXXXX in script, \XXXX in a style sheet, &#N; in the page.
+if (html.includes('String.raw')) throw new Error('build-long-way-home: the design page uses String.raw, where an escape is not the character it stands for');
+const plain = {
+  script: text => text.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')),
+  style: text => text.replace(/[^\x00-\x7f]/gu, c => '\\' + c.codePointAt(0).toString(16) + ' '),
+  page: text => text.replace(/[^\x00-\x7f]/gu, c => '&#' + c.codePointAt(0) + ';'),
+};
+html = html
+  .split(/(<script\b[^>]*>[\s\S]*?<\/script>|<style\b[^>]*>[\s\S]*?<\/style>)/gi)
+  .map(part => (/^<script\b/i.test(part) ? plain.script(part) : /^<style\b/i.test(part) ? plain.style(part) : plain.page(part)))
+  .join('');
+if (/[^\x00-\x7f]/.test(html)) throw new Error('build-long-way-home: a character outside ASCII is left in the page');
+
 const out = `// Made by scripts/build-long-way-home.js from design/the-long-way-home.html. Don't edit this file: change the design
 // page (or the script) and run \`node scripts/build-long-way-home.js\` again.
 /* eslint-disable */
@@ -286,10 +429,14 @@ const out = `// Made by scripts/build-long-way-home.js from design/the-long-way-
 /** The companions the game can draw; the app's current one is used when the player hasn't picked. */
 export const LONG_WAY_HOME_PALS: readonly string[] = ${JSON.stringify(palIds)};
 
-/** Swapped for the boot settings ({ save, bottom, dev }) when the screen opens. */
+/** Swapped for the boot settings ({ save, bottom, dev, nook, off, full }) when the screen opens. */
 export const LONG_WAY_HOME_BOOT_MARK = '"__LWH_BOOT__"';
 
+/** The whole page. It is plain ASCII on purpose (half the memory on the phone): what's swapped in should be too. */
 export const LONG_WAY_HOME_HTML: string = ${JSON.stringify(html)};
 `;
 fs.writeFileSync(OUT, out);
-console.log(`Wrote ${path.relative(root, OUT)} (${(out.length / 1024).toFixed(0)} KB), companions: ${palIds.join(', ')}`);
+console.log(
+  `Wrote ${path.relative(root, OUT)} (${(out.length / 1024).toFixed(0)} KB), companions: ${palIds.join(', ')}; ` +
+    `island: ${Object.keys(island.pieces).length} nook pieces and ${island.own.length} of its own (${(island.bytes / 1024).toFixed(0)} KB)`,
+);

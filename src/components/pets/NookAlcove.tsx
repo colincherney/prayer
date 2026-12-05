@@ -12,6 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, LinearGradient, Mask, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { FocusedOnly } from '@/components/saint/FocusedOnly';
 import { FONTS } from '@/components/saint/theme';
 
 import { NOOK_H, NOOK_W } from './NookScene';
@@ -133,16 +134,20 @@ export function NookAlcove({ frameWidth, archHeight, screenWidth, cloudColor, sp
             <View style={{ position: 'absolute', bottom: 0, left: (sceneWidth - renderWidth) / 2, width: renderWidth, height: renderHeight }}>
               {children(renderWidth)}
             </View>
+            {/* The vignette and the clouds below are drawings as big as the scene and as wide as the screen. Each lies
+                over the page in a box of its own, so they're let go with the scene while you're on another tab. */}
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-              <Svg width={sceneWidth} height={sceneHeight}>
-                <Defs>
-                  <RadialGradient id="alcoveVignette" cx="50%" cy="48%" r="72%">
-                    <Stop offset="0.5" stopColor="#000" stopOpacity={0} />
-                    <Stop offset="1" stopColor="#000" stopOpacity={0.5} />
-                  </RadialGradient>
-                </Defs>
-                <Rect width={sceneWidth} height={sceneHeight} fill="url(#alcoveVignette)" />
-              </Svg>
+              <FocusedOnly>
+                <Svg width={sceneWidth} height={sceneHeight}>
+                  <Defs>
+                    <RadialGradient id="alcoveVignette" cx="50%" cy="48%" r="72%">
+                      <Stop offset="0.5" stopColor="#000" stopOpacity={0} />
+                      <Stop offset="1" stopColor="#000" stopOpacity={0.5} />
+                    </RadialGradient>
+                  </Defs>
+                  <Rect width={sceneWidth} height={sceneHeight} fill="url(#alcoveVignette)" />
+                </Svg>
+              </FocusedOnly>
             </View>
             <View
               pointerEvents="none"
@@ -167,36 +172,38 @@ export function NookAlcove({ frameWidth, archHeight, screenWidth, cloudColor, sp
       </Animated.View>
 
       <View pointerEvents="none" style={[styles.clouds, { left: (width - screenWidth) / 2, top: archHeight + ALCOVE_SILL_H - CLOUD_RISE }]}>
-        <Svg width={screenWidth} height={CLOUD_H} viewBox={`0 0 ${CLOUD_ART_W} ${CLOUD_H}`} preserveAspectRatio="none">
-          <Defs>
-            <LinearGradient id="alcoveClouds" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={cloudColor} />
-              <Stop offset="0.55" stopColor={cloudColor} />
-              <Stop offset="1" stopColor={cloudColor} stopOpacity={0} />
-            </LinearGradient>
-            <LinearGradient id="alcoveFadeLeft" x1="0" y1="0" x2="1" y2="0">
-              <Stop offset="0" stopColor="#000" stopOpacity={1 - CLOUD_EDGE} />
-              <Stop offset="1" stopColor="#000" stopOpacity={1 - CLOUD_VEIL} />
-            </LinearGradient>
-            <LinearGradient id="alcoveFadeRight" x1="1" y1="0" x2="0" y2="0">
-              <Stop offset="0" stopColor="#000" stopOpacity={1 - CLOUD_EDGE} />
-              <Stop offset="1" stopColor="#000" stopOpacity={1 - CLOUD_VEIL} />
-            </LinearGradient>
-            <LinearGradient id="alcoveFadeDown" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#000" stopOpacity={1 - CLOUD_VEIL} />
-              <Stop offset="1" stopColor="#000" stopOpacity={1 - CLOUD_EDGE} />
-            </LinearGradient>
-            {/* White keeps the clouds solid; black thins them out over the nook. */}
-            <Mask id="alcoveCloudFade" maskUnits="userSpaceOnUse" x={0} y={0} width={CLOUD_ART_W} height={CLOUD_H}>
-              <Rect width={CLOUD_ART_W} height={CLOUD_H} fill="#fff" />
-              <Rect x={openingX} width={CLOUD_ART_W - openingX * 2} height={sillMiddle} fill="#000" fillOpacity={1 - CLOUD_VEIL} />
-              <Rect x={frameX} width={border} height={sillMiddle} fill="url(#alcoveFadeLeft)" />
-              <Rect x={CLOUD_ART_W - openingX} width={border} height={sillMiddle} fill="url(#alcoveFadeRight)" />
-              <Rect x={frameX} y={sillMiddle} width={CLOUD_ART_W - frameX * 2} height={CLOUD_RISE - sillMiddle} fill="url(#alcoveFadeDown)" />
-            </Mask>
-          </Defs>
-          <G mask="url(#alcoveCloudFade)">{clouds}</G>
-        </Svg>
+        <FocusedOnly>
+          <Svg width={screenWidth} height={CLOUD_H} viewBox={`0 0 ${CLOUD_ART_W} ${CLOUD_H}`} preserveAspectRatio="none">
+            <Defs>
+              <LinearGradient id="alcoveClouds" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={cloudColor} />
+                <Stop offset="0.55" stopColor={cloudColor} />
+                <Stop offset="1" stopColor={cloudColor} stopOpacity={0} />
+              </LinearGradient>
+              <LinearGradient id="alcoveFadeLeft" x1="0" y1="0" x2="1" y2="0">
+                <Stop offset="0" stopColor="#000" stopOpacity={1 - CLOUD_EDGE} />
+                <Stop offset="1" stopColor="#000" stopOpacity={1 - CLOUD_VEIL} />
+              </LinearGradient>
+              <LinearGradient id="alcoveFadeRight" x1="1" y1="0" x2="0" y2="0">
+                <Stop offset="0" stopColor="#000" stopOpacity={1 - CLOUD_EDGE} />
+                <Stop offset="1" stopColor="#000" stopOpacity={1 - CLOUD_VEIL} />
+              </LinearGradient>
+              <LinearGradient id="alcoveFadeDown" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor="#000" stopOpacity={1 - CLOUD_VEIL} />
+                <Stop offset="1" stopColor="#000" stopOpacity={1 - CLOUD_EDGE} />
+              </LinearGradient>
+              {/* White keeps the clouds solid; black thins them out over the nook. */}
+              <Mask id="alcoveCloudFade" maskUnits="userSpaceOnUse" x={0} y={0} width={CLOUD_ART_W} height={CLOUD_H}>
+                <Rect width={CLOUD_ART_W} height={CLOUD_H} fill="#fff" />
+                <Rect x={openingX} width={CLOUD_ART_W - openingX * 2} height={sillMiddle} fill="#000" fillOpacity={1 - CLOUD_VEIL} />
+                <Rect x={frameX} width={border} height={sillMiddle} fill="url(#alcoveFadeLeft)" />
+                <Rect x={CLOUD_ART_W - openingX} width={border} height={sillMiddle} fill="url(#alcoveFadeRight)" />
+                <Rect x={frameX} y={sillMiddle} width={CLOUD_ART_W - frameX * 2} height={CLOUD_RISE - sillMiddle} fill="url(#alcoveFadeDown)" />
+              </Mask>
+            </Defs>
+            <G mask="url(#alcoveCloudFade)">{clouds}</G>
+          </Svg>
+        </FocusedOnly>
       </View>
     </View>
   );

@@ -30,6 +30,7 @@ import { SmoothMotion } from '@/components/pets/Fx';
 import { Acting } from '@/components/pets/petActing';
 import { Pet, petStageName } from '@/components/pets/registry';
 import { useAppDisplay } from '@/components/saint/appDisplay';
+import { FocusedOnly } from '@/components/saint/FocusedOnly';
 import { SimpleHome } from '@/components/saint/SimpleHome';
 import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
 import { authHaptic } from '@/components/saint/authHaptics';
@@ -439,22 +440,26 @@ function PrayLauncherContent() {
           <Text style={[styles.lvLabel, { fontSize: D * 0.05 }]}>LV</Text>
           <Text style={[styles.lvNum, { fontSize: D * 0.12, lineHeight: D * 0.14 }]}>{progress.level}</Text>
         </View>
-        <HeroArc
-          width={D}
-          height={arcH}
-          top={lvH}
-          path={arcPath}
-          len={arcLen}
-          cx={cx}
-          cy={cy}
-          r={r}
-          stroke={stroke}
-          knobR={knobR}
-          pct={pct}
-          track={THEME.line}
-          fill={THEME.accent}
-          knobColor={THEME.ink}
-        />
+        {/* The arc and the companion are the two big drawings on this tab. Each sits in a spot of its own over the
+            hero box, so they're let go while you're on another tab and are back the moment you return. */}
+        <FocusedOnly>
+          <HeroArc
+            width={D}
+            height={arcH}
+            top={lvH}
+            path={arcPath}
+            len={arcLen}
+            cx={cx}
+            cy={cy}
+            r={r}
+            stroke={stroke}
+            knobR={knobR}
+            pct={pct}
+            track={THEME.line}
+            fill={THEME.accent}
+            knobColor={THEME.ink}
+          />
+        </FocusedOnly>
         <LevelUpRings trigger={leveledUp} box={petBox} />
         <Animated.View
           style={[
@@ -469,11 +474,13 @@ function PrayLauncherContent() {
             growthStyle,
           ]}>
           <Animated.View style={hopStyle}>
-            <SmoothMotion.Provider value>
-              <Acting petId={petId} size={petW}>
-                <Pet id={petId} stage={progress.stage} size={petW} interactive />
-              </Acting>
-            </SmoothMotion.Provider>
+            <FocusedOnly>
+              <SmoothMotion.Provider value>
+                <Acting petId={petId} size={petW}>
+                  <Pet id={petId} stage={progress.stage} size={petW} interactive />
+                </Acting>
+              </SmoothMotion.Provider>
+            </FocusedOnly>
           </Animated.View>
         </Animated.View>
         {leveledUp ? (

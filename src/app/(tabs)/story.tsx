@@ -1,15 +1,30 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, type ErrorBoundaryProps } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Platform, Pressable, StatusBar, StyleSheet, Text, TurboModuleRegistry, View } from 'react-native';
+import {
+  AppState,
+  BackHandler,
+  Platform,
+  Pressable,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TurboModuleRegistry,
+  View,
+  type LayoutChangeEvent,
+  type ViewStyle,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WebView as WebViewType, WebViewMessageEvent, WebViewProps } from 'react-native-webview';
 
 import { authHaptic } from '@/components/saint/authHaptics';
 import { FONTS } from '@/components/saint/theme';
 import { useAuth } from '@/lib/auth';
+import { useMemoryPressure } from '@/lib/memoryPressure';
 import { loadPetId } from '@/lib/pet';
-import { useReleases } from '@/lib/releases';
+import { RELEASE_SCHEDULE, useReleases } from '@/lib/releases';
+import { PLUS_PRODUCT, itemProductId, useOwned } from '@/lib/store';
+import { setStoryFull } from '@/lib/storyFull';
 
 const NIGHT = '#0c1328';
 /**
@@ -48,14 +63,44 @@ function loadWebView(): WebViewComponent | null {
   return webView;
 }
 
-/** JSON that is safe to drop inside a <script> tag. */
+/**
+ * JSON that is safe to drop inside a <script> tag, in plain ASCII. (The game page is plain ASCII on purpose: a string
+ * with a single character outside it takes twice the memory on the phone, and this goes into that string.)
+ */
 function scriptJson(value: unknown): string {
   const esc = (code: number) => '\\' + 'u' + code.toString(16).padStart(4, '0');
-  return JSON.stringify(value)
-    .split('<').join(esc(0x3c))
-    .split(String.fromCharCode(0x2028)).join(esc(0x2028))
-    .split(String.fromCharCode(0x2029)).join(esc(0x2029));
+  const json = JSON.stringify(value) ?? 'null';
+  let out = '';
+  let from = 0;
+  for (let i = 0; i < json.length; i++) {
+    const code = json.charCodeAt(i);
+    if (code === 0x3c || code > 0x7e) {
+      out += json.slice(from, i) + esc(code);
+      from = i + 1;
+    }
+  }
+  return from ? out + json.slice(from) : json;
 }
+
+/** Every locked nook decoration's product id starts with this. */
+const ITEM_PRODUCT = itemProductId('');
+/**
+ * The locked Prayer Nook decorations this person owns, the way the game's island asks for them: their ids, or ['*']
+ * for all of them (Saint Central+). The island offers the same pieces the nook does; the free ones it knows itself.
+ */
+function ownedNookPieces(owned: ReadonlySet<string>): string[] {
+  if (owned.has(PLUS_PRODUCT)) return ['*'];
+  const ids: string[] = [];
+  owned.forEach(product => {
+    if (product.startsWith(ITEM_PRODUCT)) ids.push(product.slice(ITEM_PRODUCT.length));
+  });
+  return ids.sort();
+}
+
+/** The nook decorations that come out on a set day (they're released week by week), by decoration id. */
+const DATED_NOOK_PIECES = Object.keys(RELEASE_SCHEDULE)
+  .filter(id => id.startsWith(ITEM_PRODUCT))
+  .map(id => id.slice(ITEM_PRODUCT.length));
 
 /** The game walks with the companion you have out in the app, until you pick one inside the game. */
 function withPal(save: string | null, petId: string, pals: readonly string[]): string | null {
@@ -75,14 +120,24 @@ function gamePage(): typeof import('@/lib/longWayHomeHtml') {
   return require('@/lib/longWayHomeHtml');
 }
 
-function buildPage(save: string | null, dev: boolean): string {
+/** What the island is told about the Prayer Nook: the locked pieces the player owns, and the ones not out yet. */
+type NookPieces = { owned: readonly string[]; notOut: readonly string[] };
+
+function buildPage(save: string | null, dev: boolean, nook: NookPieces): string {
   const { LONG_WAY_HOME_HTML, LONG_WAY_HOME_BOOT_MARK } = gamePage();
-  const boot = scriptJson({ save, bottom: TAB_BAR_SPACE, dev });
+  // full: this screen can turn the page on its side (a browser window can't, and has no need to)
+  const boot = scriptJson({ save, bottom: TAB_BAR_SPACE, dev, nook: nook.owned, off: nook.notOut, full: Platform.OS !== 'web' });
   // split/join, not replace: a "$" in the save must stay a "$"
   return LONG_WAY_HOME_HTML.split(LONG_WAY_HOME_BOOT_MARK).join(boot);
 }
 
-const pauseScript = (paused: boolean) => `window.__lwhPause&&window.__lwhPause(${paused ? 'true' : 'false'});true;`;
+/**
+ * What the screen can tell the page (see the build script): stop or carry on, which nook pieces the player owns and
+ * which aren't out yet, and that it has been turned on its side for full screen (with the room the notch and the home
+ * bar take at the ends).
+ */
+type PageCall = '__lwhPause' | '__lwhNook' | '__lwhFull';
+const callScript = (fn: PageCall, args: unknown[]) => `window.${fn}&&window.${fn}(${args.map(scriptJson).join(',')});true;`;
 
 /** What the tab shows when the game itself can't be shown. */
 function Notice({ body, action, onAction }: { body: string; action?: string; onAction?: () => void }) {
@@ -123,14 +178,30 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 /**
  * The Long Way Home: the story game, on its own tab. The page itself is built by scripts/build-long-way-home.js.
  * It only runs while you're looking at it: on another tab or with the app put away it's paused (no animation, no
- * timers, no sound), and after a few minutes away it's closed altogether and reopens from the last save.
+ * timers, no sound), and after a few minutes away (or at once, if the phone runs short of memory) it's closed
+ * altogether and reopens from the last save.
+ *
+ * Its island is decorated with the Prayer Nook's own pieces, offered as the nook offers them: the page is told which
+ * locked ones the player owns, and which ones aren't out yet (those stay hidden there until their day, as in the nook).
+ *
+ * Full screen: the page has a button that asks for it. The phone is never told to turn (the rest of the app is
+ * upright only, and stays that way); instead the game alone is laid out sideways and turned a quarter turn, the tab
+ * bar and the status bar step aside, and you hold the phone on its side. Leaving the tab, or Back on Android, ends it.
  */
 export default function StoryScreen() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
-  const { isDev } = useReleases();
+  const { isDev, isAvailable } = useReleases();
+  const { owned } = useOwned();
   const key = saveKey(session?.user?.id);
   const dev = isDev || __DEV__;
+  const nook: NookPieces = {
+    owned: ownedNookPieces(owned),
+    // the same check the nook's own decorator makes before it lists a piece
+    notOut: DATED_NOOK_PIECES.filter(id => !isAvailable(itemProductId(id))),
+  };
+  /** Changes only when the lists do (they are new arrays on every render). */
+  const nookKey = `${nook.owned.join(',')}|${nook.notOut.join(',')}`;
 
   const web = useRef<WebViewType>(null);
   const frame = useRef<HTMLIFrameElement | null>(null);
@@ -148,8 +219,16 @@ export default function StoryScreen() {
   useEffect(() => {
     devNow.current = dev;
   }, [dev]);
+  /** The nook pieces, read the same way. */
+  const nookNow = useRef(nook);
 
   const [page, setPage] = useState<{ html: string; run: number; key: string } | null>(null);
+  /** The player asked for full screen. */
+  const [full, setFull] = useState(false);
+  /** How big the tab is, to turn the game inside it. */
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  /** Goes up each time a page says it's ready, so what it was told before it could listen is told again. */
+  const [readyCount, setReadyCount] = useState(0);
   /** The web view the game plays in, once the tab has been opened (see loadWebView). */
   const [WebView, setWebView] = useState<WebViewComponent | null>(null);
   /** The tab is the one on screen (the status bar is only ours to colour while it is). */
@@ -162,24 +241,30 @@ export default function StoryScreen() {
   const close = useCallback(() => {
     openKey.current = null;
     setPage(null);
+    setFull(false);
   }, []);
 
-  const setPaused = useCallback((paused: boolean) => {
+  const tell = useCallback((fn: PageCall, ...args: unknown[]) => {
     if (Platform.OS === 'web') {
-      const win = frame.current?.contentWindow as (Window & { __lwhPause?: (p: boolean) => void }) | null | undefined;
+      const win = frame.current?.contentWindow as
+        | (Window & Partial<Record<PageCall, (...a: unknown[]) => void>>)
+        | null
+        | undefined;
       try {
-        win?.__lwhPause?.(paused);
+        win?.[fn]?.(...args);
       } catch {}
     } else {
-      web.current?.injectJavaScript(pauseScript(paused));
+      web.current?.injectJavaScript(callScript(fn, args));
     }
   }, []);
+  const setPaused = useCallback((paused: boolean) => tell('__lwhPause', paused), [tell]);
 
   /** Opens the game from the save on the phone (or the newest one handed over since). */
   const open = useCallback(async (k: string) => {
     openKey.current = k;
     setFailed(false);
     setPage(null);
+    setFull(false);
     if (Platform.OS !== 'web') {
       const view = loadWebView();
       if (!view) {
@@ -211,7 +296,7 @@ export default function StoryScreen() {
       return;
     }
     run.current += 1;
-    setPage({ html: buildPage(latest.current, devNow.current), run: run.current, key: k });
+    setPage({ html: buildPage(latest.current, devNow.current, nookNow.current), run: run.current, key: k });
   }, []);
 
   // Open on arriving (or wake a paused game); pause on leaving, and close it if you stay away.
@@ -227,6 +312,7 @@ export default function StoryScreen() {
       return () => {
         focused.current = false;
         setShown(false);
+        setFull(false);
         setPaused(true);
         closeTimer.current = setTimeout(close, CLOSE_AFTER_MS);
       };
@@ -235,6 +321,13 @@ export default function StoryScreen() {
   useEffect(() => () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
   }, []);
+
+  // The phone says it's short of memory. A paused game nobody is looking at is the biggest thing this app can hand
+  // back, so it's closed there and then instead of after the wait. (One that's on screen is left alone.)
+  const pressure = useMemoryPressure();
+  useEffect(() => {
+    if (pressure && !focused.current) close();
+  }, [pressure, close]);
 
   // The same when the whole app is put away.
   useEffect(() => {
@@ -246,7 +339,7 @@ export default function StoryScreen() {
 
   const handle = useCallback((raw: unknown, forKey: string) => {
     if (typeof raw !== 'string') return;
-    let msg: { t?: string; v?: unknown; ok?: unknown; m?: unknown };
+    let msg: { t?: string; v?: unknown; ok?: unknown; m?: unknown; on?: unknown };
     try {
       msg = JSON.parse(raw);
     } catch {
@@ -262,6 +355,10 @@ export default function StoryScreen() {
     } else if (msg.t === 'ready') {
       // the page ran to its end, but the game in it never drew its first screen
       if (msg.ok === false) setFailed(true);
+      else setReadyCount(count => count + 1);
+    } else if (msg.t === 'full') {
+      // the page's full-screen button
+      setFull(msg.on === true && focused.current);
     } else if (msg.t === 'error') {
       // Something went wrong inside the game page. Shown in the terminal while developing; players see nothing.
       if (__DEV__) console.log(`[story] error in the game page: ${String(msg.m)}`);
@@ -277,7 +374,9 @@ export default function StoryScreen() {
     }
     run.current += 1;
     const next = run.current;
-    setPage(prev => (prev ? { html: buildPage(latest.current, devNow.current), run: next, key: prev.key } : prev));
+    setPage(prev =>
+      prev ? { html: buildPage(latest.current, devNow.current, nookNow.current), run: next, key: prev.key } : prev,
+    );
   }, [close]);
 
   // A page that finishes loading after you've already left starts out paused.
@@ -295,6 +394,46 @@ export default function StoryScreen() {
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [handle, pageKey]);
+
+  // The island offers the nook pieces the player owns and that are out: told when a page opens (in its settings),
+  // again when it's ready (in case the lists changed while it loaded), and whenever something is bought, earned or
+  // released while it's open.
+  useEffect(() => {
+    nookNow.current = nook;
+    tell('__lwhNook', nook.owned, nook.notOut);
+    // (nook is a new object every time; nookKey says when what's in it has changed)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tell, nookKey, readyCount]);
+
+  // ---- full screen, on its side ----
+  const onLayout = useCallback((e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setBox(prev => (prev && prev.w === width && prev.h === height ? prev : { w: width, h: height }));
+  }, []);
+  /** Full screen is really on: asked for, with a game on screen to show. */
+  const fullNow = full && shown && !!page && !missing && !failed && Platform.OS !== 'web';
+  /** An upright phone: the game is turned a quarter turn. (A screen that's already wide is used as it is.) */
+  const turned = fullNow && !!box && box.h > box.w;
+  // What the notch and the home bar take of the two short ends of the sideways page.
+  const endLeft = turned ? insets.top : insets.left;
+  const endRight = turned ? insets.bottom : insets.right;
+  useEffect(() => {
+    tell('__lwhFull', fullNow, endLeft, endRight);
+  }, [tell, fullNow, endLeft, endRight, readyCount]);
+  // the tab bar steps aside
+  useEffect(() => {
+    setStoryFull(fullNow);
+    return () => setStoryFull(false);
+  }, [fullNow]);
+  // Android's Back leaves full screen first
+  useEffect(() => {
+    if (!fullNow || Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setFull(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [fullNow]);
 
   let content: React.ReactNode = null;
   if (missing) {
@@ -362,10 +501,27 @@ export default function StoryScreen() {
     );
   }
 
+  // The game always sits in the same inner view, so going in and out of full screen moves it without starting it
+  // again. Turned, that view is as wide as the tab is tall, centred on it and spun a quarter turn, which lands it
+  // exactly over the tab: hold the phone with its top to the left.
+  let frameStyle: ViewStyle = styles.fill;
+  if (turned && box) {
+    frameStyle = {
+      position: 'absolute',
+      left: (box.w - box.h) / 2,
+      top: (box.h - box.w) / 2,
+      width: box.h,
+      height: box.w,
+      transform: [{ rotate: '90deg' }],
+    };
+  } else if (fullNow) {
+    frameStyle = { flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom };
+  }
+
   return (
-    <View style={[styles.fill, { paddingTop: insets.top }]}>
-      {shown ? <StatusBar barStyle="light-content" /> : null}
-      {content}
+    <View style={[styles.fill, fullNow ? null : { paddingTop: insets.top }]} onLayout={onLayout}>
+      {shown ? <StatusBar barStyle="light-content" hidden={fullNow} /> : null}
+      <View style={frameStyle}>{content}</View>
     </View>
   );
 }
