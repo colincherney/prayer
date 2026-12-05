@@ -179,6 +179,8 @@ function RootStack() {
         <Stack.Screen name="group/[id]" options={{ presentation: 'card' }} />
         <Stack.Screen name="groupNook" options={{ presentation: 'card' }} />
         <Stack.Screen name="quests" options={{ presentation: 'card' }} />
+        {/* The story game. No swipe-back: a finger dragged from the edge moves the island. */}
+        <Stack.Screen name="longWayHome" options={{ presentation: 'card', gestureEnabled: false }} />
       <Stack.Screen name="bible" options={{ presentation: 'card' }} />
       <Stack.Screen name="bibleHistory" options={{ presentation: 'card' }} />
         <Stack.Screen name="trinkets" options={{ presentation: 'card' }} />
