@@ -40,6 +40,14 @@ posting. A one-time review of documents this short usually costs a few hundred d
    Apple expects reports to be handled within 24 hours.
 9. **App Store Connect:** update the privacy "nutrition label" so it lists health and religious content (linked to
    the user, not used for tracking), and set the age rating to 13+ if it isn't already.
+10. **Accessibility page (added 2026-12-06):** paste `docs/legal/accessibility.md` into saintcentral.app/accessibility
+    and link it in the footer. Check the "nothing is only reachable through the Story tab" sentence is still true
+    before each release. Nobody has yet run VoiceOver or TalkBack over the app: do that, or pay for an audit.
+11. **Terms filled in 2026-12-06:** governing law is now Arizona and courts are Maricopa County, on the owner's word
+    that the LLC is organized in Arizona. Section 15 (arbitration) is no longer marked optional and now has a seat, a
+    mass-arbitration batching rule and a one-year time limit. A lawyer still has to approve it (item 7).
+12. **Photosensitivity note (added 2026-12-06):** Terms section 12 warns about flashing and screen shake in the game.
+    The App Store listing should say the same if the store asks about it.
 
 ## Checked and fine
 

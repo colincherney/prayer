@@ -111,6 +111,11 @@ EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE 
 THE SERVICE WILL BE UNINTERRUPTED OR ERROR-FREE, OR THAT USER CONTENT IS ACCURATE OR SAFE. SOME STATES DON'T ALLOW
 THESE EXCLUSIONS, SO THEY MAY NOT APPLY TO YOU.
 
+**Games and stories.** The story and games in Saint Central are entertainment. Progress, levels, companions and items
+in them have no cash value. Some scenes have flashing light, screen shake and fast motion. If you have epilepsy or
+have had seizures, or you feel dizzy or unwell while playing, stop and talk to a doctor before playing again. Turning
+on "Reduce Motion" in your phone's accessibility settings tones these effects down.
+
 ## 13. Limitation of liability
 
 TO THE FULLEST EXTENT THE LAW ALLOWS, SAINT CENTRAL WON'T BE LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR
@@ -123,13 +128,13 @@ INCLUDING YOUR NON-WAIVABLE RIGHTS AS A CONSUMER.
 If you break these Terms or the law, and that leads to a claim against us, you'll cover our reasonable costs of that
 claim, to the extent the law allows. This doesn't apply to minors where the law forbids it.
 
-## 15. [OPTIONAL: lawyer review required] Dispute resolution and arbitration
+## 15. Dispute resolution and arbitration
 
 **Talk to us first.** Before filing a claim, email support@saint-central.com with the subject "Dispute", and give us 60
 days to try to resolve it informally.
 
 **Arbitration.** If we can't resolve it, you and Saint Central agree to resolve disputes by binding individual
-arbitration administered by [the American Arbitration Association under its Consumer Arbitration Rules], instead of
+arbitration administered by the American Arbitration Association (AAA) under its Consumer Arbitration Rules, instead of
 in court, except that either of us may bring an individual claim in small-claims court, or seek an injunction for
 misuse of intellectual property. **You and we waive any right to a jury trial and to bring or join a class or
 representative action.** We'll pay arbitration filing fees above what a court filing would cost you. You can **opt
@@ -138,11 +143,22 @@ subject "Arbitration opt-out". If the class-action waiver is found unenforceable
 and this section doesn't apply to it. Nothing here waives a right to seek public injunctive relief where California
 law gives you that right.
 
+**How it runs.** The Federal Arbitration Act governs this section. The arbitration is held by video or phone, on
+written submissions, or in person in the county where you live or in Maricopa County, Arizona, whichever you choose.
+The arbitrator can award an individual the same relief a court could. This section survives the end of your account.
+
+**Many similar claims at once.** If 25 or more people represented by the same or coordinated lawyers bring similar
+claims against us, the AAA's Mass Arbitration Supplementary Rules apply and the claims proceed in batches of up to 25
+at a time, each batch decided before the next is filed. Any time limit on a claim is paused while it waits its turn.
+
+**Time limit.** To the extent the law allows, a claim must be brought within one year of when you first could have
+brought it.
+
 ## 16. Governing law
 
-These Terms are governed by the laws of the State of [STATE WHERE THE LLC IS ORGANIZED] and applicable U.S. federal
+These Terms are governed by the laws of the State of Arizona and applicable U.S. federal
 law, without regard to conflict-of-laws rules. Subject to section 15, disputes go to the state or federal courts in
-[COUNTY, STATE], and you and we consent to their jurisdiction. If you're a consumer, you keep any protections of the
+Maricopa County, Arizona, and you and we consent to their jurisdiction. If you're a consumer, you keep any protections of the
 law where you live that can't be waived by agreement.
 
 ## 17. General
