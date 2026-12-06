@@ -25,5 +25,5 @@ Guidelines (WCAG) 2.1, Level AA, in the app and on our website, and we treat tha
 
 ## Tell us about a barrier
 
-Email support@saint-central.com with the subject "Accessibility", or write to Saint Central LLC, 8787 E Mountain View Rd, Unit 1100, Scottsdale, AZ 85258. Say which screen it was and what you were trying to
+Email saintcentral59@gmail.com with the subject "Accessibility", or write to Saint Central LLC, 8787 E Mountain View Rd, Unit 1100, Scottsdale, AZ 85258. Say which screen it was and what you were trying to
 do. We reply within five business days, and if we can't fix it quickly we'll help you get it done another way.
