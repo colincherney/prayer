@@ -93,7 +93,7 @@ If you believe content on Saint Central infringes your copyright, send our desig
 everything required by 17 U.S.C. §512(c)(3): your signature, the work, where the material is, your contact details,
 a good-faith statement, and a statement under penalty of perjury that you're authorized.
 
-**Designated agent:** [NAME], Saint Central LLC, [STREET ADDRESS], support@saint-central.com (subject "DMCA").
+**Designated agent:** [NAME], Saint Central LLC, 8787 E Mountain View Rd, Unit 1100, Scottsdale, AZ 85258, support@saint-central.com (subject "DMCA").
 Registered with the U.S. Copyright Office under number [DMCA-XXXXXXX].
 
 If your content was removed and you believe that was a mistake, you can send a counter-notice. We terminate repeat
@@ -173,4 +173,4 @@ of Consumer Affairs can be reached at 1625 North Market Blvd., Suite N 112, Sacr
 
 ## Contact
 
-Saint Central LLC · [STREET ADDRESS, CITY, STATE ZIP] · support@saint-central.com
+Saint Central LLC · 8787 E Mountain View Rd, Unit 1100, Scottsdale, AZ 85258 · support@saint-central.com
