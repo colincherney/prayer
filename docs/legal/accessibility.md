@@ -19,7 +19,7 @@ Guidelines (WCAG) 2.1, Level AA, in the app and on our website, and we treat tha
 
 ## Known limits
 
-- The Story tab is an illustrated game. Its scenes are drawn pictures with motion, and it is not yet usable with a
+- The Story tab is an illustrated game. Its scenes are drawn pictures with motion. A screen reader is told what the tab is, but the game itself is not yet playable with a
   screen reader. Praying, groups, the Bible, your nook, the store and settings do not depend on it.
 - Seasonal events and companion scenes are mostly decorative art. They are described in text where they matter.
 

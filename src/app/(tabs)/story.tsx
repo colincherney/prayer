@@ -521,6 +521,13 @@ export default function StoryScreen() {
   return (
     <View style={[styles.fill, fullNow ? null : { paddingTop: insets.top }]} onLayout={onLayout}>
       {shown ? <StatusBar barStyle="light-content" hidden={fullNow} /> : null}
+      {/* For VoiceOver and TalkBack only: the game is drawn pictures, so say what this tab is and that nothing else depends on it. */}
+      <Text
+        accessibilityRole="header"
+        style={{ position: 'absolute', width: 1, height: 1, opacity: 0.01, overflow: 'hidden' }}>
+        The Long Way Home. An illustrated story game. Its scenes are pictures with motion and are not yet described for
+        screen readers. Praying, groups, the Bible, your nook and settings are on the other tabs and do not depend on it.
+      </Text>
       <View style={frameStyle}>{content}</View>
     </View>
   );
