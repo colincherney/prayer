@@ -74,6 +74,14 @@ swap(
   "window.addEventListener('pointermove',e=>{if(!DRAG||e.isPrimary===false)return;",
   'drag move',
 );
+// Full screen on an upright phone turns the page a quarter turn inside itself (see "full screen" in the style sheet),
+// so a finger moving down the glass is moving along the page: the drag is turned to match, and the board is measured
+// along the side that is its width on the page.
+swap(
+  "const r=$('board').getBoundingClientRect(),k=360/r.width/CAM.z,dx=(e.clientX-DRAG.x)*k,dy=(e.clientY-DRAG.y)*k;",
+  "const r=$('board').getBoundingClientRect(),T=window.__lwhTurn,k=360/(T?r.height:r.width)/CAM.z,dx=(T?e.clientY-DRAG.y:e.clientX-DRAG.x)*k,dy=(T?DRAG.x-e.clientX:e.clientY-DRAG.y)*k;",
+  'drag direction',
+);
 swap(
   "window.addEventListener('pointerup',()=>{DRAG=null;setTimeout(()=>DRAGGED=false,0)});",
   "window.addEventListener('pointerup',()=>{DRAG=null;setTimeout(()=>DRAGGED=false,0)});window.addEventListener('pointercancel',()=>{DRAG=null;DRAGGED=false});",
@@ -182,6 +190,93 @@ swap(
   "if(!$('ts').classList.contains('off'))showTitle();else if(MODE=='hub'&&WORLD&&WORLD.npcs){enterHub()}else render()});",
   'pal chosen on the title screen',
 );
+// ---------------------------------------------------------------- easy, normal, hard
+// The duels had one tuning for everybody. Now the options sheet has a three-way switch, kept in the save (and through
+// Reset). Normal is the game as designed. Easy gives the pal more hope, and the voices less to wear down and a softer
+// hit; Hard is the other way. It is read when a duel is set up, so a change counts from the next duel (or the next
+// "Rise again"). The last duel, against your own shadow, is not a fight and is left alone.
+swap(
+  'const persist=()=>{try{window.__lwhStore.setItem(SKEY,JSON.stringify(SAVE))}catch(e){}};',
+  'const persist=()=>{try{window.__lwhStore.setItem(SKEY,JSON.stringify(SAVE))}catch(e){}};' +
+    'const LWH_DIFF={easy:{hope:10,foe:.8,hit:-2},normal:{hope:0,foe:1,hit:0},hard:{hope:-6,foe:1.25,hit:2}};' +
+    'const lwhDiff=()=>LWH_DIFF[SAVE.diff]||LWH_DIFF.normal;' +
+    "window.__lwhDiff=v=>{if(v&&LWH_DIFF[v]&&v!=SAVE.diff){SAVE.diff=v;persist()}return LWH_DIFF[SAVE.diff]?SAVE.diff:'normal'};",
+  'saving (difficulty)',
+);
+swap('mx=40+2*Math.min(t,16)+(cfg.grace||0);', 'mx=40+2*Math.min(t,16)+(cfg.grace||0)+lwhDiff().hope;', "the pal's hope in a duel");
+swap(
+  'foe:{hp:cfg.hp,max:cfg.hp,pips:1}',
+  "foe:(h=>({hp:h,max:h,pips:1}))(cfg.mode=='shadow'?cfg.hp:Math.max(1,Math.round(cfg.hp*lwhDiff().foe)))",
+  "the voice's strength in a duel",
+);
+swap(
+  'bonus:cfg.bonus!=null?cfg.bonus:Math.floor(t/6),',
+  'bonus:(cfg.bonus!=null?cfg.bonus:Math.floor(t/6))+lwhDiff().hit,',
+  'how hard the voice hits',
+);
+swap(
+  '(now ${40+2*Math.min(cfg.tier||0,16)+(cfg.grace||0)+10})',
+  '(now ${40+2*Math.min(cfg.tier||0,16)+(cfg.grace||0)+10+lwhDiff().hope})',
+  'the hope "Let someone carry you" promises',
+);
+swap('sound:SND.on,pal:SAVE.pal}', 'sound:SND.on,pal:SAVE.pal,diff:SAVE.diff}', 'what Reset keeps');
+// ---------------------------------------------------------------- the Magi stands beside the gate, not in front of it
+// He stood on the tile straight in front of the gate in the middle of the island (7,7 with the gate on 6,6), so on the
+// board he was drawn over it. He's two tiles along now (7,9): still by the gate, with the gate in full view. A piece
+// somebody had already put on his new tile is moved to his old one, so nothing they placed is lost under him.
+swap("elder:{r:7,c:7,kind:'elder',name:'The Magi'}", "elder:{r:7,c:9,kind:'elder',name:'The Magi'}", 'where the Magi stands');
+swap("['7,7',TAVERN.r+','+TAVERN.c,", "['7,9',TAVERN.r+','+TAVERN.c,", "the Magi's tile is kept clear");
+swap(
+  'N=HN;if(!SAVE.island){',
+  "N=HN;if(SAVE.island&&SAVE.island['7,9']&&!SAVE.island['7,7']){SAVE.island['7,7']=SAVE.island['7,9'];delete SAVE.island['7,9']}if(!SAVE.island){",
+  "a piece on the Magi's new tile",
+);
+// ---------------------------------------------------------------- walking, tile to tile
+// The pal crossed each tile as a move of its own: a hop, a stop, a hop. Every tile started from a standstill one frame
+// late (so the pal sat still for a frame at each tile), each hop was a sharp little bounce five or six times a second,
+// and the pal was taken out of the board and put back twice a tile, which starts its own breathing and blinking over
+// again. All of that read as jitter. Now a whole path is one glide: it eases away from the first tile, keeps one even
+// pace across the rest and eases onto the last, with a low, soft bob for each tile instead of a hop, and the pal is
+// only moved in the board's drawing order when its place there really changes.
+const WALK_MS = 210; // one tile at full pace (it was 175)
+const WALK_BOB = 1.3; // how high the bob is, in board units (it was 2.6)
+const walkStep =
+  " const step=()=>{const[r,c]=path.shift(),from=pos(pet.r,pet.c),to=pos(r,c),el=$('petEnt');setPetFace((c-pet.c)-(r-pet.r)<0);SFX.step();\n";
+swap(
+  walkStep,
+  [
+    " const lwhEl=$('petEnt');",
+    ' if(lwhEl&&!window.__FAST&&!RM){const n=path.length,pts=[pos(pet.r,pet.c)].concat(path.map(([r,c])=>pos(r,c))),k=Math.min(.3,.35/n),T=n*' + WALK_MS + '/(1-k),t0=performance.now();',
+    '  const raf=window.requestAnimationFrame?f=>window.requestAnimationFrame(f):f=>setTimeout(()=>f(performance.now()),16);',
+    '  const enter=j=>{const[r,c]=path[j];if(j>0){const[a,b]=path[j-1];pet={r:a,c:b}}setPetFace((c-pet.c)-(r-pet.r)<0);SFX.step();zsort(lwhEl,Math.max(pet.r+pet.c,r+c)+.1)};',
+    '  let at=-1;',
+    '  const fr=now=>{const u=Math.max(0,Math.min(1,(now-t0)/T)),s=n*(u<k?u*u/(2*k):u<=1-k?u-k/2:1-k-(1-u)*(1-u)/(2*k))/(1-k),i=Math.min(n-1,Math.floor(s)),f=Math.min(1,s-i);',
+    '   while(at<i)enter(++at);',
+    '   const a=pts[i],b=pts[i+1],x=a.x+(b.x-a.x)*f,y=a.y+(b.y-a.y)*f;',
+    "   lwhEl.setAttribute('transform','translate('+x.toFixed(2)+' '+(y-Math.sin(f*Math.PI)*" + WALK_BOB + ").toFixed(2)+')');if(N>7&&!DECO.on)camTo(x,y-24);",
+    '   if(u<1){raf(fr);return}',
+    '   const[r,c]=path[n-1];pet={r,c};zsort(lwhEl,r+c+.1);busy=false;render();done&&done()};',
+    '  raf(fr);return}',
+    '',
+  ].join('\n') + walkStep,
+  'walking',
+);
+swap('par.insertBefore(el,nx)}', 'if(el.nextElementSibling!==nx)par.insertBefore(el,nx)}', 'drawing order');
+// ---------------------------------------------------------------- the view stays where you put it
+// The island's view followed the pal on every walk, so a view you had dragged somewhere else snapped back to the pal
+// the moment it took a step. Now a view you have dragged is held: walking leaves it alone. It goes back to following
+// when the game itself frames the pal again (coming back to the island, leaving Decorate).
+swap('if(DRAGGED)camTo(DRAG.cx-dx,DRAG.cy-dy)', 'if(DRAGGED){window.__lwhHeld=true;camTo(DRAG.cx-dx,DRAG.cy-dy)}', 'a dragged view');
+swap('function camOnPet(){const p=', 'function camOnPet(){window.__lwhHeld=false;const p=', 'framing the pal');
+{
+  const follow = 'if(N>7&&!DECO.on)camTo(x,y-24)';
+  // (twice: the glide above, and the design page's own step-by-step walk, kept for reduced motion)
+  if (html.split(follow).length !== 3) throw new Error('build-long-way-home: the view following a walk changed in the design page');
+  html = html.split(follow).join('if(N>7&&!DECO.on&&!window.__lwhHeld)camTo(x,y-24)');
+}
+if (!html.includes('.ring ellipse{animation:rg 7s linear infinite}')) {
+  throw new Error('build-long-way-home: the ring under a duel changed in the design page (its pace is set in the style sheet below)');
+}
 if (!html.includes('<div class="tools">') || !html.includes('<p class="note">') || !html.includes('<div class="card" id="card"></div>')) {
   throw new Error('build-long-way-home: the options row, the small print or the card changed in the design page (the options sheet is made of them)');
 }
@@ -321,7 +416,9 @@ html.lwhPaused *,html.lwhPaused *::before,html.lwhPaused *::after{animation-play
 .cloud{animation-timing-function:steps(120)}
 .rays{animation-timing-function:steps(480)}
 .swirl{animation-timing-function:steps(120)}
-.ring ellipse{animation-timing-function:steps(140)}
+/* The dashed ring on the floor of a duel went round once in 7 seconds, which pulled the eye off the cards. It takes
+   26 now (and moves on every tick of the loop clock, so the slower turn is still even). */
+.ring ellipse{animation-duration:26s;animation-timing-function:steps(390)}
 .idle{animation-timing-function:steps(6)}
 .bob{animation-timing-function:steps(3)}
 .hover{animation-timing-function:steps(8)}
@@ -365,6 +462,12 @@ html.lwhOpts .lwhsheet{display:flex;animation:lwhUp .2s ease-out}
 .lwhsheet .tools{flex-direction:column;flex-wrap:nowrap;gap:8px;margin:0}
 .lwhsheet .tools .btn{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;width:100%;min-height:50px;padding:8px 16px;border:2px solid var(--line2);border-radius:12px;background:var(--navy);color:var(--ink);font-size:16px;text-align:left}
 .lwhsheet #tSound{order:1}
+/* easy, normal, hard: a row of its own under Sound */
+.lwhsheet .lwhdiff{order:1;display:flex;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;width:100%;min-height:50px;padding:5px 6px 5px 16px;border:2px solid var(--line2);border-radius:12px;background:var(--navy);color:var(--ink);font:600 16px/1.2 'Playfair Display',serif}
+.lwhdiff .seg{display:flex;gap:4px}
+.lwhdf{min-width:58px;min-height:38px;margin:0;padding:4px 8px;border-radius:9px;border:1px solid var(--line2);background:transparent;color:#9fb6e0;font:600 14px/1 'Playfair Display',serif;cursor:pointer}
+.lwhdf[aria-pressed=true]{background:var(--on);border-color:#9fb6e0;color:var(--ink)}
+.lwhdf:active{transform:scale(.97)}
 .lwhsheet #tPal{order:2}
 .lwhsheet #tJournal{order:3}
 .lwhsheet #tHub{order:4}
@@ -379,13 +482,13 @@ html.lwhOpts .lwhsheet{display:flex;animation:lwhUp .2s ease-out}
 .lwhsheet.pan .tools,.lwhsheet.pan .note,.lwhsheet.pan .hint{display:none}
 .lwhsheet .card{margin:0;padding:2px 2px 10px;border:0;border-radius:0;background:none}
 /* ---- full screen, on its side ---- */
-/* The app turns the page a quarter turn and hides its tab bar (see __lwhFull at the end of the page). The board
-   stays put on the left at the full height of the screen. Beside it, under a strip that keeps the title and the way
-   back out always in reach, go the words, the buttons and the decorate tray, which scroll when there are many, and
-   under those the options strip.
-   --lwh-l and --lwh-r are what the notch and the home bar take of the two short ends; --lwh-sw is how wide the board
-   is (as tall as the screen allows, leaving 340px for the words) and --lwh-st how far down it starts. The page's
-   script sets those two in whole pixels: whatever is pinned to the screen has to start on a whole pixel, or the phone
+/* The app hides its tab bar and the page lies on its side (see __lwhFull at the end of the page). The board
+   stays put in the middle, with the words in a band under it like subtitles; the title, where you are and the options
+   are on its left, and the buttons and the decorate tray on its right, where they scroll when there are many.
+   --lwh-l and --lwh-r are what the notch and the home bar take of the two short ends; --lwh-band is how tall the
+   band of words is, --lwh-sw how wide the board is (as tall as the screen allows above the band), --lwh-sl and
+   --lwh-st where it starts, and --lwh-vl how far in from each end the band of words is. The page's
+   script sets those in whole pixels: whatever is pinned to the screen has to start on a whole pixel, or the phone
    spreads every dot of it over two and it looks out of focus. For the same reason nothing pinned is moved or tilted
    with a transform here. */
 main{position:relative}
@@ -393,30 +496,63 @@ main>h1{max-width:calc(100% - 52px)}
 .lwhfs{position:absolute;top:8px;right:14px;z-index:9;width:40px;height:40px;display:grid;place-items:center;padding:0;border-radius:10px;border:2px solid var(--frame);background:rgba(19,32,63,.85);color:#fff;cursor:pointer}
 .lwhfs svg{display:block}
 .lwhfs:active{transform:scale(.97)}
-html.lwhFull{--lwh-sw:min(calc(100vh * 1.2 - 14px),calc(100vw - var(--lwh-l,0px) - var(--lwh-r,0px) - 340px));--lwh-col:calc(var(--lwh-l,0px) + var(--lwh-sw) + 18px)}
-html.lwhFull main{max-width:none;margin:0;min-height:100vh;padding:54px calc(var(--lwh-r,0px) + 10px) 52px var(--lwh-col)}
-html.lwhFull main::before{content:'';position:fixed;z-index:8;top:0;right:0;left:calc(var(--lwh-col) - 8px);height:50px;background:var(--bg)}
-html.lwhFull main>h1{position:fixed;z-index:9;top:11px;left:var(--lwh-col);max-width:calc(100vw - var(--lwh-col) - var(--lwh-r,0px) - 66px);margin:0;font-size:16px;padding:3px 12px 3px 8px;border-left-width:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:none}
-html.lwhFull .lwhfs{position:fixed;top:5px;right:calc(var(--lwh-r,0px) + 10px)}
-html.lwhFull .stage{position:fixed;left:calc(var(--lwh-l,0px) + 8px);top:var(--lwh-st,8px);width:var(--lwh-sw)}
-html.lwhFull .track{padding:7px 10px;margin-bottom:8px}
-html.lwhFull .vn{margin-top:0}
-html.lwhFull .vn .body{min-height:104px;padding-top:18px;padding-right:12px;padding-bottom:14px}
-html.lwhFull .vn:not(.nop) .body{padding-left:94px}
-html.lwhFull .vn .por{left:10px;bottom:10px;width:74px;height:93px}
-html.lwhFull .vn .say{font-size:15.5px;line-height:1.42;min-height:44px}
-html.lwhFull .acts.cmd .btn,html.lwhFull .acts.pick .btn{min-height:46px;font-size:15px}
-html.lwhFull .acts.tray{display:flex;flex-wrap:wrap;overflow:visible;padding:4px 0 8px}
+/* --lwh-vw and --lwh-vh are the sideways page's width and height: the screen's own when the screen is wide, and the
+   other way about on an upright phone, where the page is turned (below). */
+html.lwhFull{--lwh-vw:100vw;--lwh-vh:100vh;--lwh-band:90px;--lwh-sw:min(calc((var(--lwh-vh) - var(--lwh-band) - 12px) * 1.2),calc(var(--lwh-vw) - var(--lwh-l,0px) - var(--lwh-r,0px) - 320px));--lwh-sl:calc((var(--lwh-vw) - var(--lwh-sw)) / 2);--lwh-col:calc(var(--lwh-sl) + var(--lwh-sw) + 10px)}
+html.lwhFull.lwhTurn{--lwh-vw:100vh;--lwh-vh:100vw}
+/* Nothing here is position:fixed, and that is on purpose. iOS 26 lays a soft blur ("scroll edge effect") over the page
+   wherever something fixed touches the top or bottom edge of a scrolling page, as deep as that thing is tall. The
+   board was fixed and nearly as tall as the screen, so the top two thirds of the game were blurred. Now the page
+   itself doesn't scroll in full screen: main does, inside it, and what stays put is position:absolute against the
+   screen (main is not their containing block, so they don't move with what scrolls in it). */
+html.lwhFull{height:100vh;margin:0;overflow:hidden}
+html.lwhFull body{box-sizing:border-box;width:var(--lwh-vw);height:var(--lwh-vh);margin:0;overflow:hidden}
+/* An upright phone: the page turns itself a quarter turn, top to the right, and the app's web view stays upright.
+   (The app used to turn the web view instead. On iOS 26 the phone lays its own soft blur along the edges of a
+   scrolling view where the bars are, and for a view lying on its side it gets the edges wrong and blurs half the game.
+   An upright web view is the one that has always been sharp, so that is what full screen uses now.) The turn is about
+   the corner and the slide is a whole number of pixels, so every dot still lands on a dot. Everything pinned
+   (position:absolute, above and below) is pinned to the turned body. */
+html.lwhFull.lwhTurn body{position:absolute;left:0;top:0;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
+html.lwhFull .lwhdock,html.lwhFull .lwhshade,html.lwhFull .lwhsheet{position:absolute}
+/* Three parts across. In the middle the board, with the words in a band right under it, the way subtitles sit under
+   a picture: you read without looking away from the game. (They used to be in a column beside the board, and the eye
+   had to go back and forth.) On the left, small: the way out, the title, where you are, the options. On the right:
+   the buttons, which scroll when there are many. main is that right-hand part; the rest is pinned around it. */
+html.lwhFull main{position:static;box-sizing:border-box;height:calc(var(--lwh-vh) - var(--lwh-band));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;max-width:none;margin:0;min-height:0;padding:8px calc(var(--lwh-r,0px) + 8px) 10px var(--lwh-col)}
+/* the left side */
+html.lwhFull .lwhfs{position:absolute;top:6px;left:calc(var(--lwh-l,0px) + 8px);right:auto}
+html.lwhFull main>h1{position:absolute;z-index:9;top:12px;left:calc(var(--lwh-l,0px) + 56px);max-width:calc(var(--lwh-sl) - var(--lwh-l,0px) - 64px);margin:0;font-size:14px;padding:3px 8px 3px 7px;border-left-width:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:none}
+html.lwhFull .track{position:absolute;left:calc(var(--lwh-l,0px) + 8px);top:54px;box-sizing:border-box;width:calc(var(--lwh-sl) - var(--lwh-l,0px) - 16px);margin:0;padding:7px 8px;gap:8px}
+html.lwhFull .track span{font-size:13.5px}
+html.lwhFull .lwhdock{left:calc(var(--lwh-l,0px) + 8px);right:auto;bottom:calc(var(--lwh-band) + 8px);width:calc(var(--lwh-sl) - var(--lwh-l,0px) - 16px);height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px}
+/* the middle: the board, and the words under it (a fixed height, so the board never jumps as the words change;
+   a very long passage scrolls inside its band) */
+html.lwhFull .stage{position:absolute;left:var(--lwh-sl);top:var(--lwh-st,6px);width:var(--lwh-sw)}
+html.lwhFull .vn{position:absolute;z-index:6;left:var(--lwh-vl,8px);right:var(--lwh-vl,8px);bottom:6px;height:calc(var(--lwh-band) - 8px);margin:0}
+html.lwhFull .vn .edge{border-radius:12px}
+html.lwhFull .vn .body{box-sizing:border-box;height:calc(100% - 6px);min-height:0;overflow-y:auto;padding:13px 26px 5px 16px;border-radius:10px}
+html.lwhFull .vn:not(.nop) .body{padding-left:70px}
+html.lwhFull .vn .por{left:8px;bottom:8px;width:52px;height:65px;border-radius:8px}
+html.lwhFull .vn .tag{top:-11px;left:70px;font-size:13px;padding:3px 10px}
+html.lwhFull .vn.nop .tag{left:16px}
+html.lwhFull .vn .say,html.lwhFull .vn.scr .say{font-size:14.5px;line-height:1.33;min-height:0}
+html.lwhFull .vn .ref{font-size:12px;margin-top:2px}
+html.lwhFull .vn .next{right:10px;bottom:8px}
+/* the right side: one button to a row, the cards three across */
+html.lwhFull .bars{margin:0 0 8px}
+html.lwhFull .acts{margin-top:0}
+html.lwhFull .acts .btn{flex:1 1 100%}
+html.lwhFull .acts.cmd{grid-template-columns:minmax(0,1fr)}
+html.lwhFull .acts.cmd .btn,html.lwhFull .acts.pick .btn{min-height:44px;font-size:14.5px;padding:6px 8px 6px 22px}
+html.lwhFull .acts.hand{flex-wrap:wrap;overflow:visible;padding:8px 2px 8px 6px}
+html.lwhFull .acts.hand .card2{flex:1 1 30%;min-width:50px}
+html.lwhFull .acts.hand .passbtn{flex:1 1 100%;min-height:38px}
+html.lwhFull .acts.tray{display:flex;flex-wrap:wrap;overflow:visible;padding:0 0 8px}
 html.lwhFull .acts.tray .deco{flex:1 1 68px;max-width:92px}
 html.lwhFull .decosec{flex:0 0 100%;writing-mode:horizontal-tb;transform:none;justify-content:flex-start;padding:6px 2px 0}
-/* decorating: the board, what the game just said about your last tap, and as much of the tray as fits */
-html.lwhFull main:has(.acts.tray) .track{display:none}
-html.lwhFull main:has(.acts.tray) .vn{position:sticky;top:62px;z-index:7;margin-top:8px}
-html.lwhFull main:has(.acts.tray) .vn .body{min-height:0;padding-top:16px;padding-bottom:10px}
-html.lwhFull main:has(.acts.tray) .vn .say{font-size:14px;min-height:0}
-/* the options strip is the foot of the words' side; the sheet opens over that side and leaves the board in view */
-html.lwhFull .lwhdock{left:calc(var(--lwh-col) - 8px);height:40px;padding:0 calc(var(--lwh-r,0px) + 10px) 0 10px;border-left:1px solid var(--line)}
-html.lwhFull .lwhsheet{left:calc(var(--lwh-col) - 8px);max-width:none;max-height:100vh;margin:0;padding-bottom:10px;border-right:0;border-radius:16px 0 0 0}
+/* the options sheet opens over the right-hand side and leaves the board in view */
+html.lwhFull .lwhsheet{left:auto;right:0;width:min(430px,100%);max-width:none;max-height:var(--lwh-vh);margin:0;padding-bottom:10px;border-right:0;border-radius:16px 0 0 0}
 html.lwhFull .lwhsheet .hd{padding-right:calc(var(--lwh-r,0px) + 12px)}
 html.lwhFull .lwhsheet .bd{padding-right:calc(var(--lwh-r,0px) + 14px)}
 html.lwhFull .lwhsheet .tools .btn{min-height:44px}
@@ -427,7 +563,8 @@ swap('</head>', `${css}\n</head>`, 'end of head');
 const tail = `<script>
 (function(){
 var B=window.__LWH||{},post=window.__lwhPost||function(){};
-document.documentElement.style.setProperty('--lwh-bottom','max(env(safe-area-inset-bottom,0px),'+(+B.bottom||0)+'px)');
+var roomBelow='max(env(safe-area-inset-bottom,0px),'+(+B.bottom||0)+'px)';
+document.documentElement.style.setProperty('--lwh-bottom',roomBelow);
 if(!B.dev){var u=document.getElementById('tUnlock');if(u)u.style.display='none'}
 document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;var b=t.closest('button');if(b?!b.disabled:!!t.closest('#vn'))post({t:'tap'})},true);
 var H=document.documentElement,main=document.querySelector('main');
@@ -477,6 +614,7 @@ shade.onclick=function(){if(panel)shutCard();hide()};
 // After the game's own handler has run: sound stays up to be seen changing, Reset stays for its second tap, the
 // journal and the pal chooser take the sheet over (or can't open in the middle of a scene), the rest are done.
 tools.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('button'):null;if(!b)return;
+if(b.classList.contains('lwhdf'))return;
 if(b.id=='tJournal'||b.id=='tPal'){sync();if(!panel)tip('That opens when this scene is over.')}
 else if(b.id=='tReset'){if(!b.dataset.arm)hide()}
 else if(b.id!='tSound')hide()});
@@ -484,23 +622,38 @@ else if(b.id!='tSound')hide()});
 bd.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('.palpick'):null;if(!b)return;
 var name='';for(var i=0;i<b.childNodes.length;i++)if(b.childNodes[i].nodeType==3)name+=b.childNodes[i].nodeValue;
 sync();if(open&&!panel&&name.trim())tip(name.trim()+' walks with you now.')});
+// Easy, Normal, Hard (the game keeps it in the save and reads it when a duel starts: see __lwhDiff)
+if(window.__lwhDiff){
+var said={easy:'Easy: the voices hit softer and tire sooner.',normal:'Normal: the story as it was written.',hard:'Hard: the voices hit harder and last longer.'};
+var row=mk('div','lwhdiff','<span>Difficulty</span>'),seg=mk('div','seg'),dfs=[];
+row.setAttribute('role','group');row.setAttribute('aria-label','Difficulty');
+var mark=function(){var now=window.__lwhDiff();dfs.forEach(function(x){x.setAttribute('aria-pressed',x.dataset.d==now?'true':'false')})};
+[['easy','Easy'],['normal','Normal'],['hard','Hard']].forEach(function(o){var x=mk('button','lwhdf',o[1]);x.type='button';x.dataset.d=o[0];
+x.onclick=function(){var was=window.__lwhDiff();window.__lwhDiff(o[0]);mark();tip(said[o[0]]+(was!=o[0]?' It starts with your next duel.':''))};
+dfs.push(x);seg.appendChild(x)});
+row.appendChild(seg);tools.appendChild(row);mark();
+// (Reset keeps the choice, but a save from before this had none: show what is true each time the sheet opens)
+d.addEventListener('click',mark)}
 dock=d;window.__lwhOpts=true;
 })()}catch(e){post({t:'error',m:'options: '+String(e&&e.message||e)})}
 // Keep the buttons in reach. When the choices, the commands or the hand of cards end up under the options strip, the
 // page slides up just enough to show them, but never so far that the top of the board leaves the screen.
 var pend=0;
+// where something starts and ends down the page (on a turned page, down the page is across the glass)
+function edge(el){var r=el.getBoundingClientRect();return turn?{top:window.innerWidth-r.right,bottom:window.innerWidth-r.left}:r}
 function reveal(){pend=0;
 var a=document.getElementById('acts'),s=document.getElementById('stageWrap');
 if(!a||!s||!main||!a.firstElementChild)return;
 // (full screen, decorating: the tray is a long list beside the board, and scrolling it is the player's business)
 if(wide&&a.classList.contains('tray'))return;
-// where the page's own room ends: the top of the options strip (without one, above the room left for the tab bar)
-var floor=dock?dock.getBoundingClientRect().top:window.innerHeight-Math.max(0,(parseFloat(getComputedStyle(main).paddingBottom)||0)-52);
-var over=a.getBoundingClientRect().bottom-(floor-8);
+// where the page's own room ends: the top of the options strip (without one, above the room left for the tab bar);
+// in full screen, the top of the band of words under the board
+var floor=wide?edge(document.getElementById('vn')).top:dock?edge(dock).top:window.innerHeight-Math.max(0,(parseFloat(getComputedStyle(main).paddingBottom)||0)-52);
+var over=edge(a).bottom-(floor-8);
 if(over<=1)return;
-// (full screen: the board doesn't scroll with the page; there it's the top of the buttons that stays, under the strip)
-var dy=Math.min(over,wide?a.getBoundingClientRect().top-58:s.getBoundingClientRect().top-6);
-if(dy>1)window.scrollBy({top:dy,behavior:'smooth'})}
+// (full screen: the board doesn't scroll with the page; there it's the top of the buttons that stays in view)
+var dy=Math.min(over,wide?edge(a).top-8:edge(s).top-6);
+if(dy>1)(wide?main:window).scrollBy({top:dy,behavior:'smooth'})}
 function soon(){if(!pend)pend=setTimeout(reveal,180)}
 try{
 var acts=document.getElementById('acts'),vn=document.getElementById('vn');
@@ -513,31 +666,41 @@ var cam=document.getElementById('cam');
 var pan=function(){document.documentElement.classList.toggle('lwhPan',cam.hasAttribute('transform'))};
 new MutationObserver(pan).observe(cam,{attributes:true,attributeFilter:['transform']});pan();
 }catch(e){}
-// Full screen, on its side. The button asks the app; the app turns the page, hides its tab bar and calls __lwhFull
-// with how much the notch (l) and the home bar (r) take of the two short ends. The phone itself is never told to
-// turn, so nothing else in the app can end up sideways. (No button where the screen can't do it: the web.)
-var wide=false,fsb=null,L=0,R=0;
+// Full screen, on its side. The button asks the app; the app hides its tab bar and calls __lwhFull with how much the
+// notch (l) and the home bar (r) take of the two short ends, and whether the screen is upright (t), in which case the
+// page turns itself a quarter turn (see the style sheet). The phone itself is never told to turn, so nothing else in
+// the app can end up sideways. (No button where the screen can't do it: the web.)
+var wide=false,turn=false,big=false,fsb=null,L=0,R=0;
 // Whole pixels (see the style sheet): how wide the pinned board is and how far down it starts, worked out here and
 // rounded, again whenever the screen or the board changes size.
 function fit(){if(!wide)return;
-var vw=window.innerWidth,vh=window.innerHeight,st=document.getElementById('stageWrap');
-H.style.setProperty('--lwh-sw',Math.max(120,Math.floor(Math.min(vh*1.2-14,vw-L-R-340)))+'px');
-H.style.setProperty('--lwh-st',Math.max(0,Math.round((vh-(st?st.getBoundingClientRect().height:0))/2))+'px')}
+var vw=turn?window.innerHeight:window.innerWidth,vh=turn?window.innerWidth:window.innerHeight,st=document.getElementById('stageWrap');
+var band=90,sw=Math.max(120,Math.floor(Math.min((vh-band-12)*1.2,vw-L-R-320)));
+H.style.setProperty('--lwh-band',band+'px');
+H.style.setProperty('--lwh-sw',sw+'px');
+H.style.setProperty('--lwh-sl',Math.floor((vw-sw)/2)+'px');
+// the words: a band about as wide as a comfortable line, in the middle, under the board
+H.style.setProperty('--lwh-vl',Math.max(Math.max(L,R)+8,Math.floor((vw-680)/2))+'px');
+H.style.setProperty('--lwh-st',Math.max(4,Math.round((vh-band-(st?st.offsetHeight:0))/2))+'px')}
 window.addEventListener('resize',fit);
 try{if(window.ResizeObserver)new ResizeObserver(fit).observe(document.getElementById('stageWrap'))}catch(e){}
 var fsIcon=function(d){return '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
 var fsOut=fsIcon('M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5'),fsIn=fsIcon('M8 3v5H3M17 8h-5V3M12 17v-5h5M3 12h5v5');
-window.__lwhFull=function(on,l,r){
-wide=!!on;L=Math.ceil(+l||0);R=Math.ceil(+r||0);
-H.classList.toggle('lwhFull',wide);
+// (u: full screen stays upright. The page keeps its everyday layout; the app has only taken its tab bar and the
+// status bar away, so the page reaches the bottom of the screen and leaves no room for a bar there.)
+window.__lwhFull=function(on,l,r,t,u){
+big=!!on;wide=big&&!u;turn=wide&&!!t;
+H.style.setProperty('--lwh-bottom',big&&u?'0px':roomBelow);L=Math.ceil(+l||0);R=Math.ceil(+r||0);
+window.__lwhTurn=turn;
+H.classList.toggle('lwhFull',wide);H.classList.toggle('lwhTurn',turn);
 H.style.setProperty('--lwh-l',L+'px');H.style.setProperty('--lwh-r',R+'px');
 fit();
-if(fsb){fsb.innerHTML=wide?fsIn:fsOut;fsb.setAttribute('aria-label',wide?'Leave full screen':'Play full screen, sideways')}
-window.scrollTo(0,0);soon()};
+if(fsb){fsb.innerHTML=big?fsIn:fsOut;fsb.setAttribute('aria-label',big?'Leave full screen':'Play full screen')}
+window.scrollTo(0,0);if(main)main.scrollTop=0;soon()};
 if(B.full&&main){
 fsb=document.createElement('button');fsb.type='button';fsb.id='lwhFs';fsb.className='lwhfs';
-fsb.innerHTML=fsOut;fsb.setAttribute('aria-label','Play full screen, sideways');
-fsb.onclick=function(){post({t:'full',on:!wide})};
+fsb.innerHTML=fsOut;fsb.setAttribute('aria-label','Play full screen');
+fsb.onclick=function(){post({t:'full',on:!big})};
 main.insertBefore(fsb,main.firstChild)}
 // ok: the game got as far as drawing its title screen. If it didn't, the app says so instead of showing a blank page.
 var ts=document.getElementById('ts');

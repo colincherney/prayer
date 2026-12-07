@@ -33,6 +33,12 @@ const NIGHT = '#0c1328';
  * ends above the bar, so there is nothing to leave.
  */
 const TAB_BAR_SPACE = Platform.OS === 'android' ? 0 : 92;
+/**
+ * Whether full screen lays the game on its side. Off since 2026-12-07: upright plays best. Full screen is still
+ * there, upright: the tab bar and the status bar step aside and the game has the whole screen. (The sideways mode is
+ * all still here and in the page, and comes back by setting this to true.)
+ */
+const SIDEWAYS: boolean = false;
 /** Left alone on another tab this long, the game is closed to give its memory back. It reopens from the last save. */
 const CLOSE_AFTER_MS = 3 * 60 * 1000;
 /** One save per account on this phone (a guest keeps theirs when they make an account: the id stays the same). */
@@ -125,7 +131,7 @@ type NookPieces = { owned: readonly string[]; notOut: readonly string[] };
 
 function buildPage(save: string | null, dev: boolean, nook: NookPieces): string {
   const { LONG_WAY_HOME_HTML, LONG_WAY_HOME_BOOT_MARK } = gamePage();
-  // full: this screen can turn the page on its side (a browser window can't, and has no need to)
+  // full: the page shows its full-screen button (a browser window has no tab bar to step aside, so not on the web)
   const boot = scriptJson({ save, bottom: TAB_BAR_SPACE, dev, nook: nook.owned, off: nook.notOut, full: Platform.OS !== 'web' });
   // split/join, not replace: a "$" in the save must stay a "$"
   return LONG_WAY_HOME_HTML.split(LONG_WAY_HOME_BOOT_MARK).join(boot);
@@ -413,13 +419,15 @@ export default function StoryScreen() {
   /** Full screen is really on: asked for, with a game on screen to show. */
   const fullNow = full && shown && !!page && !missing && !failed && Platform.OS !== 'web';
   /** An upright phone: the game is turned a quarter turn. (A screen that's already wide is used as it is.) */
-  const turned = fullNow && !!box && box.h > box.w;
+  const turned = SIDEWAYS && fullNow && !!box && box.h > box.w;
   // What the notch and the home bar take of the two short ends of the sideways page.
-  const endLeft = turned ? insets.top : insets.left;
-  const endRight = turned ? insets.bottom : insets.right;
+  // (Turned, the game is kept out from under them altogether, see below, so the page has nothing to leave.)
+  const endLeft = turned ? 0 : insets.left;
+  const endRight = turned ? 0 : insets.right;
   useEffect(() => {
-    tell('__lwhFull', fullNow, endLeft, endRight);
-  }, [tell, fullNow, endLeft, endRight, readyCount]);
+    // (the last one: full screen stays upright, so the page keeps its everyday layout)
+    tell('__lwhFull', fullNow, endLeft, endRight, turned, !SIDEWAYS);
+  }, [tell, fullNow, endLeft, endRight, turned, readyCount]);
   // the tab bar steps aside
   useEffect(() => {
     setStoryFull(fullNow);
@@ -501,29 +509,19 @@ export default function StoryScreen() {
     );
   }
 
-  // The game always sits in the same inner view, so going in and out of full screen moves it without starting it
-  // again. Turned, that view is as wide as the tab is tall, spun a quarter turn about its middle and slid over the
-  // tab: hold the phone with its top to the left.
+  // The game always sits in the same inner view, so going in and out of full screen never starts it again.
   //
-  // The slide is part of the turn, not of where the view is laid out, and that matters. Layout is rounded to whole
-  // screen dots. On a phone whose height and width differ by an odd number of points (393 by 852 is one) the middle
-  // has to sit half a point over, the rounding moves it, and the turned game then lands half a dot off the screen's
-  // own dots: every dot of it is smeared over its neighbour and the whole game looks out of focus. A turn is never
-  // rounded, so this lands it dot for dot.
-  let frameStyle: ViewStyle = styles.fill;
-  if (turned && box) {
-    const slide = (box.h - box.w) / 2;
-    frameStyle = {
-      position: 'absolute',
-      left: 0,
-      top: 0,
-      width: box.h,
-      height: box.w,
-      transform: [{ translateX: -slide }, { translateY: slide }, { rotate: '90deg' }],
-    };
-  } else if (fullNow) {
-    frameStyle = { flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom };
-  }
+  // The web view itself is never turned. On an upright phone the page is told to turn itself a quarter turn inside
+  // the web view (`turned`, above): hold the phone with its top to the left. Turning the web view was tried first, and
+  // on iOS 26 it came out blurred: the system lays its own soft blur along the edges of a scrolling view where the
+  // bars are, and for a view lying on its side it works those edges out wrongly and blurs half the game. An upright
+  // web view is what the tab has always shown, sharp, so full screen keeps it that way.
+  //
+  // In full screen the game stops short of the status bar and the home bar (the ends of the sideways page), so
+  // nothing of it sits under the notch.
+  const frameStyle: ViewStyle = fullNow
+    ? { flex: 1, paddingTop: Math.ceil(insets.top), paddingBottom: Math.ceil(insets.bottom) }
+    : styles.fill;
 
   return (
     <View style={[styles.fill, fullNow ? null : { paddingTop: insets.top }]} onLayout={onLayout}>
