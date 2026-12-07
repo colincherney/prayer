@@ -53,7 +53,7 @@ We ask for your consent before you start using Saint Central. You can:
   shared with.
 - **Delete:** we delete it, and tell our processors to delete it too.
 
-Email **support@saint-central.com** with the subject "Health data request". We respond within 45 days, and appeals
+Email **saintcentral59@gmail.com** with the subject "Health data request". We respond within 45 days, and appeals
 work as described in our Privacy Policy. If we deny your appeal, you can contact the Washington Attorney General
 (atg.wa.gov) or the Nevada Attorney General.
 
@@ -61,4 +61,4 @@ We don't discriminate against anyone for using these rights.
 
 ## Contact
 
-Saint Central LLC · [STREET ADDRESS, CITY, STATE ZIP] · support@saint-central.com
+Saint Central LLC · 8787 E Mountain View Rd, Unit 1100, Scottsdale, AZ 85258 · saintcentral59@gmail.com

@@ -95,7 +95,7 @@ you may have the right to:
 - **Limit** the use of sensitive personal information. We already use it only as described in section 2;
 - **Not be discriminated against** for using these rights.
 
-**How to make a request:** email **support@saint-central.com** with the subject "Privacy request" and tell us what you'd
+**How to make a request:** email **saintcentral59@gmail.com** with the subject "Privacy request" and tell us what you'd
 like. You can also delete everything yourself in the app. We verify requests by confirming you control the account's
 email (or, for anonymous accounts, by having you make the request from inside the app). An authorized agent may
 submit a request with your signed permission, and we may ask you to confirm it. We respond within 45 days, and if we
@@ -118,7 +118,7 @@ California residents may also contact us about this policy at the email above.
 Saint Central is for people **13 and older**. When you first open the app, it checks your age range (from your device's
 age feature or a neutral question). If you're under 13, it blocks access and doesn't keep anything. We don't knowingly
 collect personal information from children under 13. If you believe a child under 13 has given us information, email
-support@saint-central.com and we'll delete it. Teens 13–17 need a parent or guardian's permission to use the Service.
+saintcentral59@gmail.com and we'll delete it. Teens 13–17 need a parent or guardian's permission to use the Service.
 
 ## 8. Security
 
@@ -138,5 +138,5 @@ you continue.
 ## 11. Contact
 
 Saint Central LLC
-[STREET ADDRESS, CITY, STATE ZIP]
-support@saint-central.com
+8787 E Mountain View Rd, Unit 1100, Scottsdale, AZ 85258
+saintcentral59@gmail.com

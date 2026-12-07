@@ -281,7 +281,7 @@ function TooYoung() {
           Saint Central is for people {MINIMUM_AGE} and older. We won&apos;t save anything about you.
         </Text>
         <Text style={[styles.small, { textAlign: 'center' }]}>
-          Parents: if you think your child shared something with us, email support@saint-central.com and we&apos;ll
+          Parents: if you think your child shared something with us, email saintcentral59@gmail.com and we&apos;ll
           delete it.
         </Text>
       </View>
