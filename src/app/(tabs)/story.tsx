@@ -502,17 +502,24 @@ export default function StoryScreen() {
   }
 
   // The game always sits in the same inner view, so going in and out of full screen moves it without starting it
-  // again. Turned, that view is as wide as the tab is tall, centred on it and spun a quarter turn, which lands it
-  // exactly over the tab: hold the phone with its top to the left.
+  // again. Turned, that view is as wide as the tab is tall, spun a quarter turn about its middle and slid over the
+  // tab: hold the phone with its top to the left.
+  //
+  // The slide is part of the turn, not of where the view is laid out, and that matters. Layout is rounded to whole
+  // screen dots. On a phone whose height and width differ by an odd number of points (393 by 852 is one) the middle
+  // has to sit half a point over, the rounding moves it, and the turned game then lands half a dot off the screen's
+  // own dots: every dot of it is smeared over its neighbour and the whole game looks out of focus. A turn is never
+  // rounded, so this lands it dot for dot.
   let frameStyle: ViewStyle = styles.fill;
   if (turned && box) {
+    const slide = (box.h - box.w) / 2;
     frameStyle = {
       position: 'absolute',
-      left: (box.w - box.h) / 2,
-      top: (box.h - box.w) / 2,
+      left: 0,
+      top: 0,
       width: box.h,
       height: box.w,
-      transform: [{ rotate: '90deg' }],
+      transform: [{ translateX: -slide }, { translateY: slide }, { rotate: '90deg' }],
     };
   } else if (fullNow) {
     frameStyle = { flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom };
