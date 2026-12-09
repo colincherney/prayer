@@ -52,3 +52,22 @@ export function prayerHaptic() {
   safely(impactAsync(ImpactFeedbackStyle.Soft));
   setTimeout(() => safely(notificationAsync(NotificationFeedbackType.Success)), 180);
 }
+
+/**
+ * The story game's moments (see "haptics" in scripts/build-long-way-home.js): a blow landing, a hurt, a big flash, a
+ * guard or a scene sweeping in, something picked up, a prayer, a win.
+ */
+export function gameHaptic(kind: string) {
+  if (kind === 'pray') return prayerHaptic();
+  if (kind === 'soft') return softHaptic();
+  if (kind === 'success') return authHaptic('success');
+  if (kind === 'press') return authHaptic('press');
+  if (Platform.OS === 'android') {
+    if (kind === 'hit' || kind === 'big') safely(performAndroidHapticsAsync(AndroidHaptics.Context_Click));
+    else if (kind === 'hurt') safely(performAndroidHapticsAsync(AndroidHaptics.Reject));
+    return;
+  }
+  if (kind === 'hit') safely(impactAsync(ImpactFeedbackStyle.Medium));
+  else if (kind === 'big') safely(impactAsync(ImpactFeedbackStyle.Heavy));
+  else if (kind === 'hurt') safely(impactAsync(ImpactFeedbackStyle.Rigid));
+}

@@ -66,7 +66,7 @@ swap(
 );
 swap(
   "$('board').addEventListener('pointerdown',e=>{if(N<=7)return;",
-  "$('board').addEventListener('pointerdown',e=>{if(N<=7||e.isPrimary===false)return;",
+  "$('board').addEventListener('pointerdown',e=>{if((N<=7&&!window.__lwhE)||e.isPrimary===false)return;",
   'drag start',
 );
 swap(
@@ -220,6 +220,66 @@ swap(
   'the hope "Let someone carry you" promises',
 );
 swap('sound:SND.on,pal:SAVE.pal}', 'sound:SND.on,pal:SAVE.pal,diff:SAVE.diff}', 'what Reset keeps');
+// ---------------------------------------------------------------- no interlude
+// The design page has an interlude, "The Brothers" (after Dostoevsky), in a tavern that opens on the island after four
+// portals. It is taken out of the game here: the tavern is not on the island, nothing points to it, the Magi doesn't
+// send you there, and it isn't in the journal. Its text is still in the design page, with no way left to reach it.
+// (A save that had finished it keeps that fact, unused, so nothing has to be changed in anybody's save.)
+swap(",tavern:{r:TAVERN.r,c:TAVERN.c,kind:'tavern',name:'The Metropolis'}", '', 'the tavern on the island');
+// (the marker over the gate, when all sixteen portals are done, used to wait behind the tavern's)
+swap("if(tavernOpen()&&!SAVE.done.brothers)m.add('npc:tavern');else if(doneCount()==16", 'if(doneCount()==16', "the tavern's marker");
+swap(
+  "n<8?(SAVE.done.brothers?'You sat with the brothers. Good. Ivan is not wrong to weep; he is only wrong to weep alone.':'There is a lamp lit in the tavern now. Go and listen to the brothers. Listen especially to the one who is angry.'):n<16?",
+  'n<16?',
+  'what the Magi says about the tavern',
+);
+swap('CHAPTERS.concat([BROTHERS]).filter(c=>SAVE.done[c.id])', 'CHAPTERS.filter(c=>SAVE.done[c.id])', 'the interlude in the journal');
+if (html.split('startChapter(-1,BROTHERS)').length !== 2) throw new Error('build-long-way-home: the interlude starts from somewhere new in the design page');
+// ---------------------------------------------------------------- pinch to zoom
+// The island could only be zoomed with the + and - buttons. Now two fingers on the board zoom it, between the same
+// limits as the buttons, and what is under the fingers stays under them (so two fingers also slide the view). A tap
+// can't come out of a pinch: the board ignores the fingers until they have all lifted. The small chapter boards have
+// no camera and are not zoomed. (__lwhE is how much taller than usual the board is drawn: see full screen, below.)
+swap(
+  "$('zOut').onclick=()=>{CAM.z=Math.max(.42,CAM.z-.15);camApply()};",
+  "$('zOut').onclick=()=>{CAM.z=Math.max(.42,CAM.z-.15);camApply()};\n" +
+    [
+      "(function(){const P=new Map(),bd=$('board');let PZ=null;",
+      'const mid=()=>{const[a,b]=[...P.values()],r=bd.getBoundingClientRect(),T=window.__lwhTurn,u=360/((T?r.height:r.width)||360),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;',
+      ' return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,sx:(T?my-r.top:mx-r.left)*u-180,sy:(T?r.right-mx:my-r.top)*u-(window.__lwhE||0)-150}};',
+      "bd.addEventListener('pointerdown',e=>{if(e.pointerType=='mouse')return;if(e.isPrimary)P.clear();P.set(e.pointerId,{x:e.clientX,y:e.clientY});",
+      ' if(P.size==2&&(N>7||window.__lwhE)){const m=mid();PZ={d:m.d,z:CAM.z,wx:CAM.x+m.sx/CAM.z,wy:CAM.y+m.sy/CAM.z};DRAG=null;DRAGGED=true;window.__lwhHeld=N>7}});',
+      "window.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;if(!PZ||P.size<2)return;",
+      ' const m=mid();CAM.z=Math.max(N>7?.42:1,Math.min(N>7?1.4:1.8,PZ.z*m.d/PZ.d));camTo(PZ.wx-m.sx/CAM.z,PZ.wy-m.sy/CAM.z)});',
+      'const up=e=>{if(!P.delete(e.pointerId))return;if(PZ){PZ=null;if(P.size)setTimeout(()=>{DRAGGED=true},0)}};',
+      "window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);",
+      // (for the end of the page: a chapter's board is put at this zoom, at the top of its picture)
+      'window.__lwhZoom=z=>{if(N>7)return;CAM.z=z;CAM.x=180;CAM.y=-1e4;camApply()}})();',
+    ].join('\n'),
+  'zoom buttons (pinch)',
+);
+// In full screen the island's board is drawn taller than 300 units (see "a taller island" at the end of the page):
+// the camera has to know, so the view still stops at the island's edges.
+swap('hw=180/CAM.z,hh=150/CAM.z;', 'hw=180/CAM.z,hh=(150+(window.__lwhE||0))/CAM.z;', "the camera's reach");
+// A chapter's little board had no camera at all: it was drawn once, to fit. In full screen, where the board is taller,
+// it gets the island's camera: it starts zoomed in (__lwhZ, set at the end of the page) with the view following the
+// pal, and it can be dragged and pinched like the island (never smaller than fitting). The view may run on past the
+// foot of the board, into open water, so the board can sit high, clear of the words and the buttons that come up.
+swap("if(N<=7){el.removeAttribute('transform');return}", "if(N<=7&&!window.__lwhE){el.removeAttribute('transform');return}", 'the camera on a small board');
+swap('Bm=pos(N-1,N-1).y+H+D+20,', 'Bm=pos(N-1,N-1).y+H+D+20+(N<=7?2*(window.__lwhE||0):0),', "the camera's floor");
+swap("function startChapter(i,obj){MODE='chapter';N=7;", "function startChapter(i,obj){MODE='chapter';N=7;window.__lwhHeld=false;CAM.z=window.__lwhE?window.__lwhZ||1:1;CAM.x=180;CAM.y=-1e4;", 'a chapter starts zoomed');
+// ---------------------------------------------------------------- haptics
+// The game's sounds are its moments: a blow landing, a hurt, a guard going up, something picked up, a prayer, a win.
+// Each of those now also tells the app (a "hap" message), which answers with a tap the hand can feel, whether or not
+// the sound is on. Steps and button blips are left out: every button already ticks (see "tap" at the end of the page),
+// and a buzz for every tile walked would be noise.
+swap(
+  'noise(1.2,.05,3000,0,.5,8000)}};',
+  'noise(1.2,.05,3000,0,.5,8000)}};\n' +
+    "(function(){const K={hit:'hit',hurt:'hurt',flash:'big',guard:'soft',whoosh:'soft',open:'soft',collect:'press',pray:'pray',chime:'success',victory:'success'};" +
+    "Object.keys(K).forEach(n=>{const f=SFX[n];if(typeof f!='function')return;SFX[n]=function(){try{window.__lwhPost&&window.__lwhPost({t:'hap',k:K[n]})}catch(e){}return f.apply(this,arguments)}})})();",
+  'the sound effects (haptics)',
+);
 // ---------------------------------------------------------------- the Magi stands beside the gate, not in front of it
 // He stood on the tile straight in front of the gate in the middle of the island (7,7 with the gate on 6,6), so on the
 // board he was drawn over it. He's two tiles along now (7,9): still by the gate, with the gate in full view. A piece
@@ -266,13 +326,13 @@ swap('par.insertBefore(el,nx)}', 'if(el.nextElementSibling!==nx)par.insertBefore
 // The island's view followed the pal on every walk, so a view you had dragged somewhere else snapped back to the pal
 // the moment it took a step. Now a view you have dragged is held: walking leaves it alone. It goes back to following
 // when the game itself frames the pal again (coming back to the island, leaving Decorate).
-swap('if(DRAGGED)camTo(DRAG.cx-dx,DRAG.cy-dy)', 'if(DRAGGED){window.__lwhHeld=true;camTo(DRAG.cx-dx,DRAG.cy-dy)}', 'a dragged view');
+swap('if(DRAGGED)camTo(DRAG.cx-dx,DRAG.cy-dy)', 'if(DRAGGED){window.__lwhHeld=N>7;camTo(DRAG.cx-dx,DRAG.cy-dy)}', 'a dragged view');
 swap('function camOnPet(){const p=', 'function camOnPet(){window.__lwhHeld=false;const p=', 'framing the pal');
 {
   const follow = 'if(N>7&&!DECO.on)camTo(x,y-24)';
   // (twice: the glide above, and the design page's own step-by-step walk, kept for reduced motion)
   if (html.split(follow).length !== 3) throw new Error('build-long-way-home: the view following a walk changed in the design page');
-  html = html.split(follow).join('if(N>7&&!DECO.on&&!window.__lwhHeld)camTo(x,y-24)');
+  html = html.split(follow).join('if((N>7||window.__lwhE)&&!DECO.on&&!window.__lwhHeld)camTo(x,y-24)');
 }
 if (!html.includes('.ring ellipse{animation:rg 7s linear infinite}')) {
   throw new Error('build-long-way-home: the ring under a duel changed in the design page (its pace is set in the style sheet below)');
@@ -481,6 +541,38 @@ html.lwhOpts .lwhsheet{display:flex;animation:lwhUp .2s ease-out}
 /* the journal or the pal chooser is showing: it has the sheet to itself */
 .lwhsheet.pan .tools,.lwhsheet.pan .note,.lwhsheet.pan .hint{display:none}
 .lwhsheet .card{margin:0;padding:2px 2px 10px;border:0;border-radius:0;background:none}
+/* ---- the banner that sweeps in before a fight ---- */
+/* "Inner voice / The Hiding / what it says": on a phone what it says runs to two lines, and the second fell out of the
+   dark band onto the pale stripe under it, where it couldn't be read. The dark band is taller now and starts higher,
+   the words start higher in it and are set a little tighter, so two lines (and three) stay on the dark. */
+.cut .b1{top:20%;height:58%}
+.cut .b2{top:26%;height:45%}
+.cut .b3{top:69%}
+.cut .tx{top:29%}
+.cut .t{font-size:clamp(26px,8vw,40px);margin:5px 0 4px}
+.cut .s{font-size:14px;line-height:1.3;max-width:96%;text-wrap:balance}
+/* ---- a steady screen ---- */
+/* The page used to be one long scroll: when words grew or buttons and cards came out under the board, the whole page
+   slid up to show them and slid back afterwards, and the board went with it. Now the page itself never scrolls. It
+   is exactly as tall as the screen: where you are and the board stay put at the top, and everything under the board
+   (the bars, the words, the buttons, the cards) is in a part of its own, .lwhlow, which takes the room that is left
+   and scrolls inside itself when it has to. (It starts 24px up, over the bottom edge of the board, because the words
+   overlap the board a little and their name tag sticks up above them; it lets touches through to the board there.)
+   The banner with the title is gone: the line under it already says where you are, and the board gets its room. */
+html:not(.lwhFull),html:not(.lwhFull) body{height:100%;overflow:hidden}
+html:not(.lwhFull) main{box-sizing:border-box;height:100vh;display:flex;flex-direction:column}
+html:not(.lwhFull) main>*{flex:none}
+html:not(.lwhFull) main>h1{display:none}
+html.lwhHasFs:not(.lwhFull) .track{margin-right:50px}
+html:not(.lwhFull) .lwhlow{position:relative;z-index:2;flex:1 1 0;min-height:0;margin:-24px -14px 0;padding:24px 14px 6px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;pointer-events:none}
+html:not(.lwhFull) .lwhlow>*{pointer-events:auto}
+html:not(.lwhFull) .bars{margin:8px 0 16px}
+html.lwhFull .lwhlow{display:contents}
+/* A taller board (full screen, see the end of the page): the board runs down to where the words begin, and the words
+   and buttons are pinned to the bottom of the screen instead of following the board. When buttons come out, that
+   part grows upwards over the foot of the board; the board itself doesn't move or change size. */
+html.lwhTall .duLeave{bottom:auto;top:var(--lwh-dl,60px)}
+html.lwhTall:not(.lwhFull) .lwhlow{position:absolute;left:0;right:0;bottom:calc(52px + var(--lwh-bottom,0px));flex:none;margin:0;max-height:72%}
 /* ---- full screen, on its side ---- */
 /* The app hides its tab bar and the page lies on its side (see __lwhFull at the end of the page). The board
    stays put in the middle, with the words in a band under it like subtitles; the title, where you are and the options
@@ -573,6 +665,11 @@ var H=document.documentElement,main=document.querySelector('main');
 // so each does what it always did, but they're moved into a sheet that opens from a strip at the bottom of the
 // screen. The journal and the pal chooser, which the game writes into its card under the board, open in the sheet
 // too. So nothing of the options is under the game any more, and the game window stays put while they're used.
+// A steady screen (see the style sheet): everything under the board goes into a part of its own that scrolls.
+var low=null;
+try{(function(){var first=document.getElementById('bars');if(!main||!first||first.parentNode!==main)return;
+var w=document.createElement('div');w.className='lwhlow';w.id='lwhLow';main.insertBefore(w,first);
+['bars','vn','acts','card'].forEach(function(id){var e=document.getElementById(id);if(e&&e.parentNode===main)w.appendChild(e)});low=w})()}catch(e){}
 var dock=null;
 try{(function(){
 var tools=document.querySelector('.tools'),note=document.querySelector('.note'),card=document.getElementById('card');
@@ -603,7 +700,7 @@ var hide=function(){open=false;viaList=false;tip('');H.classList.remove('lwhOpts
 var menuCard=function(){return card.style.display=='block'&&(card.classList.contains('jr')||!!card.querySelector('.palgrid'))};
 var sync=function(){
 if(menuCard()){if(card.parentNode!==bd){viaList=open;bd.appendChild(card);if(!open)show();bd.scrollTop=0}}
-else if(card.parentNode===bd){main.appendChild(card);if(!viaList)hide();viaList=false;who()}
+else if(card.parentNode===bd){(low||main).appendChild(card);if(!viaList)hide();viaList=false;who()}
 panel=card.parentNode===bd;sheet.classList.toggle('pan',panel);shut.textContent=panel&&viaList?'Back':'Done'};
 new MutationObserver(sync).observe(card,{attributes:true,attributeFilter:['style','class'],childList:true});
 // (closed with the game's own button, so the game knows it's closed)
@@ -636,13 +733,18 @@ row.appendChild(seg);tools.appendChild(row);mark();
 d.addEventListener('click',mark)}
 dock=d;window.__lwhOpts=true;
 })()}catch(e){post({t:'error',m:'options: '+String(e&&e.message||e)})}
-// Keep the buttons in reach. When the choices, the commands or the hand of cards end up under the options strip, the
-// page slides up just enough to show them, but never so far that the top of the board leaves the screen.
+// Keep the buttons in reach. When the choices, the commands or the hand of cards don't fit under the words, the part
+// under the board scrolls just enough to show them (and back to its top when they have gone). The board and the page
+// don't move. (Sideways full screen, which has its own layout, still scrolls its column of buttons.)
 var pend=0;
 // where something starts and ends down the page (on a turned page, down the page is across the glass)
 function edge(el){var r=el.getBoundingClientRect();return turn?{top:window.innerWidth-r.right,bottom:window.innerWidth-r.left}:r}
 function reveal(){pend=0;
 var a=document.getElementById('acts'),s=document.getElementById('stageWrap');
+if(low&&!wide){if(!a)return;
+if(!a.firstElementChild){if(low.scrollTop>0)low.scrollTo({top:0,behavior:'smooth'});return}
+var gap=a.getBoundingClientRect().bottom-(low.getBoundingClientRect().bottom-6);
+if(gap>1)low.scrollBy({top:gap,behavior:'smooth'});return}
 if(!a||!s||!main||!a.firstElementChild)return;
 // (full screen, decorating: the tray is a long list beside the board, and scrolling it is the player's business)
 if(wide&&a.classList.contains('tray'))return;
@@ -663,8 +765,51 @@ if(window.ResizeObserver){var ro=new ResizeObserver(soon);ro.observe(acts);ro.ob
 // The big island has a camera (a transform on #cam); the small boards don't.
 try{
 var cam=document.getElementById('cam');
-var pan=function(){document.documentElement.classList.toggle('lwhPan',cam.hasAttribute('transform'))};
+var pan=function(){var on=cam.hasAttribute('transform');if(on!==H.classList.contains('lwhPan')){H.classList.toggle('lwhPan',on);tall()}};
 new MutationObserver(pan).observe(cam,{attributes:true,attributeFilter:['transform']});pan();
+}catch(e){}
+// A taller board. Full screen (upright) used to give the game the whole screen and then leave the bottom of it
+// empty: the board kept its everyday shape. Now the board grows downwards to take the room that is left over the
+// options strip. Its picture is drawn taller, not stretched: board units are added above and below, and the sky
+// behind is scaled up to cover them. On the island they are added evenly (__lwhE each side, which the camera and the
+// pinch know about), so more of the island is in view. A chapter's little board is zoomed in to fill more of the
+// taller picture and sits at the top of it, and a fight keeps its size at the top (what is added goes underneath, as
+// floor), because the foot of the board is where the buttons and the cards come up. The room is worked out when something big changes
+// (full screen, the island or a chapter, the decorate tray, the screen's size) and not as the words or the buttons
+// change, so the board doesn't jump about. Only the title screen keeps its everyday shape.
+var tallOn=false,tallKey='0/0',EB=0;
+// the fight's backdrop is one rectangle the size of the old picture: it is made to cover the taller one
+function tallDuel(){var bg=document.getElementById('duBg'),r=bg&&bg.querySelector('rect');
+if(r&&r.getAttribute('height')!==String(300+EB))r.setAttribute('height',300+EB)}
+function tall(){
+var bd=document.getElementById('board'),st=document.getElementById('stageWrap'),ds=document.getElementById('duSvg'),ts=document.getElementById('ts'),a=document.getElementById('acts'),want=0,w=0;
+if(!bd||!st)return;
+var sb=document.getElementById('stagebtns'),isle=!!(sb&&sb.classList.contains('on'));
+if(tallOn&&(!ts||ts.classList.contains('off'))){
+w=bd.getBoundingClientRect().width;var top=st.getBoundingClientRect().top,mr=main.getBoundingClientRect();
+// under the board: the words (124px, of which 10 lie over the board) and a little air; main's padding is the room
+// for the options strip. Buttons come up over the foot of the board (see the style sheet). The decorate tray is two
+// rows that stay out, and you need the whole island to decorate it, so while it is out the board leaves it room.
+var room=mr.bottom-(parseFloat(getComputedStyle(main).paddingBottom)||0)-top-114-10-(isle&&a&&a.classList.contains('tray')?200:0);
+if(w>0){var nat=w*300/360,h=Math.max(nat,Math.min(Math.floor(room),nat*1.6));want=Math.round((h/w*360-300)/2);if(want<4)want=0}}
+var key=want+'/'+(isle?1:0);
+if(key===tallKey)return;
+tallKey=key;EB=2*want;window.__lwhE=want;H.classList.toggle('lwhTall',want>0);
+var k=(300+2*want)/300;window.__lwhZ=Math.min(1.45,k);
+bd.setAttribute('viewBox','0 '+(-want)+' 360 '+(300+2*want));if(ds)ds.setAttribute('viewBox','0 0 360 '+(300+2*want));
+var t=want?'translate(180 150) scale('+k.toFixed(4)+') translate(-180 -150)':'';
+['sky','atmo'].forEach(function(id){var g=document.getElementById(id);if(!g)return;if(t)g.setAttribute('transform',t);else g.removeAttribute('transform')});
+// (the fight's Leave button sat at the foot of the picture, which is where the words and cards come up now: it goes
+// under your own bar at the top instead, this many pixels down)
+H.style.setProperty('--lwh-dl',Math.round(58*w/360)+'px');
+tallDuel();
+try{if(!isle&&window.__lwhZoom)window.__lwhZoom(want?window.__lwhZ:1);camApply()}catch(e){}
+soon()}
+try{
+var seen=function(id){var el=document.getElementById(id);if(el)new MutationObserver(tall).observe(el,{attributes:true,attributeFilter:['class']})};
+seen('ts');seen('acts');seen('stagebtns');
+var dbg=document.getElementById('duBg');if(dbg)new MutationObserver(tallDuel).observe(dbg,{childList:true});
+window.addEventListener('resize',tall);
 }catch(e){}
 // Full screen, on its side. The button asks the app; the app hides its tab bar and calls __lwhFull with how much the
 // notch (l) and the home bar (r) take of the two short ends, and whether the screen is upright (t), in which case the
@@ -695,13 +840,14 @@ window.__lwhTurn=turn;
 H.classList.toggle('lwhFull',wide);H.classList.toggle('lwhTurn',turn);
 H.style.setProperty('--lwh-l',L+'px');H.style.setProperty('--lwh-r',R+'px');
 fit();
+tallOn=big&&!!u;window.scrollTo(0,0);if(low)low.scrollTop=0;tall();
 if(fsb){fsb.innerHTML=big?fsIn:fsOut;fsb.setAttribute('aria-label',big?'Leave full screen':'Play full screen')}
 window.scrollTo(0,0);if(main)main.scrollTop=0;soon()};
 if(B.full&&main){
 fsb=document.createElement('button');fsb.type='button';fsb.id='lwhFs';fsb.className='lwhfs';
 fsb.innerHTML=fsOut;fsb.setAttribute('aria-label','Play full screen');
 fsb.onclick=function(){post({t:'full',on:!big})};
-main.insertBefore(fsb,main.firstChild)}
+main.insertBefore(fsb,main.firstChild);H.classList.add('lwhHasFs')}
 // ok: the game got as far as drawing its title screen. If it didn't, the app says so instead of showing a blank page.
 var ts=document.getElementById('ts');
 post({t:'ready',ok:!!(ts&&ts.firstElementChild)});

@@ -17,7 +17,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WebView as WebViewType, WebViewMessageEvent, WebViewProps } from 'react-native-webview';
 
-import { authHaptic } from '@/components/saint/authHaptics';
+import { authHaptic, gameHaptic } from '@/components/saint/authHaptics';
 import { FONTS } from '@/components/saint/theme';
 import { useAuth } from '@/lib/auth';
 import { useMemoryPressure } from '@/lib/memoryPressure';
@@ -345,7 +345,7 @@ export default function StoryScreen() {
 
   const handle = useCallback((raw: unknown, forKey: string) => {
     if (typeof raw !== 'string') return;
-    let msg: { t?: string; v?: unknown; ok?: unknown; m?: unknown; on?: unknown };
+    let msg: { t?: string; v?: unknown; ok?: unknown; m?: unknown; on?: unknown; k?: unknown };
     try {
       msg = JSON.parse(raw);
     } catch {
@@ -358,6 +358,9 @@ export default function StoryScreen() {
       (value === null ? AsyncStorage.removeItem(forKey) : AsyncStorage.setItem(forKey, value)).catch(() => {});
     } else if (msg.t === 'tap') {
       authHaptic('select');
+    } else if (msg.t === 'hap') {
+      // a moment in the game that should be felt: a blow, a hurt, a prayer, a win
+      if (typeof msg.k === 'string' && focused.current) gameHaptic(msg.k);
     } else if (msg.t === 'ready') {
       // the page ran to its end, but the game in it never drew its first screen
       if (msg.ok === false) setFailed(true);
