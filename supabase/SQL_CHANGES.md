@@ -1254,3 +1254,72 @@ delete the three Vault secrets.
 Later on 2026-12-08: the Vault secrets `resend_api_key` and `report_alert_emails` were added by the owner, and
 `report_alert_emails` was then changed (with `vault.update_secret`) to the owner's personal address, because Resend
 only delivers to the account's own address until a domain is verified. A test email sent from SQL was accepted (200).
+
+## The Sword of the Spirit out of testing mode again (2026-12-08)
+
+The owner finished testing ("the june event works"). `supabase/migrations/20261125_sword_testing_mode_off.sql` was
+run in the dashboard SQL editor: the event is back to Jun 1 to Jun 30, 2027, `allow_test_dates` false, `test_today`
+removed, the community count reset to 0. What testers earned is kept. **Revert (to test again):** the "back in testing
+mode" entry above.
+
+## Security lock-down (2026-12-08)
+
+Applied in the dashboard SQL editor: `supabase/migrations/20261208_security_lockdown.sql`.
+
+- `insert, update` revoked from `anon, authenticated` on `prayers`, `reflections`, `prayer_updates`, `users` (these
+  are written only by the edge functions; delete of your own rows is unchanged).
+- `truncate, references, trigger` revoked from `anon, authenticated` on every public table.
+- `insert, update, delete` revoked from `anon` on every public table (it only had them on `KJV`, `CPVD`,
+  `bible_highlights`, `bible_notes`, `bible_reads`).
+- Policy `group prayers members only` on `prayers` now also requires `approved = 'y' or user_id = auth.uid()`.
+
+**Revert:**
+
+```sql
+grant insert, update on public.prayers, public.reflections, public.prayer_updates, public.users to authenticated;
+grant truncate, references, trigger on all tables in schema public to authenticated;
+grant insert, update, delete, truncate, references, trigger
+  on public."KJV", public."CPVD", public.bible_highlights, public.bible_notes, public.bible_reads to anon;
+alter policy "group prayers members only" on public.prayers
+  using ((group_id is null or user_id = auth.uid() or is_group_member(group_id)) and not is_hidden_author(user_id));
+```
+
+Not a DB change, but part of the same pass: `notify-daily-reminder`, `notify-social-proof` and `notify-winter-event`
+now refuse any caller but the scheduler (`_shared/schedulerOnly.ts`). **They still have to be deployed.**
+
+## Security pass, part 2: posting limits and unused entry points (2026-12-08)
+
+Applied in the dashboard SQL editor: `supabase/migrations/20261208_security_rate_limits.sql`.
+
+- New `private.rate_events` and `public.take_rate_limit(kind)` (per person: prayer 10/hour 30/day, note 60/200,
+  update 15/40, pair 10/30, group 5/10). The five posting edge functions call it before moderation
+  (`_shared/rateLimit.ts`). **It only takes effect once those functions are deployed.**
+- `is_hidden_author` and `generate_invite_code` no longer callable signed out.
+- Dropped the storage policy `Public read-only access` (it only allowed listing the old public image bucket; files
+  still load by URL, checked).
+- Dropped the unused `pg_graphql` extension.
+
+**Revert:**
+
+```sql
+drop function if exists public.take_rate_limit(text);
+drop table if exists private.rate_events;
+grant execute on function public.is_hidden_author(uuid), public.generate_invite_code() to anon;
+create policy "Public read-only access" on storage.objects for select
+  using (bucket_id = 'images for saint central from unsplash');
+create extension if not exists pg_graphql;
+```
+
+## Edge functions deployed for the security pass (2026-12-08, evening)
+
+Deployed through the dashboard code editor, by adding the check to the code that was already live (not by uploading
+the repo files): `notify-daily-reminder`, `notify-social-proof`, `notify-winter-event` (scheduler-only check) and
+`submit-prayer`, `submit-reflection`, `submit-prayer-update`, `submit-pair-intent`, `create-group` (posting limit).
+The live copies carry the check inline; the repo copies do the same thing through `_shared/schedulerOnly.ts` and
+`_shared/rateLimit.ts`. Either is fine to deploy later. **Revert:** redeploy the previous version from the function's
+page, or remove the block marked "Only the database scheduler" / "Posting limit per person".
+
+Not yet confirmed: that the scheduler's own calls still get through (no scheduled call had run when this was
+written). Check with
+`select status_code, count(*) from net._http_response where created > now() - interval '1 day' group by 1;`
+A run of 401s means the scheduler's stored key does not match and the notify functions should be rolled back.

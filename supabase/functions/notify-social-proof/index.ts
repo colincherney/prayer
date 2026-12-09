@@ -2,6 +2,7 @@
 // people are praying for them. Invoked by pg_cron every ~10 min.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isScheduler } from '../_shared/schedulerOnly.ts';
 
 const MIN_AGE_MIN = 60;
 const MAX_AGE_MIN = 180;
@@ -77,6 +78,8 @@ Deno.serve(async (req) => {
   const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false },
   });
+  // Only the database scheduler may start this: the app's public key passes the gateway too.
+  if (!(await isScheduler(req, admin, SUPABASE_SERVICE_ROLE_KEY))) return json({ error: 'unauthorized' }, 401);
 
   const minCutoff = new Date(Date.now() - MAX_AGE_MIN * 60_000).toISOString();
   const maxCutoff = new Date(Date.now() - MIN_AGE_MIN * 60_000).toISOString();

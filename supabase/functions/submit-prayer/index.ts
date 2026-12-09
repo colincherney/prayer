@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { withinRateLimit } from '../_shared/rateLimit.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -138,6 +139,7 @@ Deno.serve(async (req) => {
 
   let modResult;
   try {
+    if (!(await withinRateLimit(userClient, 'prayer'))) return json({ error: 'rate_limited' }, 429);
     modResult = await moderate(`${title}\n\n${body}`);
   } catch (e) {
     console.error('moderation failed', e);

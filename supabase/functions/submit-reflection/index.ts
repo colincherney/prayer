@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { withinRateLimit } from '../_shared/rateLimit.ts';
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 const PUSH_CHUNK = 100;
@@ -234,6 +235,7 @@ Deno.serve(async (req) => {
 
   let modResult;
   try {
+    if (!(await withinRateLimit(userClient, 'note'))) return json({ error: 'rate_limited' }, 429);
     modResult = await moderate(prayerRow.body ?? '', content);
   } catch (e) {
     console.error('moderation failed', e);
