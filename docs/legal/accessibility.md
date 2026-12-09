@@ -16,6 +16,9 @@ Guidelines (WCAG) 2.1, Level AA, in the app and on our website, and we treat tha
 - Motion is toned down when "Reduce Motion" is on.
 - Colour is not the only way anything important is shown.
 - Tap targets are at least 44 points.
+- Sound effects and music each have their own off switch (Me, Settings), and vibration in the story game has one too.
+  Music does not start by itself while VoiceOver or TalkBack is on, and everything follows your phone's silent switch.
+- Nothing in the app depends on hearing a sound.
 
 ## Known limits
 

@@ -26,6 +26,7 @@ import { refreshPrayerStreakWidget, setPrayerStreakWidgetUser, setPrayerWidgetTh
 import { localDay } from '@/lib/quests';
 import { PETS } from '@/components/pets/registry';
 import { preloadReleases, ReleasesProvider } from '@/lib/releases';
+import { preloadSounds } from '@/lib/sounds';
 import { preloadWinter } from '@/lib/winterEvent';
 import { preloadWinterLook } from '@/components/saint/winterLord';
 import { WinterGate } from '@/components/winter/WinterGate';
@@ -214,7 +215,7 @@ export default function RootLayout() {
   // The splash stays up during these quick reads, so no screen ever draws the default pet first.
   const [preloaded, setPreloaded] = useState(false);
   useEffect(() => {
-    Promise.all([preloadPet(), preloadReleases(), preloadLocal(), preloadWinter(), preloadWinterLook(), preloadPrayerRoom(), preloadAppearanceMode(), preloadSaintTheme()]).finally(() => setPreloaded(true));
+    Promise.all([preloadPet(), preloadReleases(), preloadLocal(), preloadWinter(), preloadWinterLook(), preloadPrayerRoom(), preloadAppearanceMode(), preloadSaintTheme(), preloadSounds()]).finally(() => setPreloaded(true));
   }, []);
   if (!preloaded) return null;
 

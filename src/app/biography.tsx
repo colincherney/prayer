@@ -482,6 +482,8 @@ function WheelItem({ item, index, scrollY, onPress }: {
 
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={String(item)}
       onPress={onPress}
       style={{ height: WHEEL_ITEM_H, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
       <Animated.Text

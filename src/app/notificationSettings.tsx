@@ -172,7 +172,7 @@ export default function NotificationSettingsScreen() {
       <StatusBar barStyle="dark-content" />
       <ScrollView contentContainerStyle={{ paddingBottom: 80 }} showsVerticalScrollIndicator={false}>
         <View style={styles.brandRow}>
-          <Pressable onPress={() => router.back()} style={styles.iconBtnSurface}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={styles.iconBtnSurface}>
             <BackIcon size={15} color={THEME.ink} />
           </Pressable>
           <Text style={styles.brandText}>

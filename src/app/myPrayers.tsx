@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { router } from '@/lib/nav';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -31,7 +31,8 @@ import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/them
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
 import {
-  fetchPrayerHistory, fetchPrayerStats, MyPrayer, PrayerFilter, PrayerStats, UpdateKind, UpdateVisibility,
+  fetchGivenIndex, fetchGivenPage, fetchPrayerHistory, fetchPrayerStats, GIVEN_PAGE_SIZE, GivenEntry, GivenPrayer,
+  MyPrayer, PrayerFilter, PrayerStats, UpdateKind, UpdateVisibility,
 } from '@/lib/prayerHistory';
 import { supabase } from '@/lib/supabase';
 import { PageLoader } from '@/components/saint/PageLoader';
@@ -49,6 +50,11 @@ const monthFormatter = new Intl.DateTimeFormat('en', { month: 'long', year: 'num
 const dateFormatter = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' });
 const formatDate = (iso: string) => dateFormatter.format(new Date(iso));
 const monthOf = (prayer: MyPrayer) => monthFormatter.format(new Date(prayer.createdAt));
+const monthOfIso = (iso: string) => monthFormatter.format(new Date(iso));
+/** The two halves of the calendar: what you asked for, and what you gave. */
+type CalendarView = 'mine' | 'given';
+type Row = MyPrayer | GivenPrayer;
+const isGiven = (row: Row): row is GivenPrayer => 'lastAt' in row;
 const numberOf = (n: number | undefined) => n === undefined ? '—' : n.toLocaleString();
 
 function SearchIcon({ color }: { color: string }) {
@@ -89,6 +95,45 @@ function PrayerCard({ prayer, onPress }: { prayer: MyPrayer; onPress: () => void
   );
 }
 
+/** A prayer of somebody else's that you prayed for or wrote to. Tap to open it and write to them. */
+function GivenCard({ prayer, onPress }: { prayer: GivenPrayer; onPress: () => void }) {
+  const { theme } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const open = false;
+  const gave = [
+    prayer.times > 0 ? (prayer.times === 1 ? 'You lit a candle' : `You prayed ${prayer.times.toLocaleString()} times`) : null,
+    prayer.notes.length > 0 ? (prayer.notes.length === 1 ? 'sent a note' : `sent ${prayer.notes.length} notes`) : null,
+  ].filter(Boolean).join(' and ');
+  return (
+    <Pressable accessibilityRole="button"
+      accessibilityLabel={`${gave}, ${formatDate(prayer.lastAt)}. ${prayer.text}`}
+      accessibilityHint="Opens the prayer, where you can send encouragement" onPress={onPress}
+      style={({ pressed }) => [styles.prayerCard, pressed && styles.pressed]}>
+      <View style={styles.prayerTop}>
+        <Text style={styles.smallText}>{formatDate(prayer.lastAt)}</Text>
+        <View style={[styles.statusBadge, prayer.status === 'answered' && styles.answeredBadge]}>
+          <Text style={styles.statusText}>{prayer.status === 'answered' ? '✦ Answered' : prayer.category}</Text>
+        </View>
+      </View>
+      <Text selectable={open} style={styles.prayerText} numberOfLines={open ? undefined : 4}>{prayer.text}</Text>
+      {prayer.notes.map(note => (
+        <View key={note.id} style={styles.givenNote}>
+          <View style={styles.timelineTop}>
+            <Text style={styles.timelineLabel}>Your encouragement</Text>
+            <Text style={styles.smallText}>{formatDate(note.createdAt)}</Text>
+          </View>
+          <Text selectable={open} style={styles.timelineBody} numberOfLines={open ? undefined : 3}>{note.content}</Text>
+        </View>
+      ))}
+      <View style={styles.prayerFooter}>
+        <Text style={[styles.smallText, { flex: 1 }]}>{gave}</Text>
+        <ArrowIcon size={16} color={theme.accent} />
+      </View>
+      {prayer.groupName ? <Text style={styles.groupText} numberOfLines={1}>Shared in {prayer.groupName}</Text> : null}
+    </Pressable>
+  );
+}
+
 export default function MyPrayersScreen() {
   const { simple } = useAppDisplay();
   const fontsLoaded = useSaintFonts();
@@ -112,6 +157,86 @@ export default function MyPrayersScreen() {
   const [updateTarget, setUpdateTarget] = useState<MyPrayer | null>(null);
   const historyRequest = useRef(0);
   const moreInFlight = useRef(false);
+  // The other half of the calendar: prayers of other people's that you prayed for or wrote to.
+  const params = useLocalSearchParams<{ view?: string }>();
+  const [view, setView] = useState<CalendarView>(params.view === 'given' ? 'given' : 'mine');
+  const [notesOnly, setNotesOnly] = useState(false);
+  const [givenIndex, setGivenIndex] = useState<GivenEntry[] | null>(null);
+  const [given, setGiven] = useState<GivenPrayer[]>([]);
+  /** How many of the index's entries have been asked for so far. */
+  const [givenTaken, setGivenTaken] = useState(0);
+  const [givenLoading, setGivenLoading] = useState(false);
+  const [givenError, setGivenError] = useState(false);
+  const [givenMore, setGivenMore] = useState(false);
+  const givenRequest = useRef(0);
+  const givenList = useMemo(
+    () => (givenIndex ?? []).filter(e => !notesOnly || e.notes.length > 0),
+    [givenIndex, notesOnly],
+  );
+
+  useFocusEffect(useCallback(() => {
+    if (view !== 'given') return;
+    const request = ++givenRequest.current;
+    setGiven([]);
+    setGivenTaken(0);
+    setGivenError(false);
+    setGivenMore(false);
+    if (!userId) {
+      setGivenIndex([]);
+      return;
+    }
+    setGivenLoading(true);
+    (async () => {
+      try {
+        const index = await fetchGivenIndex(userId);
+        if (givenRequest.current !== request) return;
+        setGivenIndex(index);
+        const list = index.filter(e => !notesOnly || e.notes.length > 0);
+        // a page can come back short (prayers since taken down): keep going until there is something to show
+        let taken = 0;
+        let rows: GivenPrayer[] = [];
+        while (rows.length === 0 && taken < list.length) {
+          rows = await fetchGivenPage(list.slice(taken, taken + GIVEN_PAGE_SIZE));
+          taken += GIVEN_PAGE_SIZE;
+          if (givenRequest.current !== request) return;
+        }
+        setGiven(rows);
+        setGivenTaken(Math.min(taken, list.length));
+      } catch {
+        if (givenRequest.current === request) setGivenError(true);
+      } finally {
+        if (givenRequest.current === request) setGivenLoading(false);
+      }
+    })();
+    return () => { givenRequest.current++; };
+  }, [view, userId, notesOnly, revision]));
+
+  const loadMoreGiven = async () => {
+    if (givenMore || givenLoading || givenTaken >= givenList.length) return;
+    const request = givenRequest.current;
+    setGivenMore(true);
+    setGivenError(false);
+    try {
+      const rows = await fetchGivenPage(givenList.slice(givenTaken, givenTaken + GIVEN_PAGE_SIZE));
+      if (givenRequest.current !== request) return;
+      setGiven(current => [...current, ...rows]);
+      setGivenTaken(Math.min(givenTaken + GIVEN_PAGE_SIZE, givenList.length));
+    } catch {
+      if (givenRequest.current === request) setGivenError(true);
+    } finally {
+      if (givenRequest.current === request) setGivenMore(false);
+    }
+  };
+  const rows: Row[] = view === 'given' ? given : myPrayers;
+  /** The prayed-for prayer that is open, to read and to write to. */
+  const [givenTarget, setGivenTarget] = useState<string | null>(null);
+  const givenOpen = given.find(p => p.id === givenTarget) ?? null;
+  const onNoteSent = (prayerId: string, content: string) => {
+    const now = new Date().toISOString();
+    const note = { id: `sent-${now}`, content, createdAt: now };
+    setGiven(current => current.map(p => p.id === prayerId ? { ...p, notes: [note, ...p.notes] } : p));
+    setGivenIndex(current => current && current.map(e => e.id === prayerId ? { ...e, notes: [note, ...e.notes] } : e));
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
@@ -203,7 +328,7 @@ export default function MyPrayersScreen() {
         </View>
         <View style={styles.headerSpacer} />
       </View>
-      <FlatList data={myPrayers} keyExtractor={p => p.id}
+      <FlatList<Row> data={rows} keyExtractor={p => p.id}
         style={styles.list} contentContainerStyle={[styles.page, { paddingBottom: insets.bottom + 28 }]}
         showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         ListHeaderComponent={
@@ -265,7 +390,37 @@ export default function MyPrayersScreen() {
             </View>
             </>}
 
-            <View style={styles.historyHeading}>
+            <View accessibilityRole="tablist" style={[styles.filters, styles.viewTabs]}>
+              {([['mine', 'Your prayers'], ['given', 'Prayed for']] as [CalendarView, string][]).map(([id, label]) => (
+                <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: view === id }}
+                  onPress={() => setView(id)} style={[styles.filter, view === id && styles.filterActive]}>
+                  <Text style={[styles.filterText, view === id && styles.filterTextActive]}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
+
+            {view === 'given' ? <>
+            <View style={[styles.historyHeading, { marginTop: 22 }]}>
+              <View style={styles.historyTitleBlock}>
+                <Text accessibilityRole="header" style={styles.sectionTitle}>Prayed for</Text>
+                <Text style={styles.smallText}>Every candle you’ve lit and every note you’ve sent.</Text>
+              </View>
+            </View>
+            <View accessibilityRole="tablist" style={styles.filters}>
+              {([[false, 'All'], [true, 'With your notes']] as [boolean, string][]).map(([only, label]) => (
+                <Pressable key={label} accessibilityRole="tab" accessibilityState={{ selected: notesOnly === only }}
+                  onPress={() => setNotesOnly(only)} style={[styles.filter, notesOnly === only && styles.filterActive]}>
+                  <Text style={[styles.filterText, notesOnly === only && styles.filterTextActive]}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <View style={[styles.resultsRow, { minHeight: 44 }]}>
+              <Text accessibilityLiveRegion="polite" style={styles.smallText}>
+                {givenLoading || givenIndex === null ? 'Finding the prayers you’ve carried…' : `${givenList.length.toLocaleString()} ${givenList.length === 1 ? 'prayer' : 'prayers'}`}
+              </Text>
+            </View>
+            </> : <>
+            <View style={[styles.historyHeading, { marginTop: 22 }]}>
               <View style={styles.historyTitleBlock}>
                 <Text accessibilityRole="header" style={styles.sectionTitle}>{simple ? 'My prayer requests' : 'Your prayers'}</Text>
                 {!simple && <Text style={styles.smallText}>Come back to any chapter.</Text>}
@@ -304,11 +459,22 @@ export default function MyPrayersScreen() {
                 <Text style={styles.sortText}>{oldestFirst ? 'Oldest first ↑' : 'Newest first ↓'}</Text>
               </Pressable>
             </View>
+            </>}
           </>
         }
-        renderItem={({ item, index }) => (
+        renderItem={({ item, index }) => isGiven(item) ? (
           <>
-            {index === 0 || monthOf(item) !== monthOf(myPrayers[index - 1]) ? (
+            {index === 0 || monthOfIso(item.lastAt) !== monthOfIso(given[index - 1]?.lastAt ?? item.lastAt) ? (
+              <View style={styles.monthHeading}>
+                <Text accessibilityRole="header" style={styles.monthText}>{monthOfIso(item.lastAt)}</Text>
+                <View style={styles.monthLine} />
+              </View>
+            ) : null}
+            <GivenCard prayer={item} onPress={() => setGivenTarget(item.id)} />
+          </>
+        ) : (
+          <>
+            {index === 0 || monthOf(item) !== monthOf(myPrayers[index - 1] ?? item) ? (
               <View style={styles.monthHeading}>
                 <Text accessibilityRole="header" style={styles.monthText}>{monthOf(item)}</Text>
                 <View style={styles.monthLine} />
@@ -317,7 +483,22 @@ export default function MyPrayersScreen() {
             <PrayerCard prayer={item} onPress={() => setUpdateTarget(item)} />
           </>
         )}
-        ListEmptyComponent={historyLoading ? (
+        ListEmptyComponent={view === 'given' ? (givenLoading || givenIndex === null) && !givenError ? (
+          <View style={styles.emptyCard}><PageLoader color={theme.accent} accessibilityLabel="Loading the prayers you prayed for" /></View>
+        ) : givenError ? (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyTitle}>Couldn’t load these prayers</Text>
+            <Text style={styles.emptyText}>Try again in a moment.</Text>
+            <PrimaryButton label="Try again" onPress={() => setRevision(r => r + 1)} />
+          </View>
+        ) : (
+          <View style={styles.emptyCard}>
+            <HeartIcon size={30} color={theme.accent} />
+            <Text style={styles.emptyTitle}>{notesOnly ? 'No notes sent yet' : 'No candles lit yet'}</Text>
+            <Text style={styles.emptyText}>{notesOnly ? 'When you send someone encouragement, their prayer and your words will be kept here.' : 'Every prayer you light a candle for will be kept here, so you can come back to it.'}</Text>
+            <PrimaryButton label="Light a candle" onPress={() => router.push('/explore')} />
+          </View>
+        ) : historyLoading ? (
           <View style={styles.emptyCard}><PageLoader color={theme.accent} accessibilityLabel="Loading prayer history" /></View>
         ) : historyError ? (
           <View style={styles.emptyCard}>
@@ -334,7 +515,19 @@ export default function MyPrayersScreen() {
               onPress={emptyHistory ? () => router.push('/prayerRequest') : resetFilters} />
           </View>
         )}
-        ListFooterComponent={myPrayers.length > 0 ? (
+        ListFooterComponent={view === 'given' ? given.length > 0 ? (
+          <View style={styles.listFooter}>
+            {givenError ? <Text accessibilityLiveRegion="polite" style={styles.emptyText}>More prayers couldn’t load. Give it another try.</Text> : null}
+            {givenTaken < givenList.length ? (
+              <Pressable accessibilityRole="button" accessibilityState={{ disabled: givenMore }} disabled={givenMore}
+                onPress={loadMoreGiven} style={({ pressed }) => [styles.loadMore, pressed && styles.pressed]}>
+                {givenMore ? <ActivityIndicator color={theme.accent} /> : <Text style={styles.linkText}>{givenError ? 'Try again' : 'Load more prayers'}</Text>}
+              </Pressable>
+            ) : (
+              <Text style={styles.endText}>That’s every prayer you’ve carried.</Text>
+            )}
+          </View>
+        ) : undefined : myPrayers.length > 0 ? (
           <View style={styles.listFooter}>
             {historyError ? <Text accessibilityLiveRegion="polite" style={styles.emptyText}>More prayers couldn’t load. Give it another try.</Text> : null}
             {total !== null && myPrayers.length < total ? (
@@ -348,6 +541,7 @@ export default function MyPrayersScreen() {
           </View>
         ) : undefined}
       />
+      <GivenSheet prayer={givenOpen} onClose={() => setGivenTarget(null)} onSent={onNoteSent} />
       <ReflectSheet prayer={updateTarget} onClose={() => setUpdateTarget(null)} onSubmitted={() => {
         setUpdateTarget(null);
         setRevision(r => r + 1);
@@ -356,6 +550,116 @@ export default function MyPrayersScreen() {
   );
 }
 const SCREEN_HEIGHT = Dimensions.get('window').height;
+/** As long as a note can be on the candle screen. */
+const NOTE_MAX = 1120;
+
+/** A prayer you prayed for, opened: all of it, the notes you sent, and room to send another. */
+function GivenSheet({ prayer, onClose, onSent }: {
+  prayer: GivenPrayer | null;
+  onClose: () => void;
+  onSent: (prayerId: string, content: string) => void;
+}) {
+  const { theme } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const insets = useSafeAreaInsets();
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  // the sheet keeps showing the prayer while it slides away
+  const [shown, setShown] = useState(prayer);
+  const openId = prayer?.id;
+  useEffect(() => {
+    if (prayer) setShown(prayer);
+  }, [prayer]);
+  useEffect(() => {
+    setNote('');
+    setError(null);
+    setSent(false);
+    setBusy(false);
+  }, [openId]);
+
+  const send = async () => {
+    const content = note.trim();
+    if (!prayer || !content || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const { data, error: e } = await supabase.functions.invoke('submit-reflection', { body: { prayer_id: prayer.id, content } });
+      if (e) {
+        setError('Couldn’t send. Try again.');
+      } else if (data?.ok === false) {
+        setError(data.reason === 'moderation_blocked' ? 'Couldn’t send. Try rewording your note.' : 'Couldn’t send. Try again.');
+      } else {
+        setNote('');
+        setSent(true);
+        onSent(prayer.id, content);
+      }
+    } catch {
+      setError('Couldn’t send. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal visible={!!prayer} animationType="slide" transparent statusBarTranslucent onRequestClose={onClose}>
+      <Pressable haptic={null} accessibilityLabel="Close" style={styles.sheetBackdrop} onPress={onClose} />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.sheetWrap} pointerEvents="box-none">
+        <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 18) }]}>
+          <View style={styles.sheetHandle} />
+          <View style={styles.sheetHeading}>
+            <Text accessibilityRole="header" style={styles.sheetTitle}>A prayer you carried</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close prayer" onPress={onClose} style={styles.sheetClose}>
+              <CloseIcon size={18} color={theme.ink} />
+            </Pressable>
+          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 4 }}>
+            {shown ? (
+              <>
+                <View style={styles.detailMeta}>
+                  <Text style={styles.smallText}>{formatDate(shown.lastAt)}</Text>
+                  <View style={styles.statusBadge}><Text style={styles.statusText}>{shown.status === 'answered' ? '✦ Answered' : shown.category}</Text></View>
+                </View>
+                <View style={styles.detailPrayer}>
+                  <Text selectable style={styles.detailBody}>{shown.text}</Text>
+                  <Text style={styles.smallText}>
+                    {shown.times > 0 ? (shown.times === 1 ? 'You lit a candle for this' : `You prayed for this ${shown.times.toLocaleString()} times`) : 'You wrote to them'} · {shown.groupName ?? 'Community'}
+                  </Text>
+                </View>
+
+                <Text style={styles.sheetLabel}>Send encouragement</Text>
+                <View style={styles.sheetTextareaCard}>
+                  <TextInput accessibilityLabel="Your note of encouragement" value={note} onChangeText={setNote}
+                    placeholder="A few kind words. They won’t see who it’s from." placeholderTextColor={theme.muted}
+                    multiline maxLength={NOTE_MAX} editable={!busy} style={styles.sheetTextarea} />
+                  <Text style={styles.sheetCount}>{note.length}/{NOTE_MAX}</Text>
+                </View>
+                {error ? <Text accessibilityLiveRegion="polite" style={styles.sheetError}>{error}</Text> : null}
+                {sent && !error ? <Text accessibilityLiveRegion="polite" style={[styles.smallText, { marginTop: 10 }]}>Your encouragement was delivered.</Text> : null}
+                <View style={{ marginTop: 12 }}>
+                  <PrimaryButton label={busy ? 'Sending…' : sent ? 'Send another' : 'Send anonymously'} disabled={!note.trim() || busy} onPress={send} />
+                </View>
+
+                {shown.notes.length > 0 ? (
+                  <>
+                    <Text accessibilityRole="header" style={styles.timelineHeading}>Notes you’ve sent</Text>
+                    {shown.notes.map(n => (
+                      <View key={n.id} style={styles.timelineEntry}>
+                        <Text style={styles.smallText}>{formatDate(n.createdAt)}</Text>
+                        <Text selectable style={styles.timelineBody}>{n.content}</Text>
+                      </View>
+                    ))}
+                  </>
+                ) : null}
+              </>
+            ) : null}
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
 
 const ReflectSheet: React.FC<{
   prayer: MyPrayer | null;
@@ -461,7 +765,7 @@ const ReflectSheet: React.FC<{
       statusBarTranslucent
       onRequestClose={onClose}>
       <Animated.View style={[styles.sheetBackdrop, backdropStyle]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable accessibilityLabel="Close" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} />
       </Animated.View>
 
       <KeyboardAvoidingView
@@ -705,6 +1009,8 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   prayerText: { fontFamily: FONTS.display, fontSize: 20, lineHeight: 28, color: theme.ink, marginTop: 12 },
   prayerFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.line },
   prayerMeta: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  viewTabs: { marginTop: 22 },
+  givenNote: { borderLeftWidth: 2, borderLeftColor: theme.line, paddingLeft: 14, marginTop: 14, gap: 4 },
   groupText: { fontFamily: FONTS.body, fontSize: 10, lineHeight: 16, color: theme.inkSoft, marginTop: 6 },
   emptyCard: { padding: 24, gap: 14, alignItems: 'center', borderWidth: 1, borderColor: theme.line, borderRadius: 22, backgroundColor: theme.surface, marginTop: 10 },
   emptyTitle: { fontFamily: FONTS.display, fontSize: 24, lineHeight: 30, textAlign: 'center', color: theme.ink },

@@ -229,7 +229,7 @@ const WallOfLights: React.FC<{
         const lit = prayedIds.has(id);
         const isCurrent = i === currentIndex;
         return (
-          <Pressable key={id} onPress={() => onJump(i)} style={styles.wallSlot} hitSlop={6}>
+          <Pressable key={id} accessibilityRole="button" accessibilityLabel={`Prayer ${i + 1} of ${ids.length}${prayedIds.has(id) ? ', candle lit' : ''}`} accessibilityState={{ selected: i === currentIndex }} onPress={() => onJump(i)} style={styles.wallSlot} hitSlop={6}>
             {/* tiny candle */}
             <View
               style={[
@@ -256,7 +256,7 @@ const WallOfLights: React.FC<{
         );
       })}
     </View>
-    <Text style={styles.wallCount}>
+    <Text style={styles.wallCount} accessibilityLabel={`${prayedIds.size} of ${total} candles lit`}>
       {prayedIds.size}/{total}
     </Text>
   </View>
@@ -653,7 +653,7 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
                 ? simple ? 'Your history' : 'CANDLES YOU’VE PASSED'
                 : simple ? 'Pray for others' : 'A QUIET VIGIL'}
             </Text>
-            {(!simple || total > 0) && <Text style={styles.indexLabel}>
+            {(!simple || total > 0) && <Text style={styles.indexLabel} accessibilityLabel={`Prayer ${total > 0 ? index + 1 : 0} of ${total}`}>
               {total > 0 ? index + 1 : 0}{' '}
               <Text style={{ color: NIGHT.muted }}>/ {total}</Text>
             </Text>}
@@ -690,6 +690,11 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
                   ? 'Prayers you pray for or swipe past will wait for you here, so you can come back to them.'
                   : 'No requests are waiting right now. Be the first to share what weighs on your heart.'}
             </Text>}
+            {mode === 'history' && !feedError && (
+              <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/myPrayers', params: { view: 'given' } })} style={styles.continueBtn}>
+                <Text style={simple ? styles.simpleLink : styles.continueBtnText}>All you’ve prayed for</Text>
+              </Pressable>
+            )}
             {feedError && (
               <Pressable accessibilityRole="button" onPress={onLoadMore} style={styles.continueBtn}>
                 <Text style={simple ? styles.simpleLink : styles.continueBtnText}>Try again</Text>
@@ -873,6 +878,12 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
         {/* Wall of lights */}
         {simple || mode === 'history' ? (
           <View style={styles.simpleNavigation}>
+            {mode === 'history' && (
+              <Pressable accessibilityRole="link" accessibilityHint="Opens every prayer you have prayed for or written to"
+                onPress={() => router.push({ pathname: '/myPrayers', params: { view: 'given' } })} disabled={noteSending} style={styles.continueBtn}>
+                <Text style={styles.simpleLink}>All you’ve prayed for</Text>
+              </Pressable>
+            )}
             {index > 0 && (
               <Pressable accessibilityRole="button" onPress={() => onJump(index - 1)} disabled={noteSending} style={styles.continueBtn}>
                 <Text style={styles.simpleLink}>Previous</Text>

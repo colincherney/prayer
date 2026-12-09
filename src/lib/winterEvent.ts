@@ -314,7 +314,11 @@ export function useEvents() {
   const snap = useSyncExternalStore(subscribe, () => snapshot);
   useRefreshing(EVENT_IDS);
   const today = (__DEV__ && snap.devToday) || eventDayFor(new Date(), deviceTimeZone());
-  const live = EVENT_IDS.find(id => view(snap.states[id], eventToday(snap.states[id], snap.devToday)).visible) ?? null;
+  const shown = (id: EventId) => view(snap.states[id], eventToday(snap.states[id], snap.devToday)).visible;
+  // While developing, an event that is in testing mode goes first, so it can be tested while another event is really
+  // running (the June event in December). Released builds keep the calendar's order.
+  const testing = __DEV__ ? EVENT_IDS.find(id => !!snap.states[id]?.event.config.allow_test_dates && shown(id)) : undefined;
+  const live = testing ?? EVENT_IDS.find(shown) ?? null;
   return { states: snap.states, today, devToday: snap.devToday, liveId: live };
 }
 

@@ -11,6 +11,7 @@ import {
   acceptLegal,
   ageRangeFromMonthYear,
   type AgeBand,
+  CHILD_AGE,
   type AgeSource,
   isAccepted,
   markUnderMinimum,
@@ -40,7 +41,7 @@ const OS_AGE_WAIT_MS = 3000;
 
 /**
  * Shown over everything until this phone has an age band and the current Terms + health-data consent, and forever
- * (with nothing behind it) for someone under 13. Also copies the acceptance to each account that signs in.
+ * (with nothing behind it) for someone under 18. Also copies the acceptance to each account that signs in.
  */
 export function LegalGate() {
   const record = useLegalRecord();
@@ -87,9 +88,9 @@ function GateFlow() {
     requestOsAgeRange()
       .catch(() => null)
       .then(result => {
-        // Under 13 locks the app whenever the OS says so, even if this gate has closed in the meantime.
+        // Under 18 locks the app whenever the OS says so, even if this gate has closed in the meantime.
         if (result?.band === 'under') {
-          markUnderMinimum();
+          markUnderMinimum(!!result.child);
           return;
         }
         if (!mounted.current) return;
@@ -111,7 +112,7 @@ function GateFlow() {
       ) : step === 'age' ? (
         <AgeStep onDone={b => { setBand(b); setSource('self'); setStep('consent'); }} />
       ) : (
-        <ConsentStep minor={band === '13_17'} onAccept={() => band && acceptLegal(band, source)} />
+        <ConsentStep onAccept={() => band && acceptLegal(band, source)} />
       )}
     </SafeAreaView>
   );
@@ -134,10 +135,10 @@ function AgeStep({ onDone }: { onDone: (band: AgeBand) => void }) {
     }
     const { min, max } = ageRangeFromMonthYear(m, y);
     if (max < MINIMUM_AGE) {
-      markUnderMinimum();
+      markUnderMinimum(max < CHILD_AGE);
       return;
     }
-    onDone(min >= 18 ? '18_plus' : '13_17');
+    onDone('18_plus');
   };
 
   return (
@@ -206,7 +207,7 @@ function Check({ checked, onToggle, label, children }: {
   );
 }
 
-function ConsentStep({ minor, onAccept }: { minor: boolean; onAccept: () => void }) {
+function ConsentStep({ onAccept }: { onAccept: () => void }) {
   const styles = useThemedStyles(makeStyles);
   const [terms, setTerms] = useState(false);
   const [health, setHealth] = useState(false);
@@ -220,13 +221,12 @@ function ConsentStep({ minor, onAccept }: { minor: boolean; onAccept: () => void
         what you&apos;re agreeing to.
       </Text>
 
-      <Check checked={terms} onToggle={() => setTerms(v => !v)} label="I agree to the Terms of Use and Privacy Policy">
+      <Check checked={terms} onToggle={() => setTerms(v => !v)} label="I am 18 or older, and I agree to the Terms of Use and Privacy Policy">
         <Text style={styles.checkText}>
-          I agree to the{' '}
+          I am 18 or older, and I agree to the{' '}
           <Text style={styles.link} onPress={() => open(LEGAL_URLS.terms)}>Terms of Use</Text>
           {' '}and have read the{' '}
           <Text style={styles.link} onPress={() => open(LEGAL_URLS.privacy)}>Privacy Policy</Text>.
-          {minor ? ' I’m under 18, and a parent or guardian has agreed to these terms for me.' : ''}
         </Text>
       </Check>
 
@@ -258,31 +258,33 @@ function ConsentStep({ minor, onAccept }: { minor: boolean; onAccept: () => void
   );
 }
 
-/** Under 13: nothing else in the app is reachable. A guest's data on this phone is deleted and signed out. */
+/** Under 18: nothing else in the app is reachable. Under 13, a guest's data on this phone is also deleted. */
 function TooYoung() {
   const styles = useThemedStyles(makeStyles);
   const { session, isGuest, signOut } = useAuth();
+  const { child } = useLegalRecord();
   const cleaned = useRef(false);
 
   useEffect(() => {
     if (cleaned.current || !session) return;
     cleaned.current = true;
     (async () => {
-      if (isGuest) await supabase.functions.invoke('delete-account', { body: {} }).catch(() => {});
+      if (isGuest && child) await supabase.functions.invoke('delete-account', { body: {} }).catch(() => {});
       await signOut();
     })().catch(() => {});
-  }, [session, isGuest, signOut]);
+  }, [session, isGuest, child, signOut]);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={[styles.page, styles.center]}>
         <Text accessibilityRole="header" style={[styles.title, { textAlign: 'center' }]}>Sorry, not yet</Text>
         <Text style={[styles.body, { textAlign: 'center' }]}>
-          Saint Central is for people {MINIMUM_AGE} and older. We won&apos;t save anything about you.
+          Saint Central is for people {MINIMUM_AGE} and older.
         </Text>
         <Text style={[styles.small, { textAlign: 'center' }]}>
-          Parents: if you think your child shared something with us, email saintcentral59@gmail.com and we&apos;ll
-          delete it.
+          If you had an account, or you&apos;re a parent and think your child shared something with us, email
+          saintcentral59@gmail.com and we&apos;ll delete it. A subscription is cancelled in your phone&apos;s
+          subscription settings.
         </Text>
       </View>
     </SafeAreaView>

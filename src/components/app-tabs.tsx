@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from 'react';
 import { Platform, useColorScheme } from 'react-native';
 
 import { authHaptic } from '@/components/saint/authHaptics';
+import { playSound } from '@/lib/sounds';
 import { FONTS } from '@/components/saint/theme';
 import { useAppDisplay } from '@/components/saint/appDisplay';
 import { Colors } from '@/constants/theme';
@@ -22,7 +23,10 @@ export default function AppTabs() {
   const lastTab = useRef(tab);
   useEffect(() => {
     if (!tab) return;
-    if (lastTab.current && lastTab.current !== tab) authHaptic('select');
+    if (lastTab.current && lastTab.current !== tab) {
+      authHaptic('select', false);
+      playSound('open');
+    }
     lastTab.current = tab;
   }, [tab]);
 

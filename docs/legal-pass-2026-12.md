@@ -60,3 +60,69 @@ posting. A one-time review of documents this short usually costs a few hundred d
 - Social-proof pushes use real counts.
 - The prayer feed isn't personalized, so CA SB 976 likely doesn't apply.
 - There's no AI chatbot, so CA SB 243 doesn't apply.
+
+## Second pass: all 50 states (2026-12-08)
+
+Still not legal advice. Nobody can promise an app won't be sued; this is the list of what would make a suit hard to
+win and what is still open, in order of risk.
+
+### Fixed in code today (uncommitted)
+
+- **Screen readers:** a scan of all 213 touchable controls found 11 that VoiceOver/TalkBack could not name (back
+  buttons on Customization, Notification settings and the email-code step, the candle dots on the Light a candle
+  screen, the "weight on your heart" blocks on a new prayer, sheet backdrops, the journal date wheel). All named now.
+- **Music and screen readers (WCAG 1.4.2):** music no longer plays while a screen reader is on. Sound, music and game
+  vibration each have an off switch (the switches were stuck on; fixed).
+- **Policies:** the privacy policy now lists the 2027/2028 states (Alabama, Louisiana, Oklahoma, Vermont), says game
+  saves and sound settings stay on the phone, and mentions the "Prayed for" list. The accessibility page covers sound.
+
+### Open, highest risk first
+
+1. **Teens (13 to 17). The biggest gap.** The app treats a 15-year-old exactly like an adult: public prayers,
+   anonymous notes from strangers, pairing, groups, purchases. The only "parental consent" is the teen ticking a box.
+   About 21 states now have laws on minors and platforms where users post to each other (Tennessee, Louisiana,
+   Mississippi, Texas SCOPE, Utah, Georgia, Florida; South Carolina from 2027-01-01, Minnesota from 2027-07-01), plus
+   New York's Child Data Protection Act and the app-store laws (Texas in effect, Utah, Louisiana, Alabama and
+   California AB 1043 from 2027-01-01). Many are tied up in court and some only reach big companies, but several let
+   parents sue. Pick one:
+   - **18+ only** (simplest and safest: one constant, a Terms/privacy edit, store age rating 17+/18+), or
+   - **teen mode**: 13 to 17 can pray, read the Bible, keep a nook and play the story, but cannot post publicly, send
+     or receive notes from strangers, pair, or buy without a parent, or
+   - keep it as it is and have a lawyer confirm which state laws reach an app this size.
+2. **Nobody has run VoiceOver or TalkBack through the app.** Accessibility suits (ADA Title III, California Unruh at
+   $4,000 per visit, New York) rose 27% in 2025, and courts use WCAG 2.1 AA. A scan finds missing names, not whether a
+   blind person can actually finish a prayer. An hour with VoiceOver on, or a paid audit, and a note of the date in
+   this file: a documented, ongoing program got one 2026 case dismissed.
+3. **The story game is not usable with a screen reader.** The accessibility page says so, and nothing else depends on
+   the game, which is the right posture. Keep it that way: never put a reward that matters outside the game behind it.
+4. **Lawyer read of the Terms**, above all section 15 (arbitration, class waiver, one-year limit). It is the single
+   strongest protection in the documents, and the easiest to lose if drafted wrong.
+5. **Website:** the policies only protect you once they are live at saintcentral.app/privacy, /terms, /health-data and
+   /accessibility. The DMCA agent blanks in Terms section 10 are still unfilled, and the agent must be registered at
+   dmca.copyright.gov for the safe harbor to exist at all.
+6. **Moderation queue within 24 hours** (`private.open_reports`). A report feature nobody answers is worse than none.
+7. ~~ElevenLabs licence~~ Checked 2026-12-08: the account is on the paid Starter plan, which includes a commercial
+   licence. Keep it paid while the sounds are in the app.
+8. **RevenueCat secret key** for account deletion (item 3 above), and the App Store privacy label (item 9 above).
+9. **Breach plan:** all 50 states require telling people (and often the state attorney general) quickly after a data
+   breach. Keep a one-page note of who does what; Supabase would tell you first.
+10. **Business basics a lawsuit goes after:** keep the LLC in good standing and its money separate from yours, and
+    get a small general-liability + cyber/media policy. Insurance is what actually pays for a defence.
+
+### Checked today and fine
+
+No location, contacts, camera, microphone (the audio plugin is set to request none) or photos; no analytics or ad
+SDKs; no image uploads (so the Take It Down Act's image rules have nothing to act on); no donations; no health or
+healing claims in the copy; restore purchases exists; text scaling is never switched off; reduced motion is honoured
+in 22 places.
+
+### Decided 2026-12-08: the app is 18+
+
+The owner chose adults only, which closes item 1 above. `MINIMUM_AGE` is 18 in `src/lib/legal.ts`; the gate turns away
+anyone under 18 (and still deletes a guest's data when they are under 13); `TERMS_VERSION` is 2026-12-08, so everyone
+is asked their age and the Terms again on the next build. Terms section 1 and privacy section 7 say 18+.
+
+Still to do by hand: set the age rating to 18+ in App Store Connect and Google Play (and answer their age
+questionnaires to match), and change any "13+" on saintcentral.app. A teen who had bought something is locked out and
+told to email: refund or delete on request. The website files and instructions were zipped for the site's maintainer
+(saintcentral-site-legal-2026-12-08.zip).

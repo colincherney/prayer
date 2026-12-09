@@ -291,6 +291,9 @@ export default function SubmitPrayerScreen() {
               {[0, 1, 2, 3].map(i => (
                 <Pressable
                   key={i}
+                  accessibilityRole="radio"
+                  accessibilityLabel={URGENCY_LABELS[i]}
+                  accessibilityState={{ selected: i === urgency }}
                   onPress={() => setUrgency(i)}
                   style={[
                     styles.urgencyBlock,

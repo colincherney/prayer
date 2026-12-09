@@ -7,7 +7,7 @@ Bump TERMS_VERSION in src/lib/legal.ts whenever this changes materially.
 
 # Terms of Use
 
-**Effective and last updated: December 4, 2026**
+**Effective and last updated: December 8, 2026**
 
 These Terms are an agreement between you and Saint Central LLC ("Saint Central", "we", "us") about the Saint Central
 app and saintcentral.app (the "Service"). You accept them when you check the box in the app or use the Service. Our
@@ -16,8 +16,9 @@ and Content Policy are part of these Terms.
 
 ## 1. Who can use Saint Central
 
-You must be **at least 13**. If you're under 18, a parent or guardian must agree to these Terms for you, and they're
-responsible for your use. You can't use the Service if we've removed you before or if the law forbids it.
+You must be **at least 18**. Saint Central is not for children or teens, and you confirm your age when you first open
+the app. If we learn that someone under 18 is using the Service, we end their access and delete their information on
+request. You can't use the Service if we've removed you before or if the law forbids it.
 
 ## 2. Your account
 

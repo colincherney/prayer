@@ -1,7 +1,10 @@
 // Age band, Terms acceptance and consumer-health-data consent.
 //
-// - COPPA (federal): Saint Central is 13+. Asking neutrally (month and year, no hint of the cut-off) and locking the
-//   answer on this phone keeps us from collecting from children under 13.
+// - Saint Central is 18+ (since 2026-12-08; it was 13+ before). About twenty states now regulate apps where minors
+//   post to and hear from strangers, each differently; adults only keeps the app out of all of them.
+// - COPPA (federal): asking neutrally (month and year, no hint of the cut-off) and locking the answer on this phone
+//   keeps us from collecting from children under 13. A child's guest data is deleted; a 13 to 17 year old is only
+//   turned away.
 // - Age signals (CA AB 1043 from 2027-01-01; Utah, Texas and Louisiana app-store laws): on launch we ask the OS for
 //   the person's age range (Apple's Declared Age Range, Google Play Age Signals) and use it when it's available.
 // - Washington's My Health My Data Act and Nevada SB 370: prayers often mention health, so we get separate, explicit
@@ -18,18 +21,23 @@ import { LOCAL_KEYS, readLocal, writeLocal } from '@/lib/localCache';
 import { supabase } from '@/lib/supabase';
 
 /** Bump when the Terms or Privacy Policy change materially, so everyone accepts the new version. */
-export const TERMS_VERSION = '2026-12-04';
+export const TERMS_VERSION = '2026-12-08';
 /** Bump when the Consumer Health Data Privacy Policy changes materially. */
 export const HEALTH_CONSENT_VERSION = '2026-12-04';
 
-export const MINIMUM_AGE = 13;
+export const MINIMUM_AGE = 18;
+/** Under this, federal law (COPPA) also forbids keeping anything: what a guest saved is deleted. */
+export const CHILD_AGE = 13;
 
+/** '13_17' is only found in records from when the app was 13+; nobody is given it now, and it no longer lets anyone in. */
 export type AgeBand = '13_17' | '18_plus';
 export type AgeSource = 'self' | 'apple' | 'google';
 
 export type LegalRecord = {
-  /** Set when the person said (or the OS reported) they're under 13. Nothing else is allowed after that. */
+  /** Set when the person said (or the OS reported) they're under 18. Nothing else is allowed after that. */
   underMinimum?: true;
+  /** Also under 13: what they saved as a guest is deleted. */
+  child?: true;
   ageBand?: AgeBand;
   ageSource?: AgeSource;
   termsVersion?: string;
@@ -62,12 +70,12 @@ export function useLegalRecord(): LegalRecord {
 }
 
 export function isAccepted(record: LegalRecord): boolean {
-  return !record.underMinimum && !!record.ageBand && record.termsVersion === TERMS_VERSION
+  return !record.underMinimum && record.ageBand === '18_plus' && record.termsVersion === TERMS_VERSION
     && record.healthVersion === HEALTH_CONSENT_VERSION;
 }
 
-export function markUnderMinimum() {
-  save({ underMinimum: true });
+export function markUnderMinimum(child: boolean) {
+  save(child ? { underMinimum: true, child: true } : { underMinimum: true });
 }
 
 export function acceptLegal(ageBand: AgeBand, ageSource: AgeSource) {
@@ -93,7 +101,7 @@ export function ageRangeFromMonthYear(month: number, year: number, now = new Dat
   return { min, max };
 }
 
-export type OsAgeResult = { band: AgeBand | 'under'; source: AgeSource } | null;
+export type OsAgeResult = { band: '18_plus' | 'under'; child?: boolean; source: AgeSource } | null;
 
 /**
  * Asks the OS for the person's age range. Null when there's no usable signal (older iOS, declined, Expo Go, web),
@@ -123,13 +131,12 @@ export async function requestOsAgeRange(): Promise<OsAgeResult> {
       const status = await AgeRange.requestAgeSignalsAccessAsync();
       if (status !== 'SHARED') return null;
     }
-    const result = await AgeRange.requestAgeRangeAsync({ threshold1: MINIMUM_AGE, threshold2: 18 });
+    const result = await AgeRange.requestAgeRangeAsync({ threshold1: CHILD_AGE, threshold2: MINIMUM_AGE });
     const source: AgeSource = Platform.OS === 'android' ? 'google' : 'apple';
     if (Platform.OS === 'ios' && !result.ageRangeDeclaration) return null;
     const { lowerBound, upperBound } = result;
-    if (upperBound != null && upperBound < MINIMUM_AGE) return { band: 'under', source };
-    if (lowerBound != null && lowerBound >= 18) return { band: '18_plus', source };
-    if (lowerBound != null && lowerBound >= MINIMUM_AGE) return { band: '13_17', source };
+    if (upperBound != null && upperBound < MINIMUM_AGE) return { band: 'under', child: upperBound < CHILD_AGE, source };
+    if (lowerBound != null && lowerBound >= MINIMUM_AGE) return { band: '18_plus', source };
     return null;
   } catch {
     return null;

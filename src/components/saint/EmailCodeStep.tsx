@@ -172,7 +172,7 @@ export function EmailCodeStep({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           <View style={styles.topRow}>
-            <Pressable onPress={onBack} style={styles.backBtn} hitSlop={8}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={styles.backBtn} hitSlop={8}>
               <BackIcon size={16} color={THEME.ink} />
             </Pressable>
           </View>

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, type ErrorBoundaryProps } from 'expo-router';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AppState,
   BackHandler,
@@ -18,12 +18,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WebView as WebViewType, WebViewMessageEvent, WebViewProps } from 'react-native-webview';
 
 import { authHaptic, gameHaptic } from '@/components/saint/authHaptics';
-import { FONTS } from '@/components/saint/theme';
+import { FONTS, mixColors, relativeLuminance, type Theme, useTheme } from '@/components/saint/theme';
 import { useAuth } from '@/lib/auth';
 import { useMemoryPressure } from '@/lib/memoryPressure';
 import { loadPetId } from '@/lib/pet';
 import { RELEASE_SCHEDULE, useReleases } from '@/lib/releases';
 import { PLUS_PRODUCT, itemProductId, useOwned } from '@/lib/store';
+import { setMusicBlocked } from '@/lib/sounds';
 import { setStoryFull } from '@/lib/storyFull';
 
 const NIGHT = '#0c1328';
@@ -129,10 +130,47 @@ function gamePage(): typeof import('@/lib/longWayHomeHtml') {
 /** What the island is told about the Prayer Nook: the locked pieces the player owns, and the ones not out yet. */
 type NookPieces = { owned: readonly string[]; notOut: readonly string[] };
 
-function buildPage(save: string | null, dev: boolean, nook: NookPieces): string {
+/** The game's frame colours (see __lwhTheme in the build script). */
+type GameColors = Record<'bg' | 'card' | 'line' | 'on' | 'navy' | 'line2' | 'ui' | 'ui2' | 'frame', string>;
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/**
+ * The app's colours, turned into the game's. The game's panels are always dark with light words on them (its scenes
+ * are night paintings), so a light wallpaper gives its dark card colour and its accent, not its pale background.
+ */
+function gameColors(theme: Theme): GameColors | null {
+  // (a room's dark card is written as rgba: its colour is what's wanted, not its see-through)
+  const hex = (c: string) => {
+    if (HEX.test(c)) return c;
+    const m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(c);
+    return m ? '#' + [1, 2, 3].map(i => Math.min(255, Number(m[i])).toString(16).padStart(2, '0')).join('') : null;
+  };
+  const pick = (...c: string[]) => c.map(hex).find((x): x is string => !!x);
+  let bg = pick(theme.isDark ? theme.bg : theme.cardDark, theme.cardDark, theme.bg);
+  let ui = pick(theme.accent, theme.pillInk);
+  if (!bg || !ui) return null;
+  // dark enough for cream words, and an accent white words can sit on
+  for (let i = 0; i < 8 && relativeLuminance(bg) > 0.11; i++) bg = mixColors(bg, '#000000', 0.15);
+  for (let i = 0; i < 8 && relativeLuminance(ui) > 0.55; i++) ui = mixColors(ui, bg, 0.15);
+  // and an accent that still shows against the page
+  if (relativeLuminance(ui) < 0.22) ui = mixColors(ui, '#ffffff', 0.25);
+  return {
+    bg,
+    card: mixColors(bg, '#ffffff', 0.08),
+    line: mixColors(bg, '#ffffff', 0.2),
+    on: mixColors(bg, ui, 0.5),
+    navy: mixColors(bg, ui, 0.12),
+    line2: mixColors(bg, ui, 0.55),
+    ui,
+    ui2: mixColors(ui, '#000000', 0.3),
+    frame: mixColors(ui, '#ffffff', 0.82),
+  };
+}
+
+function buildPage(save: string | null, dev: boolean, nook: NookPieces, theme: GameColors | null): string {
   const { LONG_WAY_HOME_HTML, LONG_WAY_HOME_BOOT_MARK } = gamePage();
   // full: the page shows its full-screen button (a browser window has no tab bar to step aside, so not on the web)
-  const boot = scriptJson({ save, bottom: TAB_BAR_SPACE, dev, nook: nook.owned, off: nook.notOut, full: Platform.OS !== 'web' });
+  const boot = scriptJson({ save, bottom: TAB_BAR_SPACE, dev, nook: nook.owned, off: nook.notOut, full: Platform.OS !== 'web', theme });
   // split/join, not replace: a "$" in the save must stay a "$"
   return LONG_WAY_HOME_HTML.split(LONG_WAY_HOME_BOOT_MARK).join(boot);
 }
@@ -142,7 +180,7 @@ function buildPage(save: string | null, dev: boolean, nook: NookPieces): string 
  * which aren't out yet, and that it has been turned on its side for full screen (with the room the notch and the home
  * bar take at the ends).
  */
-type PageCall = '__lwhPause' | '__lwhNook' | '__lwhFull';
+type PageCall = '__lwhPause' | '__lwhNook' | '__lwhFull' | '__lwhTheme';
 const callScript = (fn: PageCall, args: unknown[]) => `window.${fn}&&window.${fn}(${args.map(scriptJson).join(',')});true;`;
 
 /** What the tab shows when the game itself can't be shown. */
@@ -227,8 +265,27 @@ export default function StoryScreen() {
   }, [dev]);
   /** The nook pieces, read the same way. */
   const nookNow = useRef(nook);
+  // The game wears the app's colours: the prayer room's wallpaper, or the theme.
+  const { theme } = useTheme();
+  const colors = useMemo(() => gameColors(theme), [theme]);
+  const colorsNow = useRef(colors);
+  const night = colors?.bg ?? NIGHT;
 
   const [page, setPage] = useState<{ html: string; run: number; key: string } | null>(null);
+  // The game has music of its own, which starts when you press Begin: the app's music waits while a game is being
+  // played on this tab. On the game's title screen, which is silent, the app's music plays on.
+  const musicFocus = useRef(false);
+  const onTitle = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      musicFocus.current = true;
+      setMusicBlocked('story', !onTitle.current);
+      return () => {
+        musicFocus.current = false;
+        setMusicBlocked('story', false);
+      };
+    }, []),
+  );
   /** The player asked for full screen. */
   const [full, setFull] = useState(false);
   /** How big the tab is, to turn the game inside it. */
@@ -302,7 +359,7 @@ export default function StoryScreen() {
       return;
     }
     run.current += 1;
-    setPage({ html: buildPage(latest.current, devNow.current, nookNow.current), run: run.current, key: k });
+    setPage({ html: buildPage(latest.current, devNow.current, nookNow.current, colorsNow.current), run: run.current, key: k });
   }, []);
 
   // Open on arriving (or wake a paused game); pause on leaving, and close it if you stay away.
@@ -357,7 +414,11 @@ export default function StoryScreen() {
       if (loadedKey.current === forKey) latest.current = value;
       (value === null ? AsyncStorage.removeItem(forKey) : AsyncStorage.setItem(forKey, value)).catch(() => {});
     } else if (msg.t === 'tap') {
-      authHaptic('select');
+      authHaptic('select', false);
+    } else if (msg.t === 'title') {
+      // the game's title screen came up, or Begin was pressed
+      onTitle.current = msg.on === true;
+      setMusicBlocked('story', musicFocus.current && !onTitle.current);
     } else if (msg.t === 'hap') {
       // a moment in the game that should be felt: a blow, a hurt, a prayer, a win
       if (typeof msg.k === 'string' && focused.current) gameHaptic(msg.k);
@@ -384,7 +445,7 @@ export default function StoryScreen() {
     run.current += 1;
     const next = run.current;
     setPage(prev =>
-      prev ? { html: buildPage(latest.current, devNow.current, nookNow.current), run: next, key: prev.key } : prev,
+      prev ? { html: buildPage(latest.current, devNow.current, nookNow.current, colorsNow.current), run: next, key: prev.key } : prev,
     );
   }, [close]);
 
@@ -403,6 +464,12 @@ export default function StoryScreen() {
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [handle, pageKey]);
+
+  // The colours: in the page's settings when it opens, and told again when it's ready or the wallpaper changes.
+  useEffect(() => {
+    colorsNow.current = colors;
+    if (colors) tell('__lwhTheme', colors);
+  }, [tell, colors, readyCount]);
 
   // The island offers the nook pieces the player owns and that are out: told when a page opens (in its settings),
   // again when it's ready (in case the lists changed while it loaded), and whenever something is bought, earned or
@@ -473,7 +540,7 @@ export default function StoryScreen() {
       srcDoc: page.html,
       title: 'The Long Way Home',
       onLoad: loaded,
-      style: { flex: 1, width: '100%', height: '100%', border: 0, backgroundColor: NIGHT },
+      style: { flex: 1, width: '100%', height: '100%', border: 0, backgroundColor: night },
     });
   } else if (page && WebView) {
     content = (
@@ -486,8 +553,8 @@ export default function StoryScreen() {
         onLoadEnd={loaded}
         onContentProcessDidTerminate={restart}
         onRenderProcessGone={restart}
-        style={styles.web}
-        containerStyle={styles.web}
+        style={[styles.web, { backgroundColor: night }]}
+        containerStyle={[styles.web, { backgroundColor: night }]}
         javaScriptEnabled
         // the game makes its own sound, started by the first tap
         mediaPlaybackRequiresUserAction={false}
@@ -527,7 +594,7 @@ export default function StoryScreen() {
     : styles.fill;
 
   return (
-    <View style={[styles.fill, fullNow ? null : { paddingTop: insets.top }]} onLayout={onLayout}>
+    <View style={[styles.fill, { backgroundColor: night }, fullNow ? null : { paddingTop: insets.top }]} onLayout={onLayout}>
       {shown ? <StatusBar barStyle="light-content" hidden={fullNow} /> : null}
       {/* For VoiceOver and TalkBack only: the game is drawn pictures, so say what this tab is and that nothing else depends on it. */}
       <Text

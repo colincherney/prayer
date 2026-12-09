@@ -6,7 +6,7 @@ asks everyone to accept again.
 
 # Privacy Policy
 
-**Effective and last updated: December 4, 2026**
+**Effective and last updated: December 8, 2026**
 
 Saint Central LLC ("Saint Central", "we", "us") makes the Saint Central app and the website saintcentral.app (together,
 the "Service"). This policy explains what we collect, why, who we share it with, and the choices and rights you have.
@@ -23,7 +23,7 @@ your information, share it for targeted advertising, show ads, or track you acro
 | Identifiers | Account ID, email address (only if you create an account), push notification token | You and your device |
 | Content you create | Prayer requests, updates, encouragement notes, paired-prayer intentions, journal and biography entries, Bible notes and highlights, group names and descriptions | You |
 | Sensitive information you choose to share | Prayers can reveal religious beliefs, health (physical or mental), sex life, or other personal circumstances | You |
-| Age range | 13–17 or 18+, from your answer or from your device's age-range feature (Apple Declared Age Range / Google Play Age Signals). We don't keep your birth date. | You and your device's OS |
+| Age range | That you are 18 or older, from your answer or from your device's age-range feature (Apple Declared Age Range / Google Play Age Signals). We don't keep your birth date. | You and your device's OS |
 | Consent records | Which Terms and health-data consent you accepted, and when | You |
 | Commercial information | Purchases and subscription status (product, dates, store transaction ID). We never receive your card number. | Apple, Google, RevenueCat |
 | App activity | Prayers offered, streaks, companion and nook progress, quest and event progress, notification preferences and time zone | Your use of the Service |
@@ -32,7 +32,9 @@ your information, share it for targeted advertising, show ads, or track you acro
 | Technical | IP address and basic request logs kept briefly by our hosting provider for security | Your device |
 
 We do **not** collect precise location, contacts, photos, advertising identifiers (IDFA/GAID), or browsing history, and
-we don't use analytics or advertising SDKs.
+we don't use analytics or advertising SDKs. Your progress in the story game and your sound, music and vibration
+settings stay on your device and are not sent to us. The app's sounds and music are files we made; playing them sends
+us nothing about you.
 
 ## 2. How we use it
 
@@ -77,6 +79,7 @@ past 12 months.** We don't disclose personal information to third parties for th
 ## 5. Your choices
 
 - Post anonymously, choose public or group audiences, and edit or delete your prayers anytime.
+- See every prayer you've prayed for and every note you've sent in your prayer calendar. Only you can see that list.
 - Turn each kind of notification on or off in the app.
 - Hide everything from a person, and report content.
 - Delete your account in the app. No email is needed.
@@ -85,8 +88,9 @@ past 12 months.** We don't disclose personal information to third parties for th
 ## 6. Your privacy rights in the United States
 
 Depending on your state (including California, Colorado, Connecticut, Delaware, Indiana, Iowa, Kentucky, Maryland,
-Minnesota, Montana, Nebraska, New Hampshire, New Jersey, Oregon, Rhode Island, Tennessee, Texas, Utah and Virginia),
-you may have the right to:
+Minnesota, Montana, Nebraska, New Hampshire, New Jersey, Oregon, Rhode Island, Tennessee, Texas, Utah and Virginia,
+and from their effective dates Alabama, Louisiana, Oklahoma and Vermont, and any other state whose law gives you these
+rights), you may have the right to:
 
 - **Know / access** the personal information we have about you, and get a portable copy;
 - **Correct** inaccurate information;
@@ -115,10 +119,10 @@ California residents may also contact us about this policy at the email above.
 
 ## 7. Children
 
-Saint Central is for people **13 and older**. When you first open the app, it checks your age range (from your device's
-age feature or a neutral question). If you're under 13, it blocks access and doesn't keep anything. We don't knowingly
-collect personal information from children under 13. If you believe a child under 13 has given us information, email
-saintcentral59@gmail.com and we'll delete it. Teens 13–17 need a parent or guardian's permission to use the Service.
+Saint Central is for adults: people **18 and older**. When you first open the app, it checks your age range (from your
+device's age feature or a neutral question). If you're under 18, it blocks access. We don't knowingly collect personal
+information from anyone under 18, and we don't sell or share the personal information of anyone under 16. If you
+believe a child or teen has given us information, email saintcentral59@gmail.com and we'll delete it.
 
 ## 8. Security
 

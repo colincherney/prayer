@@ -200,7 +200,9 @@ swap(
   'const persist=()=>{try{window.__lwhStore.setItem(SKEY,JSON.stringify(SAVE))}catch(e){}};' +
     'const LWH_DIFF={easy:{hope:10,foe:.8,hit:-2},normal:{hope:0,foe:1,hit:0},hard:{hope:-6,foe:1.25,hit:2}};' +
     'const lwhDiff=()=>LWH_DIFF[SAVE.diff]||LWH_DIFF.normal;' +
-    "window.__lwhDiff=v=>{if(v&&LWH_DIFF[v]&&v!=SAVE.diff){SAVE.diff=v;persist()}return LWH_DIFF[SAVE.diff]?SAVE.diff:'normal'};",
+    "window.__lwhDiff=v=>{if(v&&LWH_DIFF[v]&&v!=SAVE.diff){SAVE.diff=v;persist()}return LWH_DIFF[SAVE.diff]?SAVE.diff:'normal'};" +
+    // Vibration, on unless it has been turned off in the options sheet (kept in the save, and through Reset)
+    'window.__lwhFeel=v=>{if(v===true||v===false){SAVE.feel=v;persist()}return SAVE.feel!==false};',
   'saving (difficulty)',
 );
 swap('mx=40+2*Math.min(t,16)+(cfg.grace||0);', 'mx=40+2*Math.min(t,16)+(cfg.grace||0)+lwhDiff().hope;', "the pal's hope in a duel");
@@ -219,7 +221,7 @@ swap(
   '(now ${40+2*Math.min(cfg.tier||0,16)+(cfg.grace||0)+10+lwhDiff().hope})',
   'the hope "Let someone carry you" promises',
 );
-swap('sound:SND.on,pal:SAVE.pal}', 'sound:SND.on,pal:SAVE.pal,diff:SAVE.diff}', 'what Reset keeps');
+swap('sound:SND.on,pal:SAVE.pal}', 'sound:SND.on,pal:SAVE.pal,diff:SAVE.diff,feel:SAVE.feel}', 'what Reset keeps');
 // ---------------------------------------------------------------- no interlude
 // The design page has an interlude, "The Brothers" (after Dostoevsky), in a tavern that opens on the island after four
 // portals. It is taken out of the game here: the tavern is not on the island, nothing points to it, the Magi doesn't
@@ -250,7 +252,7 @@ swap(
       "bd.addEventListener('pointerdown',e=>{if(e.pointerType=='mouse')return;if(e.isPrimary)P.clear();P.set(e.pointerId,{x:e.clientX,y:e.clientY});",
       ' if(P.size==2&&(N>7||window.__lwhE)){const m=mid();PZ={d:m.d,z:CAM.z,wx:CAM.x+m.sx/CAM.z,wy:CAM.y+m.sy/CAM.z};DRAG=null;DRAGGED=true;window.__lwhHeld=N>7}});',
       "window.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;if(!PZ||P.size<2)return;",
-      ' const m=mid();CAM.z=Math.max(N>7?.42:1,Math.min(N>7?1.4:1.8,PZ.z*m.d/PZ.d));camTo(PZ.wx-m.sx/CAM.z,PZ.wy-m.sy/CAM.z)});',
+      ' const m=mid();const lo=N>7?.42:1,hi=N>7?1.4:1.8,z0=CAM.z;CAM.z=Math.max(lo,Math.min(hi,PZ.z*m.d/PZ.d));if(CAM.z!=z0&&(CAM.z==lo||CAM.z==hi))lwhHap("press");else if(Math.round(CAM.z*10)!=Math.round(z0*10))lwhHap("tick");camTo(PZ.wx-m.sx/CAM.z,PZ.wy-m.sy/CAM.z)});',
       'const up=e=>{if(!P.delete(e.pointerId))return;if(PZ){PZ=null;if(P.size)setTimeout(()=>{DRAGGED=true},0)}};',
       "window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);",
       // (for the end of the page: a chapter's board is put at this zoom, at the top of its picture)
@@ -268,18 +270,51 @@ swap('hw=180/CAM.z,hh=150/CAM.z;', 'hw=180/CAM.z,hh=(150+(window.__lwhE||0))/CAM
 swap("if(N<=7){el.removeAttribute('transform');return}", "if(N<=7&&!window.__lwhE){el.removeAttribute('transform');return}", 'the camera on a small board');
 swap('Bm=pos(N-1,N-1).y+H+D+20,', 'Bm=pos(N-1,N-1).y+H+D+20+(N<=7?2*(window.__lwhE||0):0),', "the camera's floor");
 swap("function startChapter(i,obj){MODE='chapter';N=7;", "function startChapter(i,obj){MODE='chapter';N=7;window.__lwhHeld=false;CAM.z=window.__lwhE?window.__lwhZ||1:1;CAM.x=180;CAM.y=-1e4;", 'a chapter starts zoomed');
+// ---------------------------------------------------------------- the title screen has words under it
+// Until Begin was pressed, the box under the board (where the story's words go) was an empty blue slab. It holds a
+// verse now, set in the game's own scripture style, already written out (not typed, so nothing ticks or sounds before
+// the player has touched anything).
+swap(
+  "$('tsPal').onclick=openPalPicker;say('','','');",
+  "$('tsPal').onclick=openPalPicker;say('Scripture','Fear thou not; for I am with thee: be not dismayed; for I am thy God.','Isaiah 41:10');finishType();",
+  'the words under the title screen',
+);
+if (!html.includes('function finishType(')) throw new Error('build-long-way-home: finishType is gone from the design page (the title screen verse uses it)');
+// ---------------------------------------------------------------- music as loud as the app's
+// The game's own music was far quieter than the music the rest of the app plays (the user, 2026-12-08): three times
+// the level, as a first guess (not measured: tune this number by ear). Sound effects are left as they were.
+swap(
+  "bus.gain.linearRampToValueAtTime(kind=='boss'?.06:.05,a.currentTime+2.5)",
+  "bus.gain.linearRampToValueAtTime(kind=='boss'?.18:.16,a.currentTime+2.5)",
+  'the music level',
+);
 // ---------------------------------------------------------------- haptics
-// The game's sounds are its moments: a blow landing, a hurt, a guard going up, something picked up, a prayer, a win.
-// Each of those now also tells the app (a "hap" message), which answers with a tap the hand can feel, whether or not
-// the sound is on. Steps and button blips are left out: every button already ticks (see "tap" at the end of the page),
-// and a buzz for every tile walked would be noise.
+// The game is felt as well as heard. Its sounds are its moments, so each sound also tells the app (a "hap" message),
+// which answers with a tap the hand can feel, whether or not the sound is on (unless Vibration is off in the options): a blow landing, a hurt, a guard going
+// up, something picked up, a prayer, a win, every tile walked, every choice, the words as they are typed. So do the
+// things that have no sound of their own: anything that shakes, a number flying off a hit, a card being cast, a tile
+// tapped, the zoom as it is pinched. The small ones (ticks, steps, numbers, typing) give way to a big one that has
+// just gone off, so a hit reads as one hit and not as a rattle, and typing ticks at most eight times a second.
 swap(
   'noise(1.2,.05,3000,0,.5,8000)}};',
   'noise(1.2,.05,3000,0,.5,8000)}};\n' +
-    "(function(){const K={hit:'hit',hurt:'hurt',flash:'big',guard:'soft',whoosh:'soft',open:'soft',collect:'press',pray:'pray',chime:'success',victory:'success'};" +
-    "Object.keys(K).forEach(n=>{const f=SFX[n];if(typeof f!='function')return;SFX[n]=function(){try{window.__lwhPost&&window.__lwhPost({t:'hap',k:K[n]})}catch(e){}return f.apply(this,arguments)}})})();",
+    [
+      "const lwhHap=(()=>{const small={tick:70,step:70,num:70,type:125};let last=0;",
+      " return k=>{try{if(window.__lwhFeel&&!window.__lwhFeel())return;const now=performance.now(),gap=small[k];if(gap&&now-last<gap)return;last=now;window.__lwhPost&&window.__lwhPost({t:'hap',k})}catch(e){}}})();",
+      'window.__lwhHap=lwhHap;',
+      "(function(){const K={hit:'hit',hurt:'hurt',flash:'big',guard:'guard',whoosh:'soft',open:'open',collect:'press',pray:'pray',chime:'success',victory:'win',step:'step',select:'tick',blip:'type'};",
+      "Object.keys(K).forEach(n=>{const f=SFX[n];if(typeof f!='function')return;SFX[n]=function(){lwhHap(K[n]);return f.apply(this,arguments)}});",
+      // the effects that have no sound of their own
+      "try{const s0=shake;shake=function(){lwhHap('shake');return s0.apply(this,arguments)}}catch(e){}",
+      "try{const n0=numFx;numFx=function(){lwhHap('num');return n0.apply(this,arguments)}}catch(e){}",
+      "try{const c0=showCast;showCast=function(){lwhHap('cast');return c0.apply(this,arguments)}}catch(e){}",
+      "try{const t0=tapFx;tapFx=function(){lwhHap('press');return t0.apply(this,arguments)}}catch(e){}})();",
+    ].join('\n'),
   'the sound effects (haptics)',
 );
+if (['shake', 'numFx', 'showCast', 'tapFx'].some(name => !html.includes('function ' + name + '('))) {
+  throw new Error('build-long-way-home: an effect the haptics hang on (shake, numFx, showCast, tapFx) is gone from the design page');
+}
 // ---------------------------------------------------------------- the Magi stands beside the gate, not in front of it
 // He stood on the tile straight in front of the gate in the middle of the island (7,7 with the gate on 6,6), so on the
 // board he was drawn over it. He's two tiles along now (7,9): still by the gate, with the gate in full view. A piece
@@ -406,6 +441,11 @@ var paused=false;
 var si=window.setInterval;
 window.setInterval=function(f,ms){var a=Array.prototype.slice.call(arguments,2);return si(function(){if(!paused&&typeof f==='function')f.apply(window,a)},ms)};
 try{var hd=Object.getOwnPropertyDescriptor(Document.prototype,'hidden');Object.defineProperty(document,'hidden',{configurable:true,get:function(){return paused||!!(hd&&hd.get&&hd.get.call(document))}})}catch(e){}
+// The app's colours (the prayer room's wallpaper, or the chosen theme): the page's frame, panels and buttons take them.
+// The scenes themselves are paintings and keep their own colours.
+window.__lwhTheme=function(t){if(!t||typeof t!=='object')return;var s=document.documentElement.style;
+['bg','card','line','on','navy','line2','ui','ui2','frame'].forEach(function(k){if(typeof t[k]==='string'&&/^#[0-9a-f]{6}$/i.test(t[k]))s.setProperty('--'+k,t[k])})};
+window.__lwhTheme(B.theme);
 window.__lwhPause=function(p){paused=!!p;document.documentElement.classList.toggle('lwhPaused',paused);ctxs.forEach(function(c){try{if(paused)c.suspend();else if(c.state!=='closed')c.resume()}catch(e){}})};
 ${loopClock}
 })();
@@ -502,11 +542,15 @@ html.lwhPaused *,html.lwhPaused *::before,html.lwhPaused *::after{animation-play
    the bottom of the screen (it reaches down behind the tab bar): nothing of theirs is left under the game, and the
    game window doesn't move when they're used. The end of the page builds both and puts the game's own buttons, its
    small print, its journal and its pal chooser into the sheet. */
-.lwhdock{position:fixed;z-index:20;left:0;right:0;bottom:0;box-sizing:border-box;height:calc(40px + var(--lwh-bottom,0px));margin:0;padding:0 14px var(--lwh-bottom,0px);display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-top:1px solid var(--line);border-radius:0;background:#0f1730;color:#cfdcf5;font:600 13px/1 'Playfair Display',serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.lwhdock{position:fixed;z-index:20;left:0;right:0;bottom:0;box-sizing:border-box;height:calc(40px + var(--lwh-bottom,0px));margin:0;padding:0 14px var(--lwh-bottom,0px);display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--navy);color:#cfdcf5;font:600 13px/1 'Playfair Display',serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
 .lwhdock svg{display:block;flex:none}
-.lwhdock:active{background:#16234a}
+.lwhdock:active{background:var(--card)}
+.jr .themes{background:var(--navy)}
+.track{background:var(--navy)}
+.acts.cmd .btn:not(:disabled):hover,.acts.pick .btn:hover{background:var(--card)}
+.ts .go{box-shadow:0 4px 0 var(--ui2)}
 .lwhshade{position:fixed;z-index:29;left:0;top:0;right:0;bottom:0;display:none;background:rgba(4,7,18,.66);touch-action:none}
-.lwhsheet{position:fixed;z-index:30;left:0;right:0;bottom:0;box-sizing:border-box;display:none;flex-direction:column;max-width:560px;max-height:calc(100vh - 16px);margin:0 auto;padding:0 0 calc(var(--lwh-bottom,0px) + 10px);background:#101a36;border:1px solid var(--line2);border-bottom:0;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.5)}
+.lwhsheet{position:fixed;z-index:30;left:0;right:0;bottom:0;box-sizing:border-box;display:none;flex-direction:column;max-width:560px;max-height:calc(100vh - 16px);margin:0 auto;padding:0 0 calc(var(--lwh-bottom,0px) + 10px);background:var(--navy);border:1px solid var(--line2);border-bottom:0;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.5)}
 html.lwhOpts .lwhshade{display:block}
 /* while the sheet is up the page behind it stays where it is */
 html.lwhOpts{overflow:hidden}
@@ -522,6 +566,7 @@ html.lwhOpts .lwhsheet{display:flex;animation:lwhUp .2s ease-out}
 .lwhsheet .tools{flex-direction:column;flex-wrap:nowrap;gap:8px;margin:0}
 .lwhsheet .tools .btn{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;width:100%;min-height:50px;padding:8px 16px;border:2px solid var(--line2);border-radius:12px;background:var(--navy);color:var(--ink);font-size:16px;text-align:left}
 .lwhsheet #tSound{order:1}
+.lwhsheet #lwhFeel{order:1}
 /* easy, normal, hard: a row of its own under Sound */
 .lwhsheet .lwhdiff{order:1;display:flex;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;width:100%;min-height:50px;padding:5px 6px 5px 16px;border:2px solid var(--line2);border-radius:12px;background:var(--navy);color:var(--ink);font:600 16px/1.2 'Playfair Display',serif}
 .lwhdiff .seg{display:flex;gap:4px}
@@ -658,7 +703,7 @@ var B=window.__LWH||{},post=window.__lwhPost||function(){};
 var roomBelow='max(env(safe-area-inset-bottom,0px),'+(+B.bottom||0)+'px)';
 document.documentElement.style.setProperty('--lwh-bottom',roomBelow);
 if(!B.dev){var u=document.getElementById('tUnlock');if(u)u.style.display='none'}
-document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;var b=t.closest('button');if(b?!b.disabled:!!t.closest('#vn'))post({t:'tap'})},true);
+document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;var b=t.closest('button');if(window.__lwhFeel&&!window.__lwhFeel())return;if(b?!b.disabled:!!(t.closest('#vn')||t.closest('#board')))post({t:'tap'})},true);
 var H=document.documentElement,main=document.querySelector('main');
 // Options, in a sheet of their own. Sound, the journal, the prayer pal, the way back to the island and Reset were a
 // row of buttons under the game, with a paragraph of small print under that. They're the game's own buttons still,
@@ -714,11 +759,17 @@ tools.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.ta
 if(b.classList.contains('lwhdf'))return;
 if(b.id=='tJournal'||b.id=='tPal'){sync();if(!panel)tip('That opens when this scene is over.')}
 else if(b.id=='tReset'){if(!b.dataset.arm)hide()}
-else if(b.id!='tSound')hide()});
+else if(b.id!='tSound'&&b.id!='lwhFeel')hide()});
 // on the island, picking a pal closes the chooser by itself: say who walks with you now
 bd.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('.palpick'):null;if(!b)return;
 var name='';for(var i=0;i<b.childNodes.length;i++)if(b.childNodes[i].nodeType==3)name+=b.childNodes[i].nodeValue;
 sync();if(open&&!panel&&name.trim())tip(name.trim()+' walks with you now.')});
+// Vibration: on or off, a row like Sound's (the game keeps it in the save: see __lwhFeel)
+if(window.__lwhFeel){
+var fb=mk('button','btn small ghost');fb.type='button';fb.id='lwhFeel';
+var feelSay=function(){var on=window.__lwhFeel();fb.textContent='Vibration: '+(on?'on':'off');fb.setAttribute('aria-pressed',on?'true':'false')};
+fb.onclick=function(){var on=!window.__lwhFeel();window.__lwhFeel(on);feelSay();if(on)post({t:'tap'})};
+tools.appendChild(fb);feelSay();d.addEventListener('click',feelSay)}
 // Easy, Normal, Hard (the game keeps it in the save and reads it when a duel starts: see __lwhDiff)
 if(window.__lwhDiff){
 var said={easy:'Easy: the voices hit softer and tire sooner.',normal:'Normal: the story as it was written.',hard:'Hard: the voices hit harder and last longer.'};
@@ -848,6 +899,11 @@ fsb=document.createElement('button');fsb.type='button';fsb.id='lwhFs';fsb.classN
 fsb.innerHTML=fsOut;fsb.setAttribute('aria-label','Play full screen');
 fsb.onclick=function(){post({t:'full',on:!big})};
 main.insertBefore(fsb,main.firstChild);H.classList.add('lwhHasFs')}
+// The app is told when the title screen is up and when it goes (Begin): it plays its own music over the title screen,
+// which is silent, and stops it when the game's music takes over.
+try{(function(){var t=document.getElementById('ts');if(!t)return;var was=null;
+var tell=function(){var on=!t.classList.contains('off');if(on!==was){was=on;post({t:'title',on:on})}};
+new MutationObserver(tell).observe(t,{attributes:true,attributeFilter:['class']});tell()})()}catch(e){}
 // ok: the game got as far as drawing its title screen. If it didn't, the app says so instead of showing a blank page.
 var ts=document.getElementById('ts');
 post({t:'ready',ok:!!(ts&&ts.firstElementChild)});

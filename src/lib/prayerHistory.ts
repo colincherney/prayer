@@ -128,3 +128,80 @@ export async function fetchPrayerHistory({
   });
   return { prayers, total: count ?? 0 };
 }
+
+/* -------------------- The care you've given -------------------- */
+// Every prayer you have lit a candle for or sent a note of encouragement to, most recent first.
+
+export type GivenPrayer = {
+  id: string;
+  text: string;
+  category: string;
+  status: PrayerStatus;
+  groupName: string | null;
+  /** The last time you prayed for it or wrote to it. */
+  lastAt: string;
+  /** How many times you have prayed for it. */
+  times: number;
+  /** The notes of encouragement you sent, newest first. */
+  notes: Reflection[];
+};
+
+/** One prayer you gave to, before its words are fetched. */
+export type GivenEntry = { id: string; lastAt: string; times: number; notes: Reflection[] };
+
+export const GIVEN_PAGE_SIZE = 20;
+
+/** The whole list of what you have given (ids, dates, your notes), newest first. The prayers' words come a page at a time. */
+export async function fetchGivenIndex(userId: string): Promise<GivenEntry[]> {
+  const [prayed, notes] = await Promise.all([
+    fetchOfferedPrayerHistory(userId),
+    supabase.from('reflections')
+      .select('id, prayer_id, content, created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(2000),
+  ]);
+  if (prayed.error) throw prayed.error;
+  if (notes.error) throw notes.error;
+  const byId = new Map<string, GivenEntry>();
+  const entry = (id: string, at: string) => {
+    let e = byId.get(id);
+    if (!e) {
+      e = { id, lastAt: at, times: 0, notes: [] };
+      byId.set(id, e);
+    } else if (at > e.lastAt) e.lastAt = at;
+    return e;
+  };
+  for (const row of prayed.data ?? []) entry(row.prayer_id as string, row.created_at as string).times += 1;
+  for (const row of notes.data ?? []) {
+    entry(row.prayer_id as string, row.created_at as string).notes.push({
+      id: row.id as string, content: (row.content as string) ?? '', createdAt: row.created_at as string,
+    });
+  }
+  return [...byId.values()].sort((a, b) => b.lastAt.localeCompare(a.lastAt));
+}
+
+/** The words of one page of those prayers. Ones that are gone (deleted, taken down, a group you left) are left out. */
+export async function fetchGivenPage(entries: GivenEntry[]): Promise<GivenPrayer[]> {
+  if (entries.length === 0) return [];
+  const { data, error } = await supabase.from('prayers')
+    .select('id, body, category, status, groups(name)')
+    .in('id', entries.map(e => e.id))
+    .eq('approved', 'y');
+  if (error) throw error;
+  const rows = new Map((data ?? []).map(row => [row.id as string, row]));
+  const out: GivenPrayer[] = [];
+  for (const e of entries) {
+    const row = rows.get(e.id);
+    if (!row) continue;
+    const group = row.groups as unknown as { name: string } | { name: string }[] | null;
+    out.push({
+      ...e,
+      text: (row.body as string | null) ?? '',
+      category: (row.category as string | null) ?? 'Other',
+      status: (row.status as PrayerStatus | null) ?? 'active',
+      groupName: (Array.isArray(group) ? group[0]?.name : group?.name) ?? null,
+    });
+  }
+  return out;
+}

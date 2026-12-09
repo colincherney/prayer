@@ -53,6 +53,7 @@ import { LegalLinks } from '@/components/saint/LegalLinks';
 import { HiddenPeopleRow } from '@/components/saint/HiddenPeopleRow';
 import { PageAmbience } from '@/components/saint/PageAmbience';
 import { authHaptic } from '@/components/saint/authHaptics';
+import { setEffectsOn, setMusicOn, useSoundSettings } from '@/lib/sounds';
 import { DURATION, EASE_OUT, enterUp } from '@/components/saint/motion';
 import { FONTS, mixColors, Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
 import { useSaintFonts } from '@/components/saint/useFonts';
@@ -183,6 +184,7 @@ export default function MeScreen() {
 function MeContent() {
   const fontsLoaded = useSaintFonts();
   const { theme, name: themeName } = useTheme();
+  const sound = useSoundSettings();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const { session, isGuest, emailSignInCodes, setEmailSignInCodes, signOut } = useAuth();
@@ -485,6 +487,22 @@ function MeContent() {
                 </NookButton>
               </View>
             ) : null}
+            <View style={styles.settingsRow}>
+              <SparkleIcon size={18} color={theme.inkSoft} />
+              <View style={styles.linkCopy}>
+                <Text style={styles.rowTitle}>Sound effects</Text>
+                <Text style={styles.rowNote}>Soft sounds when you tap, pray and earn things.</Text>
+              </View>
+              <Switch accessibilityLabel="Sound effects" value={sound.effects} onValueChange={setEffectsOn} trackColor={{ true: theme.accent }} />
+            </View>
+            <View style={styles.settingsRow}>
+              <StarIcon size={18} color={theme.inkSoft} />
+              <View style={styles.linkCopy}>
+                <Text style={styles.rowTitle}>Music</Text>
+                <Text style={styles.rowNote}>Quiet music while the app is open.</Text>
+              </View>
+              <Switch accessibilityLabel="Music" value={sound.music} onValueChange={setMusicOn} trackColor={{ true: theme.accent }} />
+            </View>
             {!isGuest && session?.user.email ? (
               <View style={styles.settingsRow}>
                 <ShieldIcon size={18} color={theme.inkSoft} />

@@ -1168,3 +1168,89 @@ alter table public.content_reports add constraint content_reports_content_type_c
   check (content_type = any (array['prayer', 'note']));
 update public.prayers set approved = 'y' where approved = 'held';
 ```
+
+## The Sword of the Spirit back in testing mode (2026-12-08)
+
+**Why:** to test the June event on a phone now: it is checked as if today were Jun 1, 2027.
+
+**Applied as:** `supabase/migrations/20261125_sword_testing_mode_on.sql`, run in the Supabase dashboard's SQL editor on
+2026-12-08. `sword-2027` starts 2026-11-25 (ends 2027-06-30), `allow_test_dates` true, `test_today` "2027-06-01", and
+the `event:sword` window opens Nov 25 00:00 ET. Real prayers count toward it while this is on. The Long Winter is live
+at the same time and takes precedence in the app, so the Sword screen is opened directly (`/sword`).
+
+**Revert (before anyone else should see it, and before June):** run
+`supabase/migrations/20261125_sword_testing_mode_off.sql` (real schedule again, community count reset to 0).
+
+## The app's sounds: the `app-sounds` storage bucket (2026-12-08)
+
+**Why:** sound effects and music across the app (`src/lib/sounds.ts`). The audio files are not in the app: they are in
+a public bucket, downloaded once and cached on the phone, so a sound can be swapped without a new build.
+
+**Applied as:** run in the Supabase dashboard's SQL editor on 2026-12-08:
+
+```sql
+insert into storage.buckets (id, name, public) values ('app-sounds', 'app-sounds', true) on conflict (id) do nothing;
+```
+
+Then eight files were uploaded through the dashboard (made with ElevenLabs): `tap.mp3`, `select.mp3`, `success.mp3`,
+`error.mp3`, `prayer.mp3`, `reward.mp3`, `open.mp3` (effects) and `music-home.mp3` (a 90-second loop). The app reads
+them by these names: to change a sound, upload a new file under the same name (phones that already cached the old one
+keep it until their cache is cleared, so use a new name and change it in `sounds.ts` for a change everybody must get).
+
+Later the same day the seven effects were uploaded again as `.wav` (uncompressed, silence trimmed from the front) so they
+start the instant they are asked for; the app plays the `.wav` files. The `.mp3` effects are still in the bucket, unused.
+
+**Revert:** empty the bucket in the dashboard, then `delete from storage.buckets where id = 'app-sounds';`. The app
+stays silent when the files are missing.
+
+Also on 2026-12-08, `candle.wav` was uploaded to `app-sounds` (a match strike and a small flame, made with ElevenLabs):
+the app plays it when a prayer is offered or a candle lit, in place of `prayer.wav` (a bell the user did not like),
+which stays in the bucket unused. **Revert:** delete `candle.wav` from the bucket and point `sounds.ts` back at `prayer`.
+
+## A person can read the notes they sent (applied 2026-12-08)
+
+**Why:** the prayer calendar's new "Prayed for" view lists every prayer you lit a candle for and every note of
+encouragement you sent. Until now only the owner of a prayer could read its notes, so the app cannot show you your own.
+Without this rule the view still works, but shows candles only (the notes come back empty, not as an error).
+
+**Applied:** the owner ran it in the dashboard SQL editor on 2026-12-08; the policy list afterwards shows
+"reflections author can read own" (SELECT, authenticated). An older policy, "Users can view their own reflections",
+was already there, so this one may duplicate it. **As run:** `supabase/migrations/20261208_reflections_author_read.sql` in the dashboard's SQL editor. It adds one
+read rule: `user_id = auth.uid()` on `public.reflections`, for signed-in users. Nobody can read anybody else's notes
+through it.
+
+**Revert:** `drop policy if exists "reflections author can read own" on public.reflections;`
+
+## A push to the owner when something is reported (applied 2026-12-08)
+
+**Why:** reports sat in `content_reports` until somebody remembered to look; the app stores expect them handled within
+24 hours.
+
+**Applied as:** `supabase/migrations/20261208_report_alerts.sql`, run in the dashboard SQL editor on 2026-12-08 (with
+"enable RLS" chosen for the new table). It adds `private.moderators` (seeded with the accounts in `account_unlocks`:
+1 moderator, 1 phone at the time) and a trigger on `content_reports` that posts a push to those phones through Expo.
+A failed alert never blocks the report. To add the second person: `insert into private.moderators (user_id) values ('<their account id>');`
+
+**Revert:**
+```sql
+drop trigger if exists alert_moderators_of_report on public.content_reports;
+drop function if exists private.alert_moderators_of_report();
+drop table if exists private.moderators;
+```
+
+## Report alerts by email too (applied 2026-12-08)
+
+**Why:** the owner asked for an email as well as the push, since only two people watch the reports.
+
+**Applied as:** `supabase/migrations/20261208_report_alert_email.sql`, run in the dashboard SQL editor on 2026-12-08.
+It replaces `private.alert_moderators_of_report()` with a version that, after the push, sends an email through Resend.
+The Resend key and the addresses are Vault secrets the owner adds by hand (`resend_api_key`, `report_alert_emails`,
+optional `report_alert_from`); when it was applied none existed yet, so no email goes out until they are added. The
+email has no user content in it, only the kind of thing reported, the reason and the count.
+
+**Revert:** run `supabase/migrations/20261208_report_alerts.sql` again (the push-only version of the function), and
+delete the three Vault secrets.
+
+Later on 2026-12-08: the Vault secrets `resend_api_key` and `report_alert_emails` were added by the owner, and
+`report_alert_emails` was then changed (with `vault.update_secret`) to the owner's personal address, because Resend
+only delivers to the account's own address until a domain is verified. A test email sent from SQL was accepted (200).
