@@ -96,8 +96,13 @@ export const RoundIcon: React.FC<{
   onPress?: (e: GestureResponderEvent) => void;
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
-}> = ({ bg, size = 44, onPress, children, style }) => (
+  /** What a screen reader calls it. Give one whenever it can be pressed. */
+  label?: string;
+}> = ({ bg, size = 44, onPress, children, style, label }) => (
   <Pressable
+    accessibilityRole={onPress ? 'button' : undefined}
+    accessibilityLabel={label}
+    accessible={onPress || label ? undefined : false}
     onPress={onPress}
     style={[
       {
@@ -215,6 +220,8 @@ export const ScreenHeader: React.FC<{
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         {onBack ? (
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Back"
             onPress={onBack}
             style={{
               width: 40,

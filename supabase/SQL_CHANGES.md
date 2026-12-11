@@ -1116,3 +1116,210 @@ window opens Jun 1 00:00 ET, and the `swords_raised` community count was reset t
 forever).
 
 **Revert (back to testing mode):** run `supabase/migrations/20261125_sword_testing_mode_on.sql`.
+
+## Legal compliance: reports, hidden authors, consent records, renewal reminders (2026-12-04)
+
+**Why:** the California + U.S. legal pass (`docs/legal-pass-2026-12.md`). The content policy promised reporting that
+didn't exist; the app now records age band, Terms and consumer-health-data consent; the auto-renewal law wants a
+yearly reminder.
+
+**What:**
+- `content_reports` accepts `pair_intent` and `group`; clients can no longer insert directly (only through
+  `report_content()`).
+- New `user_blocks` (who hid whom; clients can't read it), `is_hidden_author()`, `report_content()`,
+  `hidden_author_count()`, `unhide_all_authors()`. Three reports hold a prayer (`approved = 'held'`), a paired intention
+  (`approved = false`) or a public group (`is_public = false`) for review.
+- Select policies on `prayers` ("group prayers members only"), `reflections` ("reflections owner of prayer can read")
+  and `prayer_updates` (`prayer_updates_supporter_select`) now also require `not is_hidden_author(...)`.
+- Moderator view `private.open_reports`.
+- New `user_legal` + `record_legal_acceptance()`; new `subscription_reminders` + `claim_subscription_reminders()`
+  (service role only).
+- `community_counters.fen_lights` reset to 0 (test-mode lights, before the Mar 1 start).
+
+**Applied as:** `supabase/migrations/20261204_legal_compliance.sql`, through the Supabase connector on 2026-12-04.
+Checked afterwards: the 3 tables and the functions exist, the prayers policy includes `is_hidden_author`, and fen_lights
+is 0. Edge functions deployed the same day through the connector: `submit-pair-intent` v9 (skips hidden authors; also
+shipped the 1000-character limit that was committed but never deployed), `delete-account` v8 (RevenueCat deletion),
+`notify-daily-reminder` v4 (no invented count; yearly subscription reminder).
+
+**Revert:**
+
+```sql
+drop policy if exists "group prayers members only" on public.prayers;
+create policy "group prayers members only" on public.prayers for select using
+  ((group_id is null) or (user_id = auth.uid()) or public.is_group_member(group_id));
+drop policy if exists "reflections owner of prayer can read" on public.reflections;
+create policy "reflections owner of prayer can read" on public.reflections for select using
+  (exists (select 1 from public.prayers p where p.id = reflections.prayer_id and p.user_id = auth.uid()));
+drop policy if exists prayer_updates_supporter_select on public.prayer_updates;
+create policy prayer_updates_supporter_select on public.prayer_updates for select using
+  (visibility = 'public' and exists (select 1 from public.prayer_interactions pi
+    where pi.prayer_id = prayer_updates.prayer_id and pi.user_id = auth.uid() and pi.action = 'prayed'));
+drop view if exists private.open_reports;
+drop function if exists public.report_content(text, text, text, boolean);
+drop function if exists public.hidden_author_count();
+drop function if exists public.unhide_all_authors();
+drop function if exists public.is_hidden_author(uuid);
+drop function if exists public.record_legal_acceptance(text, text, text, text);
+drop function if exists public.claim_subscription_reminders(integer);
+drop table if exists public.user_blocks, public.user_legal, public.subscription_reminders;
+alter table public.content_reports drop constraint if exists content_reports_content_type_check;
+alter table public.content_reports add constraint content_reports_content_type_check
+  check (content_type = any (array['prayer', 'note']));
+update public.prayers set approved = 'y' where approved = 'held';
+```
+
+## The Sword of the Spirit back in testing mode (2026-12-08)
+
+**Why:** to test the June event on a phone now: it is checked as if today were Jun 1, 2027.
+
+**Applied as:** `supabase/migrations/20261125_sword_testing_mode_on.sql`, run in the Supabase dashboard's SQL editor on
+2026-12-08. `sword-2027` starts 2026-11-25 (ends 2027-06-30), `allow_test_dates` true, `test_today` "2027-06-01", and
+the `event:sword` window opens Nov 25 00:00 ET. Real prayers count toward it while this is on. The Long Winter is live
+at the same time and takes precedence in the app, so the Sword screen is opened directly (`/sword`).
+
+**Revert (before anyone else should see it, and before June):** run
+`supabase/migrations/20261125_sword_testing_mode_off.sql` (real schedule again, community count reset to 0).
+
+## The app's sounds: the `app-sounds` storage bucket (2026-12-08)
+
+**Why:** sound effects and music across the app (`src/lib/sounds.ts`). The audio files are not in the app: they are in
+a public bucket, downloaded once and cached on the phone, so a sound can be swapped without a new build.
+
+**Applied as:** run in the Supabase dashboard's SQL editor on 2026-12-08:
+
+```sql
+insert into storage.buckets (id, name, public) values ('app-sounds', 'app-sounds', true) on conflict (id) do nothing;
+```
+
+Then eight files were uploaded through the dashboard (made with ElevenLabs): `tap.mp3`, `select.mp3`, `success.mp3`,
+`error.mp3`, `prayer.mp3`, `reward.mp3`, `open.mp3` (effects) and `music-home.mp3` (a 90-second loop). The app reads
+them by these names: to change a sound, upload a new file under the same name (phones that already cached the old one
+keep it until their cache is cleared, so use a new name and change it in `sounds.ts` for a change everybody must get).
+
+Later the same day the seven effects were uploaded again as `.wav` (uncompressed, silence trimmed from the front) so they
+start the instant they are asked for; the app plays the `.wav` files. The `.mp3` effects are still in the bucket, unused.
+
+**Revert:** empty the bucket in the dashboard, then `delete from storage.buckets where id = 'app-sounds';`. The app
+stays silent when the files are missing.
+
+Also on 2026-12-08, `candle.wav` was uploaded to `app-sounds` (a match strike and a small flame, made with ElevenLabs):
+the app plays it when a prayer is offered or a candle lit, in place of `prayer.wav` (a bell the user did not like),
+which stays in the bucket unused. **Revert:** delete `candle.wav` from the bucket and point `sounds.ts` back at `prayer`.
+
+## A person can read the notes they sent (applied 2026-12-08)
+
+**Why:** the prayer calendar's new "Prayed for" view lists every prayer you lit a candle for and every note of
+encouragement you sent. Until now only the owner of a prayer could read its notes, so the app cannot show you your own.
+Without this rule the view still works, but shows candles only (the notes come back empty, not as an error).
+
+**Applied:** the owner ran it in the dashboard SQL editor on 2026-12-08; the policy list afterwards shows
+"reflections author can read own" (SELECT, authenticated). An older policy, "Users can view their own reflections",
+was already there, so this one may duplicate it. **As run:** `supabase/migrations/20261208_reflections_author_read.sql` in the dashboard's SQL editor. It adds one
+read rule: `user_id = auth.uid()` on `public.reflections`, for signed-in users. Nobody can read anybody else's notes
+through it.
+
+**Revert:** `drop policy if exists "reflections author can read own" on public.reflections;`
+
+## A push to the owner when something is reported (applied 2026-12-08)
+
+**Why:** reports sat in `content_reports` until somebody remembered to look; the app stores expect them handled within
+24 hours.
+
+**Applied as:** `supabase/migrations/20261208_report_alerts.sql`, run in the dashboard SQL editor on 2026-12-08 (with
+"enable RLS" chosen for the new table). It adds `private.moderators` (seeded with the accounts in `account_unlocks`:
+1 moderator, 1 phone at the time) and a trigger on `content_reports` that posts a push to those phones through Expo.
+A failed alert never blocks the report. To add the second person: `insert into private.moderators (user_id) values ('<their account id>');`
+
+**Revert:**
+```sql
+drop trigger if exists alert_moderators_of_report on public.content_reports;
+drop function if exists private.alert_moderators_of_report();
+drop table if exists private.moderators;
+```
+
+## Report alerts by email too (applied 2026-12-08)
+
+**Why:** the owner asked for an email as well as the push, since only two people watch the reports.
+
+**Applied as:** `supabase/migrations/20261208_report_alert_email.sql`, run in the dashboard SQL editor on 2026-12-08.
+It replaces `private.alert_moderators_of_report()` with a version that, after the push, sends an email through Resend.
+The Resend key and the addresses are Vault secrets the owner adds by hand (`resend_api_key`, `report_alert_emails`,
+optional `report_alert_from`); when it was applied none existed yet, so no email goes out until they are added. The
+email has no user content in it, only the kind of thing reported, the reason and the count.
+
+**Revert:** run `supabase/migrations/20261208_report_alerts.sql` again (the push-only version of the function), and
+delete the three Vault secrets.
+
+Later on 2026-12-08: the Vault secrets `resend_api_key` and `report_alert_emails` were added by the owner, and
+`report_alert_emails` was then changed (with `vault.update_secret`) to the owner's personal address, because Resend
+only delivers to the account's own address until a domain is verified. A test email sent from SQL was accepted (200).
+
+## The Sword of the Spirit out of testing mode again (2026-12-08)
+
+The owner finished testing ("the june event works"). `supabase/migrations/20261125_sword_testing_mode_off.sql` was
+run in the dashboard SQL editor: the event is back to Jun 1 to Jun 30, 2027, `allow_test_dates` false, `test_today`
+removed, the community count reset to 0. What testers earned is kept. **Revert (to test again):** the "back in testing
+mode" entry above.
+
+## Security lock-down (2026-12-08)
+
+Applied in the dashboard SQL editor: `supabase/migrations/20261208_security_lockdown.sql`.
+
+- `insert, update` revoked from `anon, authenticated` on `prayers`, `reflections`, `prayer_updates`, `users` (these
+  are written only by the edge functions; delete of your own rows is unchanged).
+- `truncate, references, trigger` revoked from `anon, authenticated` on every public table.
+- `insert, update, delete` revoked from `anon` on every public table (it only had them on `KJV`, `CPVD`,
+  `bible_highlights`, `bible_notes`, `bible_reads`).
+- Policy `group prayers members only` on `prayers` now also requires `approved = 'y' or user_id = auth.uid()`.
+
+**Revert:**
+
+```sql
+grant insert, update on public.prayers, public.reflections, public.prayer_updates, public.users to authenticated;
+grant truncate, references, trigger on all tables in schema public to authenticated;
+grant insert, update, delete, truncate, references, trigger
+  on public."KJV", public."CPVD", public.bible_highlights, public.bible_notes, public.bible_reads to anon;
+alter policy "group prayers members only" on public.prayers
+  using ((group_id is null or user_id = auth.uid() or is_group_member(group_id)) and not is_hidden_author(user_id));
+```
+
+Not a DB change, but part of the same pass: `notify-daily-reminder`, `notify-social-proof` and `notify-winter-event`
+now refuse any caller but the scheduler (`_shared/schedulerOnly.ts`). **They still have to be deployed.**
+
+## Security pass, part 2: posting limits and unused entry points (2026-12-08)
+
+Applied in the dashboard SQL editor: `supabase/migrations/20261208_security_rate_limits.sql`.
+
+- New `private.rate_events` and `public.take_rate_limit(kind)` (per person: prayer 10/hour 30/day, note 60/200,
+  update 15/40, pair 10/30, group 5/10). The five posting edge functions call it before moderation
+  (`_shared/rateLimit.ts`). **It only takes effect once those functions are deployed.**
+- `is_hidden_author` and `generate_invite_code` no longer callable signed out.
+- Dropped the storage policy `Public read-only access` (it only allowed listing the old public image bucket; files
+  still load by URL, checked).
+- Dropped the unused `pg_graphql` extension.
+
+**Revert:**
+
+```sql
+drop function if exists public.take_rate_limit(text);
+drop table if exists private.rate_events;
+grant execute on function public.is_hidden_author(uuid), public.generate_invite_code() to anon;
+create policy "Public read-only access" on storage.objects for select
+  using (bucket_id = 'images for saint central from unsplash');
+create extension if not exists pg_graphql;
+```
+
+## Edge functions deployed for the security pass (2026-12-08, evening)
+
+Deployed through the dashboard code editor, by adding the check to the code that was already live (not by uploading
+the repo files): `notify-daily-reminder`, `notify-social-proof`, `notify-winter-event` (scheduler-only check) and
+`submit-prayer`, `submit-reflection`, `submit-prayer-update`, `submit-pair-intent`, `create-group` (posting limit).
+The live copies carry the check inline; the repo copies do the same thing through `_shared/schedulerOnly.ts` and
+`_shared/rateLimit.ts`. Either is fine to deploy later. **Revert:** redeploy the previous version from the function's
+page, or remove the block marked "Only the database scheduler" / "Posting limit per person".
+
+Not yet confirmed: that the scheduler's own calls still get through (no scheduled call had run when this was
+written). Check with
+`select status_code, count(*) from net._http_response where created > now() - interval '1 day' group by 1;`
+A run of 401s means the scheduler's stored key does not match and the notify functions should be rolled back.

@@ -12,7 +12,10 @@
       "buildNumber": "10",
       "supportsTablet": true,
       "entitlements": {
-        "com.apple.developer.applesignin": ["Default"]
+        "com.apple.developer.applesignin": [
+          "Default"
+        ],
+        "com.apple.developer.declared-age-range": true
       },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -100,7 +103,10 @@
               "displayName": "Prayer Streak",
               "description": "See your prayer streak and whether you've prayed today.",
               "ios": {
-                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
                 "initialLayout": "src/widgets/PrayerStreakWidget.tsx"
               },
               "android": null
@@ -110,7 +116,10 @@
               "displayName": "Quiet Prayer",
               "description": "Pause for a short prayer or open your prayer journal.",
               "ios": {
-                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
                 "initialLayout": "src/widgets/QuietPrayerWidget.tsx"
               },
               "android": null
@@ -118,7 +127,15 @@
           ]
         }
       ],
-      "expo-video"
+      "expo-video",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

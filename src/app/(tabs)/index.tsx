@@ -19,6 +19,7 @@ import {
 } from '@/components/saint/Icons';
 import { HomePet } from '@/components/pets/HomePet';
 import { ChristmasScene } from '@/components/saint/ChristmasScene';
+import { FocusedOnly } from '@/components/saint/FocusedOnly';
 import { MONTHLY_ROOMS, MonthlyRoomName } from '@/components/saint/monthlyRooms';
 import { MONTHLY_SCENES } from '@/components/saint/monthlyScenes';
 import { HalloweenScene } from '@/components/saint/HalloweenScene';
@@ -352,9 +353,12 @@ function RoomHomeScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: ROOM.bg }]}>
-      <SceneComponent />
-      {/* The event scenes have their own snow, mist and wisps, so they skip the warm dust (less to animate). */}
-      {roomName === 'winter' || roomName === 'swamp' || roomName === 'beloved' || roomName === 'sword' ? null : <DustMotes count={26} />}
+      {/* The scene is the heaviest thing in the app; it's let go while you're elsewhere for a while. */}
+      <FocusedOnly>
+        <SceneComponent />
+        {/* The event scenes have their own snow, mist and wisps, so they skip the warm dust (less to animate). */}
+        {roomName === 'winter' || roomName === 'swamp' || roomName === 'beloved' || roomName === 'sword' ? null : <DustMotes count={26} />}
+      </FocusedOnly>
 
       <SafeAreaView style={styles.safe} edges={['top']}>
         <StatusBar barStyle={ROOM.statusBar} />

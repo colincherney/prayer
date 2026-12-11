@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { withinRateLimit } from '../_shared/rateLimit.ts';
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 const PUSH_CHUNK = 100;
@@ -191,7 +192,8 @@ Deno.serve(async (req) => {
 
   if (!prayerId) return json({ error: 'prayer_id_required' }, 400);
   if (!content) return json({ error: 'content_required' }, 400);
-  if (content.length > 500) return json({ error: 'content_too_long' }, 400);
+  // Matches the app's note box (4× the original 280).
+  if (content.length > 1120) return json({ error: 'content_too_long' }, 400);
 
   const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false },
@@ -233,6 +235,7 @@ Deno.serve(async (req) => {
 
   let modResult;
   try {
+    if (!(await withinRateLimit(userClient, 'note'))) return json({ error: 'rate_limited' }, 429);
     modResult = await moderate(prayerRow.body ?? '', content);
   } catch (e) {
     console.error('moderation failed', e);

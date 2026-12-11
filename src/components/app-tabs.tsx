@@ -1,15 +1,19 @@
 import { useSegments } from 'expo-router';
-import { NativeTabs } from 'expo-router/unstable-native-tabs';
+import { NativeTabs } from 'expo-router/native-tabs';
 import React, { useEffect, useRef } from 'react';
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 
 import { authHaptic } from '@/components/saint/authHaptics';
+import { playSound } from '@/lib/sounds';
 import { FONTS } from '@/components/saint/theme';
 import { useAppDisplay } from '@/components/saint/appDisplay';
 import { Colors } from '@/constants/theme';
+import { useStoryFull } from '@/lib/storyFull';
 
 export default function AppTabs() {
   const { simple } = useAppDisplay();
+  // The story game can be played full screen, on its side: the bar steps out of the way while it is.
+  const storyFull = useStoryFull();
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
 
@@ -19,13 +23,16 @@ export default function AppTabs() {
   const lastTab = useRef(tab);
   useEffect(() => {
     if (!tab) return;
-    if (lastTab.current && lastTab.current !== tab) authHaptic('select');
+    if (lastTab.current && lastTab.current !== tab) {
+      authHaptic('select', false);
+      playSound('open');
+    }
     lastTab.current = tab;
   }, [tab]);
 
   return (
     <NativeTabs
-      hidden={simple}
+      hidden={simple || storyFull}
       backgroundColor={colors.background}
       indicatorColor={colors.backgroundElement}
       iconColor={{ default: '#FFFFFF', selected: '#FFFFFF' }}
@@ -42,6 +49,13 @@ export default function AppTabs() {
       <NativeTabs.Trigger name="Pray">
         <NativeTabs.Trigger.Label>Pray</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon src={require('@/assets/images/tabIcons/tab-pray.png')} renderingMode="original" />
+      </NativeTabs.Trigger>
+
+      {/* The Long Way Home, the story game. It is a web page that leaves its own room for the tab bar, so on iOS the
+          system mustn't add more to the page's scrolling (on Android the tab already ends above the bar). */}
+      <NativeTabs.Trigger name="story" disableAutomaticContentInsets={Platform.OS === 'ios'}>
+        <NativeTabs.Trigger.Label>Story</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon src={require('@/assets/images/tabIcons/tab-story.png')} renderingMode="original" />
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="me">

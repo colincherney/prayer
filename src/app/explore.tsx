@@ -35,21 +35,27 @@ import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { ScreenPet } from '@/components/pets/ScreenPet';
 import { useAppDisplay } from '@/components/saint/appDisplay';
-import { ReportDialog } from '@/components/saint/Dialogs';
-import { BackIcon, CheckIcon, FlagIcon, HeartIcon } from '@/components/saint/Icons';
+import { BackIcon, CheckIcon, CloseIcon, HeartIcon } from '@/components/saint/Icons';
 import { authHaptic, prayerHaptic, softHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
 import { EASE_OUT, SPRING_SNAP } from '@/components/saint/motion';
 import { FONTS, Theme, useTheme } from '@/components/saint/theme';
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
-import { fetchPrayerFeedPage, startPrayerFeed, type PrayerRequest } from '@/lib/prayerFeed';
+import {
+  fetchPrayerFeedPage,
+  fetchVigilHistory,
+  recordSeenPrayer,
+  startPrayerFeed,
+  type PrayerRequest,
+} from '@/lib/prayerFeed';
 import { refreshPrayerStreakActivity } from '@/lib/prayerStreakActivity';
 import { refreshPrayerStreakWidget } from '@/lib/prayerStreakWidget';
-import { isHidden, reportContent, type ReportReason } from '@/lib/reports';
 import { supabase } from '@/lib/supabase';
 import { refreshAllEvents } from '@/lib/winterEvent';
 import { PageLoader } from '@/components/saint/PageLoader';
+import { ReportSheet } from '@/components/saint/ReportSheet';
+import { isReportedContentHidden, type ReportTarget } from '@/lib/safety';
 
 type NightPalette = {
   bg: string;
@@ -79,6 +85,19 @@ function nightPaletteFromTheme(THEME: Theme): NightPalette {
     flameSoft: THEME.accentSoft,
     ember: THEME.accentSoft,
   };
+}
+
+/** Encouragement can run long: room for a real letter, not just a line. */
+const NOTE_MAX = 1120;
+
+function HistoryIcon({ color, size = 16 }: { color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" />
+      <Path d="M3 4v4h4" />
+      <Path d="M12 8v4.5l3 2" />
+    </Svg>
+  );
 }
 
 /* -------------------- Vigil background (radial glow) -------------------- */
@@ -210,7 +229,7 @@ const WallOfLights: React.FC<{
         const lit = prayedIds.has(id);
         const isCurrent = i === currentIndex;
         return (
-          <Pressable key={id} onPress={() => onJump(i)} style={styles.wallSlot} hitSlop={6}>
+          <Pressable key={id} accessibilityRole="button" accessibilityLabel={`Prayer ${i + 1} of ${ids.length}${prayedIds.has(id) ? ', candle lit' : ''}`} accessibilityState={{ selected: i === currentIndex }} onPress={() => onJump(i)} style={styles.wallSlot} hitSlop={6}>
             {/* tiny candle */}
             <View
               style={[
@@ -237,7 +256,7 @@ const WallOfLights: React.FC<{
         );
       })}
     </View>
-    <Text style={styles.wallCount}>
+    <Text style={styles.wallCount} accessibilityLabel={`${prayedIds.size} of ${total} candles lit`}>
       {prayedIds.size}/{total}
     </Text>
   </View>
@@ -271,11 +290,15 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
   const praying = useRef(new Set<string>());
   const [prayerErrorId, setPrayerErrorId] = useState<string | null>(null);
   const [notesSent, setNotesSent] = useState<Set<string>>(new Set());
+  /** Every note sent this visit, so the companion hops for each one (you can send several per prayer). */
+  const [notesSentCount, setNotesSentCount] = useState(0);
+  /** 'history' walks back through prayers you've prayed for or swiped past. */
+  const [mode, setMode] = useState<'feed' | 'history'>('feed');
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState('');
   const [noteSending, setNoteSending] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
-  const [reportTarget, setReportTarget] = useState<{ kind: 'prayer'; id: string } | null>(null);
+  const [reporting, setReporting] = useState<ReportTarget | null>(null);
 
   // Animations
   const flicker = useSharedValue(0.5);
@@ -305,8 +328,7 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
           if (controller.signal.aborted) return;
           nextFeedPage.current = next;
           setFeedError(null);
-          // Prayers this person reported stay out of their feed.
-          setRequests(requests.filter(request => !isHidden('prayer', request.id)));
+          setRequests(requests.filter(request => !isReportedContentHidden('prayer', request.id)));
           setIndex(0);
           setPrayedIds(new Set());
           setNotesSent(new Set());
@@ -329,39 +351,81 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
     [userId],
   );
 
+  const loadHistory = useCallback(() => {
+    if (!userId) return;
+    const controller = new AbortController();
+    activeFeedLoad.current = controller;
+    fetchVigilHistory(userId, controller.signal)
+      .then(({ requests, prayedIds }) => {
+        if (controller.signal.aborted) return;
+        nextFeedPage.current = null;
+        setFeedError(null);
+        // Counts here include your own prayer; the card adds yours back while lit, as in the feed.
+        const visible = requests.filter(request => !isReportedContentHidden('prayer', request.id));
+        setRequests(visible.map(r => (prayedIds.has(r.id) ? { ...r, prayedCount: Math.max(0, r.prayedCount - 1) } : r)));
+        setIndex(0);
+        setPrayedIds(new Set(visible.filter(r => prayedIds.has(r.id)).map(r => r.id)));
+        setNotesSent(new Set());
+        setNoteOpen(false);
+        setNote('');
+        setExhausted(true);
+      })
+      .catch(error => {
+        if (controller.signal.aborted) return;
+        setFeedError(error instanceof Error ? error.message : 'Please try again.');
+        setRequests([]);
+      })
+      .finally(() => {
+        if (activeFeedLoad.current === controller) {
+          activeFeedLoad.current = null;
+          setLoadingFeed(false);
+        }
+      });
+  }, [userId]);
+
   useEffect(() => {
-    const cursor = startPrayerFeed();
-    nextFeedPage.current = cursor;
-    loadFeed(cursor);
+    activeFeedLoad.current?.abort();
+    activeFeedLoad.current = null;
+    setLoadingFeed(true);
+    if (mode === 'history') {
+      loadHistory();
+    } else {
+      const cursor = startPrayerFeed();
+      nextFeedPage.current = cursor;
+      loadFeed(cursor);
+    }
     return () => {
       activeFeedLoad.current?.abort();
       activeFeedLoad.current = null;
     };
-  }, [loadFeed]);
+  }, [loadFeed, loadHistory, mode]);
 
   const onLoadMore = () => {
-    if (!nextFeedPage.current || activeFeedLoad.current) return;
+    if (activeFeedLoad.current) return;
+    if (mode === 'history') {
+      setLoadingFeed(true);
+      loadHistory();
+      return;
+    }
+    if (!nextFeedPage.current) return;
     setLoadingFeed(true);
     loadFeed(nextFeedPage.current);
   };
 
-  // A reported prayer leaves the feed at once; the next one takes its place.
-  const onReport = async (reason: ReportReason) => {
-    const id = reportTarget?.id;
-    if (!id) return { error: null };
-    const result = await reportContent('prayer', id, reason);
-    const remaining = requests.filter(request => request.id !== id);
-    setRequests(remaining);
-    setIndex(current => Math.min(current, Math.max(0, remaining.length - 1)));
-    setNoteOpen(false);
-    setNote('');
-    setNoteError(null);
-    if (remaining.length === 0) onLoadMore();
-    return result;
+  const toggleHistory = () => {
+    if (noteSending) return;
+    softHaptic();
+    setMode(m => (m === 'feed' ? 'history' : 'feed'));
   };
 
   const req = requests[index];
   const lit = req ? prayedIds.has(req.id) : false;
+
+  // Remember each prayer you see in the vigil, so it waits for you in your history.
+  const currentId = req?.id;
+  useEffect(() => {
+    if (mode === 'feed' && userId && currentId) recordSeenPrayer(userId, currentId);
+  }, [mode, userId, currentId]);
 
   // Flicker loop — runs always, but only visible when flame is lit. Reduce Motion: a steady flame instead.
   useEffect(() => {
@@ -555,6 +619,7 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
     }
     authHaptic('success');
     setNote('');
+    setNotesSentCount(c => c + 1);
     setNotesSent(prev => {
       const next = new Set(prev);
       next.add(req.id);
@@ -585,25 +650,25 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
           </Pressable>
           <View style={{ alignItems: 'center' }}>
             <Text accessibilityRole="header" style={simple ? styles.simpleTitle : styles.kicker}>
-              {simple ? 'Pray for others' : 'A QUIET VIGIL'}
+              {mode === 'history'
+                ? simple ? 'Your history' : 'CANDLES YOU’VE PASSED'
+                : simple ? 'Pray for others' : 'A QUIET VIGIL'}
             </Text>
-            {(!simple || total > 0) && <Text style={styles.indexLabel}>
+            {(!simple || total > 0) && <Text style={styles.indexLabel} accessibilityLabel={`Prayer ${total > 0 ? index + 1 : 0} of ${total}`}>
               {total > 0 ? index + 1 : 0}{' '}
               <Text style={{ color: NIGHT.muted }}>/ {total}</Text>
             </Text>}
           </View>
-          {req ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Report this prayer"
-              onPress={() => setReportTarget({ kind: 'prayer', id: req.id })}
-              style={styles.iconBtn}
-              hitSlop={8}>
-              <FlagIcon size={15} color={NIGHT.muted} />
-            </Pressable>
-          ) : (
-            <View style={styles.topBarSpacer} />
-          )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={mode === 'history' ? 'Back to new prayers' : 'History: prayers you prayed for or passed'}
+            onPress={toggleHistory}
+            style={[styles.iconBtn, mode === 'history' && { borderColor: NIGHT.flame }]}
+            hitSlop={8}>
+            {mode === 'history'
+              ? <CloseIcon size={14} color={NIGHT.flame} />
+              : <HistoryIcon size={16} color={NIGHT.ink} />}
+          </Pressable>
         </View>
 
         {loadingFeed ? (
@@ -613,16 +678,27 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
         ) : !req ? (
           <View style={styles.centerFill}>
             <Text style={styles.emptyTitle}>
-              {feedError ? 'Couldn’t load prayers' : simple ? 'No requests right now' : 'Stillness tonight.'}
+              {feedError
+                ? 'Couldn’t load prayers'
+                : mode === 'history'
+                  ? 'No history yet'
+                  : simple ? 'No requests right now' : 'Stillness tonight.'}
             </Text>
-            {(!simple || feedError) && <Text style={styles.emptyBody}>
+            {(!simple || feedError || mode === 'history') && <Text style={styles.emptyBody}>
               {feedError
                 ? feedError
-                : 'No requests are waiting right now. Be the first to share what weighs on your heart.'}
+                : mode === 'history'
+                  ? 'Prayers you pray for or swipe past will wait for you here, so you can come back to them.'
+                  : 'No requests are waiting right now. Be the first to share what weighs on your heart.'}
             </Text>}
-            {feedError && (
+            {mode === 'history' && !feedError && (
+              <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/myPrayers', params: { view: 'given' } })} style={styles.continueBtn}>
+                <Text style={simple ? styles.simpleLink : styles.continueBtnText}>All you’ve prayed for</Text>
+              </Pressable>
+            )}
+            {(feedError || (mode === 'feed' && !exhausted)) && (
               <Pressable accessibilityRole="button" onPress={onLoadMore} style={styles.continueBtn}>
-                <Text style={simple ? styles.simpleLink : styles.continueBtnText}>Try again</Text>
+                <Text style={simple ? styles.simpleLink : styles.continueBtnText}>{feedError ? 'Try again' : 'More requests'}</Text>
               </Pressable>
             )}
           </View>
@@ -640,7 +716,7 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
               <Candle night={NIGHT} styles={styles} lit={lit} flicker={flicker} lightUp={lightUp} />
               {/* Your companion keeps vigil beside the candle: warmed by the flame once it is lit, hopping when you light it or send encouragement. */}
               <View pointerEvents="box-none" style={{ position: 'absolute', right: '50%', marginRight: 42, bottom: 10 }}>
-                <ScreenPet size={96} warm={lit} hop={(lit ? 1 : 0) + notesSent.size} scene="vigil" interactive />
+                <ScreenPet size={96} warm={lit} hop={(lit ? 1 : 0) + notesSentCount} scene="vigil" interactive />
               </View>
             </View>}
 
@@ -660,6 +736,14 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
                   {simple ? (req.prayedCount === 1 ? 'person prayed' : 'people prayed') : lit ? 'have lit a candle with you' : 'have lit a candle'}
                 </Text>
               </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Report this prayer or hide posts from its author"
+                onPress={() => setReporting({ type: 'prayer', id: req.id })}
+                hitSlop={10}
+                style={styles.reportLink}>
+                <Text style={styles.reportLinkText}>Report</Text>
+              </Pressable>
             </View>
           </ScrollView>
         </Animated.View>
@@ -684,13 +768,21 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
                 <Text style={styles.litBannerText}>{simple ? 'Prayer recorded' : 'Your candle is lit. Stay as long as you need.'}</Text>
               </View>
 
-              {!noteSent && !noteOpen && (
-                <Pressable onPress={() => setNoteOpen(true)} style={styles.noteCta}>
+              {noteSent && !noteOpen && (
+                <View style={styles.noteSent}>
+                  <CheckIcon size={13} color={NIGHT.flame} />
+                  <Text style={styles.noteSentText}>Your encouragement was delivered.</Text>
+                </View>
+              )}
+              {!noteOpen && (
+                <Pressable onPress={() => { setNoteError(null); setNoteOpen(true); }} style={styles.noteCta}>
                   <HeartIcon size={13} color={NIGHT.inkSoft} />
-                  <Text style={styles.noteCtaText}>Send anonymous encouragement</Text>
+                  <Text style={styles.noteCtaText}>
+                    {noteSent ? 'Send another encouragement' : 'Send anonymous encouragement'}
+                  </Text>
                 </Pressable>
               )}
-              {noteOpen && !noteSent && (
+              {noteOpen && (
                 <View style={styles.noteBox}>
                   {/* Keep the prayer readable while the keyboard is up. */}
                   <ScrollView
@@ -707,12 +799,14 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
                     placeholderTextColor={NIGHT.muted}
                     keyboardAppearance={simple && THEME.isDark ? 'dark' : 'default'}
                     multiline
-                    maxLength={280}
+                    maxLength={NOTE_MAX}
                     style={styles.noteInput}
                     autoFocus
                   />
                   <View style={styles.noteFooter}>
-                    <Text style={styles.noteCounter}>{note.length}/280</Text>
+                    <Pressable onPress={() => { setNoteOpen(false); setNoteError(null); }} hitSlop={8} disabled={noteSending}>
+                      <Text style={styles.noteCounter}>Cancel · {note.length}/{NOTE_MAX}</Text>
+                    </Pressable>
                     <Pressable
                       onPress={onSendNote}
                       disabled={!note.trim() || noteSending}
@@ -741,12 +835,6 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
                   ) : null}
                 </View>
               )}
-              {noteSent && (
-                <View style={styles.noteSent}>
-                  <CheckIcon size={13} color={NIGHT.flame} />
-                  <Text style={styles.noteSentText}>Your encouragement was delivered.</Text>
-                </View>
-              )}
 
               {!simple && (!isLast ? (
                 <Pressable onPress={onContinue} style={styles.continueBtn}>
@@ -755,10 +843,12 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
               ) : (
                 <View style={styles.completeBox}>
                   <Text style={styles.completeKicker}>
-                    {allDone ? 'EVERY CANDLE LIT' : 'END OF THE ROW'}
+                    {mode === 'history' ? 'END OF YOUR HISTORY' : allDone ? 'EVERY CANDLE LIT' : 'END OF THE ROW'}
                   </Text>
                   <Text style={styles.completeText}>
-                    {allDone
+                    {mode === 'history'
+                      ? 'Swipe back to any prayer to stay with it a little longer.'
+                      : allDone
                       ? 'You held up every heart in this room tonight. Thank you.'
                       : `You lit ${prayedIds.size} of ${total}. Walk back through any candle below to stay longer.`}
                   </Text>
@@ -787,8 +877,14 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
         </View>
 
         {/* Wall of lights */}
-        {simple ? (
+        {simple || mode === 'history' ? (
           <View style={styles.simpleNavigation}>
+            {mode === 'history' && (
+              <Pressable accessibilityRole="link" accessibilityHint="Opens every prayer you have prayed for or written to"
+                onPress={() => router.push({ pathname: '/myPrayers', params: { view: 'given' } })} disabled={noteSending} style={styles.continueBtn}>
+                <Text style={styles.simpleLink}>All you’ve prayed for</Text>
+              </Pressable>
+            )}
             {index > 0 && (
               <Pressable accessibilityRole="button" onPress={() => onJump(index - 1)} disabled={noteSending} style={styles.continueBtn}>
                 <Text style={styles.simpleLink}>Previous</Text>
@@ -813,7 +909,23 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
         )}
         </KeyboardAvoidingView>
       </SafeAreaView>
-      <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} onReport={onReport} />
+      <ReportSheet
+        target={reporting}
+        onClose={() => setReporting(null)}
+        onDone={() => {
+          // Whatever was reported or hidden leaves this vigil right away.
+          const goneId = reporting?.id;
+          if (!goneId) return;
+          setNoteOpen(false);
+          setNote('');
+          setNoteError(null);
+          setRequests(prev => {
+            const next = prev.filter(r => r.id !== goneId);
+            setIndex(i => Math.max(0, Math.min(i, next.length - 1)));
+            return next;
+          });
+        }}
+      />
     </View>
   );
 }
@@ -929,6 +1041,8 @@ const makeStyles = (NIGHT: NightPalette) => StyleSheet.create({
     paddingBottom: 8,
     flexGrow: 1,
   },
+  reportLink: { alignSelf: 'center', marginTop: 14, minHeight: 32, justifyContent: 'center', paddingHorizontal: 8 },
+  reportLinkText: { fontFamily: FONTS.body, fontSize: 12, color: NIGHT.muted, textDecorationLine: 'underline' },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1081,6 +1195,7 @@ const makeStyles = (NIGHT: NightPalette) => StyleSheet.create({
   },
   noteInput: {
     minHeight: 56,
+    maxHeight: 180,
     fontFamily: FONTS.display,
     fontSize: 14,
     color: NIGHT.ink,

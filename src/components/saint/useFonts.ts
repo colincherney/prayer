@@ -38,9 +38,13 @@ function pickFonts(): Record<string, FontSource> {
   return fontSet;
 }
 
+/**
+ * True once the app's fonts are in, or once they've failed to load: the whole app waits on this behind the splash,
+ * so a font file that can't be read shows the phone's own font instead of leaving the splash up for good.
+ */
 export function useSaintFonts() {
-  const [loaded] = useFonts(pickFonts());
-  return loaded;
+  const [loaded, error] = useFonts(pickFonts());
+  return loaded || error != null;
 }
 
 export function saintWidgetFontDesign() {

@@ -39,8 +39,9 @@ import {
 } from '@/lib/appIcon';
 
 const APP_ICONS: { key: AppIconChoice; label: string; image: number }[] = [
-  { key: 'default', label: 'Default', image: require('../../assets/images/icon.png') },
-  { key: 'pink', label: 'Pink', image: require('../../assets/images/icon-pink.png') },
+  // Small copies of the app icons: the full 1254px icons cost 6 MB each to draw at this size.
+  { key: 'default', label: 'Default', image: require('../../assets/images/icon-thumb.png') },
+  { key: 'pink', label: 'Pink', image: require('../../assets/images/icon-pink-thumb.png') },
 ];
 
 const ModePicker: React.FC = () => {
@@ -688,7 +689,7 @@ export default function CustomizationScreen() {
       <StatusBar barStyle="dark-content" />
       <ScrollView contentContainerStyle={{ paddingBottom: 80 }} showsVerticalScrollIndicator={false}>
         <View style={styles.brandRow}>
-          <Pressable onPress={() => router.back()} style={styles.iconBtnSurface}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={styles.iconBtnSurface}>
             <BackIcon size={15} color={THEME.ink} />
           </Pressable>
           <Text style={styles.brandText}>

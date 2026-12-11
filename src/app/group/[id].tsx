@@ -35,12 +35,9 @@ import {
   HeartIcon,
   LockIcon,
   PenIcon,
-  FlagIcon,
   PrayingIcon,
   UsersIcon,
 } from '@/components/saint/Icons';
-import { ReportDialog } from '@/components/saint/Dialogs';
-import { reportContent, useHiddenContent } from '@/lib/reports';
 import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
@@ -51,6 +48,8 @@ import { LOCAL_KEYS, readForUser, writeForUser } from '@/lib/localCache';
 import { supabase } from '@/lib/supabase';
 import { refreshAllEvents } from '@/lib/winterEvent';
 import { PageLoader } from '@/components/saint/PageLoader';
+import { ReportSheet } from '@/components/saint/ReportSheet';
+import { isReportedContentHidden, type ReportTarget } from '@/lib/safety';
 
 type GroupInfo = {
   id: string;
@@ -119,9 +118,7 @@ export default function GroupScreen() {
   const [noteError, setNoteError] = useState<string | null>(null);
   const [notesSent, setNotesSent] = useState<Set<string>>(new Set());
   const [tab, setTab] = useState<'circle' | 'yours'>('circle');
-  // Reporting: what's being reported now, and what this person has reported before (hidden for them).
-  const [reportTarget, setReportTarget] = useState<{ kind: 'prayer'; id: string } | null>(null);
-  const { hidden, refresh: refreshHidden } = useHiddenContent();
+  const [reporting, setReporting] = useState<ReportTarget | null>(null);
   // How many of your prayers were here when you went to share; on return, a new one flares the fire.
   const flareAfterShare = useRef<number | null>(null);
   const [joiningHere, setJoiningHere] = useState(false);
@@ -456,7 +453,7 @@ export default function GroupScreen() {
   };
 
   // Circle = everyone else's requests to pray for; Yours = what you shared and who prayed.
-  const circlePrayers = prayers.filter(p => !p.mine && !hidden('prayer', p.id));
+  const circlePrayers = prayers.filter(p => !p.mine && !isReportedContentHidden('prayer', p.id));
   const myPrayers = prayers.filter(p => p.mine);
   // What each of your requests showed last time you opened this group, so new prayers stand out.
   const seenCounts = new Map((saved?.prayers ?? []).map(p => [p.id, p.prayedCount]));
@@ -611,17 +608,7 @@ export default function GroupScreen() {
                 <View key="circle" style={{ gap: 12 }}>
                   {circlePrayers.map((p, i) => (
                     <Animated.View key={p.id} entering={enter(i)} style={styles.prayerCard}>
-                      <View style={styles.cardTopRow}>
-                        <Text style={styles.category}>{p.category}</Text>
-                        <Pressable
-                          onPress={() => setReportTarget({ kind: 'prayer', id: p.id })}
-                          accessibilityRole="button"
-                          accessibilityLabel="Report this prayer"
-                          hitSlop={8}
-                          style={({ pressed }) => [styles.reportBtn, pressed && styles.pressed]}>
-                          <FlagIcon size={13} color={THEME.muted} />
-                        </Pressable>
-                      </View>
+                      <Text style={styles.category}>{p.category}</Text>
                       <Text style={styles.prayerText}>{p.text}</Text>
                       <View style={styles.prayerFootRow}>
                         <View style={styles.countRow}>
@@ -661,6 +648,14 @@ export default function GroupScreen() {
                           </PressScale>
                         )}
                       </View>
+                      <Pressable
+                        onPress={() => setReporting({ type: 'prayer', id: p.id })}
+                        accessibilityRole="button"
+                        accessibilityLabel="Report this prayer or hide posts from its author"
+                        hitSlop={8}
+                        style={styles.reportLink}>
+                        <Text style={styles.reportLinkText}>Report</Text>
+                      </Pressable>
 
                       {/* Anonymous encouragement — same flow as the vigil page. */}
                       {notesSent.has(p.id) ? (
@@ -802,17 +797,25 @@ export default function GroupScreen() {
                 <Text style={styles.deleteBtnText}>Delete this group</Text>
               </Pressable>
             ) : null}
+            {group.myRole !== 'owner' ? (
+              <Pressable
+                onPress={() => setReporting({ type: 'group', id: group.id })}
+                style={styles.reportLink}
+                accessibilityRole="button">
+                <Text style={styles.reportLinkText}>Report this group</Text>
+              </Pressable>
+            ) : null}
           </View>
         </ScrollView>
       )}
-      <ReportDialog
-        target={reportTarget}
-        onClose={() => setReportTarget(null)}
-        onReport={async reason => {
-          if (!reportTarget) return { error: null };
-          const result = await reportContent(reportTarget.kind, reportTarget.id, reason);
-          refreshHidden();
-          return result;
+      <ReportSheet
+        target={reporting}
+        onClose={() => setReporting(null)}
+        onDone={({ hidden }) => {
+          const target = reporting;
+          if (target?.type === 'prayer') setPrayers(prev => prev.filter(p => p.id !== target.id));
+          // Hiding a person hides all their prayers here; reload so the list matches the server.
+          if (hidden) load();
         }}
       />
     </SafeAreaView>
@@ -963,8 +966,6 @@ const makeStyles = (THEME: Theme) => {
     paddingHorizontal: 18,
     paddingBottom: 14,
   },
-  cardTopRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
-  reportBtn: { width: 32, height: 28, marginTop: -4, marginRight: -8, alignItems: 'center', justifyContent: 'center' },
   category: {
     alignSelf: 'flex-start',
     fontFamily: FONTS.bodySemi,
@@ -983,6 +984,8 @@ const makeStyles = (THEME: Theme) => {
     lineHeight: 26,
     color: THEME.ink,
   },
+  reportLink: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center', marginTop: 2 },
+  reportLinkText: { fontFamily: FONTS.body, fontSize: 12, color: THEME.muted, textDecorationLine: 'underline' },
   prayerFootRow: {
     flexDirection: 'row',
     alignItems: 'center',

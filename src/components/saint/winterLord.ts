@@ -69,7 +69,11 @@ export function setLookChoice(room: string | null, openWindows: string[]) {
 export function useEventLookRoom(): EventLookRoom | null {
   useSyncExternalStore(subscribe, () => version);
   const { isEventOn } = useReleases();
-  return EVENT_LOOKS.find(l => isEventOn(l.window) && !off.get(l.window))?.room ?? null;
+  const on = EVENT_LOOKS.filter(l => isEventOn(l.window) && !off.get(l.window));
+  // Two looks are only ever on together while a later event is being tested early (its window opened by testing
+  // mode). While developing, that later one is shown, so it can be tested during a real event. Released builds keep
+  // the calendar's order.
+  return (__DEV__ ? on[on.length - 1] : on[0])?.room ?? null;
 }
 
 /** Whether any event look is on right now. */

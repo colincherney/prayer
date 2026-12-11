@@ -8,6 +8,7 @@ import { Appearance, AppState, LogBox, Platform, useColorScheme } from 'react-na
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AccountTour } from '@/components/saint/AccountTour';
+import { installMemoryPressureHandler } from '@/lib/memoryPressure';
 import { AppearanceModeProvider, preloadAppearanceMode } from '@/components/saint/appearanceMode';
 import { AppDisplayProvider, useAppDisplay } from '@/components/saint/appDisplay';
 import { preloadPrayerRoom, PrayerRoomProvider } from '@/components/saint/prayerRoom';
@@ -25,10 +26,13 @@ import { refreshPrayerStreakWidget, setPrayerStreakWidgetUser, setPrayerWidgetTh
 import { localDay } from '@/lib/quests';
 import { PETS } from '@/components/pets/registry';
 import { preloadReleases, ReleasesProvider } from '@/lib/releases';
+import { preloadSounds } from '@/lib/sounds';
 import { preloadWinter } from '@/lib/winterEvent';
 import { preloadWinterLook } from '@/components/saint/winterLord';
 import { WinterGate } from '@/components/winter/WinterGate';
 import { DropGate } from '@/components/drops/DropGate';
+import { LegalGate } from '@/components/saint/LegalGate';
+import { isAccepted, useLegalRecord } from '@/lib/legal';
 
 // Supabase reports a stale saved login before it signs out on its own (handled in lib/auth); don't flash it in dev.
 LogBox.ignoreLogs(['Invalid Refresh Token']);
@@ -39,6 +43,7 @@ const useNotificationResponse = Platform.OS === 'web' ? () => null : Notificatio
 export const unstable_settings = { anchor: '(tabs)' };
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+installMemoryPressureHandler();
 // Match the RN root view background to the splash so there's no white
 // frame exposed as the native splash fades out into the app.
 const splashBackground = Appearance.getColorScheme() === 'dark' ? THEMES.navy.bg : THEMES.cream.bg;
@@ -55,6 +60,8 @@ function RootStack() {
   const notificationResponse = useNotificationResponse();
   const handledNotification = useRef<string | null>(null);
   const pendingWidgetDestination = useRef<'/prayerRequest' | '/explore' | '/biography' | null>(null);
+  // Age band + Terms + health-data consent come before anything else (src/lib/legal.ts).
+  const legalOk = isAccepted(useLegalRecord());
 
   const currentScreen = segments[0];
   const widgetDestination = currentScreen === 'prayerRequest' || currentScreen === 'explore' || currentScreen === 'biography'
@@ -64,7 +71,7 @@ function RootStack() {
   // On the right side of the sign-in wall: signed out on the auth screens, or signed in anywhere else.
   const navSettled = !loading && !session === inAuth;
   // Let a linked widget destination open before the tour.
-  const showAccountTour = navSettled && fontsLoaded && accountTourPending &&
+  const showAccountTour = legalOk && navSettled && fontsLoaded && accountTourPending &&
     (currentScreen === '(tabs)' || currentScreen === 'createAccount');
 
   useEffect(() => {
@@ -120,7 +127,7 @@ function RootStack() {
 
   // Register the device for push notifications once we have a session.
   useEffect(() => {
-    if (!signedInId || !navSettled || accountTourPending) return;
+    if (!signedInId || !navSettled || accountTourPending || !legalOk) return;
     let cancelled = false;
     (async () => {
       const token = await registerForPushNotifications();
@@ -130,7 +137,7 @@ function RootStack() {
     return () => {
       cancelled = true;
     };
-  }, [signedInId, navSettled, accountTourPending]);
+  }, [signedInId, navSettled, accountTourPending, legalOk]);
 
   // The last response includes taps that launch the app. Wait for sign-in and navigation.
   useEffect(() => {
@@ -196,9 +203,10 @@ function RootStack() {
       />
     ) : null}
     {/* The running event's intro clip and evolution moments, over whatever screen is showing (home only). */}
-    {!showAccountTour && !simple && navSettled && session ? <WinterGate /> : null}
+    {legalOk && !showAccountTour && !simple && navSettled && session ? <WinterGate /> : null}
     {/* "What's new": companions and wallpapers that just dropped, shown once each. */}
-    {!showAccountTour && !simple && navSettled && session ? <DropGate /> : null}
+    {legalOk && !showAccountTour && !simple && navSettled && session ? <DropGate /> : null}
+    {fontsLoaded && !loading ? <LegalGate /> : null}
     </ThemeProvider>
   );
 }
@@ -207,7 +215,7 @@ export default function RootLayout() {
   // The splash stays up during these quick reads, so no screen ever draws the default pet first.
   const [preloaded, setPreloaded] = useState(false);
   useEffect(() => {
-    Promise.all([preloadPet(), preloadReleases(), preloadLocal(), preloadWinter(), preloadWinterLook(), preloadPrayerRoom(), preloadAppearanceMode(), preloadSaintTheme()]).finally(() => setPreloaded(true));
+    Promise.all([preloadPet(), preloadReleases(), preloadLocal(), preloadWinter(), preloadWinterLook(), preloadPrayerRoom(), preloadAppearanceMode(), preloadSaintTheme(), preloadSounds()]).finally(() => setPreloaded(true));
   }, []);
   if (!preloaded) return null;
 

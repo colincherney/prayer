@@ -1,4 +1,6 @@
 import { useFocusEffect } from 'expo-router';
+
+import { FocusedOnly } from '@/components/saint/FocusedOnly';
 import { router } from '@/lib/nav';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -48,8 +50,10 @@ import {
 } from '@/components/saint/Icons';
 import { Squiggle } from '@/components/saint/Common';
 import { LegalLinks } from '@/components/saint/LegalLinks';
+import { HiddenPeopleRow } from '@/components/saint/HiddenPeopleRow';
 import { PageAmbience } from '@/components/saint/PageAmbience';
 import { authHaptic } from '@/components/saint/authHaptics';
+import { setEffectsOn, setMusicOn, useSoundSettings } from '@/lib/sounds';
 import { DURATION, EASE_OUT, enterUp } from '@/components/saint/motion';
 import { FONTS, mixColors, Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
 import { useSaintFonts } from '@/components/saint/useFonts';
@@ -180,6 +184,7 @@ export default function MeScreen() {
 function MeContent() {
   const fontsLoaded = useSaintFonts();
   const { theme, name: themeName } = useTheme();
+  const sound = useSoundSettings();
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const { session, isGuest, emailSignInCodes, setEmailSignInCodes, signOut } = useAuth();
@@ -343,8 +348,9 @@ function MeContent() {
     // Padding from the insets, not a SafeAreaView: that one first draws under the status bar, then drops into place.
     <View style={[styles.safe, { paddingTop: insets.top }]}>
       <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} />
-      <CornerTiles color={theme.ink} />
-      {decorating ? null : <PageAmbience name={themeName} />}
+      {/* laid over the corner of the page, so it can go while you're on another tab (it's a 230 by 380 drawing) */}
+      <FocusedOnly><CornerTiles color={theme.ink} /></FocusedOnly>
+      {decorating ? null : <FocusedOnly><PageAmbience name={themeName} /></FocusedOnly>}
       <View style={styles.header}>
         <View style={styles.titleBlock}>
           <Text accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.title}>
@@ -386,7 +392,10 @@ function MeContent() {
             sparkleColor={theme.accent}
             greeting="Stay a while. Pray with me?">
             {sceneW => (
-              <Nook nook={nook} stats={stats} lighting={lighting} petId={petId} stage={petProgress.stage} width={sceneW} compact immersive />
+              // The nook's scene and decor are let go while you're on another tab for a while.
+              <FocusedOnly>
+                <Nook nook={nook} stats={stats} lighting={lighting} petId={petId} stage={petProgress.stage} width={sceneW} compact immersive />
+              </FocusedOnly>
             )}
           </NookAlcove>
           <View style={styles.below}>
@@ -478,6 +487,22 @@ function MeContent() {
                 </NookButton>
               </View>
             ) : null}
+            <View style={styles.settingsRow}>
+              <SparkleIcon size={18} color={theme.inkSoft} />
+              <View style={styles.linkCopy}>
+                <Text style={styles.rowTitle}>Sound effects</Text>
+                <Text style={styles.rowNote}>Soft sounds when you tap, pray and earn things.</Text>
+              </View>
+              <Switch accessibilityLabel="Sound effects" value={sound.effects} onValueChange={setEffectsOn} trackColor={{ true: theme.accent }} />
+            </View>
+            <View style={styles.settingsRow}>
+              <StarIcon size={18} color={theme.inkSoft} />
+              <View style={styles.linkCopy}>
+                <Text style={styles.rowTitle}>Music</Text>
+                <Text style={styles.rowNote}>Quiet music while the app is open.</Text>
+              </View>
+              <Switch accessibilityLabel="Music" value={sound.music} onValueChange={setMusicOn} trackColor={{ true: theme.accent }} />
+            </View>
             {!isGuest && session?.user.email ? (
               <View style={styles.settingsRow}>
                 <ShieldIcon size={18} color={theme.inkSoft} />
@@ -497,6 +522,7 @@ function MeContent() {
                 />
               </View>
             ) : null}
+            <HiddenPeopleRow />
             <NookButton onPress={onSignOut} style={styles.accountButton}><Text style={styles.rowTitle}>Sign out</Text></NookButton>
             {session?.user?.email ? <Text style={styles.accountEmail}>Signed in as {session.user.email}</Text> : null}
             {!isGuest && session?.user?.email ? (

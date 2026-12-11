@@ -85,6 +85,9 @@ function ClipBody({ mode, onStarted, onBegin, onClose }: { mode: IntroMode; onSt
       player.addListener('timeUpdate', ({ currentTime }) => {
         if (currentTime > 0 && !started.current) {
           started.current = true;
+          // Playing means ready. A clip already saved on the phone can announce "ready" before these listeners are
+          // on, and without this the spinner would sit over it for the whole clip.
+          setReady(true);
           onStarted?.();
         }
         if (currentTime >= (skin.clipEndAt ?? END_AT)) setEnded(true);

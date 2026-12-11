@@ -7,6 +7,7 @@ import { useFonts } from 'expo-font';
 import { router } from '@/lib/nav';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
+import { FocusedOnly } from '@/components/saint/FocusedOnly';
 import { Pressable } from '@/components/saint/HapticPressable';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 
@@ -136,10 +137,13 @@ export const WF = {
   bold: 'PlayfairDisplay_700Bold',
 } as const;
 
-/** The event screens always use Playfair Display, whatever font the rest of the app is in. */
+/**
+ * The event screens always use Playfair Display, whatever font the rest of the app is in. True once it's in, or once
+ * it has failed to load: the intro clip's Skip and Begin buttons wait on this, so they mustn't wait for good.
+ */
 export function useWinterFonts(): boolean {
-  const [loaded] = useFonts({ PlayfairDisplay_400Regular, PlayfairDisplay_500Medium, PlayfairDisplay_600SemiBold, PlayfairDisplay_700Bold });
-  return loaded;
+  const [loaded, error] = useFonts({ PlayfairDisplay_400Regular, PlayfairDisplay_500Medium, PlayfairDisplay_600SemiBold, PlayfairDisplay_700Bold });
+  return loaded || error != null;
 }
 
 /* ------------------------------------------------ backdrops ------------------------------------------------ */
@@ -586,8 +590,9 @@ function EventBanner({ style }: { style?: object }) {
       accessibilityRole="button"
       accessibilityLabel={`${state.event.title}, ${skin.season} event, ${shortDate(realStart(state.event))} to ${shortDate(state.event.ends_on)}. Opens the event.`}
       style={({ pressed }) => [banner.wrap, { borderColor: glass(P).edge }, style, pressed && { opacity: 0.9 }]}>
-      {/* still: the home scene behind it already moves */}
-      <Backdrop hills animated={false} />
+      {/* still: the home scene behind it already moves. Three drawings as big as the banner, laid behind its words,
+          so like the scene they're let go while home isn't the screen on show. */}
+      <FocusedOnly><Backdrop hills animated={false} /></FocusedOnly>
       <View style={banner.text}>
         <Text style={[banner.kicker, { color: P.ice }]} numberOfLines={1}>
           {skin.kicker} · {shortDate(realStart(state.event)).toUpperCase()} TO {shortDate(state.event.ends_on).toUpperCase()}

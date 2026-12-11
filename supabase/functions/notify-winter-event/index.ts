@@ -11,6 +11,7 @@
 //   last-<day>  the last 3 days, if still possible
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isScheduler } from '../_shared/schedulerOnly.ts';
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 const PUSH_CHUNK = 100;
@@ -89,6 +90,8 @@ Deno.serve(async req => {
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !key) return json({ error: 'server_misconfigured' }, 500);
   const admin = createClient(url, key, { auth: { persistSession: false } });
+  // Only the database scheduler may start this: the app's public key passes the gateway too.
+  if (!(await isScheduler(req, admin, key))) return json({ error: 'unauthorized' }, 401);
   const now = new Date();
 
   const { data: events, error: eErr } = await admin.from('events').select('id, title, starts_on, ends_on, config').eq('is_active', true);

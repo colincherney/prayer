@@ -4,10 +4,11 @@
 // send a single push and stamp daily_reminder_last_sent_date.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isScheduler } from '../_shared/schedulerOnly.ts';
 
 const PROMPTS = [
   { title: 'A quiet moment', body: 'Open the app to lift up someone who needs it.' },
-  { title: 'Time to pray', body: 'Three people in your community are waiting to be prayed for.' },
+  { title: 'Time to pray', body: 'Someone in your community may be waiting for a prayer today.' },
   { title: 'Pause and pray', body: 'A few minutes of stillness — who is on your heart today?' },
   { title: 'Hold someone up', body: 'Tap in to pray over a request, or share one of your own.' },
 ];
@@ -104,6 +105,30 @@ function localDateFor(tz: string, now: Date): string | null {
   }
 }
 
+// deno-lint-ignore no-explicit-any
+async function sendSubscriptionReminders(admin: any): Promise<number> {
+  const { data: due, error } = await admin.rpc('claim_subscription_reminders', { p_limit: 200 });
+  if (error) {
+    // Before the legal_compliance migration this function doesn't exist yet; stay quiet until it does.
+    if (!String(error.message ?? '').includes('claim_subscription_reminders')) console.error('claim reminders', error);
+    return 0;
+  }
+  const userIds = (due ?? []).map((r: string | { claim_subscription_reminders: string }) =>
+    typeof r === 'string' ? r : r.claim_subscription_reminders);
+  if (userIds.length === 0) return 0;
+  const { data: tokens } = await admin.from('push_tokens').select('token').in('user_id', userIds);
+  const messages: ExpoMessage[] = (tokens ?? []).map((t: { token: string }) => ({
+    to: t.token,
+    title: 'Your Saint Central+ subscription',
+    body: 'A yearly reminder: Saint Central+ renews automatically each month at the price shown in the App Store until you cancel. Manage or cancel anytime in Settings › Apple ID › Subscriptions.',
+    sound: null,
+    data: { type: 'subscription_reminder', url: '/store' },
+    channelId: 'default',
+  }));
+  if (messages.length) await sendExpoPush(messages);
+  return userIds.length;
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
@@ -116,8 +141,17 @@ Deno.serve(async (req) => {
   const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false },
   });
+  // Only the database scheduler may start this: the app's public key passes the gateway too.
+  if (!(await isScheduler(req, admin, SUPABASE_SERVICE_ROLE_KEY))) return json({ error: 'unauthorized' }, 401);
 
   const now = new Date();
+
+  // California's automatic renewal law wants a yearly reminder of the Saint Central+ terms. Best effort: a failure
+  // here never blocks the daily reminders below.
+  const subscriptionReminders = await sendSubscriptionReminders(admin).catch((e) => {
+    console.error('subscription reminders failed', e);
+    return 0;
+  });
 
   const { data: rows, error } = await admin
     .from('notification_preferences')
@@ -128,7 +162,7 @@ Deno.serve(async (req) => {
     console.error('prefs lookup failed', error);
     return json({ error: error.message }, 500);
   }
-  if (!rows || rows.length === 0) return json({ ok: true, sent: 0 });
+  if (!rows || rows.length === 0) return json({ ok: true, sent: 0, subscription_reminders: subscriptionReminders });
 
   const dueUserIds: string[] = [];
   const dueDateByUser: Record<string, string> = {};
