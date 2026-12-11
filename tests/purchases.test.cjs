@@ -265,3 +265,22 @@ test('a failed price request can be retried without leaving checkout stuck unava
   assert.equal(prices[0].priceString, '€5.99');
   assert.deepEqual(await api.presentSubscriptionPaywall('user-a'), { ok: true, active: true });
 });
+
+test('Google Play subscriptions with a base plan suffix match the shared catalog id for prices and checkout', async () => {
+  const playMonthly = { identifier: 'saintcentral_plus_monthly:monthly', price: 5.99, priceString: '$5.99', subscriptionPeriod: 'P1M' };
+  const playPackage = { identifier: '$rc_monthly', product: playMonthly };
+  const playOffering = { identifier: 'monthly_599', availablePackages: [playPackage], monthly: playPackage };
+  const { api, calls } = setup({
+    dev: false, platform: 'android', native: true, env: { EXPO_PUBLIC_REVENUECAT_ANDROID_KEY: 'goog_fixture' },
+    overrides: { getOfferings: async () => ({ current: playOffering, all: { monthly_599: playOffering } }) },
+  });
+  assert.equal(api.purchasesAvailable, true);
+  assert.equal(api.usingTestStore, false);
+  assert.deepEqual(await api.loadStorePrices('user-a', [{ storeProductId: 'saintcentral_plus_monthly', subscription: true }]), [{
+    storeProductId: 'saintcentral_plus_monthly', priceCents: 599, priceString: '$5.99', subscriptionPeriod: 'P1M',
+  }]);
+  // Found in the offering, so no separate product lookup is needed.
+  assert.equal(calls.some(call => call[0] === 'products'), false);
+  assert.deepEqual(await api.buyStoreProduct('user-a', 'saintcentral_plus_monthly', true), { ok: true });
+  assert.deepEqual(calls.at(-1), ['package', playPackage]);
+});

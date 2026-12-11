@@ -72,7 +72,8 @@ npx expo start --dev-client --clear
 ```
 
 A JavaScript bundle export does not rebuild an installed app's native modules.
-Android production checkout has not been configured.
+Android production checkout: the app and server support it; the Play Console and RevenueCat setup is in
+[the Android release guide](android-release.md#4-saint-central-on-google-play-revenuecat).
 
 ## Deployed server components
 

@@ -67,6 +67,38 @@ test('Apple verification accepts Apple sandbox and production receipts and rejec
   assert.equal(subscriptionSnapshot(subscriber(), appleConfig, now).active, false);
 });
 
+test('with both stores allowed, App Store and Google Play subscriptions grant access and nothing else does', () => {
+  const both = { ...config, public_api_key: 'appl_fixture', product_ids: ['saintcentral_plus_monthly'], allowed_stores: ['app_store', 'play_store'] };
+  // Google Play reports the subscription with its base plan; the base id is what the config lists.
+  const play = {
+    entitlements: { saint_central_app_pro: { product_identifier: 'saintcentral_plus_monthly:monthly', expires_date: future } },
+    subscriptions: { 'saintcentral_plus_monthly:monthly': { expires_date: future, is_sandbox: false, store: 'play_store', store_transaction_id: 'GPA.1' } },
+  };
+  assert.deepEqual(subscriptionSnapshot(play, both, now), {
+    active: true, expiresAt: future, productId: 'saintcentral_plus_monthly:monthly', transactionId: 'GPA.1',
+  });
+  // Some responses key the subscription by the bare product id.
+  const playBareKey = { ...play, subscriptions: { saintcentral_plus_monthly: play.subscriptions['saintcentral_plus_monthly:monthly'] } };
+  assert.equal(subscriptionSnapshot(playBareKey, both, now).active, true);
+  const apple = {
+    entitlements: { saint_central_app_pro: { product_identifier: 'saintcentral_plus_monthly', expires_date: future } },
+    subscriptions: { saintcentral_plus_monthly: { expires_date: future, is_sandbox: false, store: 'app_store' } },
+  };
+  assert.equal(subscriptionSnapshot(apple, both, now).active, true);
+  for (const store of ['test_store', 'promotional', 'stripe', undefined]) {
+    const value = structuredClone(play);
+    value.subscriptions['saintcentral_plus_monthly:monthly'].store = store;
+    assert.equal(subscriptionSnapshot(value, both, now).active, false);
+  }
+  const otherProduct = structuredClone(play);
+  otherProduct.entitlements.saint_central_app_pro.product_identifier = 'other_monthly:monthly';
+  otherProduct.subscriptions = { 'other_monthly:monthly': play.subscriptions['saintcentral_plus_monthly:monthly'] };
+  assert.equal(subscriptionSnapshot(otherProduct, both, now).active, false);
+  // Without allowed_stores, an Apple key still accepts only Apple receipts.
+  assert.equal(subscriptionSnapshot(play, { ...both, allowed_stores: null }, now).active, false);
+  assert.equal(subscriptionSnapshot(play, { ...both, allowed_stores: [] }, now).active, false);
+});
+
 test('verification calls RevenueCat for the user and uses RevenueCat snapshot time', async () => {
   const result = await verifySubscription('user/fixture', config, async (url, options) => {
     assert.equal(url, 'https://api.revenuecat.com/v1/subscribers/user%2Ffixture');

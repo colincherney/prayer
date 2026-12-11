@@ -34,6 +34,7 @@ import { FocusedOnly } from '@/components/saint/FocusedOnly';
 import { SimpleHome } from '@/components/saint/SimpleHome';
 import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
 import { authHaptic } from '@/components/saint/authHaptics';
+import { TextPrompt } from '@/components/saint/Dialogs';
 import { DURATION, EASE_OUT, SPRING_LAND } from '@/components/saint/motion';
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { savePetName, usePetProgress, XP, XP_PER_LEVEL } from '@/lib/pet';
@@ -343,6 +344,8 @@ function PrayLauncherContent() {
   const questsDone = quests.quests.filter(x => x.slot !== 'bonus' && quests.statusOf(x) === 'done').length;
   const [hero, setHero] = useState<Size | null>(null);
   const [actions, setActions] = useState<Size | null>(null);
+  // Android has no Alert.prompt, so it names the companion in an in-app dialog.
+  const [renaming, setRenaming] = useState(false);
 
   // Level-up hop: rises 40pt and swells, slowing at the top; falls back under gravity, squashes, and springs to rest.
   const reduce = useReducedMotion();
@@ -400,14 +403,18 @@ function PrayLauncherContent() {
   const needsContrastBoost = themeName === 'cream' || themeName === 'forest' || themeName === 'pink';
   const pct = Math.round((progress.xpInLevel / XP_PER_LEVEL) * 100);
 
+  const saveName = async (text: string) => {
+    const next = text.trim().slice(0, 16);
+    if (!next) return;
+    await savePetName(petId, next);
+    setName(next);
+  };
   const rename = () => {
-    if (Platform.OS !== 'ios') return;
-    Alert.prompt('Name your companion', undefined, async (text: string) => {
-      const next = text.trim().slice(0, 16);
-      if (!next) return;
-      await savePetName(petId, next);
-      setName(next);
-    }, 'plain-text', name);
+    if (Platform.OS === 'ios') {
+      Alert.prompt('Name your companion', undefined, saveName, 'plain-text', name);
+      return;
+    }
+    setRenaming(true);
   };
 
   // ---- Hero sizing: D is the arc diameter; everything in the hero scales from it. ----
@@ -496,12 +503,10 @@ function PrayLauncherContent() {
             <Text style={[styles.petName, { fontSize: D * 0.095 }]} numberOfLines={1}>
               {name}
             </Text>
-            {Platform.OS === 'ios' ? (
-              <Svg width={D * 0.05} height={D * 0.05} viewBox="0 0 24 24">
-                <Path d="M12 20h9" stroke={THEME.muted} {...strokeProps} strokeWidth={2} />
-                <Path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" stroke={THEME.muted} {...strokeProps} strokeWidth={2} />
-              </Svg>
-            ) : null}
+            <Svg width={D * 0.05} height={D * 0.05} viewBox="0 0 24 24">
+              <Path d="M12 20h9" stroke={THEME.muted} {...strokeProps} strokeWidth={2} />
+              <Path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" stroke={THEME.muted} {...strokeProps} strokeWidth={2} />
+            </Svg>
           </Pressable>
           <View style={[styles.xpTrack, { width: D * 0.62, height: Math.max(5, D * 0.018) }]}>
             <XpFill pct={pct} color={THEME.accent} />
@@ -700,6 +705,19 @@ function PrayLauncherContent() {
           {gridNode}
         </View>
       </View>
+      {Platform.OS !== 'ios' ? (
+        <TextPrompt
+          visible={renaming}
+          title="Name your companion"
+          initialValue={name}
+          maxLength={16}
+          onCancel={() => setRenaming(false)}
+          onSubmit={text => {
+            setRenaming(false);
+            void saveName(text);
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

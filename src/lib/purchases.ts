@@ -111,13 +111,22 @@ export type StorePrice = {
   subscriptionPeriod: string | null;
 };
 
+// Google Play names subscriptions "<subscription id>:<base plan id>", while the catalog stores the bare
+// subscription id shared with the App Store. Keep both keys so lookups by catalog id work on Android.
+function rememberProduct(entry: CheckoutProduct) {
+  const id = entry.product.identifier;
+  checkoutProducts.set(id, entry);
+  const base = id.split(':')[0];
+  if (base !== id && !checkoutProducts.has(base)) checkoutProducts.set(base, entry);
+}
+
 async function fetchProducts(requests: StoreProductRequest[]): Promise<void> {
   checkoutProducts.clear();
   try {
     const offerings = await Purchases.getOfferings();
     const offering = offerings.all?.[subscriptionOfferingId] ?? offerings.current;
     for (const pkg of offering?.availablePackages ?? []) {
-      checkoutProducts.set(pkg.product.identifier, { product: pkg.product, package: pkg });
+      rememberProduct({ product: pkg.product, package: pkg });
     }
   } catch (error) {
     // Native catalogs can sell individual cosmetics outside an offering.
@@ -132,7 +141,7 @@ async function fetchProducts(requests: StoreProductRequest[]): Promise<void> {
       .map(request => request.storeProductId);
     if (!ids.length) continue;
     const products = await Purchases.getProducts(ids, subscription ? PURCHASE_TYPE.SUBS : PURCHASE_TYPE.INAPP);
-    for (const product of products) checkoutProducts.set(product.identifier, { product });
+    for (const product of products) rememberProduct({ product });
   }
 }
 
@@ -145,7 +154,8 @@ export function loadStorePrices(userId: string, requests: StoreProductRequest[])
       const product = checkoutProducts.get(request.storeProductId)?.product;
       if (!product || Boolean(product.subscriptionPeriod) !== request.subscription) return [];
       return [{
-        storeProductId: product.identifier,
+        // The catalog id the caller asked for, which on Android omits the base plan suffix.
+        storeProductId: request.storeProductId,
         priceCents: Math.round(product.price * 100),
         priceString: product.priceString,
         subscriptionPeriod: product.subscriptionPeriod,

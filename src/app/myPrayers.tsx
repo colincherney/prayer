@@ -37,7 +37,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import { PageLoader } from '@/components/saint/PageLoader';
 import { ReportSheet } from '@/components/saint/ReportSheet';
-import type { ReportTarget } from '@/lib/safety';
+import { isReportedContentHidden, type ReportTarget } from '@/lib/safety';
 
 const KIND_LABEL: Record<UpdateKind, string> = {
   progress: 'Progress', answered: 'Answered', setback: 'Setback', note: 'Reflection',
@@ -69,6 +69,7 @@ function SearchIcon({ color }: { color: string }) {
 function PrayerCard({ prayer, onPress }: { prayer: MyPrayer; onPress: () => void }) {
   const { theme } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const notes = prayer.reflections.filter(note => !isReportedContentHidden('note', note.id)).length;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${STATUS_LABEL[prayer.status]} prayer, ${formatDate(prayer.createdAt)}. ${prayer.text}`}
       accessibilityHint="Read this prayer, its notes, and updates" onPress={onPress}
@@ -85,7 +86,7 @@ function PrayerCard({ prayer, onPress }: { prayer: MyPrayer; onPress: () => void
       <View style={styles.prayerFooter}>
         <View style={styles.prayerMeta}>
           <Text style={styles.smallText}>{prayer.prayedCount.toLocaleString()} {prayer.prayedCount === 1 ? 'prayer' : 'prayers'} for you</Text>
-          {prayer.reflections.length > 0 ? <Text style={styles.smallText}>· {prayer.reflections.length} {prayer.reflections.length === 1 ? 'note' : 'notes'}</Text> : null}
+          {notes > 0 ? <Text style={styles.smallText}>· {notes} {notes === 1 ? 'note' : 'notes'}</Text> : null}
           {prayer.updates.length > 0 ? <Text style={styles.smallText}>· {prayer.updates.length} {prayer.updates.length === 1 ? 'update' : 'updates'}</Text> : null}
         </View>
         <ArrowIcon size={16} color={theme.accent} />
@@ -681,7 +682,9 @@ const ReflectSheet: React.FC<{
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const timeline = useMemo(() => displayPrayer ? [
-    ...displayPrayer.reflections.map(r => ({ id: `note-${r.id}`, label: 'A note of encouragement', content: r.content, createdAt: r.createdAt, private: false })),
+    ...displayPrayer.reflections
+      .filter(note => !isReportedContentHidden('note', note.id))
+      .map(r => ({ id: `note-${r.id}`, label: 'A note of encouragement', content: r.content, createdAt: r.createdAt, private: false })),
     ...displayPrayer.updates.map(u => ({ id: `update-${u.id}`, label: KIND_LABEL[u.kind], content: u.note, createdAt: u.createdAt, private: u.visibility === 'private' })),
   ].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : [], [displayPrayer]);
 

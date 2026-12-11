@@ -55,7 +55,7 @@ import { supabase } from '@/lib/supabase';
 import { refreshAllEvents } from '@/lib/winterEvent';
 import { PageLoader } from '@/components/saint/PageLoader';
 import { ReportSheet } from '@/components/saint/ReportSheet';
-import type { ReportTarget } from '@/lib/safety';
+import { isReportedContentHidden, type ReportTarget } from '@/lib/safety';
 
 type NightPalette = {
   bg: string;
@@ -328,7 +328,7 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
           if (controller.signal.aborted) return;
           nextFeedPage.current = next;
           setFeedError(null);
-          setRequests(requests);
+          setRequests(requests.filter(request => !isReportedContentHidden('prayer', request.id)));
           setIndex(0);
           setPrayedIds(new Set());
           setNotesSent(new Set());
@@ -361,9 +361,10 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
         nextFeedPage.current = null;
         setFeedError(null);
         // Counts here include your own prayer; the card adds yours back while lit, as in the feed.
-        setRequests(requests.map(r => (prayedIds.has(r.id) ? { ...r, prayedCount: Math.max(0, r.prayedCount - 1) } : r)));
+        const visible = requests.filter(request => !isReportedContentHidden('prayer', request.id));
+        setRequests(visible.map(r => (prayedIds.has(r.id) ? { ...r, prayedCount: Math.max(0, r.prayedCount - 1) } : r)));
         setIndex(0);
-        setPrayedIds(new Set(requests.filter(r => prayedIds.has(r.id)).map(r => r.id)));
+        setPrayedIds(new Set(visible.filter(r => prayedIds.has(r.id)).map(r => r.id)));
         setNotesSent(new Set());
         setNoteOpen(false);
         setNote('');
@@ -695,9 +696,9 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
                 <Text style={simple ? styles.simpleLink : styles.continueBtnText}>All you’ve prayed for</Text>
               </Pressable>
             )}
-            {feedError && (
+            {(feedError || (mode === 'feed' && !exhausted)) && (
               <Pressable accessibilityRole="button" onPress={onLoadMore} style={styles.continueBtn}>
-                <Text style={simple ? styles.simpleLink : styles.continueBtnText}>Try again</Text>
+                <Text style={simple ? styles.simpleLink : styles.continueBtnText}>{feedError ? 'Try again' : 'More requests'}</Text>
               </Pressable>
             )}
           </View>
@@ -915,6 +916,9 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
           // Whatever was reported or hidden leaves this vigil right away.
           const goneId = reporting?.id;
           if (!goneId) return;
+          setNoteOpen(false);
+          setNote('');
+          setNoteError(null);
           setRequests(prev => {
             const next = prev.filter(r => r.id !== goneId);
             setIndex(i => Math.max(0, Math.min(i, next.length - 1)));

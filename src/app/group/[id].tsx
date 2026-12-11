@@ -49,7 +49,7 @@ import { supabase } from '@/lib/supabase';
 import { refreshAllEvents } from '@/lib/winterEvent';
 import { PageLoader } from '@/components/saint/PageLoader';
 import { ReportSheet } from '@/components/saint/ReportSheet';
-import type { ReportTarget } from '@/lib/safety';
+import { isReportedContentHidden, type ReportTarget } from '@/lib/safety';
 
 type GroupInfo = {
   id: string;
@@ -453,7 +453,7 @@ export default function GroupScreen() {
   };
 
   // Circle = everyone else's requests to pray for; Yours = what you shared and who prayed.
-  const circlePrayers = prayers.filter(p => !p.mine);
+  const circlePrayers = prayers.filter(p => !p.mine && !isReportedContentHidden('prayer', p.id));
   const myPrayers = prayers.filter(p => p.mine);
   // What each of your requests showed last time you opened this group, so new prayers stand out.
   const seenCounts = new Map((saved?.prayers ?? []).map(p => [p.id, p.prayedCount]));

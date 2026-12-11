@@ -53,7 +53,7 @@ async function ensureAndroidChannel() {
     name: 'Prayer notifications',
     importance: AndroidImportance.DEFAULT,
     vibrationPattern: [0, 250, 250, 250],
-    lightColor: '#208AEF',
+    lightColor: '#FF6E00',
   });
 }
 

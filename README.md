@@ -4,6 +4,8 @@ RevenueCat checkout setup and remaining server configuration: [checkout guide](d
 
 iPhone prayer request Home Screen widget: [build and device checks](docs/prayer-request-widget.md).
 
+Google Play release (console setup, Firebase, RevenueCat for Android, store listing): [Android release guide](docs/android-release.md).
+
 This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 
 ## Get started

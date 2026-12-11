@@ -2,11 +2,21 @@
 // can actually see the content and works out its author on the server, so no one's identity ever reaches the phone.
 // (supabase/migrations/20261204_legal_compliance.sql)
 
+import { LOCAL_KEYS, readLocal, writeLocal } from '@/lib/localCache';
 import { supabase } from '@/lib/supabase';
 
 export type ReportType = 'prayer' | 'note' | 'pair_intent' | 'group';
 export type ReportReason = 'harassment' | 'hate' | 'sexual' | 'self_harm' | 'spam' | 'other';
 export type ReportTarget = { type: ReportType; id: string };
+
+function readHiddenReports(): string[] {
+  const saved = readLocal<string[]>(LOCAL_KEYS.reportedContent);
+  return Array.isArray(saved) ? saved : [];
+}
+
+export function isReportedContentHidden(type: ReportType, id: string): boolean {
+  return readHiddenReports().includes(`${type}:${id}`);
+}
 
 export const REPORT_REASONS: { key: ReportReason; label: string }[] = [
   { key: 'harassment', label: 'Bullying or harassment' },
@@ -38,7 +48,15 @@ export async function reportContent(
     p_reason: reason,
     p_hide_author: hideAuthor,
   });
-  return error ? readable(error.message) : null;
+  if (error) return readable(error.message);
+
+  // Keep the existing on-device report history. Hiding only the author is reversible on the server.
+  if (reason && (target.type === 'prayer' || target.type === 'note')) {
+    const key = `${target.type}:${target.id}`;
+    const next = [key, ...readHiddenReports().filter(item => item !== key)].slice(0, 500);
+    writeLocal(LOCAL_KEYS.reportedContent, next).catch(() => {});
+  }
+  return null;
 }
 
 export async function hiddenAuthorCount(): Promise<number> {

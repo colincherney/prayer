@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ExternalLink } from '@/components/external-link';
 import { useAuthTheme } from './authAppearance';
@@ -9,7 +9,10 @@ const LEGAL_LINKS = [
   { label: 'Terms of Use', href: 'https://saintcentral.app/terms' },
   { label: 'Privacy Policy', href: 'https://saintcentral.app/privacy' },
   { label: 'Health Data Policy', href: 'https://saintcentral.app/health-data' },
-  { label: 'Apple EULA', href: 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/' },
+  // Apple's standard EULA only governs App Store copies.
+  ...(Platform.OS === 'ios'
+    ? [{ label: 'Apple EULA', href: 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/' } as const]
+    : []),
 ] as const;
 
 export function LegalLinks() {
