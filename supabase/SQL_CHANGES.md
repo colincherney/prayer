@@ -1323,3 +1323,19 @@ Not yet confirmed: that the scheduler's own calls still get through (no schedule
 written). Check with
 `select status_code, count(*) from net._http_response where created > now() - interval '1 day' group by 1;`
 A run of 401s means the scheduler's stored key does not match and the notify functions should be rolled back.
+
+## A seventh report reason, copyright (2026-12-11): NOT APPLIED YET
+
+**To apply:** run `supabase/migrations/20261211_report_reason_copyright.sql` in the dashboard SQL editor. It adds
+`'copyright'` to the check on `content_reports.reason` and to the list `report_content` allows, by changing that one
+line in whatever version of the function is live. Safe to run more than once.
+
+The app (from the build after 2026-12-11) offers "Uses my work without permission (copyright)" in the report sheet.
+Until this has been run the database refuses the reason, and the app sends the report again as `'other'`, so reports
+still arrive but are not labelled. When it has been run, change the heading above to say so.
+
+**Check:** `select pg_get_functiondef('public.report_content(text, text, text, boolean)'::regprocedure) like
+'%''copyright''%';` answers true.
+
+**Revert:** put the check and the function's list back to the six reasons, after
+`update public.content_reports set reason = 'other' where reason = 'copyright';`.

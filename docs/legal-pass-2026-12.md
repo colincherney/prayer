@@ -17,7 +17,7 @@ posting. A one-time review of documents this short usually costs a few hundred d
 | Clickwrap (makes the Terms enforceable everywhere) | Affirmative "I agree", with proof | `LegalGate` checkbox; `record_legal_acceptance()` stores version + server time per account in `user_legal`; bumping `TERMS_VERSION` asks everyone again |
 | CCPA/CPRA + 18 other state privacy laws, CalOPPA, Shine the Light, GPC | Rights, categories, retention, no-sale statement, appeals, effective date | `docs/legal/privacy-policy.md` |
 | CCPA service-provider deletion | Pass deletions on to processors | `delete-account` now deletes the RevenueCat customer (needs a secret key, see below) |
-| DMCA §512 safe harbor | Designated agent + repeat-infringer policy | `docs/legal/terms-of-use.md` §10 (you still have to register the agent) |
+| DMCA §512 safe harbor | Designated agent + repeat-infringer policy | `docs/legal/terms-of-use.md` §10 (agent registered December 7, 2026: DMCA-1088781) |
 | CA Civ. Code §1789.3 | Consumer complaint unit notice | Terms §17 |
 | Crisis | Point people to 988/911 | Already in the app on self-harm flags; added to the gate, the report "thank you" and the Terms |
 
@@ -33,7 +33,7 @@ posting. A one-time review of documents this short usually costs a few hundred d
 5. **Website:** paste the three files in `docs/legal/` (privacy → /privacy, terms → /terms, health → new
    /health-data page; Washington's law also wants a link to it on your homepage). Fill every `[BRACKET]`: postal
    address, LLC state and county, backup window.
-6. **DMCA agent:** register at dmca.copyright.gov ($6) and put the number in Terms §10.
+6. **DMCA agent:** done. Registered December 7, 2026 as DMCA-1088781 ("Copyright Agent, Saint Central LLC"); it is in Terms §10. The registration has to be renewed every three years, so by December 2029.
 7. **Arbitration (Terms §15):** have a lawyer approve it, or delete it.
 8. **Moderation queue:** check `private.open_reports` in the SQL editor regularly. Set a report's `status` to
    `actioned` or `dismissed` in `content_reports`, and set a held prayer's `approved` back to `'y'` if it was fine.
@@ -98,8 +98,8 @@ win and what is still open, in order of risk.
 4. **Lawyer read of the Terms**, above all section 15 (arbitration, class waiver, one-year limit). It is the single
    strongest protection in the documents, and the easiest to lose if drafted wrong.
 5. **Website:** the policies only protect you once they are live at saintcentral.app/privacy, /terms, /health-data and
-   /accessibility. The DMCA agent blanks in Terms section 10 are still unfilled, and the agent must be registered at
-   dmca.copyright.gov for the safe harbor to exist at all.
+   /accessibility. The DMCA agent is registered (DMCA-1088781) and named in Terms section 10 here; the website's copy
+   of the Terms has to name the agent too, or the safe harbor does not reach what is published there.
 6. **Moderation queue within 24 hours** (`private.open_reports`). A report feature nobody answers is worse than none.
 7. ~~ElevenLabs licence~~ Checked 2026-12-08: the account is on the paid Starter plan, which includes a commercial
    licence. Keep it paid while the sounds are in the app.

@@ -1,7 +1,7 @@
 -- A seventh reason for a report: 'copyright' ("Uses my work without permission").
--- The app offers it from src/lib/safety.ts REPORT_REASONS. Apply this before a
--- build that has it reaches anyone: until then report_content answers
--- bad_reason for it. Safe to run more than once.
+-- The app offers it from src/lib/safety.ts REPORT_REASONS. Until this has been
+-- run, report_content answers bad_reason for it and the app sends the report
+-- again as 'other', so nothing is lost but the label. Safe to run more than once.
 --
 -- A report made this way is a flag for the team, like the others. It is not the
 -- formal notice the Terms describe (section 10): that still comes by email.

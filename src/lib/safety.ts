@@ -6,7 +6,8 @@ import { LOCAL_KEYS, readLocal, writeLocal } from '@/lib/localCache';
 import { supabase } from '@/lib/supabase';
 
 export type ReportType = 'prayer' | 'note' | 'pair_intent' | 'group';
-// 'copyright' needs supabase/migrations/20261211_report_reason_copyright.sql applied first: until then the server answers bad_reason.
+// 'copyright' is new on 2026-12-11. A database that has not had supabase/migrations/20261211_report_reason_copyright.sql
+// run yet refuses it as bad_reason; reportContent() then sends the report as 'other', so it still arrives.
 export type ReportReason = 'harassment' | 'hate' | 'sexual' | 'self_harm' | 'spam' | 'copyright' | 'other';
 export type ReportTarget = { type: ReportType; id: string };
 
@@ -44,12 +45,19 @@ export async function reportContent(
   reason: ReportReason | null,
   hideAuthor: boolean,
 ): Promise<string | null> {
-  const { error } = await supabase.rpc('report_content', {
-    p_type: target.type,
-    p_id: target.id,
-    p_reason: reason,
-    p_hide_author: hideAuthor,
-  });
+  const send = (as: ReportReason | null) =>
+    supabase.rpc('report_content', {
+      p_type: target.type,
+      p_id: target.id,
+      p_reason: as,
+      p_hide_author: hideAuthor,
+    });
+  let { error } = await send(reason);
+  // The copyright reason is newer than some databases (see ReportReason). One that does not know it yet answers
+  // bad_reason: the report matters more than its label, so it goes again as "something else".
+  if (error && reason === 'copyright' && error.message?.includes('bad_reason')) {
+    ({ error } = await send('other'));
+  }
   if (error) return readable(error.message);
 
   // Keep the existing on-device report history. Hiding only the author is reversible on the server.
