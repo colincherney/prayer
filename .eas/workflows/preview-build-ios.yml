@@ -1,0 +1,12 @@
+# Manually triggered: builds the iOS preview (internal) app and refreshes the ad hoc
+# provisioning profile first, so newly added capabilities and registered devices are included.
+name: Build iOS preview
+
+jobs:
+  build_ios:
+    name: Build iOS preview
+    type: build
+    params:
+      platform: ios
+      profile: preview
+      refresh_ad_hoc_provisioning_profile: true
