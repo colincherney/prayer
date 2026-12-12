@@ -6,7 +6,8 @@ import { LOCAL_KEYS, readLocal, writeLocal } from '@/lib/localCache';
 import { supabase } from '@/lib/supabase';
 
 export type ReportType = 'prayer' | 'note' | 'pair_intent' | 'group';
-export type ReportReason = 'harassment' | 'hate' | 'sexual' | 'self_harm' | 'spam' | 'other';
+// 'copyright' needs supabase/migrations/20261211_report_reason_copyright.sql applied first: until then the server answers bad_reason.
+export type ReportReason = 'harassment' | 'hate' | 'sexual' | 'self_harm' | 'spam' | 'copyright' | 'other';
 export type ReportTarget = { type: ReportType; id: string };
 
 function readHiddenReports(): string[] {
@@ -24,6 +25,7 @@ export const REPORT_REASONS: { key: ReportReason; label: string }[] = [
   { key: 'sexual', label: 'Sexual content' },
   { key: 'self_harm', label: 'Someone may be in danger' },
   { key: 'spam', label: 'Spam or a scam' },
+  { key: 'copyright', label: 'Uses my work without permission (copyright)' },
   { key: 'other', label: 'Names someone, or something else' },
 ];
 
