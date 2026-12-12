@@ -1324,15 +1324,19 @@ written). Check with
 `select status_code, count(*) from net._http_response where created > now() - interval '1 day' group by 1;`
 A run of 401s means the scheduler's stored key does not match and the notify functions should be rolled back.
 
-## A seventh report reason, copyright (2026-12-11): NOT APPLIED YET
+## A seventh report reason, copyright (2026-12-11)
 
-**To apply:** run `supabase/migrations/20261211_report_reason_copyright.sql` in the dashboard SQL editor. It adds
-`'copyright'` to the check on `content_reports.reason` and to the list `report_content` allows, by changing that one
-line in whatever version of the function is live. Safe to run more than once.
+**Applied as:** `supabase/migrations/20261211_report_reason_copyright.sql`, run in the dashboard SQL editor on
+2026-12-11. It adds `'copyright'` to the check on `content_reports.reason` and to the list `report_content` allows, by
+changing that one line in the version of the function that was live. Safe to run more than once.
+
+Checked afterwards in the same editor: the four-argument `report_content` lists seven reasons and is still security
+definer with its search path, signed-in people may call it and others may not; the table has one rule on `reason`,
+with seven reasons. The older three-argument `report_content` has no list of its own and was not touched.
 
 The app (from the build after 2026-12-11) offers "Uses my work without permission (copyright)" in the report sheet.
-Until this has been run the database refuses the reason, and the app sends the report again as `'other'`, so reports
-still arrive but are not labelled. When it has been run, change the heading above to say so.
+Against a database without this change it sends the report again as `'other'` (`src/lib/safety.ts`), so a copy of the
+database restored from before this date still takes reports.
 
 **Check:** `select pg_get_functiondef('public.report_content(text, text, text, boolean)'::regprocedure) like
 '%''copyright''%';` answers true.
