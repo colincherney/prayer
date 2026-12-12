@@ -65,7 +65,7 @@ export type PetDef = {
 export const PETS: PetDef[] = [
   {
     id: 'lamb',
-    name: 'P',
+    name: 'Pip',
     species: 'Lamb',
     tagline: 'From a wobbly lambkin to a lamb of light.',
     stages: ['Lambkin', 'Little Lamb', 'Lamb of Light'],

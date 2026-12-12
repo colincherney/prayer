@@ -34,9 +34,9 @@ const COLORS = {
 };
 
 const LABELS: Record<PipStage, string> = {
-  1: 'P as a small lambkin',
-  2: 'P as a little lamb with a halo and bell',
-  3: 'P as the lamb of light with wings and a halo',
+  1: 'Pip as a small lambkin',
+  2: 'Pip as a little lamb with a halo and bell',
+  3: 'Pip as the lamb of light with wings and a halo',
 };
 
 // Per-stage differences. Everything else about the art is shared.
