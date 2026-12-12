@@ -104,6 +104,14 @@ swap('localStorage.getItem(SKEY)', 'window.__lwhStore.getItem(SKEY)', 'save read
 swap('localStorage.setItem(SKEY,JSON.stringify(SAVE))', 'window.__lwhStore.setItem(SKEY,JSON.stringify(SAVE))', 'save write');
 if (/localStorage|sessionStorage|indexedDB|document\.cookie/.test(html)) throw new Error('build-long-way-home: the design page keeps something in browser storage that the app would lose');
 if (!html.includes("const SKEY='sc-longway-v1';")) throw new Error('build-long-way-home: the save key changed in the design page');
+// The testers' switch ("Tester: unlock all portals") is kept in the save. Where the testers' tools don't show, its
+// button is hidden, so a save that had it switched on could never be switched back: there it counts as off, and the
+// next save writes it off.
+swap(
+  'if(v)SAVE=Object.assign(SAVE,v)}catch(e){}',
+  'if(v)SAVE=Object.assign(SAVE,v)}catch(e){}if(!(window.__LWH&&window.__LWH.dev))SAVE.unlockAll=false;',
+  'save read (testers\' switch)',
+);
 
 // ---------------------------------------------------------------- the island is decorated from the Prayer Nook
 // The design page's Decorate tray says "pick something from your nook", but it had a catalogue of its own: other

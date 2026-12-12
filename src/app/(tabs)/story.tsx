@@ -40,6 +40,12 @@ const TAB_BAR_SPACE = Platform.OS === 'android' ? 0 : 92;
  * all still here and in the page, and comes back by setting this to true.)
  */
 const SIDEWAYS: boolean = false;
+/**
+ * Whether the game's tester switch ("Tester: unlock all portals", in its Options sheet) is offered at all. Off since
+ * 2026-12-11: nobody gets it, and a save that had it switched on plays in the normal order again. Set to true and it
+ * shows again for a dev account (account_unlocks 'dev') and for anyone running the app from a dev server.
+ */
+const TESTER_TOOLS: boolean = false;
 /** Left alone on another tab this long, the game is closed to give its memory back. It reopens from the last save. */
 const CLOSE_AFTER_MS = 3 * 60 * 1000;
 /** One save per account on this phone (a guest keeps theirs when they make an account: the id stays the same). */
@@ -238,7 +244,7 @@ export default function StoryScreen() {
   const { isDev, isAvailable } = useReleases();
   const { owned } = useOwned();
   const key = saveKey(session?.user?.id);
-  const dev = isDev || __DEV__;
+  const dev = TESTER_TOOLS && (isDev || __DEV__);
   const nook: NookPieces = {
     owned: ownedNookPieces(owned),
     // the same check the nook's own decorator makes before it lists a piece
