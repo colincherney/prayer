@@ -1,0 +1,17 @@
+# Publishes an over-the-air update to the "preview" channel on every push to a claude/* branch,
+# so the preview build installed on a test iPhone picks up JS/styling changes without a rebuild.
+# Production builds are not on this channel and never receive these updates.
+name: Publish preview update
+
+on:
+  push:
+    branches: ['claude/**']
+
+jobs:
+  publish_update:
+    name: Publish OTA update to preview channel
+    type: update
+    environment: preview
+    params:
+      channel: preview
+      platform: ios
