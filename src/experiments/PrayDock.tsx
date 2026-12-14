@@ -1,8 +1,13 @@
-// The Pray tab's dock of switched-on experiments: a small column of round buttons under the Quests badge.
-// Shows nothing until an experiment's flag is turned on in Labs.
+// The Pray tab's dock of switched-on experiments, under the Quests badge. Shows nothing until an experiment's flag
+// is turned on in Labs. Up to three sit there as small buttons. With more switched on, the dock keeps the two you
+// opened most recently (always in the same order, so they don't jump around) and a "More" button that opens a sheet
+// with all of them.
 
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { useEffect, useState } from 'react';
+import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { PressScale } from '@/components/saint/GroupKit';
@@ -12,15 +17,15 @@ import { router } from '@/lib/nav';
 import { useFlags } from './flags';
 import { LF, useLabFonts } from './ui';
 
-type DockItem = { flag: string; route: string; label: string; icon: (color: string) => React.ReactNode };
+type DockItem = { flag: string; route: string; label: string; icon: (color: string, size?: number) => React.ReactNode };
 
 const ITEMS: DockItem[] = [
   {
     flag: 'stainedGlass',
     route: '/labs/glass',
     label: 'Window',
-    icon: c => (
-      <Svg width={16} height={16} viewBox="0 0 24 24">
+    icon: (c, s = 16) => (
+      <Svg width={s} height={s} viewBox="0 0 24 24">
         <Path d="M5 21V11a7 7 0 0 1 14 0v10z M12 4v17 M5 13h14" stroke={c} strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
     ),
@@ -29,8 +34,8 @@ const ITEMS: DockItem[] = [
     flag: 'streakFire',
     route: '/labs/fire',
     label: 'Fire',
-    icon: c => (
-      <Svg width={16} height={16} viewBox="0 0 24 24">
+    icon: (c, s = 16) => (
+      <Svg width={s} height={s} viewBox="0 0 24 24">
         <Path d="M12 3c3 4 5 6 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3 0-5 1-8.5z M5 21h14" stroke={c} strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
     ),
@@ -39,8 +44,8 @@ const ITEMS: DockItem[] = [
     flag: 'hourglass',
     route: '/labs/hourglass',
     label: 'Sit',
-    icon: c => (
-      <Svg width={16} height={16} viewBox="0 0 24 24">
+    icon: (c, s = 16) => (
+      <Svg width={s} height={s} viewBox="0 0 24 24">
         <Path d="M6 3h12 M6 21h12 M7 3c0 5 10 5 10 9s-10 4-10 9 M17 3c0 5-10 5-10 9s10 4 10 9" stroke={c} strokeWidth={1.8} fill="none" strokeLinecap="round" />
       </Svg>
     ),
@@ -49,8 +54,8 @@ const ITEMS: DockItem[] = [
     flag: 'postcards',
     route: '/labs/postcards',
     label: 'Mail',
-    icon: c => (
-      <Svg width={16} height={16} viewBox="0 0 24 24">
+    icon: (c, s = 16) => (
+      <Svg width={s} height={s} viewBox="0 0 24 24">
         <Path d="M3 6h18v12H3z M3 6l9 7 9-7" stroke={c} strokeWidth={1.8} fill="none" strokeLinejoin="round" />
       </Svg>
     ),
@@ -59,8 +64,8 @@ const ITEMS: DockItem[] = [
     flag: 'adventCalendar',
     route: '/labs/advent',
     label: 'Advent',
-    icon: c => (
-      <Svg width={16} height={16} viewBox="0 0 24 24">
+    icon: (c, s = 16) => (
+      <Svg width={s} height={s} viewBox="0 0 24 24">
         <Path d="M4 4h16v16H4z M4 12h16 M12 4v16" stroke={c} strokeWidth={1.8} fill="none" strokeLinejoin="round" />
       </Svg>
     ),
@@ -69,8 +74,8 @@ const ITEMS: DockItem[] = [
     flag: 'prayerGarden',
     route: '/labs/garden',
     label: 'Garden',
-    icon: c => (
-      <Svg width={16} height={16} viewBox="0 0 24 24">
+    icon: (c, s = 16) => (
+      <Svg width={s} height={s} viewBox="0 0 24 24">
         <Path d="M12 21v-9 M12 12c0-4 3-6 7-6 0 4-3 6-7 6z M12 14c0-3-2-5-6-5 0 3 2 5 6 5z M5 21h14" stroke={c} strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
     ),
@@ -79,8 +84,8 @@ const ITEMS: DockItem[] = [
     flag: 'verseMemory',
     route: '/labs/verses',
     label: 'Verses',
-    icon: c => (
-      <Svg width={16} height={16} viewBox="0 0 24 24">
+    icon: (c, s = 16) => (
+      <Svg width={s} height={s} viewBox="0 0 24 24">
         <Path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z M9 11h6 M9 14h4" stroke={c} strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
     ),
@@ -89,8 +94,8 @@ const ITEMS: DockItem[] = [
     flag: 'nightPrayer',
     route: '/labs/night',
     label: 'Night',
-    icon: c => (
-      <Svg width={16} height={16} viewBox="0 0 24 24">
+    icon: (c, s = 16) => (
+      <Svg width={s} height={s} viewBox="0 0 24 24">
         <Path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill={c} />
       </Svg>
     ),
@@ -99,8 +104,8 @@ const ITEMS: DockItem[] = [
     flag: 'gratitudeJar',
     route: '/labs/jar',
     label: 'Thanks',
-    icon: c => (
-      <Svg width={16} height={16} viewBox="0 0 24 24">
+    icon: (c, s = 16) => (
+      <Svg width={s} height={s} viewBox="0 0 24 24">
         <Path d="M8 3h8 M9 3v3c-3 1-4 3-4 6v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7c0-3-1-5-4-6V3" stroke={c} strokeWidth={1.8} fill="none" strokeLinejoin="round" transform="translate(-2 0)" />
         <Path d="M12 11l1 2 2 .3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1L9 13.3l2-.3z" fill={c} transform="translate(-2 0)" />
       </Svg>
@@ -110,8 +115,8 @@ const ITEMS: DockItem[] = [
     flag: 'prayerBeads',
     route: '/labs/beads',
     label: 'Beads',
-    icon: c => (
-      <Svg width={16} height={16} viewBox="0 0 24 24">
+    icon: (c, s = 16) => (
+      <Svg width={s} height={s} viewBox="0 0 24 24">
         <Path d="M12 3a3 3 0 1 1 0 .01 M7 9a2 2 0 1 1 0 .01 M17 9a2 2 0 1 1 0 .01 M6 15a2 2 0 1 1 0 .01 M18 15a2 2 0 1 1 0 .01 M12 18v4 M10 20h4" stroke={c} strokeWidth={1.8} fill="none" strokeLinecap="round" />
       </Svg>
     ),
@@ -120,8 +125,8 @@ const ITEMS: DockItem[] = [
     flag: 'breathPrayer',
     route: '/labs/breath',
     label: 'Breathe',
-    icon: c => (
-      <Svg width={16} height={16} viewBox="0 0 24 24">
+    icon: (c, s = 16) => (
+      <Svg width={s} height={s} viewBox="0 0 24 24">
         <Path d="M3 9c3 0 4-3 7-3s3 3 1 3 M3 14h13c3 0 4 2 3 4s-4 1-4-1 M3 19h6" stroke={c} strokeWidth={1.8} fill="none" strokeLinecap="round" />
       </Svg>
     ),
@@ -130,8 +135,8 @@ const ITEMS: DockItem[] = [
     flag: 'candleWall',
     route: '/labs/candles',
     label: 'Candles',
-    icon: c => (
-      <Svg width={16} height={16} viewBox="0 0 24 24">
+    icon: (c, s = 16) => (
+      <Svg width={s} height={s} viewBox="0 0 24 24">
         <Path d="M12 2c2 3 3 4.5 3 6.5a3 3 0 0 1-6 0C9 6.5 10 5 12 2z" fill={c} />
         <Path d="M9 13h6v9H9z" stroke={c} strokeWidth={1.8} fill="none" strokeLinejoin="round" />
       </Svg>
@@ -139,25 +144,115 @@ const ITEMS: DockItem[] = [
   },
 ];
 
+/** How many buttons the dock shows before it folds the rest into the sheet. */
+const MAX = 3;
+const RECENT_KEY = 'saint.labs.dock.recent';
+
 export function PrayDock({ top }: { top: number }) {
   const flags = useFlags();
   const { theme } = useTheme();
   const fonts = useLabFonts();
+  const insets = useSafeAreaInsets();
+  const { width: W } = useWindowDimensions();
+  const [recent, setRecent] = useState<string[]>([]);
+  const [sheet, setSheet] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem(RECENT_KEY)
+      .then(v => {
+        if (v) setRecent(JSON.parse(v));
+      })
+      .catch(() => {});
+  }, []);
+
   const on = ITEMS.filter(i => flags[i.flag]);
   if (!on.length || !fonts) return null;
+
+  const open = (i: DockItem) => {
+    const next = [i.flag, ...recent.filter(f => f !== i.flag)].slice(0, 8);
+    setRecent(next);
+    AsyncStorage.setItem(RECENT_KEY, JSON.stringify(next)).catch(() => {});
+    setSheet(false);
+    router.push(i.route as never);
+  };
+
+  const folded = on.length > MAX;
+  let shown = on;
+  if (folded) {
+    // The two opened most recently; anything never opened ranks by its place in the list.
+    const rank = (i: DockItem) => {
+      const at = recent.indexOf(i.flag);
+      return at < 0 ? 100 + on.indexOf(i) : at;
+    };
+    const keep = new Set([...on].sort((a, b) => rank(a) - rank(b)).slice(0, MAX - 1).map(i => i.flag));
+    shown = on.filter(i => keep.has(i.flag));
+  }
+
+  const tile = (W - 44 - 24) / 3;
+
   return (
     <View style={[styles.dock, { top }]} pointerEvents="box-none">
-      {on.map(i => (
+      {shown.map(i => (
         <PressScale
           key={i.flag}
           accessibilityRole="link"
           accessibilityLabel={i.label}
-          onPress={() => router.push(i.route as never)}
+          onPress={() => open(i)}
           style={[styles.item, { backgroundColor: theme.surface, borderColor: theme.line }]}>
           {i.icon(theme.accent)}
           <Text style={[styles.label, { color: theme.ink }]}>{i.label}</Text>
         </PressScale>
       ))}
+      {folded ? (
+        <PressScale
+          accessibilityRole="button"
+          accessibilityLabel={`More from Labs, ${on.length} switched on`}
+          onPress={() => setSheet(true)}
+          style={[styles.item, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+          <Svg width={16} height={16} viewBox="0 0 24 24">
+            <Path d="M5 7h14 M5 12h14 M5 17h14" stroke={theme.accent} strokeWidth={1.9} strokeLinecap="round" />
+          </Svg>
+          <Text style={[styles.label, { color: theme.ink }]}>More</Text>
+        </PressScale>
+      ) : null}
+
+      <Modal visible={sheet} transparent animationType="none" onRequestClose={() => setSheet(false)}>
+        <Animated.View entering={FadeIn.duration(180)} style={StyleSheet.absoluteFill}>
+          <Pressable accessibilityLabel="Close" style={styles.scrim} onPress={() => setSheet(false)} />
+        </Animated.View>
+        <View style={styles.sheetWrap} pointerEvents="box-none">
+          <Animated.View
+            entering={SlideInDown.duration(280)}
+            style={[styles.sheet, { backgroundColor: theme.bg, borderColor: theme.line, paddingBottom: insets.bottom + 18 }]}>
+            <View style={[styles.grabber, { backgroundColor: theme.line }]} />
+            <Text accessibilityRole="header" style={[styles.sheetTitle, { color: theme.ink }]}>From Labs</Text>
+            <Text style={[styles.sheetSub, { color: theme.inkSoft }]}>Everything you have switched on.</Text>
+            <View style={styles.grid}>
+              {on.map(i => (
+                <PressScale
+                  key={i.flag}
+                  haptic="select"
+                  accessibilityRole="link"
+                  accessibilityLabel={i.label}
+                  onPress={() => open(i)}
+                  style={[styles.tile, { width: tile }]}>
+                  <View style={[styles.tileIcon, { backgroundColor: theme.surface, borderColor: theme.line }]}>{i.icon(theme.accent, 24)}</View>
+                  <Text numberOfLines={1} style={[styles.tileLabel, { color: theme.ink }]}>{i.label}</Text>
+                </PressScale>
+              ))}
+            </View>
+            <PressScale
+              accessibilityRole="link"
+              onPress={() => {
+                setSheet(false);
+                router.push('/labs' as never);
+              }}
+              style={styles.manage}>
+              <Text style={[styles.manageText, { color: theme.inkSoft }]}>Switch things on and off in Labs</Text>
+            </PressScale>
+          </Animated.View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -174,4 +269,16 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   label: { fontFamily: LF.semi, fontSize: 12.5 },
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(12,8,6,0.5)' },
+  sheetWrap: { flex: 1, justifyContent: 'flex-end' },
+  sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 22, paddingTop: 10 },
+  grabber: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, marginBottom: 14 },
+  sheetTitle: { fontFamily: LF.semi, fontSize: 24, letterSpacing: -0.2 },
+  sheetSub: { fontFamily: LF.medium, fontSize: 14.5, marginTop: 2 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 18 },
+  tile: { alignItems: 'center', paddingVertical: 6, gap: 8 },
+  tileIcon: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
+  tileLabel: { fontFamily: LF.semi, fontSize: 13.5 },
+  manage: { alignSelf: 'center', paddingVertical: 12, marginTop: 10 },
+  manageText: { fontFamily: LF.medium, fontSize: 14 },
 });
