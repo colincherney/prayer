@@ -21,6 +21,14 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'prayerIsland',
+    kind: 'new',
+    name: 'Prayer island',
+    blurb: 'Your Prayer Island design as a real screen: a little island on a dark sea that takes the pieces, scenes and keepsakes from your nook. Your companion walks around what you place.',
+    route: '/labs/island',
+    whenOn: 'Adds an "Island" button under Quests on the Pray tab.',
+  },
+  {
     id: 'hillBell',
     kind: 'new',
     name: 'The hill bell',

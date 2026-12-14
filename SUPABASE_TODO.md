@@ -45,3 +45,33 @@ create policy "own candle prayers" on public.candle_prayers for insert with chec
 - RPC `pray_at_candle(candle_id uuid)`: inserts into `candle_prayers` (on conflict do nothing) and bumps `prayers`.
 - The private note is deliberately **not** sent to the server. It stays on the phone.
 - Optional cron: delete rows older than 48 hours.
+
+## Prayer island (cycle 29, flag `prayerIsland`)
+
+The island is kept on the phone today (AsyncStorage key `saint.labs.island`, through
+`src/experiments/island/service.ts`). Your design says to keep it with the nook, as `user_progress.nook.island`, so it
+follows the account to a new phone and the room setup is never touched.
+
+**No new table, column or policy is needed** if `user_progress.nook` is the JSON the nook is already saved in: the
+island is one more key inside it.
+
+- Shape to store under `nook.island` (what `readIsland()` in `src/experiments/island/model.ts` accepts):
+
+  ```json
+  {
+    "scene": "night",
+    "tiles": { "0,0": "treeR", "1,1": "candles", "2,3": "bluerug" },
+    "trinkets": { "1,4": "firstLightCandle" },
+    "sky": ["lights"],
+    "pet": { "r": 2, "c": 2 }
+  }
+  ```
+
+  `tiles` and `trinkets` are keyed by `"row,column"` (0 to 6). Piece ids are the nook's own item ids; `trinkets` holds
+  keepsake ids.
+- What has to change in the app: `loadIsland()` and `saveIsland()` in the service read and write that key through
+  whatever saves the nook today, and `migrateNook()` in `src/components/pets/nookData.ts` has to carry an `island` key
+  through untouched (today it would drop a key it doesn't know).
+- Worth checking on the server: if anything validates or rewrites `nook` (a trigger, an RPC), it must let `island`
+  through.
+- Ownership is checked on the phone the same way the nook does it (`user_cosmetics`, read only). Nothing new to grant.
