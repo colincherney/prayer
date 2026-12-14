@@ -436,3 +436,22 @@ test('island tab: the page reads what was done today from the phone, and says so
     for (const line of c.says) assert.ok(did.includes(`press "${line}"`), `${c.name}: a place says "${line}" (${did.slice(0, 600)})`);
   }
 });
+
+test('island tab: the ground is a few shapes per piece, however many tiles it has (it opens fast)', () => {
+  const w = makeWorld({ width: 390, height: 844 });
+  const art = w.load(path.join(root, 'src/experiments/world/art.tsx'));
+  const count = el => {
+    if (Array.isArray(el)) return el.reduce((n, x) => n + count(x), 0);
+    if (!el || typeof el !== 'object' || !el.props) return 0;
+    return 1 + count(el.props.children);
+  };
+  let all = 0;
+  for (const c of m.CHUNKS) {
+    const n = count(art.WorldGround({ k: 1.4, y0: c.y0, y1: c.y1 }));
+    assert.ok(n >= 8, `the piece from ${c.y0} draws something (${n})`);
+    assert.ok(n <= 70, `the piece from ${c.y0} is ${n} shapes; tiles of one color should be one shape`);
+    all += n;
+  }
+  assert.ok(all <= 160, `${all} shapes for ${m.LAND.length} tiles`);
+  assert.deepEqual(w.problems, []);
+});

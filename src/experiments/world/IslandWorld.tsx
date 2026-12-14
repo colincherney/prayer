@@ -36,7 +36,7 @@ import { router } from '@/lib/nav';
 import { localDay, useQuests } from '@/lib/quests';
 import { useTrinkets } from '@/lib/trinkets';
 
-import { boxOf, LandmarkPicture, LandmarkSprite, WorldGround } from './art';
+import { boxOf, Ground, LandmarkPicture, LandmarkSprite } from './art';
 import { setStoryOpen } from './door';
 import {
   CARD_H,
@@ -300,7 +300,7 @@ export function IslandWorld({ preview = false, onStory }: { preview?: boolean; o
           <FocusedOnly>
             {CHUNKS.map(c => (
               <View key={c.y0} pointerEvents="none" style={{ position: 'absolute', left: 0, top: c.y0 * k }}>
-                <WorldGround k={k} y0={c.y0} y1={c.y1} />
+                <Ground k={k} y0={c.y0} y1={c.y1} />
               </View>
             ))}
             {SCENERY.map(s => (

@@ -6,7 +6,7 @@
 // right one, a soft shadow under each thing, a warm glow round every light. Drawn around (0, 0), the middle of the
 // tile a thing stands on.
 
-import React from 'react';
+import React, { memo } from 'react';
 import Svg, { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
 
 import { ART, Box, Halo, HOME, onLeft, onRight, Roof, Sh } from '@/experiments/home/art';
@@ -341,8 +341,82 @@ for (const t of LAND) {
   }
 }
 const TILES = [...LAND].sort((a, b) => rowOf(a) - rowOf(b));
+/** A stepping stone is four flat pebbles, this far from the middle of its tile. */
+const STONES = [
+  [-8, -2],
+  [5, -3],
+  [-1, 4],
+  [9, 3],
+];
+/** A number as it is written in a path: two decimals at most. */
+const num = (n: number) => String(Math.round(n * 100) / 100);
+/** An oval as a piece of a path. */
+const oval = (cx: number, cy: number, rx: number, ry: number) => `M${num(cx - rx)} ${num(cy)}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0Z`;
 /** The first row of the shore that is sand. */
 const SAND_FROM = 76;
+
+type Shapes = { waves: string[]; side: { earthL: string; stoneL: string; earthR: string; stoneR: string }; top: { grassA: string; grassB: string; sandA: string; sandB: string }; stones: { grass: string; sand: string } };
+const SHAPES = new Map<string, Shapes>();
+/** The shapes of one piece of ground. They do not depend on the screen, so each piece is worked out once. */
+function shapesFor(y0: number, y1: number): Shapes {
+  const key = `${y0},${y1}`;
+  const had = SHAPES.get(key);
+  if (had) return had;
+  const W = TILE_W;
+  const H = TILE_H;
+  const D = DEPTH;
+  const inPiece = (y: number, above: number, below: number) => y + below >= y0 && y - above <= y1;
+  const mid = tileXY(0, 0).x;
+
+  // Everything of one color in this piece is one shape, so the phone draws a few dozen shapes and not a thousand.
+  // Waves come in three strengths. The order is the order they were drawn in tile by tile: earth, then the band of
+  // stone at its foot, then the tops (a tile's side is only drawn where nothing stands in front of it, so no top
+  // is ever under a side).
+  const waves = ['', '', ''];
+  const wave = (x: number, y: number, n: number) => {
+    waves[Math.min(2, Math.floor(n * 3))] += `M${num(x)} ${num(y)}q4 -3 8 0q4 3 8 0`;
+  };
+  for (let s = -4; s <= LAST_ROW + 18; s += 2) {
+    const y = rowY(s) + 10 + hash(s * 3.3) * 8;
+    if (!inPiece(y, 6, 12)) continue;
+    const row = COAST.get(s);
+    const left = (row ? row.lo : mid) - W / 2 - 24 - hash(s * 1.7) * 40;
+    const right = (row ? row.hi : mid) + W / 2 + 10 + hash(s * 2.9) * 40;
+    wave(left, y, hash(s));
+    wave(right, y + 6, hash(s + 9));
+  }
+
+  const quad = (pts: number[]) => `M${num(pts[0])} ${num(pts[1])}L${num(pts[2])} ${num(pts[3])}L${num(pts[4])} ${num(pts[5])}L${num(pts[6])} ${num(pts[7])}Z`;
+  const side = { earthL: '', stoneL: '', earthR: '', stoneR: '' };
+  const top = { grassA: '', grassB: '', sandA: '', sandB: '' };
+  for (const { r, c } of TILES) {
+    const { x, y } = tileXY(r, c);
+    if (!inPiece(y, H / 2, H / 2 + D)) continue;
+    if (!isLand(r + 1, c)) {
+      side.earthL += quad([x - W / 2, y, x, y + H / 2, x, y + H / 2 + D, x - W / 2, y + D]);
+      side.stoneL += quad([x - W / 2, y + D * 0.55, x, y + H / 2 + D * 0.55, x, y + H / 2 + D, x - W / 2, y + D]);
+    }
+    if (!isLand(r, c + 1)) {
+      side.earthR += quad([x, y + H / 2, x + W / 2, y, x + W / 2, y + D, x, y + H / 2 + D]);
+      side.stoneR += quad([x, y + H / 2 + D * 0.55, x + W / 2, y + D * 0.55, x + W / 2, y + D, x, y + H / 2 + D]);
+    }
+    const face = quad([x, y - H / 2, x + W / 2, y, x, y + H / 2, x - W / 2, y]);
+    const light = (r + c) % 4 < 2;
+    if (r + c >= SAND_FROM) top[light ? 'sandA' : 'sandB'] += face;
+    else top[light ? 'grassA' : 'grassB'] += face;
+  }
+
+  const stones = { grass: '', sand: '' };
+  for (const t of PATH) {
+    const { x, y } = tileXY(t.r, t.c);
+    if (!inPiece(y, 8, 8)) continue;
+    for (const [a, b] of STONES) stones[t.r + t.c >= SAND_FROM ? 'sand' : 'grass'] += oval(x + a, y + b, 5.4, 2.7);
+  }
+
+  const made = { waves, side, top, stones };
+  SHAPES.set(key, made);
+  return made;
+}
 
 /**
  * One piece of the island's ground, from `y0` to `y1` down the drawing box: small waves on the sea, the lanterns
@@ -350,9 +424,6 @@ const SAND_FROM = 76;
  * the stepping stones, and the jetty out to the ship. The ground is drawn in pieces so no picture is very tall.
  */
 export function WorldGround({ k, y0, y1 }: { k: number; y0: number; y1: number }) {
-  const W = TILE_W;
-  const H = TILE_H;
-  const D = DEPTH;
   const inPiece = (y: number, above: number, below: number) => y + below >= y0 && y - above <= y1;
   const mid = tileXY(0, 0).x;
   const tip = tileXY(LAST_ROW / 2, LAST_ROW / 2);
@@ -361,20 +432,11 @@ export function WorldGround({ k, y0, y1 }: { k: number; y0: number; y1: number }
   const pierEnd = ship.y + 4;
   const lamp = PLACE.others ? tileXY(PLACE.others.r, PLACE.others.c) : { x: mid, y: 0 };
 
-  const waves: React.ReactNode[] = [];
-  for (let s = -4; s <= LAST_ROW + 18; s += 2) {
-    const y = rowY(s) + 10 + hash(s * 3.3) * 8;
-    if (!inPiece(y, 6, 12)) continue;
-    const row = COAST.get(s);
-    const left = (row ? row.lo : mid) - W / 2 - 24 - hash(s * 1.7) * 40;
-    const right = (row ? row.hi : mid) + W / 2 + 10 + hash(s * 2.9) * 40;
-    waves.push(<Path key={`l${s}`} d={`M${left} ${y} q4 -3 8 0 q4 3 8 0`} stroke={HOME.seaLine} strokeWidth={1} fill="none" strokeLinecap="round" opacity={0.2 + hash(s) * 0.25} />);
-    waves.push(<Path key={`r${s}`} d={`M${right} ${y + 6} q4 -3 8 0 q4 3 8 0`} stroke={HOME.seaLine} strokeWidth={1} fill="none" strokeLinecap="round" opacity={0.2 + hash(s + 9) * 0.25} />);
-  }
+  const { waves, side, top, stones } = shapesFor(y0, y1);
 
   return (
     <Svg width={VIEW_W * k} height={(y1 - y0) * k} viewBox={`0 ${y0} ${VIEW_W} ${y1 - y0}`}>
-      {waves}
+      {waves.map((d, i) => (d ? <Path key={i} d={d} stroke={HOME.seaLine} strokeWidth={1} fill="none" strokeLinecap="round" opacity={0.24 + i * 0.085} /> : null))}
       {/* lanterns on the water, up the coast from the lantern line */}
       {[
         [lamp.x + 34, lamp.y - 62, 1],
@@ -390,45 +452,16 @@ export function WorldGround({ k, y0, y1 }: { k: number; y0: number; y1: number }
           </G>
         ) : null,
       )}
-      {TILES.map(({ r, c }) => {
-        const { x, y } = tileXY(r, c);
-        if (!inPiece(y, H / 2, H / 2 + D)) return null;
-        const ground = r + c >= SAND_FROM ? SAND : GRASS;
-        return (
-          <G key={`${r},${c}`}>
-            {isLand(r + 1, c) ? null : (
-              <>
-                <Polygon points={`${x - W / 2},${y} ${x},${y + H / 2} ${x},${y + H / 2 + D} ${x - W / 2},${y + D}`} fill="#6b4a34" />
-                <Polygon points={`${x - W / 2},${y + D * 0.55} ${x},${y + H / 2 + D * 0.55} ${x},${y + H / 2 + D} ${x - W / 2},${y + D}`} fill="#57606b" />
-              </>
-            )}
-            {isLand(r, c + 1) ? null : (
-              <>
-                <Polygon points={`${x},${y + H / 2} ${x + W / 2},${y} ${x + W / 2},${y + D} ${x},${y + H / 2 + D}`} fill="#573a28" />
-                <Polygon points={`${x},${y + H / 2 + D * 0.55} ${x + W / 2},${y + D * 0.55} ${x + W / 2},${y + D} ${x},${y + H / 2 + D}`} fill="#474f59" />
-              </>
-            )}
-            <Polygon points={`${x},${y - H / 2} ${x + W / 2},${y} ${x},${y + H / 2} ${x - W / 2},${y}`} fill={(r + c) % 4 < 2 ? ground.a : ground.b} stroke={ground.line} strokeWidth={0.5} />
-          </G>
-        );
-      })}
-      {PATH.map(t => {
-        const { x, y } = tileXY(t.r, t.c);
-        if (!inPiece(y, 8, 8)) return null;
-        const sand = t.r + t.c >= SAND_FROM;
-        return (
-          <G key={`${t.r},${t.c}`}>
-            {[
-              [-8, -2],
-              [5, -3],
-              [-1, 4],
-              [9, 3],
-            ].map(([a, b], i) => (
-              <Ellipse key={i} cx={x + a} cy={y + b} rx={5.4} ry={2.7} fill={sand ? '#a89878' : GRASS.path} opacity={0.85} />
-            ))}
-          </G>
-        );
-      })}
+      {side.earthL ? <Path d={side.earthL} fill="#6b4a34" /> : null}
+      {side.earthR ? <Path d={side.earthR} fill="#573a28" /> : null}
+      {side.stoneL ? <Path d={side.stoneL} fill="#57606b" /> : null}
+      {side.stoneR ? <Path d={side.stoneR} fill="#474f59" /> : null}
+      {top.grassA ? <Path d={top.grassA} fill={GRASS.a} stroke={GRASS.line} strokeWidth={0.5} /> : null}
+      {top.grassB ? <Path d={top.grassB} fill={GRASS.b} stroke={GRASS.line} strokeWidth={0.5} /> : null}
+      {top.sandA ? <Path d={top.sandA} fill={SAND.a} stroke={SAND.line} strokeWidth={0.5} /> : null}
+      {top.sandB ? <Path d={top.sandB} fill={SAND.b} stroke={SAND.line} strokeWidth={0.5} /> : null}
+      {stones.grass ? <Path d={stones.grass} fill={GRASS.path} opacity={0.85} /> : null}
+      {stones.sand ? <Path d={stones.sand} fill="#a89878" opacity={0.85} /> : null}
       {/* the jetty, out from the island's tip to the ship */}
       {inPiece(pierTop, 0, pierEnd - pierTop + 16) ? (
         <>
@@ -452,3 +485,6 @@ export function WorldGround({ k, y0, y1 }: { k: number; y0: number; y1: number }
     </Svg>
   );
 }
+
+/** The ground as the page uses it: drawn again only when the screen's size changes, not each time you tap a place. */
+export const Ground = memo(WorldGround);
