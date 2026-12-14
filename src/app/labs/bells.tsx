@@ -1,5 +1,6 @@
 // Experiment: The hill bell (flag hillBell). A small bell under a wooden roof on a hilltop, for praying three times a
-// day: morning, midday and evening. Pull the rope (or tap the bell) and it swings and tolls; three tolls, then the
+// day: morning, midday and evening. Pull the rope (or tap the bell) and it swings and tolls (a real bell sound, see
+// src/experiments/bells/sound.ts, with a heavy tap in the hand); three tolls, then the
 // hour's verse and a short prayer. The sky changes with the hour. Hours you keep are marked for today and the week.
 // Kept on this phone only (AsyncStorage). The art follows the app's references (see src/experiments/art.tsx).
 
@@ -26,7 +27,9 @@ import { ScreenPet, petFeetOffset } from '@/components/pets/ScreenPet';
 import { authHaptic, softHaptic } from '@/components/saint/authHaptics';
 import { GrassTuft, GroundShadow, Moon, NOOK, Stars, Twinkle } from '@/experiments/art';
 import { countKept, dayKey, Hour, hourAt, HOUR_INFO, HOURS, keep, Kept, lastWeek, verseFor } from '@/experiments/bells/hours';
+import { readyBell, releaseBell, ringBell } from '@/experiments/bells/sound';
 import { BackButton, LF, useLabFonts } from '@/experiments/ui';
+import { useSoundSettings } from '@/lib/sounds';
 
 const KEY = 'saint.labs.bells.kept';
 const MAX_PULL = 70;
@@ -145,6 +148,7 @@ export default function HillBell() {
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
   const reduced = useReducedMotion();
+  const { effects: sound } = useSoundSettings();
 
   const [now, setNow] = useState(() => new Date());
   const [kept, setKept] = useState<Kept>({});
@@ -164,7 +168,11 @@ export default function HillBell() {
       })
       .catch(() => {});
     const tick = setInterval(() => setNow(new Date()), 30000);
-    return () => clearInterval(tick);
+    readyBell();
+    return () => {
+      clearInterval(tick);
+      releaseBell();
+    };
   }, []);
 
   const hour = hourAt(now);
@@ -181,6 +189,7 @@ export default function HillBell() {
       return;
     }
     strike();
+    if (sound) ringBell(0.75);
     setBursts(b => b + 1);
     if (!reduced) {
       const ease = Easing.inOut(Easing.sin);

@@ -1,8 +1,10 @@
 // Experiment: Sit with God (flag hourglass). Silent prayer with an hourglass. Pick how long, then turn the glass over
 // (it flips) and the sand begins to fall: the top empties, a thin stream runs, the pile below grows. Now and then a
-// gentle line fades in and out. When the last grain falls, a soft double tap and "Amen." Minutes are counted on the phone.
+// gentle line fades in and out. A bell opens the sit and closes it, with a soft double tap and "Amen." The screen
+// stays awake while the sand runs. Minutes are counted on the phone.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -25,12 +27,15 @@ import { ScreenPet } from '@/components/pets/ScreenPet';
 import { authHaptic, prayerHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
 import { useTheme } from '@/components/saint/theme';
+import { readyBell, releaseBell, ringBell } from '@/experiments/bells/sound';
 import { glassShape, levelFor } from '@/experiments/hourglass/sand';
 import { BackButton, LF, useLabFonts } from '@/experiments/ui';
+import { useSoundSettings } from '@/lib/sounds';
 
 const APath = Animated.createAnimatedComponent(Path);
 const MINUTES = [2, 5, 10, 20];
 const KEY = 'saint.labs.hourglass.minutes';
+const AWAKE = 'saint.labs.hourglass';
 const SAND = '#E2B66B';
 const LINES = [
   'You don’t need words.',
@@ -48,6 +53,7 @@ export default function Hourglass() {
   const insets = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
   const reduced = useReducedMotion();
+  const { effects: sound } = useSoundSettings();
   const [mins, setMins] = useState(5);
   const [phase, setPhase] = useState<'ready' | 'running' | 'done'>('ready');
   const [lineIx, setLineIx] = useState(-1);
@@ -60,8 +66,21 @@ export default function Hourglass() {
 
   useEffect(() => {
     AsyncStorage.getItem(KEY).then(v => setTotal(Number(v) || 0)).catch(() => {});
-    return () => timers.current.forEach(clearInterval);
+    readyBell();
+    return () => {
+      timers.current.forEach(clearInterval);
+      releaseBell();
+    };
   }, []);
+
+  // The screen stays on while the sand runs, so a twenty-minute sit isn't cut short by the phone going to sleep.
+  useEffect(() => {
+    if (phase !== 'running') return;
+    activateKeepAwakeAsync(AWAKE).catch(() => {});
+    return () => {
+      deactivateKeepAwake(AWAKE).catch(() => {});
+    };
+  }, [phase]);
 
   const gw = Math.min(W * 0.46, 190);
   const gh = gw * 1.7;
@@ -74,7 +93,9 @@ export default function Hourglass() {
     setLineIx(-1);
     cancelAnimation(stream);
     stream.set(withTiming(0, { duration: 400 }));
-    prayerHaptic();
+    // The bell closes the sit, so the candle's match sound stays out of it.
+    prayerHaptic(!sound);
+    if (sound) ringBell(0.7);
     setTotal(t => {
       const n = t + mins;
       AsyncStorage.setItem(KEY, String(n)).catch(() => {});
@@ -83,7 +104,8 @@ export default function Hourglass() {
   };
 
   const start = () => {
-    authHaptic('press');
+    authHaptic('press', !sound);
+    if (sound) ringBell(0.5);
     setPhase('running');
     sand.set(0);
     flip.set(0);

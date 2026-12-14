@@ -38,7 +38,6 @@ export const EXPERIMENTS: Experiment[] = [
     blurb: 'A bell on a hilltop for praying morning, midday and evening. Pull the rope, three tolls, then a verse and a prayer.',
     route: '/labs/bells',
     whenOn: 'Adds a "Bell" button under Quests on the Pray tab.',
-    rough: "There is no bell sound yet. It tolls by vibration.",
   },
   {
     id: 'stainedGlass',
@@ -63,7 +62,6 @@ export const EXPERIMENTS: Experiment[] = [
     blurb: 'Silent prayer with an hourglass. Turn it over and stay until the sand runs out.',
     route: '/labs/hourglass',
     whenOn: 'Adds a "Sit" button under Quests on the Pray tab.',
-    rough: "The screen may lock during a long sit, and there is no closing bell.",
   },
   {
     id: 'curioCabinet',
