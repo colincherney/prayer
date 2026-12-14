@@ -68,6 +68,35 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 
 ---
 
+## Cycle 35: The well (new feature)
+
+- **What it does:** "Casting all your care upon him; for he careth for you." A stone well stands on the night hill
+  with your companion beside it. You write what is weighing on you and press "Make it a stone". The words become
+  a stone in your hand (a pebble for a few words, a rock for a long outpouring). You drag it up to the well and
+  let go: it falls in, the water rings, the bucket goes down and comes back up glowing, with a verse of comfort.
+  Sixteen verses, in order, so none repeats until you have seen them all.
+- **Why:** The app has ways to share a prayer and to give thanks. It had nowhere to simply let go of a worry
+  without it going anywhere. This is that, and it takes under a minute.
+- **Privacy:** what you write is **never saved and never sent**. It is cleared the moment the stone is let go.
+  The only thing kept is a number ("7 cares set down here."), on this phone. The screen says so under the button.
+- **Care for someone in trouble:** because nothing is sent, the server's check for someone in crisis cannot run
+  here. So there is always a quiet link, "Too heavy to carry alone?", which opens the same 988 call and text
+  buttons the share screen shows.
+- **Without dragging:** "Or tap here and it will go by itself" sends the stone to the well, and a screen reader
+  can do the same by double tapping the stone.
+- **Files:** `src/app/labs/well.tsx`, `src/experiments/well/cares.ts` (verses and rules),
+  `src/experiments/well/art.tsx` (well, bucket, stones), `tests/labs-well-cares.test.cjs` (4 tests), plus the
+  flag, a "Well" dock button and a Labs picture.
+- **Flag:** `theWell`.
+- **How to see it:** Labs, then "The well".
+- **Backend:** none, on purpose. I would not move the count to the account either; it is not worth a column.
+- **Commit:** 8276ced
+- **Rating:** keep. I looked at the well, bucket and stones drawn, and at the whole screen at three stages on a
+  large and a small phone. **Not checked on a phone:** the drag, the fall, the rings on the water and the bucket's
+  trip down and up, which are all movement.
+- **Needs from you:** try the drag. And a decision only you can make: whether 988 is right for everyone who uses
+  the app, since it is a United States number (the share screen has the same question).
+
 ## Cycle 34: Lantern lake, looking up (adjustment to cycle 10)
 
 - **What changed:** The lake had no history, which the current "Pray for others" has. Now there is a "Look up"
