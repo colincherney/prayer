@@ -28,6 +28,22 @@ Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touc
 
 ---
 
+## Cycle 15: Advent calendar
+
+- **What it does:** A painted wooden cabinet with snow along the top and 25 colored doors in a 5×5 grid, your
+  companion sitting under it. Doors up to today (Dec 13 now) open; later ones shake when tapped. Tap one and it swings
+  open on its left hinge in 3D (spring) to a small gold picture in the recess (star, candle, dove, lamb, crown, bell,
+  heart, lantern, tree, snowflake, angel, gift; a manger under a star on the 25th). The day's verse appears below.
+  The 25 KJV verses walk from Isaiah and Micah through Luke 1 and Matthew 1 to Bethlehem, the shepherds and Luke 2:11
+  on Christmas Day. Opened doors swing open again whenever you come back. After the 25th, every door opens.
+- **Files:** `src/app/labs/advent.tsx`, flags + dock.
+- **Flag:** `adventCalendar`. On: an "Advent" button under Quests on the Pray tab.
+- **See it:** Labs → Advent calendar.
+- **Commit:** 9511300
+- **Rating:** keep. Timely: if you want it in this year's build it would need to ship within days. It's hard-coded
+  to 2026; the year should become a variable.
+- **Needs from you:** nothing.
+
 ## Cycle 14: Polish pass on beads and night prayer (adjustment)
 
 - **What changed:** Prayer beads no longer clicks when it restores today's place on open (only real bead moves click).
