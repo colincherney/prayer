@@ -74,6 +74,33 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 
 ---
 
+## Cycle 38: Morning offering (new feature)
+
+- **What it does:** The pair to Night prayer, in the same bedroom at the other end of the day. The shutters are
+  closed and your companion is asleep on its cushion. Tap the shutters (or pull them apart) and they fold back, the
+  room brightens, light falls across the floor, and at dawn the sun climbs over the hills outside, with the chapel
+  from the pilgrim's map a long way off. Your companion wakes and sits up. Then a short offering, one line at a
+  time ("Lord, this day is Yours before it is mine."), and one optional line of your own: what today is for. After
+  "Give the day" you get a morning verse (18, a new one each day) and a row of suns for the mornings given this
+  month.
+  - Opened later in the day, the window shows the hour it is (day, dusk or night) and the words change to match.
+    The day can be given at any hour.
+  - **Night prayer now reads the morning's line back** at its "Notice" step ("This morning you gave the day for
+    Mum."), today's line only.
+  - While I was in Night prayer I fixed its Psalm 4:8, which was a modern translation's wording; it is King James
+    now, like every other verse in the loop.
+- **Privacy:** the one line is kept on this phone only, replaced the next time you give a day. Nothing is sent.
+- **Files:** `src/app/labs/morning.tsx`, `src/experiments/morning/offering.ts`, `src/experiments/morning/art.tsx`,
+  `tests/labs-morning-offering.test.cjs` (4 tests), `src/app/labs/night.tsx` (two small changes), plus the
+  flag, dock button and Labs picture.
+- **Flag:** `morningOffering`. On: a "Morning" button under Quests on the Pray tab.
+- **See it:** Labs, then Morning offering.
+- **Commit:** fe9906d
+- **Rating:** keep. I looked at the room drawn at dawn (shut, sun rising, given), by day, at dusk and at night, on
+  three phone sizes. Not checked on a phone: the shutters turning, the pull gesture and the keyboard.
+- **Needs from you:** nothing. If you want the line to follow an account to another phone it needs a small table
+  (noted in SUPABASE_TODO.md).
+
 ## Cycle 37: Candle wall redrawn flat, and Labs opens on the newest work (adjustment)
 
 - **What changed:**

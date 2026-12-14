@@ -75,3 +75,16 @@ island is one more key inside it.
 - Worth checking on the server: if anything validates or rewrites `nook` (a trigger, an RPC), it must let `island`
   through.
 - Ownership is checked on the phone the same way the nook does it (`user_cosmetics`, read only). Nothing new to grant.
+
+## Morning offering (cycle 38, flag `morningOffering`), optional
+
+Works fully on the phone today (AsyncStorage key `saint.labs.morning`). Only needed if mornings should follow an
+account to another phone.
+
+- Table `morning_offerings`: `user_id uuid references auth.users not null`, `day date not null`,
+  `intent text check (char_length(intent) <= 60)`, `created_at timestamptz default now()`,
+  primary key `(user_id, day)`.
+- RLS on. Policies: select, insert and update where `auth.uid() = user_id`. No one else can read a row; the
+  line is private and never shown to other people, so it does not go through moderation.
+- Client change: `src/app/labs/morning.tsx` reads the month's rows in place of the local list, and upserts on
+  "Give the day".
