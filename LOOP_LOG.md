@@ -29,6 +29,13 @@
      Easter dawn, harvest, cabin, northern lights). The other collection scenes don't show on the island yet.
    - Island size uses your highest companion level, so switching to a new companion never shrinks the island.
    Tell me which of these to change.
+   - **Overlap I found after building it:** the Story tab's game (Long Way Home) already has an island decorated
+     with the nook's own pieces (`scripts/long-way-home-island.js`), which is where your design went. I missed it
+     when I explored, because it lives in the game page and not in the app's screens. So the Labs island is a second,
+     native take on the same idea: it opens at once without the game, your real companion walks on it, and earned
+     keepsakes stand on pedestals. Its piece art is the design's simple shapes, while the game's island uses the
+     nook's real drawings. If the game is the island's home, scrap this one, or keep it as the quick way in from the
+     nook. Your call.
 
 ## Art style (from cycle 27 on)
 
@@ -106,7 +113,7 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 - **Flag:** `prayerIsland`. On: an "Island" button under Quests on the Pray tab.
 - **See it:** Labs → Prayer island.
 - **Commit:** 3649d38
-- **Rating:** keep, with a phone check owed. I drew six islands (a new free account's, the design's full starting
+- **Rating:** keep or scrap, your call (see question 8: the Story game already has an island). I drew six islands (a new free account's, the design's full starting
   layout, a full 7 by 7 in snow, desert, aurora, rainy), every tray picture, every scene and the pedestals, and
   looked at them: they match your design. What I could not see: taps landing on the right tile, the companion at
   this small size and its layering with the pieces, and any of the motion. iOS bundle export passed after this
