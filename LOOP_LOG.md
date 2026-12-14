@@ -68,6 +68,27 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 
 ---
 
+## Cycle 34: Lantern lake, looking up (adjustment to cycle 10)
+
+- **What changed:** The lake had no history, which the current "Pray for others" has. Now there is a "Look up"
+  link under the title. It turns from the water to the sky, where every prayer you have prayed for hangs as a lit
+  lantern: the newest lowest and largest, older ones higher and smaller. Scroll up through them; tap one to read
+  it again ("You lit this one. 3 others have prayed for it too."). "Back to the water" returns you.
+  - It reads the same history the current screen's history button reads (`fetchVigilHistory`), keeping only the
+    ones you prayed for. Nothing new is stored and no backend change is needed. It holds your last 60, the same
+    limit the current screen has.
+  - A lantern you already lit cannot be lit twice here, the same as the current screen.
+  - Reported prayers are left out, and reporting one from the sky takes it down.
+  - The lanterns themselves are redrawn in flat colours (they were the last of the early art using colour blends),
+    on the water and in the sky.
+- **Files:** `src/app/labs/lanterns.tsx`, `src/experiments/lanterns/sky.ts` (where each lantern hangs),
+  `tests/labs-lantern-sky.test.cjs` (3 tests).
+- **Flag:** `lanternLake` (unchanged).
+- **Commit:** b568181
+- **Rating:** keep. I looked at the sky drawn with 17 lanterns and at the new lanterns lit and unlit at every size.
+  Not checked on a phone: the scrolling, and that the sky opens at the bottom (newest) rather than the top.
+- **Needs from you:** nothing. The lake's "still rough" note is gone from the Labs list.
+
 ## Cycle 33: The letter really folds (rework of cycle 3's Letter to heaven)
 
 - **What changed:** "Seal and send" used to shrink the letter and fade an envelope in. Now it is a small piece of
