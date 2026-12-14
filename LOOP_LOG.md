@@ -28,6 +28,21 @@ Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touc
 
 ---
 
+## Cycle 25: The Pray dock folds (UI rework)
+
+- **Why:** With every experiment switched on, the dock under Quests was a column of 12 buttons that ran down over
+  the Pray tab. It only looked right with two or three on.
+- **What changed:** Up to three switched on: the same small buttons as before. More than that: the dock shows the two
+  you opened most recently (kept in a fixed order so they don't jump around) and a "More" button. More opens a sheet,
+  "From Labs", with every switched-on experiment as a round icon tile in a three-column grid, and a link to Labs to
+  switch things on and off. What you open from the sheet takes one of the two spots next time.
+- **Files:** `src/experiments/PrayDock.tsx` (recents kept in AsyncStorage `saint.labs.dock.recent`).
+- **Flag:** none of its own; it follows the flags.
+- **See it:** Labs → All on, then the Pray tab.
+- **Commit:** 69bf343
+- **Rating:** keep.
+- **Needs from you:** nothing.
+
 ## Cycle 24: Chapel window (stained glass)
 
 - **What it does:** A pointed chapel window of 30 pieces of stained glass. Every person you pray for sets one piece.
