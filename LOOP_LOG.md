@@ -68,6 +68,30 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 
 ---
 
+## Cycle 32: The night sky (new feature)
+
+- **What it does:** Each night a shape is hidden in the stars over the hill. One star glows; you put your finger on
+  it and draw to the next one that glows, and a gold line follows. Or tap them in turn. When the last star is
+  joined, every star sparkles, a shooting star crosses, your companion hops, and the shape gets its name and a
+  verse (the Dove with Matthew 3:16, the Anchor with Hebrews 6:19, the Ladder with Genesis 28:12, and so on).
+  Sixteen shapes, a new one each night, kept in an album along the bottom; tap a found one to see it again. A
+  night runs noon to noon, so the shape does not change at midnight while you are looking at it.
+- **Why:** It is a thirty-second quiet thing to do at bedtime that ends on Scripture, and a reason to come back
+  tomorrow that is not a streak. Nothing is lost by missing a night; the shapes come round again.
+- **Files:** `src/app/labs/sky.tsx`, `src/experiments/sky/stars.ts` (the shapes and rules),
+  `tests/labs-sky-stars.test.cjs` (5 tests), plus the flag, a "Stars" dock button and a Labs picture.
+- **Flag:** `nightSky`.
+- **How to see it:** Labs, then "The night sky". "Labs only: skip to the next night" at the bottom lets you see all
+  sixteen without waiting; that link should come out before real use.
+- **Backend:** none. The album is saved on this phone (AsyncStorage `saint.labs.sky.album`). To follow an
+  account it would be one more small object inside `user_progress`, no new table.
+- **Commit:** c42637d
+- **Rating:** keep. I looked at all sixteen shapes drawn out (each reads as what it is named; I redrew the dove
+  once) and at the screen at five stages. **Not checked on a phone:** the finger-drawing itself, which is the
+  whole experience. If stars feel hard to catch, raise `reach` in `sky.tsx`.
+- **Needs from you:** try the drag on a phone. The verses are King James wording, like the rest of the loop's
+  verses; say if you want another translation.
+
 ## Cycle 31: The bell has a voice, and the hourglass stays awake (adjustment to cycles 21 and 27)
 
 - **What changed:** The two things holding those experiments back.
