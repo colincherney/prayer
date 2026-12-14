@@ -21,6 +21,14 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'streakFire',
+    kind: 'redesign',
+    name: 'Streak fire',
+    blurb: 'Your prayer streak as a fireplace: a log for each day, taller flames, and twelve weeks of embers.',
+    route: '/labs/fire',
+    whenOn: 'Adds a "Fire" button under Quests on the Pray tab.',
+  },
+  {
     id: 'hourglass',
     kind: 'new',
     name: 'Sit with God',
