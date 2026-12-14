@@ -9,12 +9,14 @@ import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withSpr
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { ScreenPet, petFeetOffset } from '@/components/pets/ScreenPet';
-import { authHaptic } from '@/components/saint/authHaptics';
+import { authHaptic, prayerHaptic } from '@/components/saint/authHaptics';
+import { BiblePassageReader } from '@/components/saint/BiblePassageReader';
+import { TRINKET_INFO } from '@/components/pets/trinketArt';
 import { PressScale } from '@/components/saint/GroupKit';
 import { useTheme } from '@/components/saint/theme';
 import { LabPage, LF } from '@/experiments/ui';
 import { router } from '@/lib/nav';
-import { usePetProgress } from '@/lib/pet';
+import { usePetProgress, XP_PER_LEVEL } from '@/lib/pet';
 import { CATEGORY_INFO, DailyQuest, MAX_REROLLS, QUEST_XP, useQuests } from '@/lib/quests';
 import { useTrinkets } from '@/lib/trinkets';
 
@@ -26,7 +28,9 @@ const PET = 58;
 export default function PilgrimMap() {
   const { theme } = useTheme();
   const { width: W } = useWindowDimensions();
-  const { name, reload } = usePetProgress();
+  const { name, progress, reload } = usePetProgress();
+  const [reading, setReading] = useState<readonly string[] | null>(null);
+  const [hop, setHop] = useState(0);
   const { reload: reloadTrinkets } = useTrinkets();
   const q = useQuests();
   const [sel, setSel] = useState<DailyQuest | null>(null);
@@ -95,10 +99,20 @@ export default function PilgrimMap() {
       return;
     }
     authHaptic('success');
-    setLine(`+${res.xp} XP. ${name} walks on to the next milestone.`);
     setSel(null);
-    reload();
-    reloadTrinkets();
+    setHop(h => h + 1);
+    const before = progress.level;
+    const after = 1 + Math.floor((progress.xp + res.xp) / XP_PER_LEVEL);
+    const [, awarded] = await Promise.all([reload(), reloadTrinkets()]);
+    const keepsake = awarded?.length ? TRINKET_INFO[awarded[0]].name : null;
+    if (after > before || keepsake) prayerHaptic(false);
+    setLine(
+      after > before
+        ? `Level ${after}! ${name} grows on the road with you.${keepsake ? ` And the ${keepsake} is yours.` : ''}`
+        : keepsake
+          ? `The ${keepsake} is yours. It waits on your shelf.`
+          : `+${res.xp} XP. ${name} walks on to the next milestone.`,
+    );
   };
 
   const swap = async (quest: DailyQuest) => {
@@ -162,7 +176,7 @@ export default function PilgrimMap() {
           </PressScale>
         ) : null}
         <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, top: 0 }, petStyle]}>
-          <ScreenPet size={PET} interactive />
+          <ScreenPet size={PET} hop={hop} interactive />
         </Animated.View>
       </View>
 
@@ -174,7 +188,11 @@ export default function PilgrimMap() {
               {sel.slot === 'bonus' ? 'The harder road' : CATEGORY_INFO[sel.category].label} · +{QUEST_XP[sel.tier]} XP
             </Text>
             <Text style={[styles.questText, { color: theme.ink }]}>{sel.text}</Text>
-            {sel.reading?.length ? <Text style={[styles.reading, { color: theme.muted }]}>Read: {sel.reading.join(', ')}</Text> : null}
+            {sel.reading?.length ? (
+              <PressScale accessibilityRole="button" onPress={() => setReading(sel.reading ?? null)} style={{ alignSelf: 'flex-start' }}>
+                <Text style={[styles.reading, { color: theme.accent }]}>Read {sel.reading.join(', ')}</Text>
+              </PressScale>
+            ) : null}
             {q.statusOf(sel) === 'done' ? (
               <Text style={[styles.reading, { color: theme.inkSoft }]}>Walked today.</Text>
             ) : (
@@ -195,6 +213,7 @@ export default function PilgrimMap() {
           <Text style={[styles.link, { color: theme.muted }]}>The full quest book, with this week{'’'}s journey</Text>
         </PressScale>
       </View>
+      {reading ? <BiblePassageReader references={reading} onClose={() => setReading(null)} backLabel="Back to the map" /> : null}
     </LabPage>
   );
 }
