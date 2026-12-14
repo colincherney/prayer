@@ -19,6 +19,13 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'postcards',
+    name: 'Postcards',
+    blurb: 'Your companion wanders while you\u2019re away and sends a postcard each day from somewhere in Scripture.',
+    route: '/labs/postcards',
+    whenOn: 'Adds a "Mail" button under Quests on the Pray tab.',
+  },
+  {
     id: 'pilgrimMap',
     name: 'Pilgrim\u2019s map',
     blurb: 'Today\u2019s quests as milestones on a road up to a hilltop chapel. Your companion walks it with you.',
