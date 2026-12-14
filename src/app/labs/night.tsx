@@ -33,6 +33,7 @@ import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-nativ
 import { ScreenPet } from '@/components/pets/ScreenPet';
 import { authHaptic, prayerHaptic, softHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
+import { intentInSentence, intentOn, MORNING_KEY, readMornings } from '@/experiments/morning/offering';
 import { BackButton, LF, useLabFonts } from '@/experiments/ui';
 import { localDay } from '@/lib/quests';
 
@@ -48,7 +49,7 @@ const STEPS: Step[] = [
   { id: 'thanks', title: 'Give thanks', prompt: 'What was good today, even something small?', input: 'Today I’m glad for…' },
   { id: 'notice', title: 'Notice', prompt: 'Where did you feel close to God today? Where did you feel far away?', input: 'A moment I noticed…' },
   { id: 'release', title: 'Let go', prompt: 'Is there anything you’re still carrying? Name it, then set it down. It doesn’t have to come to bed with you.', input: 'I’m setting down…' },
-  { id: 'rest', title: 'Rest', prompt: '“In peace I will lie down and sleep, for you alone, Lord, make me dwell in safety.” Psalm 4:8' },
+  { id: 'rest', title: 'Rest', prompt: '“I will both lay me down in peace, and sleep: for thou, LORD, only makest me dwell in safety.” Psalm 4:8' },
 ];
 
 function Room({ w, h, lampOn }: { w: number; h: number; lampOn: boolean }) {
@@ -140,6 +141,14 @@ export default function NightPrayer() {
     AsyncStorage.getItem(KEY).then(v => setNights(v ? JSON.parse(v) : [])).catch(() => {});
   }, []);
 
+  // What this morning's offering said today was for (flag morningOffering), read back at "Notice". Today's only.
+  const [morning, setMorning] = useState('');
+  useEffect(() => {
+    AsyncStorage.getItem(MORNING_KEY)
+      .then(v => setMorning(intentInSentence(intentOn(readMornings(v ? JSON.parse(v) : null), localDay(now)))))
+      .catch(() => {});
+  }, [now]);
+
   useEffect(() => {
     if (step !== 0 || reduced) return;
     breathe.set(withRepeat(withSequence(
@@ -219,6 +228,7 @@ export default function NightPrayer() {
             ) : null}
             <Text style={styles.title}>{s.title}</Text>
             <Text style={styles.body}>{s.prompt}</Text>
+            {s.id === 'notice' && morning ? <Text style={[styles.body, { color: LAMP }]}>This morning you gave the day for {morning}.</Text> : null}
             {s.input ? (
               s.id === 'release' && released ? (
                 <Animated.Text entering={FadeIn.duration(600)} style={[styles.body, { color: LAMP }]}>

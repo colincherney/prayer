@@ -152,6 +152,35 @@ const OWN: Record<string, () => React.ReactNode> = {
       <Sparkle x={9} y={42} size={5} color={NOOK.goldSoft} />
     </>
   ),
+  morningOffering: () => (
+    <>
+      <Rect x={0} y={0} width={48} height={36} fill="#2B2A50" />
+      <Rect x={0} y={36} width={48} height={12} fill="#4A3340" />
+      <Rect x={0} y={34} width={48} height={2} fill="#1F1E42" />
+      <Rect x={15} y={8} width={18} height={22} fill="#4B4A8F" />
+      <Rect x={15} y={15} width={18} height={15} fill="#E48C9A" />
+      <Rect x={15} y={20} width={18} height={10} fill="#F6B47B" />
+      <Circle cx={25} cy={22} r={6.4} fill={NOOK.glow} opacity={0.35} />
+      <Circle cx={25} cy={22} r={3.6} fill="#FFE9A8" />
+      <Path d="M15 25 C20 22 27 23 33 25.4 V30 H15 Z" fill="#6B5E9C" />
+      <Path d="M15 28 C21 26 28 27.4 33 27 V30 H15 Z" fill="#3F4A78" />
+      <Rect x={14} y={7} width={20} height={1.6} fill={NOOK.woodLight} />
+      <Rect x={14} y={7} width={1.6} height={24} fill={NOOK.woodLight} />
+      <Rect x={32.4} y={7} width={1.6} height={24} fill={NOOK.wood} />
+      <Rect x={23.5} y={8} width={1} height={22} fill={NOOK.woodLight} />
+      <Rect x={15} y={17.6} width={18} height={1} fill={NOOK.woodLight} />
+      <Rect x={12} y={30} width={24} height={2.2} rx={1} fill={NOOK.woodLight} />
+      <Rect x={5} y={7.4} width={8.6} height={23} rx={1} fill="#4F7A6A" />
+      <Rect x={34.4} y={7.4} width={8.6} height={23} rx={1} fill="#4F7A6A" />
+      {[10, 13.4, 16.8, 20.2, 23.6, 27].map(y => (
+        <React.Fragment key={y}>
+          <Rect x={6.2} y={y} width={6.2} height={2} rx={0.6} fill="#63907E" />
+          <Rect x={35.6} y={y} width={6.2} height={2} rx={0.6} fill="#63907E" />
+        </React.Fragment>
+      ))}
+      <Path d="M17 36.5 L31 36.5 L35 46 L13 46 Z" fill="#FFD27A" opacity={0.22} />
+    </>
+  ),
   theWell: () => (
     <>
       <Moon cx={40} cy={8} r={3.6} sky={ADVENT_NIGHT} />

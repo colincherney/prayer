@@ -23,6 +23,14 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'morningOffering',
+    kind: 'new',
+    name: 'Morning offering',
+    blurb: 'Open the shutters, let the light in and give God the day, a line at a time. Add one line on what today is for, and Night prayer reads it back at bedtime.',
+    route: '/labs/morning',
+    whenOn: 'Adds a "Morning" button under Quests on the Pray tab.',
+  },
+  {
     id: 'theWell',
     kind: 'new',
     name: 'The well',
