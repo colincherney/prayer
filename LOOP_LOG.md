@@ -74,6 +74,25 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 
 ---
 
+## Cycle 37: Candle wall redrawn flat, and Labs opens on the newest work (adjustment)
+
+- **What changed:**
+  - **Candle wall (cycle 1).** It was the oldest drawing in the loop and the one that leaned most on colour blends.
+    Each candle is now two flat tones of wax (lit on the left, in shade on the right), its halo is three flat discs
+    of light, the chapel window is flat panes in a dark stone frame, and the iron trays are two flat bands. The
+    flicker, the flare when you pray at a candle and the embers are unchanged.
+  - **Labs "Start here" row.** It still led with work from before you sent the art references. It now leads with
+    the well, the night sky, the Advent calendar (December only), the pilgrim's map and the letter, then the
+    island, and shows six.
+  - **The lane's "still rough" note is gone.** It said long names and many open circles make a very long lane;
+    cycle 8 already capped names at two lines and open circles at six with "Walk further". The note was stale.
+- **Files:** `src/app/labs/candles.tsx`, `src/app/labs/index.tsx`, `src/experiments/flags.ts`.
+- **Flag:** `candleWall` (unchanged).
+- **Commit:** a3869c3
+- **Rating:** keep. I looked at the wall drawn with 18 candles on a 390 by 844 screen. The candle's own layout is
+  built from views, so the picture I checked was drawn to the same numbers by hand, not by the screen itself.
+- **Needs from you:** nothing new. Question 6 (stand-in candles until there is a table) still stands.
+
 ## Cycle 36: Pilgrim's map redrawn, and rewards get their moment (rework of cycle 16)
 
 - **What changed:**
