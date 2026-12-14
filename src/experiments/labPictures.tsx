@@ -152,6 +152,30 @@ const OWN: Record<string, () => React.ReactNode> = {
       <Sparkle x={9} y={42} size={5} color={NOOK.goldSoft} />
     </>
   ),
+  theWell: () => (
+    <>
+      <Moon cx={40} cy={8} r={3.6} sky={ADVENT_NIGHT} />
+      <Path d="M0 39 C12 35 30 38 48 36 V48 H0 Z" fill={NOOK.hillFar} />
+      <Ellipse cx={24} cy={42.5} rx={16} ry={2.6} fill="#000000" opacity={0.28} />
+      <Rect x={13.4} y={15} width={2.6} height={16} fill={NOOK.wood} />
+      <Rect x={32} y={15} width={2.6} height={16} fill={NOOK.woodDark} />
+      <Rect x={14} y={17.6} width={20} height={2.2} rx={1.1} fill={NOOK.woodLight} />
+      <Path d="M8 16 L24 6 L40 16 Z" fill={NOOK.roof} stroke={NOOK.roof} strokeWidth={1.6} strokeLinejoin="round" />
+      <Path d="M24 6 L40 16 H24 Z" fill={NOOK.roofShade} stroke={NOOK.roofShade} strokeWidth={1.6} strokeLinejoin="round" />
+      <Path d="M10 30 V38.5 A14 3.8 0 0 0 38 38.5 V30 Z" fill="#6D6860" />
+      <Rect x={11.5} y={34.6} width={6} height={3} rx={1.2} fill={NOOK.stone} />
+      <Rect x={18.6} y={35.8} width={7} height={3} rx={1.2} fill="#B3ADA2" />
+      <Rect x={26.8} y={35.4} width={6.4} height={3} rx={1.2} fill={NOOK.stone} />
+      <Rect x={14.6} y={39.2} width={7} height={2.6} rx={1.2} fill="#A39D92" />
+      <Rect x={23} y={39.6} width={7.4} height={2.6} rx={1.2} fill={NOOK.stone} />
+      <Ellipse cx={24} cy={30} rx={14} ry={3.8} fill="#B3ADA2" />
+      <Ellipse cx={24} cy={30} rx={10.8} ry={2.5} fill="#0A0F1E" />
+      <Rect x={23.6} y={19.6} width={0.8} height={4.6} fill="#C9B48E" />
+      <Circle cx={24} cy={23} r={4.2} fill={NOOK.glow} opacity={0.2} />
+      <Path d="M21 24.4 H27 L26.2 29.4 H21.8 Z" fill={NOOK.woodLight} />
+      <Sparkle x={24} y={22.6} size={5.4} color={NOOK.goldSoft} />
+    </>
+  ),
   nightSky: () => (
     <>
       <Path d="M8 34 L18 18 L28 27 L38 10" stroke={NOOK.gold} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={0.18} />

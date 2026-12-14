@@ -23,6 +23,14 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'theWell',
+    kind: 'new',
+    name: 'The well',
+    blurb: 'Write what is weighing on you. It becomes a stone; carry it to the well and let go, and the bucket comes up with a verse. Nothing you write is kept.',
+    route: '/labs/well',
+    whenOn: 'Adds a "Well" button under Quests on the Pray tab.',
+  },
+  {
     id: 'nightSky',
     kind: 'new',
     name: 'The night sky',
