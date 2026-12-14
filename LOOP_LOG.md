@@ -97,6 +97,38 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 
 ---
 
+## Cycle 46: A broken experiment can no longer take the app down (hardening)
+
+- **Why:** after the Pilgrim's map closed your app, the tests grew a lot, but tests only catch what they think
+  of. This is the net under them: if any Labs page fails while it is drawing, the failure stays on that page.
+- **What happens now when something breaks:**
+  - A new Home or Pray page that fails (The day, the island, Pray shelves, Pray drawer): the tab shows the app's
+    own page again at once, and that experiment's switch turns itself off so it stays that way.
+  - The folding dock on the Pray tab: it disappears and the Pray page carries on without it.
+  - Any screen opened from Labs: you get a plain page that says "This page hit a problem", with the error text,
+    "Try again" and "Go back". If that screen's switch was on (so the app's own buttons were leading to it, like
+    the letter for sharing a request), the switch turns off and those buttons lead to the app's own screen again.
+  - In the Labs list, the experiment that failed shows a line under it with what went wrong. Turning its switch
+    back on (or "All on") clears the line and tries again. The note survives closing the app.
+- **What it cannot catch:** a crash on the animation thread, which is what the Pilgrim's map was. Nothing in
+  JavaScript can catch those; `tests/labs-worklets.test.cjs` is the guard for that kind, and it is why that test
+  was tightened in cycle 44.
+- **Files:** `src/experiments/safety.tsx` (new: the fallback wrapper and the error page),
+  `tests/labs-safety.test.cjs` (new, 6 tests). Touched: `src/experiments/flags.ts` (keeps the note of what failed;
+  key `saint.labs.broken` on the phone), `src/experiments/saved.ts`, `src/app/labs/index.tsx`, every file in
+  `src/app/labs/` (one line each, the same way the Story tab already protects itself), `tests/helpers/` (the test's
+  small React can now run this kind of wrapper), and two existing files, `src/app/(tabs)/index.tsx` and
+  `src/app/(tabs)/Pray.tsx` (the wrapper round each Labs page they show).
+- **Flag:** none. It is always on, and does nothing until something fails.
+- **How to see it:** you should never see it. If you do, the line under the experiment in Labs tells me what broke.
+- **Checked:** the tests break a page on purpose and confirm the app's own page appears, the switch goes off, the
+  note is saved and shown, and a second try starts clean. One test reads the app's own screens and fails if any of
+  them ever shows a Labs page without the wrapper, so a future home page cannot skip it. Type checker and linter
+  clean; 222 tests, the same 13 failing as before the loop; full iOS bundle built. Not seen on a phone.
+- **Commit:** 1c26673
+- **Rating:** keep.
+- **Needs from you:** nothing.
+
 ## Cycle 45: The day (new home page, version 2)
 
 - **The idea:** the island sorts the app by place. This one sorts it by time. Most of what the loop built
