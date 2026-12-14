@@ -68,8 +68,15 @@ function unsafeCalls(file) {
         if (ts.isIdentifier(c)) ok = safe(c.text);
         else if (ts.isPropertyAccessExpression(c)) ok = SAFE_METHOD.has(c.name.text) || (ts.isIdentifier(c.expression) && SAFE_OBJ.has(c.expression.text));
         if (!ok) out.push(`${path.relative(root, file).replace(/\\/g, '/')}:${line(node)} calls ${c.getText().slice(0, 50)} inside ${where}`);
-        // what is handed to scheduleOnRN / runOnJS runs on the JS thread again
-        if (ts.isIdentifier(c) && (c.text === 'scheduleOnRN' || c.text === 'runOnJS')) return;
+        // What is handed to scheduleOnRN / runOnJS runs on the JS thread again, so it is not looked into. But it has
+        // to be a function that was made on the JS thread (a name), not one written inline here: that one would be
+        // made on the UI thread and cannot be sent back. The other arguments are worked out here, so they are checked.
+        if (ts.isIdentifier(c) && (c.text === 'scheduleOnRN' || c.text === 'runOnJS')) {
+          const [first, ...rest] = node.arguments;
+          if (!first || !ts.isIdentifier(first)) out.push(`${path.relative(root, file).replace(/\\/g, '/')}:${line(node)} hands ${c.text} a function written inline inside ${where}`);
+          rest.forEach(inner);
+          return;
+        }
       }
       ts.forEachChild(node, inner);
     };
@@ -114,19 +121,25 @@ test('labs: the check itself catches the mistake that crashed the Pilgrim\'s map
     file,
     [
       "import { useAnimatedStyle, withTiming } from 'react-native-reanimated';",
+      "import { scheduleOnRN } from 'react-native-worklets';",
       'const plain = (n: number) => n * 2;',
       "function fine(n: number) { 'worklet'; return n * 2; }",
       'export function Sample({ v, done }: { v: { get(): number; set(n: number): void }; done: () => void }) {',
       '  const bad = useAnimatedStyle(() => ({ transform: [{ translateY: v.get() - plain(4) }] }));',
       '  const good = useAnimatedStyle(() => ({ transform: [{ translateY: Math.round(v.get()) - fine(4) }] }));',
       '  v.set(withTiming(1, { duration: 200 }, () => { done(); }));',
+      '  v.set(withTiming(2, { duration: 200 }, () => { scheduleOnRN(() => done()); }));',
+      '  v.set(withTiming(3, { duration: 200 }, () => { scheduleOnRN(done, plain(1)); }));',
+      '  v.set(withTiming(4, { duration: 200 }, () => { scheduleOnRN(done, fine(1), v.get()); }));',
       '  return [bad, good];',
       '}',
     ].join('\n'),
   );
   const found = unsafeCalls(file);
   fs.rmSync(dir, { recursive: true, force: true });
-  assert.equal(found.length, 2, found.join('\n'));
+  assert.equal(found.length, 4, found.join('\n'));
   assert.match(found[0], /calls plain inside useAnimatedStyle/);
   assert.match(found[1], /calls done inside a withTiming callback/);
+  assert.match(found[2], /hands scheduleOnRN a function written inline inside a withTiming callback/);
+  assert.match(found[3], /calls plain inside a withTiming callback/);
 });
