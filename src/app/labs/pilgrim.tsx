@@ -26,6 +26,8 @@ import { CATEGORY_INFO, DailyQuest, MAX_REROLLS, QUEST_XP, useQuests } from '@/l
 import { useTrinkets } from '@/lib/trinkets';
 
 const PET = 58;
+// Worked out once, here: the companion's position is animated, and an animation may not call an ordinary function.
+const PET_FEET = petFeetOffset(PET);
 const CREAM_SOFT = 'rgba(242,233,216,0.72)';
 
 /** Something worth stopping for: a new level, a new keepsake, or both at once. */
@@ -119,7 +121,7 @@ export default function PilgrimMap() {
     py.set(withSpring(stand.y, { damping: 16, stiffness: 50 }));
   }, [stand.x, stand.y, px, py]);
   const petStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: px.get() - PET / 2 }, { translateY: py.get() - petFeetOffset(PET) }],
+    transform: [{ translateX: px.get() - PET / 2 }, { translateY: py.get() - PET_FEET }],
   }));
 
   const act = async (quest: DailyQuest) => {
@@ -161,11 +163,14 @@ export default function PilgrimMap() {
     if (ok) setSel(null);
   };
 
-  const Milestone = ({ quest, x, y, i }: { quest: DailyQuest; x: number; y: number; i: number }) => {
+  // One milestone on the road (called as a function, not used as a component, so it is not rebuilt on every draw).
+  const milestone = (quest: DailyQuest, i: number) => {
     const info = CATEGORY_INFO[quest.category];
     const status = q.statusOf(quest);
+    const { x, y } = stops[i + 1];
     return (
       <PressScale
+        key={quest.id}
         accessibilityRole="button"
         accessibilityLabel={`${info.ring} quest, ${status === 'done' ? 'done' : status === 'active' ? 'under way' : 'not started'}`}
         onPress={() => setSel(quest)}
@@ -184,9 +189,7 @@ export default function PilgrimMap() {
         </View>
         <Text style={[styles.place, { left: stops[0].x - 150, top: stops[0].y + 14, textAlign: 'right' }]}>the village</Text>
         <Text style={[styles.place, { left: stops[5].x - 152, top: stops[5].y - 30, textAlign: 'right' }]}>the chapel</Text>
-        {regular.map((quest, i) => (
-          <Milestone key={quest.id} quest={quest} x={stops[i + 1].x} y={stops[i + 1].y} i={i} />
-        ))}
+        {regular.slice(0, 4).map(milestone)}
         {bonus ? (
           <PressScale
             accessibilityRole="button"
