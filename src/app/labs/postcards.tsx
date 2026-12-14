@@ -51,7 +51,7 @@ const PLACES: { place: string; scene: Scene; note: string; verse: string; ref: s
   { place: 'the river bank', scene: 'river', note: 'A tree planted right by the water, green even in the dry season. I napped under it.', verse: 'He shall be like a tree planted by the rivers of water.', ref: 'Psalm 1:3' },
   { place: 'a mountaintop', scene: 'stars', note: 'Up above the clouds the light was so bright I had to squint. I never want to forget it.', verse: 'Lord, it is good for us to be here.', ref: 'Matthew 17:4' },
   { place: 'a small village', scene: 'hills', note: 'A woman was sweeping her whole house for one lost coin. She found it! She threw a party.', verse: 'There is joy in the presence of the angels of God.', ref: 'Luke 15:10' },
-  { place: 'the edge of the sea', scene: 'sea', note: 'I wrote your name in the sand. Don’t worry, the sea took it straight to God.', verse: 'Cast thy burden upon the LORD, and he shall sustain thee.', ref: 'Psalm 55:22' },
+  { place: 'the edge of the sea', scene: 'sea', note: 'I wrote your worries in the sand, and the tide carried every one of them away.', verse: 'Cast thy burden upon the LORD, and he shall sustain thee.', ref: 'Psalm 55:22' },
 ];
 const KEY = 'saint.labs.postcards';
 const PALETTES: Record<Scene, [string, string, string]> = {
