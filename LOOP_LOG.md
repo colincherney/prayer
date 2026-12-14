@@ -101,7 +101,8 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 - **What changed:** the test from cycle 43 now behaves like a person. On every Labs screen and the three new tab
   pages it types into every text box (ordinary words, a very long prayer with emoji, and only spaces), presses
   every button up to three times, drags every gesture up and down, runs whatever is meant to happen when an
-  animation finishes, and follows what opens next (a sheet, the next step of a prayer). About 1,500 actions a run.
+  animation finishes, and follows what opens next (a sheet, the next step of a prayer). About 1,300 actions on
+  each phone.
 - **Four phones, three kinds of day:** iPhone SE, 14 and 15 Pro Max, light and dark, with a first day's data,
   with months of use (47 prayers offered, 4 requests of your own, 4 groups, 10 requests from others including a
   very long one and a one-word one, keepsakes half earned), and with no connection at all.
