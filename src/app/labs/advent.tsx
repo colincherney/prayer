@@ -1,6 +1,6 @@
 // Experiment: Advent calendar (flag adventCalendar). A painted wooden calendar with 25 little doors. Each door opens on
 // its own day in December: tap it and it swings open on its hinge to a small picture and a verse, walking from the
-// prophets to Bethlehem. Doors you've opened stay ajar. Kept on this phone.
+// prophets to Bethlehem. Each day has its own picture, drawn for its verse (src/experiments/advent/pictures.tsx). Doors you've opened stay ajar. Kept on this phone.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useState } from 'react';
@@ -14,12 +14,12 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { ScreenPet } from '@/components/pets/ScreenPet';
 import { authHaptic, prayerHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
 import { useTheme } from '@/components/saint/theme';
+import { ADVENT_NIGHT, AdventPicture } from '@/experiments/advent/pictures';
 import { LabPage, LF } from '@/experiments/ui';
 
 const DAYS: { ref: string; text: string }[] = [
@@ -52,31 +52,6 @@ const DAYS: { ref: string; text: string }[] = [
 const keyFor = (year: number) => `saint.labs.advent.${year}`;
 const DOOR_COLORS = ['#B5483A', '#3F6B57', '#2F4E7A', '#C08A3E', '#7A4A6B'];
 
-/** The little picture behind each door. */
-function Picture({ day, size }: { day: number; size: number }) {
-  const c = '#F2C46B';
-  const kinds = ['star', 'candle', 'dove', 'lamb', 'crown', 'bell', 'heart', 'lantern', 'tree', 'snow', 'wings', 'gift'];
-  const kind = day === 25 ? 'manger' : kinds[(day - 1) % kinds.length];
-  const p = { stroke: c, strokeWidth: 2, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      {kind === 'star' ? <Path d="M12 3l2.4 5.6 6 .5-4.6 4 1.4 6-5.2-3.2-5.2 3.2 1.4-6-4.6-4 6-.5z" fill={c} /> : null}
-      {kind === 'candle' ? <><Path d="M12 3c1.6 2 2 3 2 4a2 2 0 0 1-4 0c0-1 .4-2 2-4z" fill={c} /><Rect x={9.5} y={10} width={5} height={10} rx={1} {...p} /></> : null}
-      {kind === 'dove' ? <Path d="M4 13c3 0 5-2 6-5 1 3 3 4 6 4l4-2-2 4c-1 3-4 5-8 5-3 0-5-2-6-6z" {...p} /> : null}
-      {kind === 'lamb' ? <><Circle cx={10} cy={13} r={5} {...p} /><Circle cx={16.5} cy={10} r={2.6} {...p} /><Path d="M8 18v3 M12 18v3" {...p} /></> : null}
-      {kind === 'crown' ? <Path d="M4 18h16 M4 18L3 8l5 4 4-6 4 6 5-4-1 10" {...p} /> : null}
-      {kind === 'bell' ? <><Path d="M6 17h12l-1.5-2V11a4.5 4.5 0 0 0-9 0v4z" {...p} /><Path d="M10.5 19.5a1.6 1.6 0 0 0 3 0" {...p} /></> : null}
-      {kind === 'heart' ? <Path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill={c} /> : null}
-      {kind === 'lantern' ? <><Path d="M9 6h6l2 4v7l-2 3H9l-2-3v-7z" {...p} /><Path d="M12 3v3" {...p} /><Circle cx={12} cy={13} r={1.8} fill={c} /></> : null}
-      {kind === 'tree' ? <Path d="M12 3l5 7h-3l4 6H6l4-6H7z M12 16v5" {...p} /> : null}
-      {kind === 'snow' ? <Path d="M12 3v18 M4.2 7.5l15.6 9 M19.8 7.5l-15.6 9" {...p} /> : null}
-      {kind === 'wings' ? <><Circle cx={12} cy={7} r={2.4} {...p} /><Path d="M12 10v8 M12 12c-3-3-7-2-8 1 3 0 5 1 8 3 M12 12c3-3 7-2 8 1-3 0-5 1-8 3" {...p} /></> : null}
-      {kind === 'gift' ? <><Rect x={4} y={10} width={16} height={10} rx={1} {...p} /><Path d="M3 10h18 M12 10v10 M12 10c-2-4-6-4-5-1 M12 10c2-4 6-4 5-1" {...p} /></> : null}
-      {kind === 'manger' ? <><Path d="M3 3l2 3 M21 3l-2 3" {...p} /><Path d="M12 2l1 2 2 .3-1.5 1.3.4 2-1.9-1-1.9 1 .4-2L9 4.3l2-.3z" fill={c} /><Path d="M4 13h16l-2 5H6z M6 18l-2 3 M18 18l2 3" {...p} /><Circle cx={12} cy={11} r={2} fill={c} /></> : null}
-    </Svg>
-  );
-}
-
 function Door({ day, w, open, locked, onOpen, color }: { day: number; w: number; open: boolean; locked: boolean; onOpen: () => void; color: string }) {
   const angle = useSharedValue(0);
   const shake = useSharedValue(0);
@@ -104,7 +79,7 @@ function Door({ day, w, open, locked, onOpen, color }: { day: number; w: number;
       style={{ width: w, height: h }}>
       {/* the little recess behind the door */}
       <View style={[styles.recess, { width: w, height: h }]}>
-        <Picture day={day} size={w * 0.56} />
+        <AdventPicture day={day} size={w * 0.92} />
       </View>
       <Animated.View style={[styles.door, { width: w, height: h, backgroundColor: color, transformOrigin: 'left center', opacity: locked ? 0.72 : 1 }, doorStyle]}>
         <View style={[styles.doorInset, { borderColor: 'rgba(255,255,255,0.22)' }]}>
@@ -188,9 +163,16 @@ export default function AdventCalendar() {
       <View style={{ paddingHorizontal: 22, marginTop: 6, minHeight: 130 }}>
         {v ? (
           <Animated.View key={showing} entering={FadeInDown.duration(320).easing(Easing.out(Easing.cubic))} style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
-            <Text style={[styles.cardDay, { color: theme.accent }]}>December {showing}</Text>
+            <View style={styles.cardHead}>
+              <View style={styles.cardPicture}>
+                <AdventPicture day={showing ?? 1} size={60} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.cardDay, { color: theme.accent }]}>December {showing}</Text>
+                <Text style={[styles.cardRef, { color: theme.muted }]}>{v.ref}</Text>
+              </View>
+            </View>
             <Text style={[styles.cardText, { color: theme.ink }]}>{v.text}</Text>
-            <Text style={[styles.cardRef, { color: theme.muted }]}>{v.ref}</Text>
           </Animated.View>
         ) : (
           <Text style={[styles.hint, { color: theme.inkSoft }]}>
@@ -214,13 +196,15 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
   },
   snow: { position: 'absolute', top: -6, left: 8, right: 8, height: 10, borderRadius: 6, backgroundColor: '#FBFAF6' },
-  recess: { position: 'absolute', left: 0, top: 0, borderRadius: 6, backgroundColor: '#2A1B14', alignItems: 'center', justifyContent: 'center' },
+  recess: { position: 'absolute', left: 0, top: 0, borderRadius: 6, backgroundColor: ADVENT_NIGHT, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   door: { borderRadius: 6, padding: 3, justifyContent: 'center' },
   doorInset: { flex: 1, borderWidth: 1.5, borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
   num: { fontFamily: LF.bold, color: '#FBF3E2' },
   knob: { position: 'absolute', right: 5, top: '50%', width: 4, height: 4, borderRadius: 2, backgroundColor: '#E8C46B' },
-  card: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: 18, gap: 6 },
-  cardDay: { fontFamily: LF.semi, fontSize: 13.5 },
+  card: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: 18, gap: 12 },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  cardPicture: { width: 68, height: 68, borderRadius: 16, backgroundColor: ADVENT_NIGHT, alignItems: 'center', justifyContent: 'center' },
+  cardDay: { fontFamily: LF.semi, fontSize: 17, marginBottom: 2 },
   cardText: { fontFamily: LF.medium, fontSize: 18, lineHeight: 27 },
   cardRef: { fontFamily: LF.semi, fontSize: 13 },
   hint: { fontFamily: LF.medium, fontSize: 15, textAlign: 'center', marginTop: 10 },
