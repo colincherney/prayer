@@ -28,6 +28,22 @@ Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touc
 
 ---
 
+## Cycle 19: Curio cabinet (redesign of the keepsakes gallery)
+
+- **What it does:** Keepsakes behind glass in a tall dark-wood cabinet with a crown molding and base, three per glass
+  shelf. Earned ones come first and stand in a pool of light in their rarity color; the rest are dim shapes. The
+  shelves are a virtualized list and nothing on them animates (the old gallery's 90+ loops were a known frame-rate
+  problem). Tap one to "take it out": it zooms up into a spotlight, fully animated and tappable (TapTrinket), with
+  rarity in plain colored text (no pill), name, how to earn it, and a progress bar, "I did this" for honor
+  keepsakes, or a link to quests.
+- **Backend:** none new. `useTrinkets()` (same list and claim as `trinkets.tsx`).
+- **Files:** `src/app/labs/curio.tsx`, `src/experiments/flags.ts` (`trinketsRoute()`), `src/app/(tabs)/me.tsx`.
+- **Flag:** `curioCabinet`. On: tapping the keepsake shelf on the Me tab opens the cabinet.
+- **See it:** Labs → Curio cabinet.
+- **Commit:** 1d5d8bb
+- **Rating:** keep. It should also be lighter on the phone than the current gallery.
+- **Needs from you:** nothing.
+
 ## Cycle 18: Postcards
 
 - **What it does:** Each day you open it, a postcard drops in through a mail slot (spring and a warm haptic) from
