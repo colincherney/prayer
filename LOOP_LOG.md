@@ -7,6 +7,7 @@ the other off. With all of them off the app is exactly as it was.
 
 | Version | What it is | Switch | Cycle |
 | --- | --- | --- | --- |
+| Island tab | The **Story** tab becomes one long island you scroll down, with a building and a name for everything in the app and every Labs feature. The story is the ship at its foot, and a gold "Play the story" button stays at the bottom of the screen. Works alongside any of the others | `islandTab` | 48 |
 | The day | The Home tab as the day you are in: the sky at this hour with your companion on the hill, and under it only what belongs to this part of the day. Morning, midday, evening and night are one tap apart | `hoursHome` | 45 |
 | Island home | The Home tab as one island, a building for each part of the app, your companion walking it. Since cycle 47 it is drawn larger than the screen and you drag it about to look around, with a button for the whole island | `islandHome` | 39, 41, 47 |
 | Pray shelves | The Pray tab as a scrolling page: companion and level, quests, the four ways of praying, then shelves of pictures for every feature | `prayShelves` | 40 |
@@ -96,6 +97,71 @@ draw; `svgprev.py` paints those paths with Pillow). They show shapes, colors and
 of plain Views, gradients (drawn flat), text, or animation, so those are still unchecked until you run it.
 
 ---
+
+## Cycle 48: Island tab (the island in the Story tab's slot, with everything on it)
+
+- **Why:** you said "maybe try putting the island where the story icon slot is with all those new features on the
+  island just have enough space so it doesnt feel cramped and make the story mode appearnt".
+- **What it is:** a new switch. With it on, the Story tab opens on an island instead of the game, and the tab is
+  called "Island" with a small island icon. With it off, the Story tab and the tab bar are exactly as they were.
+- **What you see:**
+  - One long island that you scroll down, as wide as the phone. Four districts joined by causeways: **Chapel
+    hill**, the **Village**, the **Garden** and the **Shore**. Their names are across the top; tap one to jump
+    there, and the gold line under them follows you as you scroll.
+  - 27 places, each with its name written under it, so you can read the island like a map without tapping
+    anything. Every part of the app is there (pray right now, pray for others, share, groups, quests, Bible,
+    journal, pals, nook, keepsakes) and every Labs feature has its own building. Eleven of the buildings are
+    new drawings: the chapel window, the verse slate, the bead stand, the keepsake cabinet, the postcard stand,
+    the gratitude jar, the breath pond, the hourglass, the Advent tree, the little island of your own off the
+    causeway, and the ship.
+  - Tap a place: it hops, its name lights up, your companion walks over, and a card comes up saying what it is.
+    Tap the card (or the place again) to go.
+  - **The story:** a gold button, "Play the story / The Long Way Home", sits at the bottom of the screen the
+    whole time, so the game is one tap away from anywhere on the island. The story is also a place: the ship
+    moored at the end of the jetty at the island's foot. While you are in the game, a slim "Island" bar at the
+    top brings you back (it steps aside when the game goes full screen; Back does the same on Android).
+- **Room:** I checked the spacing with numbers, not by eye. There are 262 tiles of land for 25 buildings (the old
+  island home had 49 tiles for 16). Buildings stand three to a band: one on each edge, then one in the middle
+  three rows lower, so each has a clear tile and a half around it. A test fails if any building, tree, lamp or
+  bench stands on a name or in front of another building, and trees only stand behind the first row of a district.
+  Your companion only stands on stones where it covers nothing.
+- **Why one-way scrolling:** my first version was wider than the screen and had to be dragged in both
+  directions. Thinking as someone holding the phone in one hand, a page that only scrolls down is easier, so I
+  redrew the island narrower and longer. It is about three screens tall on an iPhone 14.
+- **Calls I made:**
+  - The tab keeps no top row of level, streak and quests: the Home tab already has that. The season's event
+    still shows as a chip beside the title when one is live.
+  - The four switches that only change where a building leads (Pilgrim's map, Lantern lake, Letter share, The
+    lane, Curio cabinet) do the same here: the island sends you to whichever version is switched on.
+  - The camp is "Morning offering" by day and "Night prayer" after dark. Quests, the bell and the camp show a
+    small gold mark beside their name when something is waiting there today.
+  - If the island ever fails to draw, the switch turns itself off and the tab is the story again (the safety
+    net from cycle 46).
+- **Files:** new `src/experiments/world/` (`map.ts` the land, places, path and every size; `art.tsx` the ground
+  and the new buildings; `IslandWorld.tsx` the page and the bar over the story; `door.ts` whether the story is
+  open), `src/app/labs/world.tsx`, `tests/labs-world.test.cjs` (16 tests), three tab icons
+  `assets/images/tabIcons/tab-island*.png`. Changed: `src/experiments/flags.ts`, `labPictures.tsx`,
+  `home/art.tsx` (shares its drawing helpers), `home/hours.ts`, `pray/shelves.ts`, `src/app/labs/index.tsx`,
+  `tests/helpers/labsHarness.cjs`.
+  **Two of the app's own files changed, both only when the switch is on:** `src/app/(tabs)/story.tsx` (the story
+  screen takes an optional bar; a small wrapper chooses island or story) and `src/components/app-tabs.tsx` (the
+  tab's name and icon).
+- **Flag:** `islandTab`. It is not in a group, so it can be on together with any home or Pray layout.
+- **How to see it:** Labs, "Island tab" (first under "Start here") opens it as a page. To live with it, switch
+  it on and press the third tab.
+- **Checked:** type checker and linter clean; 249 tests, the same 13 failing as before the loop; full iOS
+  bundle built. The page is opened in a test on three phones (one as Android) with every button pressed. I drew
+  it at the top, the village with a place picked, the garden and the shore on an iPhone 14, and three screens on
+  the smallest phone, and looked at each. That is how I found your companion standing on top of the candle wall,
+  now fixed.
+  **Not seen on a phone:** the scrolling itself, the tab's new name and icon appearing when the switch flips, and
+  going into the game and back. The game starts again from its last save each time you come back to it from the
+  island (the same as when you have been away from the tab for three minutes).
+- **Commit:** 0035b0a
+- **Rating:** needs work until you have tried it, but this is the layout I would pick so far: it is the only one
+  where every feature is visible by name and nothing is behind a "More" button.
+- **Needs from you:** does the island belong in this tab, or would you rather have this long island as the Home
+  tab? (It is the same page either way; moving it is small.) And is "Island" the right name for the tab?
 
 ## Cycle 47: Island home, bigger, and you can look around it (rework of cycle 39)
 
