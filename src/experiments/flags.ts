@@ -21,6 +21,14 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'stainedGlass',
+    kind: 'new',
+    name: 'Chapel window',
+    blurb: 'Every person you pray for sets one piece of stained glass. Fill the window and a new one begins.',
+    route: '/labs/glass',
+    whenOn: 'Adds a "Window" button under Quests on the Pray tab.',
+  },
+  {
     id: 'streakFire',
     kind: 'redesign',
     name: 'Streak fire',
