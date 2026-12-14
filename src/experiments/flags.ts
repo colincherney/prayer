@@ -19,6 +19,13 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'pilgrimMap',
+    name: 'Pilgrim\u2019s map',
+    blurb: 'Today\u2019s quests as milestones on a road up to a hilltop chapel. Your companion walks it with you.',
+    route: '/labs/pilgrim',
+    whenOn: 'Opens the map from the Quests badge on the Pray tab.',
+  },
+  {
     id: 'adventCalendar',
     name: 'Advent calendar',
     blurb: 'Twenty-five little painted doors. One swings open each day in December to a picture and a verse.',
@@ -149,6 +156,11 @@ export function setAllFlags(on: boolean) {
 /** Where "pray for others" goes: the lantern lake when its flag is on, else the vigil. */
 export function othersRoute(): '/explore' {
   return (flags.lanternLake ? '/labs/lanterns' : '/explore') as '/explore';
+}
+
+/** Where the Quests badge goes: the pilgrim's map when its flag is on, else the quest book. */
+export function questsRoute(): '/quests' {
+  return (flags.pilgrimMap ? '/labs/pilgrim' : '/quests') as '/quests';
 }
 
 /** Re-renders when any flag changes. */

@@ -42,7 +42,7 @@ import { useQuests } from '@/lib/quests';
 import { SKINS } from '@/components/winter/winterUi';
 import { useEvents } from '@/lib/winterEvent';
 import { PrayDock } from '@/experiments/PrayDock';
-import { groupsRoute, othersRoute, shareRoute } from '@/experiments/flags';
+import { groupsRoute, othersRoute, questsRoute, shareRoute } from '@/experiments/flags';
 
 const APath = Animated.createAnimatedComponent(Path);
 const ACircle = Animated.createAnimatedComponent(Circle);
@@ -667,7 +667,7 @@ function PrayLauncherContent() {
           {heroNode}
           {/* Your companion, dressed as a pilgrim, has today's quests waiting. */}
           <Pressable
-            onPress={() => router.push('/quests')}
+            onPress={() => router.push(questsRoute())}
             accessibilityRole="button"
             accessibilityLabel={`Quests, ${questsDone} of 4 done today`}
             style={({ pressed }) => [styles.questBadge, pressed && { transform: [{ scale: 0.95 }] }]}>
