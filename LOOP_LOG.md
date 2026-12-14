@@ -28,6 +28,17 @@ Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touc
 
 ---
 
+## Cycle 20: Labs sections, Advent any year, more postcards (adjustment)
+
+- **What changed:** Labs now has two sections, "New ideas" and "Redesigns of screens you have" (each experiment has a
+  `kind`). The Advent calendar keys off the current year instead of 2026, so it comes back each December with fresh
+  doors. Postcards has 24 places instead of 12 (Sychar's well, a vineyard, Cana, Siloam, the lost lamb, the storm
+  stilled, the Transfiguration…). One card said "I wrote your name in the sand"; the app never knows a name, so it's
+  now "your worries".
+- **Files:** `src/experiments/flags.ts`, `src/app/labs/index.tsx`, `src/app/labs/advent.tsx`, `src/app/labs/postcards.tsx`.
+- **Commits:** 055c089, 8fd1fd1
+- **Rating:** keep.
+
 ## Cycle 19: Curio cabinet (redesign of the keepsakes gallery)
 
 - **What it does:** Keepsakes behind glass in a tall dark-wood cabinet with a crown molding and base, three per glass
