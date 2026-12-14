@@ -28,6 +28,15 @@ Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touc
 
 ---
 
+## Cycle 23: Streak fire wired to the Me tab (adjustment)
+
+- **What changed:** With `streakFire` on, tapping "N day streak" on the Me tab opens the fireplace on every platform.
+  On iOS, the fire screen has a "Keep the fire on your lock screen" link to the existing Live Activity controls, so
+  nothing is lost. Flag off: the chip behaves exactly as before.
+- **Files:** `src/app/(tabs)/me.tsx`, `src/app/labs/fire.tsx`, `src/experiments/flags.ts`.
+- **Commit:** 5e63d3e
+- **Rating:** keep.
+
 ## Cycle 22: Streak fire (redesign of the streak display)
 
 - **What it does:** The prayer streak as a stone fireplace with a mantel. The fire is built from the streak: one log
