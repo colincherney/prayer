@@ -19,6 +19,13 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'verseMemory',
+    name: 'Hide it in your heart',
+    blurb: 'A small game for memorizing verses. Tap missing words back in; more go missing each round until it\u2019s kept.',
+    route: '/labs/verses',
+    whenOn: 'Adds a "Verses" button under Quests on the Pray tab.',
+  },
+  {
     id: 'lanternLake',
     name: 'Lantern lake',
     blurb: 'Pray for others as lanterns on a night lake. Each one you pray for lights up and rises into the sky.',
