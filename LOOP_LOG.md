@@ -28,6 +28,21 @@ Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touc
 
 ---
 
+## Cycle 21: Sit with God (hourglass)
+
+- **What it does:** Silent prayer with a wooden hourglass, your companion beside it. Pick 2, 5, 10 or 20 minutes and
+  "Turn the glass": it flips over and the sand runs for exactly that long. The top surface sinks into a funnel, a
+  thin stream falls through the neck, and a mound grows below (all drawn live). Every few minutes a gentle line fades
+  in and out ("You don't need words.", "If your mind wanders, gently come back."…). Your companion dozes off. At the
+  end, a warm double haptic and "Amen." Total minutes are kept on the phone.
+- **Files:** `src/app/labs/hourglass.tsx`, flags + dock.
+- **Flag:** `hourglass`. On: a "Sit" button under Quests on the Pray tab.
+- **See it:** Labs → Sit with God.
+- **Commit:** f1ddccf
+- **Rating:** needs work. The screen may lock during a 20-minute sit: `expo-keep-awake` isn't installed, and I didn't add
+  a package for this. There's no chime because the app's sound set has no bell.
+- **Needs from you:** decide whether to add `expo-keep-awake` (works in Expo Go) and a soft bell sound.
+
 ## Cycle 20: Labs sections, Advent any year, more postcards (adjustment)
 
 - **What changed:** Labs now has two sections, "New ideas" and "Redesigns of screens you have" (each experiment has a
