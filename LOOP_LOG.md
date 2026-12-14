@@ -90,6 +90,30 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 
 ---
 
+## Cycle 41: Island home, marks for what is waiting today (adjustment to cycle 39)
+
+- **What it does:** The city-builder games you mentioned show a bubble over a building when something is ready.
+  The island now does the same, from real state:
+  - over the **signpost**, a gold mark with how many of today's four quests are left;
+  - over the **tent**, a mark until today's morning offering is given (4 am to 5 pm), or tonight's night prayer is
+    said (from 7 pm);
+  - over the **bell**, a mark while one of its three hours is open and you have not rung it.
+  The marks bob slightly, go away once the thing is done, and come back the next day. The card under the island
+  says the same in words ("Today has not been given yet.", "The midday bell is rung.") and no longer suggests
+  something you have already done today.
+- **Where the state comes from:** what those screens already save on the phone. The island only reads it, and
+  reads it again every time you come back to the Home tab. Nothing new is stored.
+- **Not marked, on purpose:** "Pray for others" has no mark for requests waiting, because that needs a count from
+  the server (see SUPABASE_TODO.md, "Island home: requests waiting").
+- **Files:** `src/experiments/home/places.ts` (`statusOf`, and `suggest` now skips what is done),
+  `src/experiments/home/IslandHome.tsx` (the marks, reading the saved state),
+  `tests/labs-home-places.test.cjs` (2 more tests, 8 in all).
+- **Flag:** `islandHome` (same switch as cycle 39).
+- **See it:** switch on Island home, plus Morning offering and The hill bell, and open the Home tab.
+- **Commit:** 31c755d
+- **Rating:** keep, if the island is kept. Checked as a drawing with all three marks showing. Not seen on a phone.
+- **Needs from you:** nothing.
+
 ## Cycle 40: Pray shelves (new Pray page, version 1)
 
 - **What it does:** Your idea of the Pray page as "a display page of all the features we have". The page scrolls,

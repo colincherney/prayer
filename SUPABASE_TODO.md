@@ -88,3 +88,17 @@ account to another phone.
   line is private and never shown to other people, so it does not go through moderation.
 - Client change: `src/app/labs/morning.tsx` reads the month's rows in place of the local list, and upserts on
   "Give the day".
+
+## Island home: requests waiting (cycle 41, optional)
+
+The island marks what is waiting today from state saved on the phone (quests, the morning offering, night prayer,
+the bell). "Pray for others" has no mark, because knowing how many requests are waiting means asking the server.
+Nothing was added for it. If you want the mark:
+
+- No new table. One read-only RPC, for example `requests_waiting_count()` returning an integer: the number of open
+  prayer requests the caller has not prayed for and has not hidden or reported, using the same filters the
+  "Pray for others" feed already applies.
+- `security invoker`, so the existing row policies on the requests table decide what is counted. No new policy.
+- The island would call it once each time the Home tab comes into focus, and show the mark when it is above zero.
+  No number is shown, only that someone is waiting.
+
