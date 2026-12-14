@@ -21,6 +21,14 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'hourglass',
+    kind: 'new',
+    name: 'Sit with God',
+    blurb: 'Silent prayer with an hourglass. Turn it over and stay until the sand runs out.',
+    route: '/labs/hourglass',
+    whenOn: 'Adds a "Sit" button under Quests on the Pray tab.',
+  },
+  {
     id: 'curioCabinet',
     kind: 'redesign',
     name: 'Curio cabinet',
