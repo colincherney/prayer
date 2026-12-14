@@ -152,6 +152,20 @@ const OWN: Record<string, () => React.ReactNode> = {
       <Sparkle x={9} y={42} size={5} color={NOOK.goldSoft} />
     </>
   ),
+  nightSky: () => (
+    <>
+      <Path d="M8 34 L18 18 L28 27 L38 10" stroke={NOOK.gold} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={0.18} />
+      <Path d="M8 34 L18 18 L28 27 L38 10" stroke={NOOK.goldSoft} strokeWidth={1} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Sparkle x={8} y={34} size={9} />
+      <Sparkle x={18} y={18} size={11} />
+      <Sparkle x={28} y={27} size={9} />
+      <Sparkle x={38} y={10} size={12} />
+      <Circle cx={40} cy={30} r={0.9} fill={NOOK.cream} />
+      <Circle cx={10} cy={10} r={0.8} fill={NOOK.cream} />
+      <Circle cx={30} cy={42} r={0.8} fill={NOOK.cream} />
+      <Path d="M0 44 C12 39 30 43 48 40 V48 H0 Z" fill={NOOK.hillFar} />
+    </>
+  ),
   breathPrayer: () => (
     <>
       <Circle cx={24} cy={24} r={20} fill={NOOK.sage} opacity={0.12} />

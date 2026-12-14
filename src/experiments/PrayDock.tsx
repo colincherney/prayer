@@ -8,7 +8,7 @@ import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { PressScale } from '@/components/saint/GroupKit';
 import { useTheme } from '@/components/saint/theme';
@@ -20,6 +20,20 @@ import { LF, useLabFonts } from './ui';
 type DockItem = { flag: string; route: string; label: string; icon: (color: string, size?: number) => React.ReactNode };
 
 const ITEMS: DockItem[] = [
+  {
+    flag: 'nightSky',
+    route: '/labs/sky',
+    label: 'Stars',
+    icon: (c, s = 16) => (
+      <Svg width={s} height={s} viewBox="0 0 24 24">
+        <Path d="M5 17l5-9 5 5 4-8" stroke={c} strokeWidth={1.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <Circle cx={5} cy={17} r={2} fill={c} />
+        <Circle cx={10} cy={8} r={2} fill={c} />
+        <Circle cx={15} cy={13} r={2} fill={c} />
+        <Circle cx={19} cy={5} r={2} fill={c} />
+      </Svg>
+    ),
+  },
   {
     flag: 'prayerIsland',
     route: '/labs/island',

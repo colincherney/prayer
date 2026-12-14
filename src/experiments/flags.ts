@@ -23,6 +23,14 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'nightSky',
+    kind: 'new',
+    name: 'The night sky',
+    blurb: 'A shape is hidden in the stars each night. Join them with your finger to find it, with its name and a verse. Sixteen to collect.',
+    route: '/labs/sky',
+    whenOn: 'Adds a "Stars" button under Quests on the Pray tab.',
+  },
+  {
     id: 'prayerIsland',
     kind: 'new',
     name: 'Prayer island',
