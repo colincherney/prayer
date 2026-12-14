@@ -8,6 +8,7 @@ the other off. With all of them off the app is exactly as it was.
 | Version | What it is | Switch | Cycle |
 | --- | --- | --- | --- |
 | Island home | The Home tab as one island, a building for each part of the app, your companion walking it | `islandHome` | 39 |
+| Pray shelves | The Pray tab as a scrolling page: companion and level, quests, the four ways of praying, then shelves of pictures for every feature | `prayShelves` | 40 |
 
 ## Questions for Steve
 
@@ -88,6 +89,43 @@ draw; `svgprev.py` paints those paths with Pillow). They show shapes, colors and
 of plain Views, gradients (drawn flat), text, or animation, so those are still unchecked until you run it.
 
 ---
+
+## Cycle 40: Pray shelves (new Pray page, version 1)
+
+- **What it does:** Your idea of the Pray page as "a display page of all the features we have". The page scrolls,
+  so nothing is squeezed into small buttons. Top to bottom:
+  - "How will you pray?", then your companion (tap it and it reacts) beside its name, level, stage and an XP bar.
+  - A **Quests** cell with a dot for each of the day's four, and beside it the season's event while one is running
+    (The Long Winter, right now).
+  - **Pray right now** as one wide night picture with the chapel, since it is the main thing.
+  - **Pray for others, Share a request, Pray with group** as three pictures in a row, with the XP each gives.
+  - Then shelves you slide sideways, a picture for each feature: **Today** (morning offering, night prayer, streak
+    fire, Advent calendar, gratitude jar), **Quiet places** (the well, candle wall, chapel window, Sit with God,
+    breath prayer, beads, the bell), **Yours to tend** (prayer island, garden, night sky, verses, postcards) and
+    **Close at hand** (Bible, journal, prayer pals, Prayer Nook). After dark, night prayer moves to the front of
+    Today.
+  - A Labs feature is on its shelf only while its switch is on, and a shelf with nothing on it is left out. With
+    every switch off you get the app's own things and nothing else. The Labs preview shows all of it.
+  - It follows the app's colour theme. On dark themes the night pictures get a thin edge so they don't vanish.
+- **Also in this commit:** the island home (cycle 39) now shows the live event too, bottom right of the island. I
+  had left it off, and The Long Winter is running.
+- **Switchable:** the current Pray page is untouched. The switch `prayShelves` swaps the Pray tab. "Simple
+  display" keeps its own page.
+- **Files:** `src/experiments/pray/shelves.ts` (what goes on which shelf), `src/experiments/pray/PrayShelves.tsx`
+  (the page), `src/app/labs/pray-shelves.tsx` (Labs preview), `src/experiments/EventChip.tsx` (the live event
+  button, shared by both new pages), `src/app/(tabs)/Pray.tsx` (four lines: show the shelves when the switch is
+  on), `src/experiments/home/art.tsx` (building pictures can now close in on a small building),
+  `tests/labs-pray-shelves.test.cjs` (5 tests; one fails if a new experiment is added without a shelf).
+- **See it:** Labs, then Pray shelves (shows everything). Or switch it on and open the Pray tab. "All on" in Labs
+  fills every shelf.
+- **Commit:** 22fa3f6
+- **Rating:** needs work, on purpose: version 1 of something to compare. Checked as drawings in the cream and navy
+  themes at 320, 390 and 430 wide, and a full iOS bundle builds. Not seen on a phone. What I would look at first:
+  - Your companion is about half the size it is on the current page. If the pet should stay the star, the next
+    version keeps it big and puts the shelves in a sheet that slides up over it.
+  - With every switch on there are 17 pictures below the fold. If that is too much, the shelves could show only
+    the two or three that suit the hour.
+- **Needs from you:** which way to push it: more pet, or more features.
 
 ## Cycle 39: Island home (new home page, version 1)
 
