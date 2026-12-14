@@ -4,7 +4,7 @@
 // Same feed (fetchPrayerFeedPage), the same 'prayed' interaction insert, and the same report sheet as explore.tsx.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StatusBar, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -123,6 +123,12 @@ export default function LanternLake() {
   const [open, setOpen] = useState<PrayerRequest | null>(null);
   const [risen, setRisen] = useState<{ id: string; fromX: number; fromY: number; seed: number }[]>([]);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
+  // An encouragement note tied to the lantern before it goes up (same moderated function as the vigil's notes).
+  const [note, setNote] = useState('');
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [cardError, setCardError] = useState<string | null>(null);
+  const [notes, setNotes] = useState(0);
   const cursor = useRef(startPrayerFeed());
 
   const load = useCallback(() => {
@@ -166,12 +172,32 @@ export default function LanternLake() {
   const floating = requests.slice(0, seats.length).map((r, i) => ({ r, seat: seats[i], i })).filter(f => !risen.some(x => x.id === f.r.id));
   const seatOf = (id: string) => seats[Math.max(0, requests.findIndex(r => r.id === id))] ?? seats[0];
 
+  const closeCard = () => {
+    setOpen(null);
+    setNote('');
+    setNoteOpen(false);
+    setCardError(null);
+  };
+
   const pray = async (req: PrayerRequest) => {
-    if (!session) return;
+    if (!session || sending) return;
+    const content = note.trim();
+    if (content) {
+      setSending(true);
+      setCardError(null);
+      const { data, error: e } = await supabase.functions.invoke('submit-reflection', { body: { prayer_id: req.id, content } });
+      setSending(false);
+      if (e || data?.ok === false) {
+        authHaptic('error');
+        setCardError(data?.reason === 'moderation_blocked' ? 'That note couldn\u2019t be tied on. Try rewording it.' : 'The note didn\u2019t send. Try again, or light it without one.');
+        return;
+      }
+      setNotes(n => n + 1);
+    }
     prayerHaptic();
     const seat = seatOf(req.id);
     setRisen(prev => [...prev, { id: req.id, fromX: seat.x, fromY: seat.y - seat.size * 0.65, seed: hash01(prev.length * 3.7 + 1) }]);
-    setOpen(null);
+    closeCard();
     const { error: e } = await supabase.from('prayer_interactions').insert({ prayer_id: req.id, user_id: session.user.id, action: 'prayed' });
     if (e) {
       authHaptic('error');
@@ -249,7 +275,7 @@ export default function LanternLake() {
         <Text accessibilityRole="header" style={styles.title}>Lantern lake</Text>
         <Text style={styles.sub}>
           {risen.length
-            ? `${risen.length} ${risen.length === 1 ? 'lantern' : 'lanterns'} lit tonight.`
+            ? `${risen.length} ${risen.length === 1 ? 'lantern' : 'lanterns'} lit tonight${notes ? `, ${notes} with a note` : ''}.`
             : 'Each lantern holds someone’s prayer. Tap one to read it.'}
         </Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -265,8 +291,9 @@ export default function LanternLake() {
       ) : null}
 
       {open ? (
-        <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} style={[StyleSheet.absoluteFill, styles.scrim]}>
-          <PressScale accessibilityLabel="Put it back on the water" haptic={null} onPress={() => setOpen(null)} style={StyleSheet.absoluteFill}>
+        <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} style={StyleSheet.absoluteFill}>
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[StyleSheet.absoluteFill, styles.scrim]}>
+          <PressScale accessibilityLabel="Put it back on the water" haptic={null} onPress={closeCard} style={StyleSheet.absoluteFill}>
             <View />
           </PressScale>
           <View style={[styles.card, { marginBottom: insets.bottom + 16 }]}>
@@ -280,18 +307,41 @@ export default function LanternLake() {
             <Text style={styles.count}>
               {open.prayedCount === 0 ? 'No one has prayed for this yet.' : `${open.prayedCount} ${open.prayedCount === 1 ? 'person has' : 'people have'} prayed for this.`}
             </Text>
-            <PressScale haptic={null} accessibilityRole="button" onPress={() => pray(open)} style={styles.pray}>
-              <Text style={styles.prayText}>I prayed. Light it.</Text>
+            {noteOpen ? (
+              <View>
+                <TextInput
+                  value={note}
+                  onChangeText={setNote}
+                  maxLength={140}
+                  multiline
+                  autoFocus
+                  keyboardAppearance="dark"
+                  placeholder="A few kind words. No names."
+                  placeholderTextColor="rgba(244,233,212,0.35)"
+                  style={styles.note}
+                />
+                <Text style={styles.noteCount}>{note.length}/140</Text>
+              </View>
+            ) : null}
+            {cardError ? <Text style={[styles.error, { marginTop: 8 }]}>{cardError}</Text> : null}
+            <PressScale haptic={null} accessibilityRole="button" disabled={sending} onPress={() => pray(open)} style={[styles.pray, sending && { opacity: 0.6 }]}>
+              {sending ? <ActivityIndicator color={NIGHT} /> : <Text style={styles.prayText}>{note.trim() ? 'I prayed. Tie on the note and light it.' : 'I prayed. Light it.'}</Text>}
             </PressScale>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
-              <PressScale accessibilityRole="button" onPress={() => setOpen(null)} style={{ padding: 8 }}>
+              <PressScale accessibilityRole="button" onPress={closeCard} style={{ padding: 8 }}>
                 <Text style={styles.link}>Put it back</Text>
               </PressScale>
+              {!noteOpen ? (
+                <PressScale accessibilityRole="button" onPress={() => setNoteOpen(true)} style={{ padding: 8 }}>
+                  <Text style={[styles.link, { color: LIT }]}>Tie on a note</Text>
+                </PressScale>
+              ) : null}
               <PressScale accessibilityRole="button" onPress={() => setReporting({ type: 'prayer', id: open.id })} style={{ padding: 8 }}>
                 <Text style={styles.link}>Report</Text>
               </PressScale>
             </View>
           </View>
+          </KeyboardAvoidingView>
         </Animated.View>
       ) : null}
 
@@ -300,7 +350,7 @@ export default function LanternLake() {
         onClose={() => setReporting(null)}
         onDone={() => {
           const gone = reporting?.id;
-          setOpen(null);
+          closeCard();
           if (gone) setRequests(prev => prev.filter(r => r.id !== gone));
         }}
       />
@@ -323,4 +373,6 @@ const styles = StyleSheet.create({
   pray: { marginTop: 14, borderRadius: 999, paddingVertical: 16, alignItems: 'center', backgroundColor: LIT },
   prayText: { fontFamily: LF.semi, fontSize: 16, color: NIGHT },
   link: { fontFamily: LF.semi, fontSize: 14, color: CREAM_SOFT },
+  note: { marginTop: 12, minHeight: 64, borderRadius: 14, padding: 12, backgroundColor: 'rgba(244,233,212,0.06)', color: CREAM, fontFamily: LF.medium, fontSize: 15, lineHeight: 21, textAlignVertical: 'top' },
+  noteCount: { fontFamily: LF.medium, fontSize: 11.5, color: CREAM_SOFT, textAlign: 'right', marginTop: 4 },
 });
