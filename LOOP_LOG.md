@@ -60,6 +60,10 @@ the other off. With all of them off the app is exactly as it was.
     found none, and it has not happened again in the 10 am session. It may be in one of the app's own screens
     rather than the loop's. A listener records the screen if it happens again. If you remember what you tapped
     first that night, tell me.
+    *Later (cycle 44):* every Labs screen has now been opened, used and left running in a test that fails on
+    exactly this error, including with the app's hooks behaving as badly as they are allowed to. None of them
+    does it. That leaves two candidates I cannot test here: one of the app's own screens, or the app reloading
+    code while I was saving files (I was editing while your phone was connected). I do not know which.
 
 ## Art style (from cycle 27 on)
 
@@ -91,6 +95,36 @@ draw; `svgprev.py` paints those paths with Pillow). They show shapes, colors and
 of plain Views, gradients (drawn flat), text, or animation, so those are still unchecked until you run it.
 
 ---
+
+## Cycle 44: Every Labs screen is used in a test, not just opened (hardening)
+
+- **What changed:** the test from cycle 43 now behaves like a person. On every Labs screen and the three new tab
+  pages it types into every text box (ordinary words, a very long prayer with emoji, and only spaces), presses
+  every button up to three times, drags every gesture up and down, runs whatever is meant to happen when an
+  animation finishes, and follows what opens next (a sheet, the next step of a prayer). About 1,500 actions a run.
+- **Four phones, three kinds of day:** iPhone SE, 14 and 15 Pro Max, light and dark, with a first day's data,
+  with months of use (47 prayers offered, 4 requests of your own, 4 groups, 10 requests from others including a
+  very long one and a one-word one, keepsakes half earned), and with no connection at all.
+- **Three more situations:**
+  - Every switch on the Labs list is flipped, and "All on" / "All off" pressed, while the new Home page, both new
+    Pray pages and the dock are open underneath, as they are on a phone.
+  - Every app hook hands back brand-new objects each time it is called, the worst it may do, to catch a screen
+    that would re-draw for ever.
+  - The animation-thread scan (`tests/labs-worklets.test.cjs`) also checks what is handed to `scheduleOnRN`.
+- **What it found in the screens:** nothing new. Every failure on the way was in the test's own stand-ins, which
+  are now matched to the real router, keep-awake library and keepsake hook. Flows it reaches end to end include:
+  lantern lake (read one, pray, tie on a note, report), the village (knock with a code, join an open circle), the
+  hill bell rung through to its prayer, night prayer to "Goodnight", the well (write, let go, crisis numbers),
+  the letter (write, pick a topic, seal and send), the gratitude jar, verse memory rounds, the curio cabinet.
+- **What it still cannot see:** how anything looks or feels; real timing; sound and haptics; the animation thread
+  itself (only scanned); a drag that has to land on a particular spot (joining the stars in the night sky is
+  dragged, but not star to star); and anything in the app's own screens outside Labs.
+- **Files:** `tests/helpers/labsHarness.cjs`, `tests/helpers/tinyReact.cjs`, `tests/labs-render.test.cjs` (now 25
+  tests, about 30 seconds), `tests/labs-worklets.test.cjs`. No app code changed.
+- **Flag:** none.
+- **Commits:** 830dfe4, 1132d50, 9a8b2df
+- **Rating:** keep.
+- **Needs from you:** open the Pilgrim's map once on your phone. That is the fix I most want confirmed.
 
 ## Cycle 43: Every Labs screen is opened in a test (hardening, after "make sure u make everything work")
 
