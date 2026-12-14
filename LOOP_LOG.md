@@ -1,5 +1,14 @@
 # Overnight loop log (branch `24-loop`)
 
+## New home and Pray pages to compare (you asked for these at 1 am)
+
+Each one is a switch in Labs. Only one home (and one Pray page) can be on at a time; switching one on switches
+the other off. With all of them off the app is exactly as it was.
+
+| Version | What it is | Switch | Cycle |
+| --- | --- | --- | --- |
+| Island home | The Home tab as one island, a building for each part of the app, your companion walking it | `islandHome` | 39 |
+
 ## Questions for Steve
 
 1. **SDK version.** The brief says SDK 54, but the repo is on SDK 58 (package.json, and my notes say Expo Go needs 58).
@@ -43,6 +52,12 @@
 10. **Verses.** Every verse the loop added (bells, night sky, well, Advent, postcards) is King James wording,
     because it is free to use. If the app should use another translation, that is a licence question for you.
 
+11. **Your phone hit an error at 1:03 am.** About 20 seconds after you first opened the app from the QR code it
+    logged "Maximum update depth exceeded" (a screen stuck re-drawing itself) and the app loaded again. I could not
+    tell which screen it was: by the time I looked, you were in Labs on the night sky with no errors. If you
+    remember what you tapped first, tell me. I am checking the Labs screens one by one for it (see the later
+    cycles), and a listener now records the screen name if it happens again.
+
 ## Art style (from cycle 27 on)
 
 You told me at about 11:25 pm to use your **Saint Central Pets** designs as the main art reference and **Prayer
@@ -73,6 +88,43 @@ draw; `svgprev.py` paints those paths with Pillow). They show shapes, colors and
 of plain Views, gradients (drawn flat), text, or animation, so those are still unchecked until you run it.
 
 ---
+
+## Cycle 39: Island home (new home page, version 1)
+
+- **What it does:** Your idea of a prayer island as the default page, laid out like a small city-builder island.
+  The Home tab becomes one 7 by 7 island at night on a dark sea, in the same drawing manner as your Prayer Island
+  design. Every part of the app is a building:
+  - the **chapel** at the back is Pray right now; the **lantern line** is Pray for others (three lanterns float off
+    on the water beside it); the **post box** is Share a request; the **lectern** is the Bible; the **cottages**
+    are Groups; the **signpost** at the front is Quests; the **desk** is the Journal; the **pal house** is Prayer
+    pals; the **hut with the chimney** is the Prayer Nook.
+  - Labs features get a building when their switch is on: the bell, the well, the streak fire, the garden bed,
+    the telescope (night sky), the tent (morning offering by day, night prayer after dark) and the candles. With a
+    switch off, a tree or flowers grow on that plot. Anything else that is switched on is behind a "More" button.
+  - **How it works:** tap a building and it jumps, its name appears over the roof, and the card under the island
+    says what it is. Tap the building again, the name, or the card to go there. Tap the grass to put it down.
+  - With nothing picked, the card says "Right now" and points at one thing by the hour: the morning offering
+    early, night prayer late, quests while any are left, otherwise someone waiting for prayer.
+  - Along the top: your level in a ring that fills with XP, your streak, and today's quests. Under the island:
+    the two buttons the current home has, Pray right now and Pray for others, so those stay one tap.
+  - Your companion walks between the stepping stones every few seconds.
+- **Switchable:** the current home is untouched. The switch `islandHome` swaps the Home tab. "Simple display"
+  keeps its own page either way.
+- **Files:** `src/experiments/home/places.ts` (what stands where, routes, the hour's suggestion),
+  `src/experiments/home/art.tsx` (16 new buildings, the land, the sea), `src/experiments/home/IslandHome.tsx`
+  (the page), `src/app/labs/home-island.tsx` (Labs preview, with every building standing),
+  `src/app/(tabs)/index.tsx` (two lines: show the island when the switch is on),
+  `src/experiments/flags.ts` (the switch, and "groups" so two versions of one page can't both be on),
+  `tests/labs-home-places.test.cjs` (6 tests).
+- **See it:** Labs, then Island home (shows everything). Or switch it on and open the Home tab.
+- **Commit:** c0a4144
+- **Rating:** needs work, on purpose: it is version 1 of something you said to keep trying. I looked at the island
+  and all 16 buildings drawn large, and the whole page on five phone sizes (320 to 430 wide). Not seen on a phone.
+  What I would look at first when you try it:
+  - Two taps to enter a building (one to see its name). If that feels slow, the fix is small name labels that are
+    always showing, at the cost of a busier island.
+  - Buildings are about 45 points across on a 390-wide phone. Bigger means fewer of them, or an island you drag.
+- **Needs from you:** tell me what you think of this one, so the next versions go the right way.
 
 ## Cycle 38: Morning offering (new feature)
 
