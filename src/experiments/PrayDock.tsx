@@ -177,6 +177,16 @@ const ITEMS: DockItem[] = [
     ),
   },
   {
+    flag: 'slowReading',
+    route: '/labs/reading',
+    label: 'Read',
+    icon: (c, s = 16) => (
+      <Svg width={s} height={s} viewBox="0 0 24 24">
+        <Path d="M12 7.2 C9.4 5.2 6 5 3 5.8 V18.6 C6 17.8 9.4 18 12 20 C14.6 18 18 17.8 21 18.6 V5.8 C18 5 14.6 5.2 12 7.2 Z M12 7.2 V20" stroke={c} strokeWidth={1.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
+    ),
+  },
+  {
     flag: 'breathPrayer',
     route: '/labs/breath',
     label: 'Breathe',

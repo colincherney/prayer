@@ -150,6 +150,47 @@ const LANDMARKS: Record<string, () => React.ReactNode> = {
       <Ellipse cx={0} cy={-42} rx={9} ry={3.2} fill="#b98659" />
     </>
   ),
+  // Slow reading: a bench under a leafy arch with a lamp hung in it, and a book left open on the seat.
+  reading: () => (
+    <>
+      <Halo y={-32} r={20} />
+      <Sh y={2} rx={16} />
+      <Rect x={-15.4} y={-37} width={2.4} height={39} fill={WOOD_R} />
+      <Rect x={13} y={-37} width={2.4} height={39} fill={WOOD_R} />
+      <Path d="M-14.2 -36 Q0 -53 14.2 -36" stroke={WOOD_L} strokeWidth={2.6} strokeLinecap="round" fill="none" />
+      {[
+        [-13.4, -39.4, '#4f8a4c'],
+        [-9.4, -43.6, '#63a05c'],
+        [-4.6, -46.4, '#4f8a4c'],
+        [0.4, -47.4, '#63a05c'],
+        [5.2, -46.2, '#4f8a4c'],
+        [9.8, -43.2, '#63a05c'],
+        [13.6, -39, '#4f8a4c'],
+        [-14.6, -33, '#63a05c'],
+        [14.6, -32.4, '#63a05c'],
+      ].map(([x, y, c]) => (
+        <Ellipse key={`${x},${y}`} cx={Number(x)} cy={Number(y)} rx={3.4} ry={2.6} fill={String(c)} />
+      ))}
+      <Circle cx={-7} cy={-45.6} r={1.5} fill="#e9a0a0" />
+      <Circle cx={7.6} cy={-45.2} r={1.5} fill="#f3d27a" />
+      <Circle cx={-14.4} cy={-36} r={1.3} fill="#f3d27a" />
+      <Rect x={-0.3} y={-44.4} width={0.6} height={6.4} fill={DARK} />
+      <Rect x={-2.4} y={-38.4} width={4.8} height={6.4} rx={1} fill={GLOW} />
+      <Rect x={-3} y={-39.4} width={6} height={1.4} rx={0.6} fill={DARK} />
+      <Rect x={-3} y={-32.4} width={6} height={1.2} rx={0.6} fill={DARK} />
+      <Rect x={-10.6} y={-22.6} width={21.2} height={4.4} rx={1.2} fill={WOOD_L} />
+      <Rect x={-10.6} y={-16.6} width={21.2} height={3} rx={1} fill="#c49a6c" />
+      <Rect x={-9.6} y={-22.6} width={1.8} height={14} fill={WOOD_R} />
+      <Rect x={7.8} y={-22.6} width={1.8} height={14} fill={WOOD_R} />
+      <Polygon points="-12.6,-9.6 12.6,-9.6 11,-5.4 -11,-5.4" fill="#c49a6c" />
+      <Rect x={-11} y={-5.4} width={22} height={1.8} fill={WOOD_R} />
+      <Rect x={-10.4} y={-3.6} width={2.2} height={5.2} fill={DARK} />
+      <Rect x={8.2} y={-3.6} width={2.2} height={5.2} fill={DARK} />
+      <Polygon points="-6.4,-7.4 0,-6.6 0,-11.4 -6.4,-12.2" fill="#f4ecd8" />
+      <Polygon points="0,-6.6 6.4,-7.4 6.4,-12.2 0,-11.4" fill="#e4d9c0" />
+      <Rect x={-0.4} y={-11.4} width={0.8} height={5.6} fill="#c8643c" />
+    </>
+  ),
   // Prayer beads: a strand hung over a wooden rail, with its cross at the bottom.
   beads: () => (
     <>

@@ -27,6 +27,14 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'slowReading',
+    kind: 'new',
+    name: 'Slow reading',
+    blurb: 'One short passage a day, read the old way in four steps: read it twice, tap the line that stays with you, say something back to God, then rest a minute by the candle. The words you kept are saved on this phone.',
+    route: '/labs/reading',
+    whenOn: 'Adds a "Read" button under Quests on the Pray tab.',
+  },
+  {
     id: 'islandTab',
     kind: 'redesign',
     name: 'Island tab',

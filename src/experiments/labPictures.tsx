@@ -342,6 +342,23 @@ const OWN: Record<string, () => React.ReactNode> = {
       <Path d="M0 44 C12 39 30 43 48 40 V48 H0 Z" fill={NOOK.hillFar} />
     </>
   ),
+  // Slow reading: an open book with one line lit, and a candle beside it.
+  slowReading: () => (
+    <>
+      <Circle cx={37} cy={17} r={11} fill="#ffcf6e" opacity={0.14} />
+      <Circle cx={37} cy={17} r={6} fill="#ffcf6e" opacity={0.2} />
+      <Polygon points="4,38 21,41.4 38,38 38,36 21,39.4 4,36" fill="#7a3b33" />
+      <Polygon points="5,36.4 21,39.4 21,19.4 5,16.4" fill="#f4ecd8" />
+      <Polygon points="21,39.4 33,37.2 33,17.2 21,19.4" fill="#e4d9c0" />
+      <Path d="M8 21.6 L18.4 23.6 M8 25.8 L18.4 27.8 M8 34.2 L15 35.5" stroke="#b3a688" strokeWidth={1.3} strokeLinecap="round" fill="none" />
+      <Path d="M8 30 L18.4 32" stroke="#c8862e" strokeWidth={2} strokeLinecap="round" fill="none" />
+      <Path d="M23.6 23.4 L30.6 22.1 M23.6 27.6 L30.6 26.3 M23.6 31.8 L30.6 30.5" stroke="#b3a688" strokeWidth={1.3} strokeLinecap="round" fill="none" />
+      <Rect x={35} y={26} width={5} height={13} rx={1} fill="#efe3cc" />
+      <Rect x={37.5} y={26} width={2.5} height={13} fill="#cdbe9f" />
+      <Ellipse cx={37.5} cy={20.6} rx={2.3} ry={4.4} fill="#ffb547" />
+      <Ellipse cx={37.5} cy={21.8} rx={1.1} ry={2.4} fill="#ffe2a0" />
+    </>
+  ),
   breathPrayer: () => (
     <>
       <Circle cx={24} cy={24} r={20} fill={NOOK.sage} opacity={0.12} />

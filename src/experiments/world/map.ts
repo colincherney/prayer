@@ -140,6 +140,7 @@ export const PLACES: WorldPlace[] = [
   place('jar', 55, -3, { name: 'Gratitude jar', line: 'One small thing you are thankful for.', route: '/labs/jar', flag: 'gratitudeJar', art: 'world', tall: 44 }),
   place('journal', 55, 3, { name: 'Journal', line: 'Write to God, and look back on what you wrote.', route: '/biography', art: 'home', tall: 38 }),
   place('pond', 58, 0, { name: 'Breath prayer', line: 'One short line, in and out.', route: '/labs/breath', flag: 'breathPrayer', art: 'world', tall: 24 }),
+  place('reading', 61, 3, { name: 'Slow reading', line: 'One short passage a day, read slowly.', route: '/labs/reading', flag: 'slowReading', art: 'world', tall: 52 }),
   place('hourglass', 61, -3, { name: 'Sit with God', line: 'Turn the glass and stay until the sand runs out.', route: '/labs/hourglass', flag: 'hourglass', art: 'world', tall: 50 }),
   // off the long causeway: the island you build yourself
   place('islet', 68, 4, { name: 'Prayer island', line: 'An island of your own to build.', route: '/labs/island', flag: 'prayerIsland', art: 'world', tall: 44 }),
@@ -236,8 +237,8 @@ export const SCENERY: { piece: string; r: number; c: number }[] = [
   scenery('lily', 31, -1), scenery('rose', 34, -2), scenery('sunflowers', 34, 2), scenery('fountain', 37, -3), scenery('lily', 37, 1),
   // the garden
   scenery('lantern', 46, 2), scenery('treeR', 47, -3), scenery('cypress', 47, 3), scenery('rose', 52, -2), scenery('lily', 52, 2),
-  scenery('sunflowers', 55, -1), scenery('lily', 58, -2), scenery('rose', 58, 2), scenery('bench', 61, 3), scenery('sunflowers', 61, 1),
-  scenery('dove', 64, 2),
+  scenery('sunflowers', 55, -1), scenery('lily', 58, -2), scenery('rose', 58, 2), scenery('sunflowers', 61, 1),
+  scenery('dove', 63, -1),
   // the shore
   scenery('lantern', 72, -2), scenery('palm', 73, -3), scenery('palm', 81, 3), scenery('hay', 82, 2), scenery('rose', 84, -2),
   scenery('lantern', 85, 1),

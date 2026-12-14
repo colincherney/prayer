@@ -102,3 +102,17 @@ Nothing was added for it. If you want the mark:
 - The island would call it once each time the Home tab comes into focus, and show the mark when it is above zero.
   No number is shown, only that someone is waiting.
 
+## Slow reading (cycle 49, flag `slowReading`), optional
+
+Works fully on the phone today (AsyncStorage key `saint.labs.reading`). It reads the passage with the same request
+the Bible reader already makes (`fetchBiblePassages`, tables `KJV` and `CPVD`); nothing new is needed for that.
+Only needed if the words someone kept should follow an account to another phone.
+
+- Table `reading_kept`: `user_id uuid references auth.users not null`, `day date not null`,
+  `ref text not null check (char_length(ref) <= 40)`, `words text not null check (char_length(words) <= 300)`,
+  `said text not null default '' check (char_length(said) <= 400)`, `created_at timestamptz default now()`,
+  primary key `(user_id, day, ref)`.
+- RLS on. Policies: select, insert, update and delete where `auth.uid() = user_id`. Private: never shown to anyone
+  else, so it does not go through moderation.
+- Client change: `src/app/labs/reading.tsx` reads the newest 200 rows in place of the local list, and upserts on
+  "Amen".

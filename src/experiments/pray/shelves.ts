@@ -35,7 +35,7 @@ export const ON_SHELF: Record<Exclude<ShelfId, 'hand'>, string[]> = {
   // things with a day in them: you do them once today
   today: ['morningOffering', 'nightPrayer', 'streakFire', 'adventCalendar', 'gratitudeJar'],
   // somewhere to be still for a few minutes
-  quiet: ['theWell', 'candleWall', 'stainedGlass', 'hourglass', 'breathPrayer', 'prayerBeads', 'hillBell'],
+  quiet: ['slowReading', 'theWell', 'candleWall', 'stainedGlass', 'hourglass', 'breathPrayer', 'prayerBeads', 'hillBell'],
   // things that fill up or grow the more you pray
   tend: ['prayerIsland', 'prayerGarden', 'nightSky', 'verseMemory', 'postcards'],
 };

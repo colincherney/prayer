@@ -75,7 +75,7 @@ export type Routes = { quests: string; share: string; groups: string };
  * they are the two buttons at the foot of the page, whatever the hour.
  */
 export const PLAN: Record<Part, string[]> = {
-  dawn: ['morningOffering', 'bell', 'quests', 'adventCalendar', 'bible', 'verseMemory', 'postcards'],
+  dawn: ['morningOffering', 'bell', 'quests', 'adventCalendar', 'slowReading', 'bible', 'verseMemory', 'postcards'],
   day: ['bell', 'share', 'breathPrayer', 'hourglass', 'prayerBeads', 'groups'],
   dusk: ['bell', 'gratitudeJar', 'candleWall', 'theWell', 'prayerGarden', 'stainedGlass', 'journal'],
   night: ['nightPrayer', 'nightSky', 'streakFire', 'prayerIsland', 'nook'],
@@ -107,6 +107,7 @@ export const OWN: Record<string, { name: string; line: string; place: string; ro
 
 /** The line under a Labs feature that has nothing to keep track of. */
 const LINES: Record<string, string> = {
+  slowReading: 'One short passage, read slowly.',
   verseMemory: 'A verse to carry with you.',
   postcards: 'Something came for you today.',
   breathPrayer: 'One line, breathed slowly.',

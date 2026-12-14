@@ -531,6 +531,33 @@ function makeMocks(env, R) {
       useQuests: hook(() => ({ quests, statusOf, accept: async () => {}, complete: async () => ({ ok: true, xp: 10 }), reroll: async () => true, rerolls: {}, loading: false })),
     },
     '@/lib/trinkets': { __esModule: true, useTrinkets: hook(() => ({ trinkets: data.trinkets, claim: async () => true, reload: async () => data.trinkets, info: Object.fromEntries(data.trinkets.map(t => [t.id, data.trinketInfo(t.id)])), currentStreak: env.questsDone ? 5 : 0 })) },
+    // The app's Bible. With no connection the passage does not arrive, as on a phone in a tunnel.
+    '@/lib/biblePassages': {
+      __esModule: true,
+      fetchBiblePassages: async refs => {
+        if (env.data === 'offline') throw new Error('Network request failed');
+        return refs.map(ref => ({
+          key: `${ref}:1`,
+          title: ref,
+          book: 'John',
+          chapter: 15,
+          partial: true,
+          data: [
+            { number: 3, text: 'Now ye are clean through the word which I have spoken unto you.', inReading: false },
+            { number: 4, text: 'Abide in me, and I in you. As the branch cannot bear fruit of itself, except it abide in the vine; no more can ye, except ye abide in me.', inReading: true },
+            { number: 5, text: 'I am the vine, ye are the branches: He that abideth in me, and I in him, the same bringeth forth much fruit: for without me ye can do nothing.', inReading: true },
+            { number: 6, text: 'Yea, amen.', inReading: true },
+          ],
+        }));
+      },
+    },
+    '@/lib/bibleVersion': {
+      __esModule: true,
+      BIBLE_VERSIONS: [{ key: 'KJV', label: 'KJV', name: 'King James Version' }, { key: 'CPVD', label: 'CPDV', name: 'Catholic Public Domain Version' }],
+      bibleVersionName: v => (v === 'CPVD' ? 'Catholic Public Domain Version' : 'King James Version'),
+      useBibleVersion: () => [env.dark ? 'CPVD' : 'KJV', () => {}],
+      setBibleVersion() {},
+    },
     '@/lib/auth': { __esModule: true, useAuth: hook(() => ({ session: { user: { id: 'user-1', is_anonymous: true } }, userId: 'user-1', loading: false })) },
     '@/lib/releases': { __esModule: true, useReleases: hook(() => ({ isAvailable: () => true, isReleased: () => true, isDev: false })) },
     '@/lib/winterEvent': { __esModule: true, refreshAllEvents: async () => {}, useEvents: hook(() => (env.event ? { states: { winter: { event: { title: 'The Long Winter', config: {} } } }, liveId: 'winter', today: '2026-12-14', devToday: null } : { states: {}, liveId: null, today: '2026-12-14', devToday: null })) },
