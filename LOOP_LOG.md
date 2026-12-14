@@ -98,6 +98,28 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 
 ---
 
+## Cycle 51: Island tab opens faster (adjustment to cycle 48)
+
+- **Why:** the island tab has never been on a phone, and after the Pilgrim's map crash I wanted to take away
+  the most likely reason for it to feel slow. I counted what it asks the phone to draw: 1,809 separate shapes,
+  1,147 of them ground (each of the 262 tiles was up to five shapes, each stepping stone four pebbles).
+- **What changed:** everything of one colour in a piece of ground is now one shape. The ground is 98 shapes and
+  the whole island 760. The shapes of each piece are worked out once and kept, and the ground is no longer
+  redrawn every time you tap a place or scroll into another district.
+- **Does it look the same:** yes. I drew the ground before and after and compared them pixel by pixel: no pixel
+  moved by more than a faint shade (the waves now come in three strengths, where each had its own).
+- **What I cannot tell you:** how long the tab takes to open on your phone, before or after. I have no phone to
+  time it on. This removes work; it is not a measurement.
+- **Files:** `src/experiments/world/art.tsx`, `world/IslandWorld.tsx`, `tests/labs-world.test.cjs` (a test that
+  keeps each piece of ground under 70 shapes).
+- **Flag:** `islandTab` (same switch)
+- **Checked:** type checker and linter clean; 259 tests, the same 13 failing as before the loop; full iOS bundle
+  built.
+- **Commit:** c819241
+- **Rating:** keep.
+- **Needs from you:** when you try the island tab, tell me if it is slow to appear or stutters when you scroll.
+  The older island home (cycle 39) draws its ground the old way; it has 49 tiles, so I left it.
+
 ## Cycle 50: Island tab shows what is waiting today (adjustment to cycle 48)
 
 - **Why:** thinking as someone who opens the island every day, a map of 28 names is the same each time. What makes
@@ -115,8 +137,8 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 - **Calls I made:**
   - The day begins at four in the morning (as it already does at the camp), so nothing new "waits" at 1 am.
   - The jar waits from midday, because gratitude looks back on a day. Advent only from 1 to 25 December.
-  - No count in the header and no "3 of 7" bar. I tried the idea on paper and it read like a to-do list, which
-    is the wrong feeling for prayer. Marks that quietly go from dot to tick felt right.
+  - No count in the header and no "3 of 7" bar. I considered one and left it out: it would read like a to-do
+    list, which is the wrong feeling for prayer. Marks that quietly go from dot to tick seemed right.
   - "Advent calendar" is written "Advent" on the island, so its name has room for the mark.
 - **Files:** new `src/experiments/world/today.ts`; changed `world/IslandWorld.tsx`, `world/map.ts`,
   `tests/labs-world.test.cjs` (4 new tests, 20 in all).
