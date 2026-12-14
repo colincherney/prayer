@@ -92,6 +92,39 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 
 ---
 
+## Cycle 43: Every Labs screen is opened in a test (hardening, after "make sure u make everything work")
+
+- **Why:** the Pilgrim's map passed every check I had and still crashed on your phone. I cannot run a phone, so I
+  built the closest thing I can run here, and it now runs with the other tests every cycle.
+- **What the new tests do** (`tests/labs-render.test.cjs`, 15 tests):
+  - **First frame.** Each of the 26 Labs screens, the three new tab pages, the Pray dock and all 25 Labs pictures
+    are drawn by the real React on three phones (iPhone SE, 14, 15 Pro Max), light and dark, motion on and off,
+    morning, midday and night, with nothing switched on and with everything switched on.
+  - **Opened and left running.** Each screen is then opened on a small React of my own that does run effects: it
+    lets saved data load, fires every timer twice, and closes the screen.
+  - **Leftover data.** The same again with something unexpected saved under every key: text that is not JSON, an
+    object of the wrong shape, a list of the wrong things, a number, the word null, an empty string.
+  - A screen fails if it throws, never stops re-drawing itself (the "Maximum update depth" error), puts text
+    straight inside a View, changes the order of its hooks, or produces a size or an SVG number that is NaN,
+    undefined or negative.
+- **What it found:** eight places that would not open if the phone held leftover data in an unexpected shape:
+  the Advent calendar, the hill bell, the gratitude jar, night prayer, postcards, verse memory, the candle wall
+  and the Pray dock. This is not hypothetical for you: several of those experiments changed what they save between
+  cycles, and your phone has been running them since the first night. All eight are fixed. Everything that reads
+  saved data now goes through `src/experiments/saved.ts`, which never throws and keeps only the expected shape.
+- **What it did not find:** any screen that throws on a normal open, any update loop, any bad geometry at the three
+  sizes. So the 1:03 am "Maximum update depth" error is still unexplained (question 11).
+- **What these tests cannot see:** anything that needs a real phone. Animation on the UI thread (covered separately
+  by `tests/labs-worklets.test.cjs`), gestures, sound, haptics, how a screen looks, and anything that only happens
+  after you tap something. Tapping is next.
+- **Files:** `tests/helpers/labsHarness.cjs` (stand-ins for the phone's libraries, with checks built in),
+  `tests/helpers/tinyReact.cjs` (the small React), `tests/labs-render.test.cjs`, `tests/labs-saved.test.cjs`
+  (4 tests), `src/experiments/saved.ts`, and the eight screens above.
+- **Flag:** none. No screen looks or behaves differently unless its saved data was unreadable.
+- **Commit:** 74ef85c
+- **Rating:** keep.
+- **Needs from you:** nothing.
+
 ## Fix: the Pilgrim's map closed the app (you reported it at 10:20 am)
 
 - **What happened:** opening the Pilgrim's map closed the app, twice (your phone's log shows the app going away at
