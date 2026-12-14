@@ -21,6 +21,14 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'hillBell',
+    kind: 'new',
+    name: 'The hill bell',
+    blurb: 'A bell on a hilltop for praying morning, midday and evening. Pull the rope, three tolls, then a verse and a prayer.',
+    route: '/labs/bells',
+    whenOn: 'Adds a "Bell" button under Quests on the Pray tab.',
+  },
+  {
     id: 'stainedGlass',
     kind: 'new',
     name: 'Chapel window',
