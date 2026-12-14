@@ -30,7 +30,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { petFeetOffset, ScreenPet } from '@/components/pets/ScreenPet';
@@ -57,6 +57,7 @@ const CREAM_SOFT = 'rgba(246,235,214,0.68)';
 const FLAME = '#F4B860';
 const IRON = '#3B2C2A';
 const IRON_HI = '#5A443C';
+const FRAME = '#120C16';
 const TIERS = [6, 7, 8];
 const PET = 64;
 const EMBERS = 7;
@@ -132,23 +133,16 @@ function CandleView({
 
   const glow = w * (selected ? 4.4 : 3.2);
   const top = shelfY - bodyH - flameH;
-  const id = candle.id;
 
   return (
     <View
       pointerEvents="box-none"
       style={{ position: 'absolute', left: x - glow / 2, top: top - glow / 2 + flameH * 0.55, width: glow, height: glow + bodyH + flameH * 0.4 }}>
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: glow, height: glow }, glowStyle]}>
-        <Svg width={glow} height={glow}>
-          <Defs>
-            <RadialGradient id={`g${id}`} cx="50%" cy="50%" r="50%">
-              <Stop offset="0" stopColor={FLAME} stopOpacity={selected ? 0.55 : 0.36} />
-              <Stop offset="0.45" stopColor="#E0763A" stopOpacity={0.12} />
-              <Stop offset="1" stopColor="#E0763A" stopOpacity={0} />
-            </RadialGradient>
-          </Defs>
-          <Circle cx={glow / 2} cy={glow / 2} r={glow / 2} fill={`url(#g${id})`} />
-        </Svg>
+      {/* the halo: three flat discs of light, as round every flame in the newer art */}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: glow, height: glow, alignItems: 'center', justifyContent: 'center' }, glowStyle]}>
+        {[1, 0.64, 0.36].map((part, i) => (
+          <View key={i} style={{ position: 'absolute', width: glow * part, height: glow * part, borderRadius: glow, backgroundColor: i === 0 ? '#E0763A' : FLAME, opacity: (selected ? [0.1, 0.16, 0.22] : [0.07, 0.11, 0.15])[i] }} />
+        ))}
       </Animated.View>
       <View pointerEvents="none" style={{ position: 'absolute', left: glow / 2 - w / 2, top: glow / 2 - flameH * 0.55, width: w }}>
         <Animated.View style={[{ width: flameW, height: flameH, alignSelf: 'center' }, flameStyle]}>
@@ -159,14 +153,12 @@ function CandleView({
         </Animated.View>
         <View style={{ width: 1.6, height: 4, backgroundColor: '#2A1A14', alignSelf: 'center', marginTop: -2 }} />
         <Svg width={w} height={bodyH}>
-          <Defs>
-            <LinearGradient id={`w${id}`} x1="0" y1="0" x2="1" y2="0">
-              <Stop offset="0" stopColor="#D9C6A2" />
-              <Stop offset="0.38" stopColor="#FBF2DF" />
-              <Stop offset="1" stopColor="#C9B38C" />
-            </LinearGradient>
-          </Defs>
-          <Rect x={0} y={2} width={w} height={bodyH - 2} rx={w * 0.18} fill={`url(#w${id})`} />
+          {/* wax in two flat tones: lit on the left, in shade on the right */}
+          <Rect x={0} y={2} width={w} height={bodyH - 2} rx={w * 0.18} fill="#FBF2DF" />
+          <Path
+            d={`M${w * 0.6} 2 H${w - w * 0.18} Q${w} 2 ${w} ${2 + w * 0.18} V${bodyH - w * 0.18} Q${w} ${bodyH} ${w - w * 0.18} ${bodyH} H${w * 0.6} Z`}
+            fill="#D8C59F"
+          />
           {/* the melted pool on top, lit from the flame */}
           <Ellipse cx={w / 2} cy={4} rx={w / 2 - 0.5} ry={3.4} fill="#FFE7B5" />
           {/* a drip or two, placed by the candle's own seed */}
@@ -241,31 +233,26 @@ function Chapel({ w, h }: { w: number; h: number }) {
           <Stop offset="0.65" stopColor="#22171F" />
           <Stop offset="1" stopColor={NIGHT_LOW} />
         </LinearGradient>
-        <LinearGradient id="pane" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#2E3A66" />
-          <Stop offset="1" stopColor="#4A3550" />
-        </LinearGradient>
-        <RadialGradient id="moon" cx="50%" cy="30%" r="60%">
-          <Stop offset="0" stopColor="#9FB0D8" stopOpacity={0.35} />
-          <Stop offset="1" stopColor="#9FB0D8" stopOpacity={0} />
-        </RadialGradient>
       </Defs>
       <Rect width={w} height={h} fill="url(#sky)" />
       {/* stone courses, barely there */}
       {Array.from({ length: Math.ceil(h / 46) }, (_, i) => (
         <Rect key={i} x={0} y={i * 46} width={w} height={1} fill="#ffffff" opacity={0.025} />
       ))}
-      {/* the tall window, moonlit */}
-      <Circle cx={w / 2} cy={wy + winH * 0.35} r={winW * 1.1} fill="url(#moon)" />
+      {/* the tall window, moonlit: flat panes in a dark stone frame, two discs of moonlight round it */}
+      <Circle cx={w / 2} cy={wy + winH * 0.35} r={winW * 1.1} fill="#9FB0D8" opacity={0.05} />
+      <Circle cx={w / 2} cy={wy + winH * 0.35} r={winW * 0.78} fill="#9FB0D8" opacity={0.06} />
       <Path
-        d={`M${wx} ${wy + winH} L${wx} ${wy + winW / 2} A${winW / 2} ${winW / 2} 0 0 1 ${wx + winW} ${wy + winW / 2} L${wx + winW} ${wy + winH} Z`}
-        fill="url(#pane)"
-        stroke="#120C16"
-        strokeWidth={6}
+        d={`M${wx - 3} ${wy + winH} V${wy + winW / 2} A${winW / 2 + 3} ${winW / 2 + 3} 0 0 1 ${wx + winW + 3} ${wy + winW / 2} V${wy + winH} Z`}
+        fill={FRAME}
       />
-      <Path d={`M${w / 2} ${wy + 4} L${w / 2} ${wy + winH}`} stroke="#120C16" strokeWidth={4} />
-      <Path d={`M${wx} ${wy + winH * 0.62} L${wx + winW} ${wy + winH * 0.62}`} stroke="#120C16" strokeWidth={4} />
-      <Circle cx={w / 2} cy={wy + winW * 0.48} r={winW * 0.16} fill="none" stroke="#120C16" strokeWidth={3} />
+      <Path d={`M${wx + 3} ${wy + winH} V${wy + winW / 2} A${winW / 2 - 3} ${winW / 2 - 3} 0 0 1 ${wx + winW - 3} ${wy + winW / 2} V${wy + winH} Z`} fill="#2E3A66" />
+      <Rect x={wx + 3} y={wy + winH * 0.62} width={winW - 6} height={winH * 0.38} fill="#3B3760" />
+      <Circle cx={w / 2} cy={wy + winW * 0.48} r={winW * 0.16 + 1.5} fill={FRAME} />
+      <Circle cx={w / 2} cy={wy + winW * 0.48} r={winW * 0.16 - 1.5} fill="#4A5A8E" />
+      <Rect x={w / 2 - 2} y={wy + winW * 0.64 + 1.5} width={4} height={winH - winW * 0.64 - 1.5} fill={FRAME} />
+      <Rect x={w / 2 - 2} y={wy} width={4} height={winW * 0.32 - 1.5} fill={FRAME} />
+      <Rect x={wx} y={wy + winH * 0.62 - 2} width={winW} height={4} fill={FRAME} />
       <Rect x={wx - 10} y={wy + winH} width={winW + 20} height={8} rx={2} fill="#2A1F26" />
     </Svg>
   );
@@ -275,12 +262,6 @@ function Stand({ w, shelves, cw }: { w: number; shelves: number[]; cw: number })
   const bottom = shelves[shelves.length - 1] + 40;
   return (
     <Svg width={w} height={bottom + 20} style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Defs>
-        <LinearGradient id="iron" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={IRON_HI} />
-          <Stop offset="1" stopColor={IRON} />
-        </LinearGradient>
-      </Defs>
       {shelves.map((y, i) => {
         const n = TIERS[i];
         const span = n * cw * 1.55 + cw;
@@ -288,7 +269,8 @@ function Stand({ w, shelves, cw }: { w: number; shelves: number[]; cw: number })
         return (
           <React.Fragment key={i}>
             {/* sand tray */}
-            <Rect x={x0} y={y - 3} width={span} height={10} rx={3} fill="url(#iron)" />
+            <Rect x={x0} y={y - 3} width={span} height={10} rx={3} fill={IRON} />
+            <Rect x={x0} y={y - 3} width={span} height={5} rx={2.5} fill={IRON_HI} />
             <Rect x={x0 + 3} y={y - 4} width={span - 6} height={3} rx={1.5} fill="#8A6A4E" opacity={0.6} />
             <Rect x={x0 + 8} y={y + 7} width={4} height={(shelves[i + 1] ?? bottom) - y} fill={IRON} />
             <Rect x={x0 + span - 12} y={y + 7} width={4} height={(shelves[i + 1] ?? bottom) - y} fill={IRON} />

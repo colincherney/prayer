@@ -150,7 +150,6 @@ export const EXPERIMENTS: Experiment[] = [
     blurb: 'Groups as cottages on a lane at dusk. A lit window for each person praying; knock to join an open circle.',
     route: '/labs/village',
     whenOn: 'Replaces "Pray with group" on the Pray tab with the lane.',
-    rough: "Long group names and many open circles make a very long lane.",
   },
   {
     id: 'gratitudeJar',

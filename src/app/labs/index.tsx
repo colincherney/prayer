@@ -15,12 +15,14 @@ import { router } from '@/lib/nav';
 
 /** The ones to open first, with a few words on why. The Advent calendar only belongs here in December. */
 const FIRST: { id: string; why: string; december?: boolean }[] = [
+  { id: 'theWell', why: 'Set a worry down' },
+  { id: 'nightSky', why: 'Tonight\u2019s shape in the stars' },
+  { id: 'adventCalendar', why: 'Today has a door to open', december: true },
+  { id: 'pilgrimMap', why: 'Quests as a road at night' },
+  { id: 'letterShare', why: 'Watch the letter fold' },
   { id: 'prayerIsland', why: 'Your island design, built' },
   { id: 'hillBell', why: 'Ring it three times a day' },
   { id: 'stainedGlass', why: 'A piece of glass for each prayer' },
-  { id: 'adventCalendar', why: 'Today has a door to open', december: true },
-  { id: 'postcards', why: 'Your pal writes home' },
-  { id: 'streakFire', why: 'Your streak as a fire to keep' },
 ];
 const SECTIONS: { kind: Experiment['kind']; title: string; about: string }[] = [
   { kind: 'new', title: 'New ideas', about: 'Things the app does not have yet.' },
@@ -36,7 +38,7 @@ export default function Labs() {
   const first = FIRST.filter(f => !f.december || december)
     .map(f => ({ ...f, x: EXPERIMENTS.find(e => e.id === f.id) }))
     .filter((f): f is typeof f & { x: Experiment } => !!f.x)
-    .slice(0, 5);
+    .slice(0, 6);
   const open = (x: Experiment) => router.push(x.route as never);
 
   return (
