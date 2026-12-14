@@ -19,6 +19,13 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'lanternLake',
+    name: 'Lantern lake',
+    blurb: 'Pray for others as lanterns on a night lake. Each one you pray for lights up and rises into the sky.',
+    route: '/labs/lanterns',
+    whenOn: 'Replaces "Pray for others" on the Pray tab with the lake.',
+  },
+  {
     id: 'nightPrayer',
     name: 'Night prayer',
     blurb: 'A five-step examen at bedtime. Switch off the lamp at the end and your companion falls asleep.',
@@ -116,6 +123,11 @@ export function setAllFlags(on: boolean) {
   flags = Object.fromEntries(EXPERIMENTS.filter(x => x.whenOn).map(x => [x.id, on]));
   listeners.forEach(l => l());
   AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(flags)).catch(() => {});
+}
+
+/** Where "pray for others" goes: the lantern lake when its flag is on, else the vigil. */
+export function othersRoute(): '/explore' {
+  return (flags.lanternLake ? '/labs/lanterns' : '/explore') as '/explore';
 }
 
 /** Re-renders when any flag changes. */

@@ -28,6 +28,23 @@ Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touc
 
 ---
 
+## Cycle 9: Night prayer
+
+- **What it does:** A bedtime examen in a dim room: a round window with a crescent moon, floorboards, a lamp casting
+  warm light, and your companion lying beside it. A row of small moons shows the nights you've prayed this month.
+  Five steps with a progress line at the top: **Be still** (a glowing circle breathes three slow breaths),
+  **Give thanks**, **Notice** (close / far from God), **Let go** (type it, tap "Set it down", the words vanish and
+  "It's in God's hands tonight" fades in), **Rest** (Psalm 4:8). "Turn off the lamp" fades the room almost to black
+  over a couple of seconds, your companion is already asleep by then, and "Goodnight. Amen." fades in. You can also
+  tap the lamp itself. The answers are never saved; only the date goes toward the moons.
+- **Files:** `src/app/labs/night.tsx`, flags + dock.
+- **Flag:** `nightPrayer`. On: a "Night" button under Quests on the Pray tab.
+- **See it:** Labs → Night prayer.
+- **Commit:** 2e20c28
+- **Rating:** keep. Check on a phone that the text panel doesn't cover the pet and lamp when the keyboard is up on
+  small screens.
+- **Needs from you:** nothing.
+
 ## Cycle 8: Lane and Labs tidy-up (adjustment)
 
 - **What changed:** The lane shows 6 open circles, then a "Walk further (N more)" button that adds 6 at a time.

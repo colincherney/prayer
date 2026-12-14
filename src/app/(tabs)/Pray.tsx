@@ -42,7 +42,7 @@ import { useQuests } from '@/lib/quests';
 import { SKINS } from '@/components/winter/winterUi';
 import { useEvents } from '@/lib/winterEvent';
 import { PrayDock } from '@/experiments/PrayDock';
-import { groupsRoute, shareRoute } from '@/experiments/flags';
+import { groupsRoute, othersRoute, shareRoute } from '@/experiments/flags';
 
 const APath = Animated.createAnimatedComponent(Path);
 const ACircle = Animated.createAnimatedComponent(Circle);
@@ -578,7 +578,7 @@ function PrayLauncherContent() {
             xp={`+${XP.prayed} XP`}
             label="Pray for others"
             icon={(c, s) => <FlameIcon color={c} size={s} />}
-            onPress={() => router.push('/explore')}
+            onPress={() => router.push(othersRoute())}
           />
         </View>
         <View style={at(xMid, yBible)}>
