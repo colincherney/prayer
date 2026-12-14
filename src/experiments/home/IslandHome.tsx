@@ -13,7 +13,7 @@ import React, { memo, useCallback, useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
 import { petFeetOffset, ScreenPet } from '@/components/pets/ScreenPet';
 import { softHaptic } from '@/components/saint/authHaptics';
@@ -24,6 +24,7 @@ import { dayKey, hourAt, type Kept, readKept } from '@/experiments/bells/hours';
 import { EventChip } from '@/experiments/EventChip';
 import { EXPERIMENTS, groupsRoute, othersRoute, questsRoute, shareRoute, useFlags } from '@/experiments/flags';
 import { HOME, Land, PlacePicture, PlaceSprite, ScenerySprite, Sea, SEA_PAD, SPRITE } from '@/experiments/home/art';
+import { HomeHud } from '@/experiments/home/HomeHud';
 import {
   campFor,
   depthOf,
@@ -44,9 +45,9 @@ import {
 import { LabPicture } from '@/experiments/labPictures';
 import { MORNING_KEY, readMornings } from '@/experiments/morning/offering';
 import { parseSaved, savedDays } from '@/experiments/saved';
-import { BackButton, LF, useLabFonts } from '@/experiments/ui';
+import { LF, useLabFonts } from '@/experiments/ui';
 import { router } from '@/lib/nav';
-import { usePetProgress, XP_PER_LEVEL } from '@/lib/pet';
+import { usePetProgress } from '@/lib/pet';
 import { localDay, useQuests } from '@/lib/quests';
 import { useTrinkets } from '@/lib/trinkets';
 
@@ -140,22 +141,6 @@ function Walker({ k }: { k: number }) {
     <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, top: 0, zIndex: depthOf(WALK[at].r, WALK[at].c) + 1 }, style]}>
       <ScreenPet size={size} interactive />
     </Animated.View>
-  );
-}
-
-/** Your level, with a ring that fills as the XP for the next one comes in. */
-function LevelRing({ level, pct }: { level: number; pct: number }) {
-  const r = 18;
-  const round = 2 * Math.PI * r;
-  return (
-    <View style={styles.ring}>
-      <Svg width={44} height={44} viewBox="0 0 44 44" style={StyleSheet.absoluteFill}>
-        <Circle cx={22} cy={22} r={22} fill={NOOK.card} />
-        <Circle cx={22} cy={22} r={r} stroke="rgba(242,233,216,0.16)" strokeWidth={3} fill="none" />
-        <Circle cx={22} cy={22} r={r} stroke={NOOK.gold} strokeWidth={3} fill="none" strokeLinecap="round" strokeDasharray={`${round * Math.max(0.02, Math.min(1, pct))} ${round}`} transform="rotate(-90 22 22)" />
-      </Svg>
-      <Text style={styles.ringNum}>{level}</Text>
-    </View>
   );
 }
 
@@ -257,35 +242,7 @@ export function IslandHome({ preview = false }: { preview?: boolean }) {
       </View>
 
       {/* who you are walking with, and today's numbers */}
-      <View style={[styles.hud, { paddingTop: insets.top + 8 }]}>
-        {preview ? <BackButton bg="rgba(242,233,216,0.1)" color={NOOK.cream} /> : null}
-        <PressScale
-          accessibilityRole="button"
-          accessibilityLabel={`${name}, level ${progress.level}. ${progress.xpInLevel} of ${XP_PER_LEVEL} XP to the next level.`}
-          onPress={() => router.push('/pets')}
-          style={styles.who}>
-          <LevelRing level={progress.level} pct={progress.xpInLevel / XP_PER_LEVEL} />
-          {preview ? null : (
-            <View>
-              <Text numberOfLines={1} style={styles.petName}>{name}</Text>
-              <Text style={styles.petXp}>{progress.xpInLevel} / {XP_PER_LEVEL} XP</Text>
-            </View>
-          )}
-        </PressScale>
-        <View style={{ flex: 1 }} />
-        <View accessible accessibilityLabel={`${currentStreak}-day prayer streak`} style={styles.count}>
-          <Svg width={15} height={15} viewBox="0 0 24 24">
-            <Path d="M12 2.5 C15 6.5 18.5 9.5 18.5 14.5 A6.5 6.5 0 0 1 5.5 14.5 C5.5 11.5 7.5 10 8.5 7.5 C10 9 11.5 6 12 2.5 Z" fill="#F4B860" />
-          </Svg>
-          <Text style={styles.countText}>{currentStreak}</Text>
-        </View>
-        <PressScale accessibilityRole="button" accessibilityLabel={`Quests, ${questsDone} of 4 done today`} onPress={() => go('quests')} style={styles.count}>
-          <Svg width={15} height={15} viewBox="0 0 24 24">
-            <Path d="M6 3h11a2 2 0 0 1 2 2v12H8a2 2 0 0 0 0 4h11 M8 21a2 2 0 0 1-2-2V5 M10 8h6 M10 12h4" stroke={NOOK.gold} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          </Svg>
-          <Text style={styles.countText}>{questsDone}/4</Text>
-        </PressScale>
-      </View>
+      <HomeHud top={insets.top} back={preview} showName={!preview} name={name} level={progress.level} xpInLevel={progress.xpInLevel} streak={currentStreak} questsDone={questsDone} onQuests={() => go('quests')} />
 
       <View style={styles.hello}>
         <Text accessibilityRole="header" style={styles.helloText}>{greeting(hour)}</Text>
@@ -415,14 +372,6 @@ export function IslandHome({ preview = false }: { preview?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  hud: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, zIndex: 2 },
-  who: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  ring: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  ringNum: { fontFamily: LF.bold, fontSize: 16, color: NOOK.cream },
-  petName: { fontFamily: LF.semi, fontSize: 16, color: NOOK.cream, maxWidth: 130 },
-  petXp: { fontFamily: LF.medium, fontSize: 12.5, color: CREAM_SOFT, marginTop: 1 },
-  count: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: NOOK.card },
-  countText: { fontFamily: LF.bold, fontSize: 14.5, color: NOOK.cream },
   hello: { paddingHorizontal: 22, marginTop: 8, height: 52, zIndex: 2 },
   helloText: { fontFamily: LF.semi, fontSize: 26, lineHeight: 32, color: NOOK.cream, letterSpacing: -0.3 },
   helloSub: { fontFamily: LF.medium, fontSize: 14, lineHeight: 20, color: CREAM_SOFT },

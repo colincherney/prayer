@@ -24,14 +24,14 @@ export const ROOM = {
 };
 
 /** Sky colours from the top of the window down to the horizon. */
-const SKY: Record<DayPart, string[]> = {
+export const SKY: Record<DayPart, string[]> = {
   dawn: ['#4B4A8F', '#8C6BA8', '#E48C9A', '#F6B47B', '#FBD591'],
   day: ['#6FAEDD', '#8CC3E8', '#AED7F0', '#CDE7F5'],
   dusk: ['#2F2A5C', '#5E3F7A', '#B4557A', '#EE8F5F', '#F7BE73'],
   night: [NOOK.skyTop, NOOK.skyMid, NOOK.skyLow],
 };
 /** Far hill, near hill, and the trees on it. */
-const LAND: Record<DayPart, [string, string, string]> = {
+export const LAND: Record<DayPart, [string, string, string]> = {
   dawn: ['#6B5E9C', '#3F4A78', '#2F3960'],
   day: ['#6FA884', '#4C8A68', '#3A7054'],
   dusk: ['#4A3F78', '#2E2B58', '#232246'],
@@ -43,24 +43,29 @@ export const skyTop = (part: DayPart) => SKY[part][0];
 /** How thick the window frame is for a pane this wide. */
 export const frameT = (w: number) => Math.max(6, Math.round(w * 0.05));
 
-/** The sky through the glass. The sun is a separate piece, so it can rise between the sky and the hills. */
-export function WindowSky({ w, h, part }: { w: number; h: number; part: DayPart }) {
+/**
+ * The sky through the glass. The sun is a separate piece, so it can rise between the sky and the hills.
+ * `from` (a share of the height) keeps the top colour that far down, with the other bands gathered under it: the
+ * day home uses it to keep one colour behind its greeting. `bare` leaves out the moon, stars and clouds.
+ */
+export function WindowSky({ w, h, part, from = 0, bare = false }: { w: number; h: number; part: DayPart; from?: number; bare?: boolean }) {
   const bands = SKY[part];
+  const start = Math.max(0, Math.min(0.6, from));
   return (
     <Svg width={w} height={h}>
       <Rect width={w} height={h} fill={bands[0]} />
       {bands.slice(1).map((c, i) => {
-        const y = (h * 0.74 * (i + 1)) / bands.length;
+        const y = h * start + (h * (0.74 - start) * (i + 1)) / bands.length;
         const dip = (i % 2 ? -1 : 1) * h * 0.03;
         return <Path key={c} d={`M0 ${y} Q${w / 2} ${y + dip} ${w} ${y} V${h} H0 Z`} fill={c} />;
       })}
-      {part === 'night' ? (
+      {part === 'night' && !bare ? (
         <>
           <Stars w={w} h={h * 0.62} count={16} seed={5} />
           <Moon cx={w * 0.7} cy={h * 0.13} r={w * 0.08} sky={bands[0]} />
         </>
       ) : null}
-      {part === 'day' ? (
+      {part === 'day' && !bare ? (
         <G fill="#FFFFFF" opacity={0.92}>
           <Ellipse cx={w * 0.26} cy={h * 0.26} rx={w * 0.13} ry={h * 0.035} />
           <Circle cx={w * 0.22} cy={h * 0.24} r={w * 0.055} />
@@ -95,9 +100,13 @@ export function sunSpot(part: DayPart): { x: number; y: number; size: number } |
 }
 
 const BIRD = 'M0 0 Q3 -3.4 6 0 Q9 -3.4 12 0 Q9 -1.4 6 1.4 Q3 -1.4 0 0 Z';
+const CHAPEL_SPOT = { x: 0.2, y: 0.632 };
 
-/** The hills outside, a far chapel, trees, and birds when it is light. */
-export function WindowLand({ w, h, part }: { w: number; h: number; part: DayPart }) {
+/**
+ * The hills outside, a far chapel, trees, and birds when it is light (unless `birds` is false).
+ * `chapel` says where the chapel stands on the far hill, as shares of the width and height.
+ */
+export function WindowLand({ w, h, part, birds = true, chapel = CHAPEL_SPOT }: { w: number; h: number; part: DayPart; birds?: boolean; chapel?: { x: number; y: number } }) {
   const [far, near, tree] = LAND[part];
   const y = (k: number) => h * k;
   const s = w / 170;
@@ -109,7 +118,7 @@ export function WindowLand({ w, h, part }: { w: number; h: number; part: DayPart
         fill={far}
       />
       {/* the chapel from the pilgrim's map, a long way off */}
-      <G transform={`translate(${w * 0.2} ${y(0.632)}) scale(${s})`}>
+      <G transform={`translate(${w * chapel.x} ${y(chapel.y)}) scale(${s})`}>
         <Rect x={-6} y={-9} width={12} height={10} fill={near} />
         <Path d="M-8 -9 L0 -16 L8 -9 Z" fill={tree} />
         <Rect x={-1.6} y={-23} width={3.2} height={9} fill={near} />
@@ -127,7 +136,7 @@ export function WindowLand({ w, h, part }: { w: number; h: number; part: DayPart
         <Circle cx={w * 0.9} cy={y(0.785)} r={5.6 * s} />
         <Path d={`M${w * 0.1} ${y(0.86)} l${7 * s} ${-20 * s} l${7 * s} ${20 * s} Z`} />
       </G>
-      {part === 'dawn' || part === 'day' ? (
+      {birds && (part === 'dawn' || part === 'day') ? (
         <G fill={part === 'day' ? '#3F5F86' : '#3A3560'}>
           <Path d={BIRD} transform={`translate(${w * 0.2} ${y(0.3)}) scale(${s})`} />
           <Path d={BIRD} transform={`translate(${w * 0.32} ${y(0.22)}) scale(${s * 0.75})`} />

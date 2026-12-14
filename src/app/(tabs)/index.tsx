@@ -56,14 +56,18 @@ import {
 import { PrayerRoomName, usePrayerRoom } from '@/components/saint/prayerRoom';
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { useFlag } from '@/experiments/flags';
+import { HoursHome } from '@/experiments/home/HoursHome';
 import { IslandHome } from '@/experiments/home/IslandHome';
 
 export default function HomeScreen() {
   const { simple } = useAppDisplay();
   const { mode } = useAppearanceMode();
-  // Labs: the island home, when its flag is on (src/experiments/flags.ts). Simple display keeps its own page.
+  // Labs: another layout of this page, when its flag is on (src/experiments/flags.ts; only one can be on).
+  // Simple display keeps its own page.
   const islandHome = useFlag('islandHome');
+  const hoursHome = useFlag('hoursHome');
   if (simple) return <SimpleHome />;
+  if (hoursHome) return <HoursHome />;
   if (islandHome) return <IslandHome />;
   return mode === 'theme' ? <ThemeHomeScreen /> : <RoomHomeScreen />;
 }

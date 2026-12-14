@@ -206,6 +206,25 @@ const OWN: Record<string, () => React.ReactNode> = {
       <Rect x={40.4} y={40.4} width={1.6} height={4} fill="#7d5436" />
     </>
   ),
+  // the day home: the sun coming up over the hills, and the four parts of the day as dots under them
+  hoursHome: () => (
+    <>
+      <Rect x={0} y={0} width={48} height={30} fill="#4B4A8F" />
+      <Rect x={0} y={14} width={48} height={5} fill="#8C6BA8" />
+      <Rect x={0} y={19} width={48} height={5} fill="#E48C9A" />
+      <Rect x={0} y={24} width={48} height={6} fill="#F6B47B" />
+      <Circle cx={16} cy={28} r={11} fill={NOOK.glow} opacity={0.3} />
+      <Circle cx={16} cy={28} r={6.4} fill="#FFE9A8" />
+      <Path d="M0 28 C10 23 20 24 30 27.4 C38 30 44 28.6 48 26.4 V48 H0 Z" fill="#6B5E9C" />
+      <Path d="M0 34 C12 28.6 24 31.4 34 33.6 C41 35 45 33.4 48 32 V48 H0 Z" fill="#3F4A78" />
+      <Circle cx={39} cy={30} r={3.4} fill="#2F3960" />
+      <Rect x={38.5} y={31} width={1} height={3.6} fill="#2F3960" />
+      <Circle cx={12} cy={41.4} r={2.2} fill="#FFE9A8" />
+      <Circle cx={20} cy={41.4} r={1.6} fill={NOOK.cream} opacity={0.5} />
+      <Circle cx={28} cy={41.4} r={1.6} fill={NOOK.cream} opacity={0.5} />
+      <Circle cx={36} cy={41.4} r={1.6} fill={NOOK.cream} opacity={0.5} />
+    </>
+  ),
   islandHome: () => (
     <>
       <Ellipse cx={24} cy={30} rx={24} ry={12} fill="#1b2a4a" />

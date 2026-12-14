@@ -45,6 +45,7 @@ export const ELSEWHERE: Record<string, string> = {
   prayShelves: 'a layout of the Pray tab',
   prayDrawer: 'a layout of the Pray tab',
   islandHome: 'a layout of the Home tab',
+  hoursHome: 'a layout of the Home tab',
   pilgrimMap: 'where Quests leads',
   lanternLake: 'where Pray for others leads',
   letterShare: 'where Share a request leads',

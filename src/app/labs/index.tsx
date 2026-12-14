@@ -15,7 +15,8 @@ import { router } from '@/lib/nav';
 
 /** The ones to open first, with a few words on why. The Advent calendar only belongs here in December. */
 const FIRST: { id: string; why: string; december?: boolean }[] = [
-  { id: 'islandHome', why: 'A new Home tab' },
+  { id: 'hoursHome', why: 'A new Home tab' },
+  { id: 'islandHome', why: 'Or this Home tab' },
   { id: 'prayShelves', why: 'A new Pray tab' },
   { id: 'prayDrawer', why: 'Or this Pray tab' },
   { id: 'theWell', why: 'Set a worry down' },

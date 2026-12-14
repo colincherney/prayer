@@ -43,6 +43,8 @@ function drawAll(world) {
     const { PrayDock } = w.load(path.join(root, 'src/experiments/PrayDock.tsx'));
     const { EventChip } = w.load(path.join(root, 'src/experiments/EventChip.tsx'));
     w.render('Home tab: IslandHome', w.React.createElement(IslandHome));
+    const { HoursHome } = w.load(path.join(root, 'src/experiments/home/HoursHome.tsx'));
+    w.render('Home tab: HoursHome', w.React.createElement(HoursHome));
     w.render('Pray tab: PrayShelves', w.React.createElement(PrayShelves));
     w.render('Pray tab: PrayDrawer', w.React.createElement(PrayDrawer));
     w.render('Pray tab: PrayDock', w.React.createElement(PrayDock, { top: 46 }));
@@ -82,6 +84,8 @@ async function openAll(world, presses = 0) {
     const { PrayDrawer } = w.load(path.join(root, 'src/experiments/pray/PrayDrawer.tsx'));
     const { PrayDock } = w.load(path.join(root, 'src/experiments/PrayDock.tsx'));
     texts.IslandHome = await w.mount('Home tab: IslandHome', w.React.createElement(IslandHome), { presses });
+    const { HoursHome } = w.load(path.join(root, 'src/experiments/home/HoursHome.tsx'));
+    texts.HoursHome = await w.mount('Home tab: HoursHome', w.React.createElement(HoursHome), { presses });
     texts.PrayShelves = await w.mount('Pray tab: PrayShelves', w.React.createElement(PrayShelves), { presses });
     texts.PrayDrawer = await w.mount('Pray tab: PrayDrawer', w.React.createElement(PrayDrawer), { presses });
     texts.PrayDock = await w.mount('Pray tab: PrayDock', w.React.createElement(PrayDock, { top: 46 }), { presses });
@@ -127,7 +131,8 @@ test('labs render: flipping every Labs switch while the tab pages are open under
       const { PrayDrawer } = w.load(path.join(root, 'src/experiments/pray/PrayDrawer.tsx'));
       const { PrayDock } = w.load(path.join(root, 'src/experiments/PrayDock.tsx'));
       const { EventChip } = w.load(path.join(root, 'src/experiments/EventChip.tsx'));
-      const all = h(w.React.Fragment, null, h(Labs, { key: 'labs' }), h(IslandHome, { key: 'home' }), h(PrayShelves, { key: 'shelves' }), h(PrayDrawer, { key: 'drawer' }), h(PrayDock, { key: 'dock', top: 46 }), h(EventChip, { key: 'chip' }));
+      const { HoursHome } = w.load(path.join(root, 'src/experiments/home/HoursHome.tsx'));
+      const all = h(w.React.Fragment, null, h(Labs, { key: 'labs' }), h(IslandHome, { key: 'home' }), h(HoursHome, { key: 'hours' }), h(PrayShelves, { key: 'shelves' }), h(PrayDrawer, { key: 'drawer' }), h(PrayDock, { key: 'dock', top: 46 }), h(EventChip, { key: 'chip' }));
       await w.mount('Labs list with the tab pages open', all, { presses: 400 });
       const switches = w.mount.did.filter(d => /switch |All on|All off/.test(d)).length;
       assert.ok(switches > 50, `only ${switches} switches were flipped`);

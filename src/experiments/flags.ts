@@ -27,6 +27,15 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'hoursHome',
+    kind: 'redesign',
+    name: 'The day',
+    blurb: 'The Home tab as the day you are in. The sky is the hour it is, with your companion on the hill, and under it only what belongs to this part of the day. Morning, midday, evening and night are one tap apart, and what you have done today is ticked.',
+    route: '/labs/home-hours',
+    whenOn: 'Replaces the Home tab with the day.',
+    group: 'home',
+  },
+  {
     id: 'prayDrawer',
     kind: 'redesign',
     name: 'Pray drawer',
