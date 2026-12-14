@@ -48,6 +48,7 @@ const CREAM = '#F6EBD6';
 const CREAM_SOFT = 'rgba(246,235,214,0.66)';
 const WINDOW = '#F7C66A';
 const BRASS = '#C9A253';
+const OPEN_STEP = 6;
 
 /* ---------------------------------------------- data ---------------------------------------------- */
 
@@ -207,6 +208,8 @@ export default function Lane() {
   const [joining, setJoining] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [knocking, setKnocking] = useState<string | null>(null);
+  // The lane stays walkable: a handful of open circles, then more on request.
+  const [openShown, setOpenShown] = useState(OPEN_STEP);
 
   const onCode = (t: string) => {
     const upper = t.toUpperCase();
@@ -327,9 +330,14 @@ export default function Lane() {
             <Text style={styles.section}>Further down the lane</Text>
             <Text style={[styles.meta, { paddingHorizontal: 22, marginBottom: 8 }]}>Open circles anyone can join. Tap a cottage to knock.</Text>
             <View>
-              <Path_ w={W} rows={pub.length} rowH={rowH} top={0} />
-              {lane(pub, 'open')}
+              <Path_ w={W} rows={Math.min(openShown, pub.length)} rowH={rowH} top={0} />
+              {lane(pub.slice(0, openShown), 'open')}
             </View>
+            {pub.length > openShown ? (
+              <PressScale accessibilityRole="button" onPress={() => setOpenShown(n => n + OPEN_STEP)} style={styles.build}>
+                <Text style={styles.buildText}>Walk further ({pub.length - openShown} more)</Text>
+              </PressScale>
+            ) : null}
           </>
         ) : null}
       </ScrollView>

@@ -105,6 +105,12 @@ export function groupsRoute(): '/groups' {
   return (flags.groupVillage ? '/labs/village' : '/groups') as '/groups';
 }
 
+export function setAllFlags(on: boolean) {
+  flags = Object.fromEntries(EXPERIMENTS.filter(x => x.whenOn).map(x => [x.id, on]));
+  listeners.forEach(l => l());
+  AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(flags)).catch(() => {});
+}
+
 /** Re-renders when any flag changes. */
 export function useFlag(id: string): boolean {
   return useSyncExternalStore(subscribe, () => !!flags[id]);
