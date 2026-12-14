@@ -19,6 +19,13 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'gratitudeJar',
+    name: 'Gratitude jar',
+    blurb: 'Each thing you\u2019re thankful for becomes a paper star dropped into a glass jar. One jar a month.',
+    route: '/labs/jar',
+    whenOn: 'Adds a "Thanks" button under Quests on the Pray tab.',
+  },
+  {
     id: 'prayerBeads',
     name: 'Prayer beads',
     blurb: 'Swipe a strand of wooden beads through your fingers, one prayer per bead. Rosary or a simple strand of 33.',
