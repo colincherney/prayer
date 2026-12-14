@@ -28,6 +28,22 @@ Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touc
 
 ---
 
+## Cycle 22: Streak fire (redesign of the streak display)
+
+- **What it does:** The prayer streak as a stone fireplace with a mantel. The fire is built from the streak: one log
+  per day up to seven, and the flames grow taller and more numerous (2 to 5 flicker independently). At 0 it's a cold
+  hearth with ash. The title reads "7-day fire" or "The hearth is cold", with a plain line on how long it lasts
+  ("Still warm from yesterday. Pray for someone today to add a log before midnight."). Your companion sits by it,
+  warmed, dozing once the fire is big. Stats: now / longest / days prayed. Below, twelve weeks of embers in a weekday
+  grid (today outlined). "Pray for someone" if you haven't today (honors the lantern-lake flag).
+- **Backend:** none new. `fetchOfferedPrayerHistory` + `getPrayerStreak`, the same as the streak widget.
+- **Files:** `src/app/labs/fire.tsx`, flags + dock.
+- **Flag:** `streakFire`. On: a "Fire" button under Quests on the Pray tab.
+- **See it:** Labs → Streak fire.
+- **Commit:** e5f455c
+- **Rating:** keep. The Me tab's streak chip could open this on Android (on iOS it already opens Live Activity controls).
+- **Needs from you:** nothing.
+
 ## Cycle 21: Sit with God (hourglass)
 
 - **What it does:** Silent prayer with a wooden hourglass, your companion beside it. Pick 2, 5, 10 or 20 minutes and
