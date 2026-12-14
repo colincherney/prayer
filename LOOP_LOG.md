@@ -28,6 +28,25 @@ Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touc
 
 ---
 
+## Cycle 16: Pilgrim's map (redesign of Quests)
+
+- **What it does:** Quests on a parchment map drawn in brown ink: hills, little trees, a dotted road winding up from
+  "the village" to "the chapel" on the hill. Today's four quests are milestones in their category colors (dashed
+  outline = not started, solid = under way, filled with a check = done). The bonus quest is a star off on a dashed
+  side path. Your companion stands on the road at your last milestone and walks (spring) to the next when you finish
+  one; after all four it reaches the chapel and its windows light gold. Tap a milestone: the quest text, XP, readings,
+  and "Take this road" → "I walked it", or "Another road" (reroll). A link goes to the full quest book (weekly journey,
+  keepsakes, Bible reader).
+- **Backend:** none new. `useQuests()`: the same accept, reroll and `complete_quest` as `quests.tsx`, plus a pet XP
+  and keepsake reload afterward.
+- **Files:** `src/app/labs/pilgrim.tsx`, `src/experiments/flags.ts` (`questsRoute()`), `src/app/(tabs)/Pray.tsx`.
+- **Flag:** `pilgrimMap`. On: the Quests badge on the Pray tab opens the map.
+- **See it:** Labs → Pilgrim's map.
+- **Commit:** f720e78
+- **Rating:** needs work. Level-up and keepsake celebrations from the quest book aren't repeated here (just a line of
+  text), and the reading isn't opened in the Bible reader from the map yet.
+- **Needs from you:** nothing.
+
 ## Cycle 15: Advent calendar
 
 - **What it does:** A painted wooden cabinet with snow along the top and 25 colored doors in a 5×5 grid, your
