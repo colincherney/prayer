@@ -28,6 +28,31 @@ Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touc
 
 ---
 
+## Cycle 8: Lane and Labs tidy-up (adjustment)
+
+- **What changed:** The lane shows 6 open circles, then a "Walk further (N more)" button that adds 6 at a time.
+  Labs has an "All on / All off" button top-right that flips every flag that has an in-app entry point.
+- **Files:** `src/app/labs/village.tsx`, `src/app/labs/index.tsx`, `src/experiments/flags.ts` (`setAllFlags`).
+- **Commit:** 3ab1f88
+- **Rating:** keep.
+
+## Cycle 7: The lane (redesign of Groups)
+
+- **What it does:** Groups as a lane at dusk under the stars. Each of your circles is a cottage (roof color picked from
+  the group id) with one lit window per person praying (attic window once there are more than four), chimney smoke
+  drifting up, and a wooden sign with the group name. A private circle's door has a keyhole. A winding dashed path
+  runs down between them. A brass plate at the top takes a code (paste the whole share message and it pulls out the
+  code, same as now) and you "Knock". Open circles are dimmer cottages further down; tap one to show "Knock and join".
+  "Build a cottage of your own" goes to Create group.
+- **Backend:** none new. The same two reads and the same `join_group` RPC as `groups.tsx`, and it shares its cache key.
+- **Files:** `src/app/labs/village.tsx`, `src/experiments/flags.ts` (`groupsRoute()`), `src/app/(tabs)/Pray.tsx`.
+- **Flag:** `groupVillage`. On: "Pray with group" on the Pray tab opens the lane.
+- **See it:** Labs → The lane.
+- **Commit:** d13a22e
+- **Rating:** needs work. Charming, but long group names on the sign and 50 open circles make a very long lane. Open
+  circles should probably be capped at around 8 with a "more" link.
+- **Needs from you:** nothing.
+
 ## Cycle 6: Gratitude jar
 
 - **What it does:** A glass jar with a wooden lid and twine stands on a shelf. Type something you're thankful for and

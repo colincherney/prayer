@@ -19,6 +19,13 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'nightPrayer',
+    name: 'Night prayer',
+    blurb: 'A five-step examen at bedtime. Switch off the lamp at the end and your companion falls asleep.',
+    route: '/labs/night',
+    whenOn: 'Adds a "Night" button under Quests on the Pray tab.',
+  },
+  {
     id: 'groupVillage',
     name: 'The lane',
     blurb: 'Groups as cottages on a lane at dusk. A lit window for each person praying; knock to join an open circle.',
