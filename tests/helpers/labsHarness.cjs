@@ -355,7 +355,7 @@ function makeMocks(env, R) {
     {
       __esModule: true,
       StyleSheet,
-      Platform: { OS: 'ios', Version: 18, select: o => (o.ios !== undefined ? o.ios : o.default) },
+      Platform: { OS: env.os || 'ios', Version: 18, select: o => (o[env.os || 'ios'] !== undefined ? o[env.os || 'ios'] : o.default) },
       useWindowDimensions: () => ({ width: env.width, height: env.height, fontScale: 1, scale: 3 }),
       Dimensions: { get: () => ({ width: env.width, height: env.height, fontScale: 1, scale: 3 }), addEventListener: () => ({ remove() {} }) },
       PixelRatio: { get: () => 3, roundToNearestPixel: n => n },

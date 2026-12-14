@@ -120,6 +120,96 @@ export function hitBox(place: Place): { left: number; top: number; width: number
   return { left: x - 26, top: y - place.tall, width: 52, height: place.tall + 13 };
 }
 
+/** In the whole view the island is drawn a little wider than the screen, so its corners come right to the edges. */
+export const VISIBLE_W = 372;
+/** Close up it is drawn this many times larger than that, and you drag it about to look around. */
+export const CLOSE = 1.65;
+/** Under the island: the card, and the two buttons. Over the island's foot: a row of small round buttons. */
+export const CARD_H = 84;
+export const BTN_H = 50;
+export const CONTROLS_H = 54;
+/** Room kept over the tallest roof for the name of a place you have picked. */
+export const TAG_H = 36;
+
+/** Every size on the island page, worked out from the screen. */
+export type IslandView = {
+  close: boolean;
+  /** Whether the screen is tall enough for the greeting. */
+  greet: boolean;
+  /** Whether the window is tall enough to open close up. On a very short phone it opens on the whole island. */
+  roomy: boolean;
+  /** How far down the name row and the greeting reach. They lie over the top of the window. */
+  headH: number;
+  /** The window onto the island: the full width, from the top of the page down to the card. */
+  viewH: number;
+  /** What is under the window: the card, the two buttons, and the tab bar (or the bottom edge, from Labs). */
+  panelH: number;
+  bottomPad: number;
+  /** The scale of the island's drawing box, and its size on the screen. */
+  k: number;
+  stageW: number;
+  stageH: number;
+  /** What the window slides over (the window's own size in the whole view), and where the drawing box sits in it. */
+  contentW: number;
+  contentH: number;
+  stageX: number;
+  stageY: number;
+};
+
+export function islandView(p: { w: number; h: number; top: number; bottom: number; preview: boolean; close: boolean }): IslandView {
+  const bottomPad = p.preview ? p.bottom + 12 : 92;
+  const panelH = 10 + CARD_H + 10 + BTN_H + bottomPad;
+  const viewH = p.h - panelH;
+  const greet = p.h >= 640;
+  const headH = p.top + 8 + 44 + (greet ? 60 : 8);
+  const whole = { greet, roomy: viewH - headH >= 280, headH, viewH, panelH, bottomPad };
+  if (!p.close) {
+    // The whole island: as wide as the screen allows, smaller on a short phone. The top 8 of the drawing box is
+    // empty (the chapel's cross starts at 10), so that much may run up into the room kept for a name.
+    const free = viewH - headH - TAG_H - 8;
+    const k = Math.max(0.5, Math.min(p.w / VISIBLE_W, 1.5, free / (VIEW_H - 8)));
+    const stageW = VIEW_W * k;
+    const stageH = VIEW_H * k;
+    const stageY = headH + TAG_H - 8 * k + Math.max(0, (free - (stageH - 8 * k)) / 2);
+    return { ...whole, close: false, k, stageW, stageH, contentW: p.w, contentH: viewH, stageX: (p.w - stageW) / 2, stageY };
+  }
+  // Close up: larger than the window. There is sea to either side, the chapel's roof and its name clear the greeting
+  // when the window is at the top, and the front corner can be lifted clear of the small buttons.
+  const k = Math.min(2.1, (CLOSE * p.w) / VISIBLE_W);
+  const stageW = VIEW_W * k;
+  const stageH = VIEW_H * k;
+  const stageX = Math.round(30 * k);
+  const stageY = headH + TAG_H + 4;
+  return {
+    ...whole,
+    close: true,
+    k,
+    stageW,
+    stageH,
+    contentW: Math.max(p.w, Math.ceil(stageW + 2 * stageX)),
+    contentH: Math.max(viewH, Math.ceil(stageY + stageH + CONTROLS_H + 14)),
+    stageX,
+    stageY,
+  };
+}
+
+/** The middle of a place's building in the drawing box: the point the window is centred on for it. */
+export function middleOf(place: Place): Pt {
+  const { x, y } = tileXY(place.r, place.c);
+  return { x, y: y - place.tall / 2 };
+}
+
+/**
+ * How far to slide the window so a point of the drawing box sits in the middle of what is in view: between the
+ * greeting and the small buttons, and a little low, since a picked place has its name over its roof.
+ */
+export function centreOn(v: IslandView, w: number, at: Pt): Pt {
+  if (!v.close) return { x: 0, y: 0 };
+  const within = (n: number, max: number) => Math.round(Math.max(0, Math.min(Math.max(0, max), n)));
+  const midY = (v.headH + v.viewH - CONTROLS_H) / 2 + TAG_H / 2;
+  return { x: within(v.stageX + at.x * v.k - w / 2, v.contentW - w), y: within(v.stageY + at.y * v.k - midY, v.contentH - v.viewH) };
+}
+
 export function greeting(hour: number): string {
   if (hour >= 4 && hour < 12) return 'Good morning';
   if (hour >= 12 && hour < 17) return 'Good afternoon';

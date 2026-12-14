@@ -54,7 +54,7 @@ export function HomeHud({
   onQuests: () => void;
 }) {
   return (
-    <View style={[styles.hud, { paddingTop: top + 8 }]}>
+    <View pointerEvents="box-none" style={[styles.hud, { paddingTop: top + 8 }]}>
       {back ? <BackButton bg="rgba(242,233,216,0.1)" color={NOOK.cream} /> : null}
       <PressScale
         accessibilityRole="button"

@@ -163,3 +163,59 @@ test('island home: the card stops pointing at something that is already done tod
   assert.equal(h.suggest(22, 4, on, false, t(22, { nights: [day], questsDone: 4 })), 'others');
   assert.equal(h.suggest(22, 2, on, false, t(22, { nights: [day], questsDone: 2 })), 'quests');
 });
+
+const PHONES = [
+  { name: 'iPhone 14', w: 390, h: 844, top: 47, bottom: 34 },
+  { name: 'iPhone 15 Pro Max', w: 430, h: 932, top: 59, bottom: 34 },
+  { name: 'iPhone SE', w: 375, h: 667, top: 20, bottom: 0 },
+  { name: 'the smallest phone', w: 320, h: 568, top: 20, bottom: 0 },
+  { name: 'iPad', w: 820, h: 1180, top: 24, bottom: 20 },
+];
+
+test('island home: the whole island fits in its window on every phone, from the tab and from Labs', () => {
+  for (const p of PHONES) for (const preview of [false, true]) {
+    const v = h.islandView({ ...p, preview, close: false });
+    const tag = `${p.name}${preview ? ' (Labs)' : ''}`;
+    assert.equal(v.viewH + v.panelH, p.h, `${tag}: the window and what is under it make the screen`);
+    assert.equal(v.contentW, p.w);
+    assert.equal(v.contentH, v.viewH, `${tag}: nothing to slide in the whole view`);
+    assert.ok(v.k >= 0.5 && v.k <= 1.5, `${tag}: scale ${v.k}`);
+    // the land (not the empty corners of its box) is inside the screen across, under the greeting, and above the window's foot
+    for (const q of h.PLACES) {
+      const b = h.hitBox(q);
+      assert.ok(v.stageX + b.left * v.k >= 0 && v.stageX + (b.left + b.width) * v.k <= p.w, `${tag}: ${q.id} is on the screen across`);
+      assert.ok(v.stageY + b.top * v.k - 34 >= v.headH - 1, `${tag}: ${q.id} and its name are clear of the greeting`);
+      assert.ok(v.stageY + (b.top + b.height) * v.k <= v.viewH, `${tag}: ${q.id} is above the card`);
+    }
+    assert.deepEqual(h.centreOn(v, p.w, h.middleOf(h.PLACE.quests)), { x: 0, y: 0 });
+    assert.equal(v.greet, p.h >= 640);
+  }
+  const small = PHONES.find(p => p.w === 320);
+  assert.equal(h.islandView({ ...small, preview: false, close: true }).roomy, false, 'the smallest phone opens on the whole island');
+  for (const p of PHONES) if (p.w >= 375) assert.equal(h.islandView({ ...p, preview: false, close: true }).roomy, true, `${p.name} opens close up`);
+});
+
+test('island home: close up, the island is larger than its window and every place can be brought into view', () => {
+  for (const p of PHONES) for (const preview of [false, true]) {
+    const v = h.islandView({ ...p, preview, close: true });
+    const whole = h.islandView({ ...p, preview, close: false });
+    const tag = `${p.name}${preview ? ' (Labs)' : ''}`;
+    assert.ok(v.k >= whole.k * 1.3, `${tag}: close up is really closer (${v.k.toFixed(2)} against ${whole.k.toFixed(2)})`);
+    assert.ok(v.contentW >= p.w && v.contentH >= v.viewH, `${tag}: there is never less to see than the window`);
+    assert.ok(v.stageX >= 0 && v.stageX + v.stageW <= v.contentW, `${tag}: the island is inside what the window slides over`);
+    assert.ok(v.stageY + v.stageH <= v.contentH);
+    for (const q of h.PLACES) {
+      const to = h.centreOn(v, p.w, h.middleOf(q));
+      assert.ok(to.x >= 0 && to.x <= v.contentW - p.w && to.y >= 0 && to.y <= v.contentH - v.viewH, `${tag}: ${q.id} never slides the window past its edge`);
+      const b = h.hitBox(q);
+      const left = v.stageX + b.left * v.k - to.x;
+      const top = v.stageY + b.top * v.k - to.y;
+      // a building taller than the gap is allowed to lose its foot or roof; its middle must be in view
+      const midY = top + (b.height * v.k) / 2;
+      assert.ok(left >= 0 && left + b.width * v.k <= p.w, `${tag}: ${q.id} is on the screen across once it is centred`);
+      assert.ok(midY >= v.headH && midY <= v.viewH - h.CONTROLS_H + 18, `${tag}: ${q.id} is between the greeting and the small buttons once it is centred`);
+      // its name, over its roof, is not hidden behind the greeting (a tall building on a short phone may need a drag)
+      if (b.height * v.k + 34 <= v.viewH - h.CONTROLS_H - v.headH) assert.ok(top - 34 >= v.headH - 1, `${tag}: the name over ${q.id} is under the greeting`);
+    }
+  }
+});

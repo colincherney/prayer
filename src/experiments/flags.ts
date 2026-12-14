@@ -57,7 +57,7 @@ export const EXPERIMENTS: Experiment[] = [
     id: 'islandHome',
     kind: 'redesign',
     name: 'Island home',
-    blurb: 'The Home tab as one small island with a building for each part of the app: the chapel to pray now, a lantern line for others, a post box, a lectern, cottages, a signpost for quests. Labs features you switch on get a building too.',
+    blurb: 'The Home tab as an island you drag about to look around, with a building for each part of the app: the chapel to pray now, a lantern line for others, a post box, a lectern, cottages, a signpost for quests. Labs features you switch on get a building too.',
     route: '/labs/home-island',
     whenOn: 'Replaces the Home tab with the island.',
     group: 'home',

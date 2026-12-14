@@ -120,6 +120,23 @@ for (const world of WORLDS) {
  * "All off") while the new Home page, both new Pray pages and the Pray dock are on screen with it: a page that
  * calls a different number of hooks when its flag changes would break here.
  */
+test('labs render: the island home on Android (one scroll view inside another), close up and whole, every button pressed', async () => {
+  for (const world of [WORLDS[1], WORLDS[2]]) {
+    for (const left of [null, 'whole', 'close', 'sideways']) {
+      const w = makeWorld({ ...world, os: 'android', tiny: true, storage: left ? { 'saint.labs.island.view': left } : {} });
+      await atHour(world.hour, async () => {
+        const flags = w.load(path.join(root, 'src/experiments/flags.ts'));
+        flags.setAllFlags(true);
+        const { IslandHome } = w.load(path.join(root, 'src/experiments/home/IslandHome.tsx'));
+        const text = await w.mount(`Android island, left ${left}`, w.React.createElement(IslandHome), { presses: 60 });
+        assert.match(text, /Pray right now/);
+        assert.ok(w.mount.did.some(d => /See the whole island|Look closer/.test(d)), `the view button was pressed (${world.width} wide, left ${left}): ${w.mount.did.slice(0, 6).join(' | ')}`);
+      });
+      assert.deepEqual(w.problems, [], `${world.name}, left ${left}`);
+    }
+  }
+});
+
 test('labs render: flipping every Labs switch while the tab pages are open underneath', async () => {
   for (const world of [WORLDS[1], WORLDS[2]]) {
     const w = makeWorld({ ...world, tiny: true, storage: {} });
