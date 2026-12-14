@@ -42,6 +42,7 @@ import { useQuests } from '@/lib/quests';
 import { SKINS } from '@/components/winter/winterUi';
 import { useEvents } from '@/lib/winterEvent';
 import { PrayDock } from '@/experiments/PrayDock';
+import { shareRoute } from '@/experiments/flags';
 
 const APath = Animated.createAnimatedComponent(Path);
 const ACircle = Animated.createAnimatedComponent(Circle);
@@ -564,7 +565,7 @@ function PrayLauncherContent() {
             xp={`+${XP.share} XP`}
             label="Share a prayer request"
             icon={(c, s) => <ShareIcon color={c} size={s} />}
-            onPress={() => router.push('/prayerRequest')}
+            onPress={() => router.push(shareRoute())}
           />
         </View>
         <View style={at(xRight, yTop)}>

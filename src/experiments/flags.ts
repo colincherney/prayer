@@ -19,6 +19,13 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'letterShare',
+    name: 'Letter to heaven',
+    blurb: 'Share a prayer by writing a letter. It folds into an envelope, gets a wax seal and rises away.',
+    route: '/labs/letter',
+    whenOn: 'Replaces "Share request" on the Pray tab and "share a prayer" in groups with the letter.',
+  },
+  {
     id: 'breathPrayer',
     name: 'Breath prayer',
     blurb: 'Pray one short line on the breath, in and out, with your companion breathing beside you.',
@@ -65,6 +72,11 @@ export function setFlag(id: string, on: boolean) {
   flags = { ...flags, [id]: on };
   listeners.forEach(l => l());
   AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(flags)).catch(() => {});
+}
+
+/** Where "share a prayer" goes: the letter redesign when its flag is on, else the current screen. */
+export function shareRoute(): '/prayerRequest' {
+  return (flags.letterShare ? '/labs/letter' : '/prayerRequest') as '/prayerRequest';
 }
 
 /** Re-renders when any flag changes. */
