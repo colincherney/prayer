@@ -15,6 +15,8 @@
 6. **Candle wall, everyone else's candles.** Until the table exists, the other candles are stand-ins drawn from the
    clock (about 18 at a time, stable as time passes), so the wall isn't empty. Should the live version show
    only real candles, even if it's sparse at first?
+7. **Rosary.** Prayer beads include a full Catholic rosary next to a simple strand. If the app should stay
+   non-denominational, drop the rosary tab and keep the simple strand.
 
 ## How to see things
 
@@ -25,6 +27,34 @@ Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touc
 (stays at the 13 failures that were already there), and `npx expo export --platform ios` once in a while to prove it bundles.
 
 ---
+
+## Cycle 5: Candle wall, second pass (adjustment)
+
+- **What changed:** Your companion now sits on the chapel floor by the stand, lit warm by the candles, and hops when
+  you light a candle or stop to pray at one. Seven embers drift up off the candles and fade (off with Reduce Motion).
+  The stand now scales to fit between the title and the button, so it doesn't run into the button on an SE or mini.
+- **Files:** `src/app/labs/candles.tsx`.
+- **Flag:** `candleWall` (unchanged).
+- **Commit:** e22eba0
+- **Rating:** keep. The pet makes it feel like the app instead of a separate thing.
+
+## Cycle 4: Prayer beads
+
+- **What it does:** A strand of wooden beads hangs down the top half of the screen on a cord that sways. Swipe up to
+  pull the next bead into the lit band where your fingers hold it: it grows a little, clicks (soft haptic on small
+  beads, firmer on large ones), and the prayer for that bead fills the card below. A flick moves two beads at most.
+  **Rosary** follows the day's mysteries (Joyful Mon/Sat, Sorrowful Tue/Fri, Glorious Wed/Sun, Luminous Thu) with
+  the Creed on the cross, an Our Father on each large bead, Hail Marys counted "4 of 10", and Hail, Holy Queen on the
+  medal. **Simple beads** is 33 beads for one short prayer (Jesus Prayer / trust / thanks). Back and Next buttons do
+  the same without swiping. Your place is kept for the day.
+- **Files:** `src/app/labs/beads.tsx`, `src/experiments/beads/prayers.ts`, flags + dock.
+- **Flag:** `prayerBeads`. On: a "Beads" button under Quests on the Pray tab.
+- **See it:** Labs → Prayer beads.
+- **Commit:** 4e5de2d
+- **Rating:** needs work. The idea is strong. The swipe feel needs tuning on a real phone (spacing 46, spring 18/180).
+  Is the rosary right for your audience? The app reads as broadly Christian, so I added the simple strand as the
+  non-Catholic option. Your call (see Questions).
+- **Needs from you:** nothing.
 
 ## Cycle 3: Letter to heaven (redesign of Share a prayer)
 
