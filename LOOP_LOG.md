@@ -8,7 +8,7 @@ the other off. With all of them off the app is exactly as it was.
 | Version | What it is | Switch | Cycle |
 | --- | --- | --- | --- |
 | The day | The Home tab as the day you are in: the sky at this hour with your companion on the hill, and under it only what belongs to this part of the day. Morning, midday, evening and night are one tap apart | `hoursHome` | 45 |
-| Island home | The Home tab as one island, a building for each part of the app, your companion walking it | `islandHome` | 39 |
+| Island home | The Home tab as one island, a building for each part of the app, your companion walking it. Since cycle 47 it is drawn larger than the screen and you drag it about to look around, with a button for the whole island | `islandHome` | 39, 41, 47 |
 | Pray shelves | The Pray tab as a scrolling page: companion and level, quests, the four ways of praying, then shelves of pictures for every feature | `prayShelves` | 40 |
 | Pray drawer | The Pray tab with the companion kept big, only the four ways of praying under it, and everything else in a drawer you pull up | `prayDrawer` | 42 |
 
@@ -96,6 +96,44 @@ draw; `svgprev.py` paints those paths with Pillow). They show shapes, colors and
 of plain Views, gradients (drawn flat), text, or animation, so those are still unchecked until you run it.
 
 ---
+
+## Cycle 47: Island home, bigger, and you can look around it (rework of cycle 39)
+
+- **Why:** you said "maybe a prayer island is default with like dragon city kinda layout". The island from cycle
+  39 fitted the whole island on the screen, which made every building about the size of a thumbnail and crowded
+  them together. This is the same island seen closer.
+- **What changed:**
+  - The island is drawn about 1.65 times larger, so it is bigger than the screen, and you drag it in any direction
+    to look around. Buildings are large enough to read (the chapel is about 150 points tall on an iPhone 14).
+  - The sea now runs edge to edge and up behind the greeting, where it fades into the night sky. Whatever you
+    drag up there slides behind the greeting instead of over it.
+  - It opens with the place the card is pointing at ("Right now") in the middle.
+  - Tap a place and the island glides to bring it to the middle, with its name over its roof. Tap again to go.
+  - A small round button at the island's foot (a magnifying glass) switches to the whole island on one screen,
+    which is the old view, and back. The phone remembers which one you left it in. The very smallest phone
+    (320 points wide) opens on the whole island, since its window is too short for the close view to be useful.
+  - "More" and the season's event moved from the island's corners to that same row, so they stay put while the
+    island moves.
+- **How the dragging works:** it is the phone's own scrolling (one scroll view that moves both ways on iOS; one
+  inside another on Android, which slides one way at a time). I chose that over a hand-written drag on purpose:
+  after the Pilgrim's map crash I did not want new code on the animation thread on the first screen of the app.
+  It also means the drag has the momentum and the soft bounce at the edges that the rest of iOS has.
+- **Files:** `src/experiments/home/places.ts` (every size on the page is now worked out in one tested function,
+  `islandView`, plus `centreOn`), `src/experiments/home/IslandHome.tsx`, `src/experiments/home/HomeHud.tsx`,
+  `tests/labs-home-places.test.cjs` (two new tests: on five screen sizes the whole island fits, and close up every
+  place can be brought into view with its name clear of the greeting), `tests/labs-render.test.cjs` (the island is
+  also run as Android, in both views, with every button pressed), `tests/helpers/labsHarness.cjs`.
+- **Flag:** `islandHome` (unchanged).
+- **How to see it:** Labs, "Island home". Drag the island. Tap a building. Press the magnifying glass.
+- **Checked:** type checker and linter clean; 225 tests, the same 13 failing as before the loop; full iOS bundle
+  built. I drew the page close up and whole on 320, 375, 390 and 430 wide screens and looked at each; that is how I
+  found the chapel's name hiding under the greeting and the moon sitting in front of the trees, both fixed.
+  Not seen on a phone: the drag itself, the glide when you tap, and the two fades.
+- **Commit:** cb70895
+- **Rating:** needs work until you have dragged it on a phone. If the drag feels right I think this is the
+  version of the island to keep.
+- **Needs from you:** whether dragging feels good, and whether it should open close up (as now) or on the whole
+  island.
 
 ## Cycle 46: A broken experiment can no longer take the app down (hardening)
 
