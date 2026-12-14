@@ -22,6 +22,7 @@ import { prayerHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
 import { useTheme } from '@/components/saint/theme';
 import { hash01 } from '@/experiments/candles/service';
+import { parseSaved, savedDays } from '@/experiments/saved';
 import { LabPage, LF } from '@/experiments/ui';
 import { usePetProgress } from '@/lib/pet';
 import { localDay } from '@/lib/quests';
@@ -64,7 +65,7 @@ const PALETTES: Record<Scene, [string, string, string]> = {
 };
 
 const dayIndex = (day: string) => Math.floor(new Date(`${day}T12:00:00`).getTime() / 86400000);
-const cardFor = (day: string) => PLACES[Math.floor(hash01(dayIndex(day) * 1.37) * PLACES.length)];
+const cardFor = (day: string) => PLACES[Math.floor(hash01(dayIndex(day) * 1.37) * PLACES.length)] ?? PLACES[0];
 
 function SceneArt({ scene, w, h }: { scene: Scene; w: number; h: number }) {
   const [sky, mid, low] = PALETTES[scene];
@@ -172,7 +173,7 @@ export default function Postcards() {
 
   useEffect(() => {
     AsyncStorage.getItem(KEY).then(v => {
-      const list: string[] = v ? JSON.parse(v) : [];
+      const list = savedDays(parseSaved(v));
       const fresh = !list.includes(today);
       const next = fresh ? [today, ...list].slice(0, 120) : list;
       setDays(next);

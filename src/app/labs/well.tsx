@@ -30,6 +30,7 @@ import { petFeetOffset, ScreenPet } from '@/components/pets/ScreenPet';
 import { authHaptic, prayerHaptic, softHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
 import { Moon, NOOK, Stars } from '@/experiments/art';
+import { parseSaved } from '@/experiments/saved';
 import { BackButton, LF, useLabFonts } from '@/experiments/ui';
 import { Bucket, StoneArt, WELL, WellBack, WellFront } from '@/experiments/well/art';
 import { addStone, CARE_MAX, type Comfort, comfortFor, overWell, readTally, STONE_SIZE, type Tally, tallyLine, weigh, type Weight } from '@/experiments/well/cares';
@@ -87,7 +88,7 @@ export default function TheWell() {
   useEffect(() => {
     let live = true;
     AsyncStorage.getItem(KEY)
-      .then(v => live && setTally(readTally(v ? JSON.parse(v) : null)))
+      .then(v => live && setTally(readTally(parseSaved(v))))
       .catch(() => live && setTally({ total: 0 }));
     return () => {
       live = false;

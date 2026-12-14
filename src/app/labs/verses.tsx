@@ -21,6 +21,7 @@ import { authHaptic, prayerHaptic, softHaptic } from '@/components/saint/authHap
 import { PressScale } from '@/components/saint/GroupKit';
 import { useTheme } from '@/components/saint/theme';
 import { hash01 } from '@/experiments/candles/service';
+import { parseSaved, savedCounts } from '@/experiments/saved';
 import { LabPage, LF } from '@/experiments/ui';
 
 type Verse = { ref: string; text: string };
@@ -159,7 +160,7 @@ export default function VerseMemory() {
   const [round, setRound] = useState(0);
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY).then(v => setProgress(v ? JSON.parse(v) : {})).catch(() => {});
+    AsyncStorage.getItem(KEY).then(v => setProgress(savedCounts(parseSaved(v)))).catch(() => {});
   }, []);
 
   const save = (p: Record<string, number>) => {

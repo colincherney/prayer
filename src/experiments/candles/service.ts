@@ -4,6 +4,8 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { parseSaved, savedList, savedMarks } from '@/experiments/saved';
+
 export const BURN_MS = 24 * 60 * 60 * 1000;
 export const MAX_MINE = 3;
 
@@ -75,7 +77,8 @@ export function standInCandles(now: number): Omit<Candle, 'prayedByMe'>[] {
 async function readMine(): Promise<Stored[]> {
   try {
     const raw = await AsyncStorage.getItem(MINE_KEY);
-    return raw ? (JSON.parse(raw) as Stored[]) : [];
+    // Only candles that are whole: an id, one of the intentions, when it was lit, and a count.
+    return savedList<Stored>(parseSaved(raw), c => typeof c.id === 'string' && (INTENTIONS as readonly unknown[]).includes(c.intent) && typeof c.litAt === 'number' && Number.isFinite(c.litAt) && typeof c.prayers === 'number' && (c.note === undefined || typeof c.note === 'string'));
   } catch {
     return [];
   }
@@ -84,7 +87,7 @@ async function readMine(): Promise<Stored[]> {
 async function readPrayed(): Promise<Record<string, true>> {
   try {
     const raw = await AsyncStorage.getItem(PRAYED_KEY);
-    return raw ? JSON.parse(raw) : {};
+    return savedMarks(parseSaved(raw));
   } catch {
     return {};
   }

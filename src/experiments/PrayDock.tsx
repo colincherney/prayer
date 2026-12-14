@@ -15,6 +15,7 @@ import { useTheme } from '@/components/saint/theme';
 import { router } from '@/lib/nav';
 
 import { useFlags } from './flags';
+import { parseSaved, savedStrings } from './saved';
 import { LF, useLabFonts } from './ui';
 
 type DockItem = { flag: string; route: string; label: string; icon: (color: string, size?: number) => React.ReactNode };
@@ -214,7 +215,7 @@ export function PrayDock({ top }: { top: number }) {
   useEffect(() => {
     AsyncStorage.getItem(RECENT_KEY)
       .then(v => {
-        if (v) setRecent(JSON.parse(v));
+        if (v) setRecent(savedStrings(parseSaved(v)));
       })
       .catch(() => {});
   }, []);

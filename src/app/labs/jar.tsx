@@ -32,6 +32,7 @@ import { PressScale } from '@/components/saint/GroupKit';
 import { authHaptic, prayerHaptic } from '@/components/saint/authHaptics';
 import { useTheme } from '@/components/saint/theme';
 import { hash01 } from '@/experiments/candles/service';
+import { parseSaved, savedList } from '@/experiments/saved';
 import { LabPage, LF } from '@/experiments/ui';
 
 type Star = { id: string; text: string; at: number };
@@ -161,7 +162,9 @@ export default function GratitudeJar() {
   const [now] = useState(() => Date.now());
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY).then(v => setStars(v ? JSON.parse(v) : [])).catch(() => {});
+    AsyncStorage.getItem(KEY)
+      .then(v => setStars(savedList<Star>(parseSaved(v), s => typeof s.id === 'string' && typeof s.text === 'string' && typeof s.at === 'number' && Number.isFinite(s.at))))
+      .catch(() => {});
   }, []);
 
   const thisMonth = monthKey(now);

@@ -34,6 +34,7 @@ import { ScreenPet } from '@/components/pets/ScreenPet';
 import { authHaptic, prayerHaptic, softHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
 import { intentInSentence, intentOn, MORNING_KEY, readMornings } from '@/experiments/morning/offering';
+import { parseSaved, savedDays } from '@/experiments/saved';
 import { BackButton, LF, useLabFonts } from '@/experiments/ui';
 import { localDay } from '@/lib/quests';
 
@@ -138,14 +139,14 @@ export default function NightPrayer() {
   const breathe = useSharedValue(0);
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY).then(v => setNights(v ? JSON.parse(v) : [])).catch(() => {});
+    AsyncStorage.getItem(KEY).then(v => setNights(savedDays(parseSaved(v)))).catch(() => {});
   }, []);
 
   // What this morning's offering said today was for (flag morningOffering), read back at "Notice". Today's only.
   const [morning, setMorning] = useState('');
   useEffect(() => {
     AsyncStorage.getItem(MORNING_KEY)
-      .then(v => setMorning(intentInSentence(intentOn(readMornings(v ? JSON.parse(v) : null), localDay(now)))))
+      .then(v => setMorning(intentInSentence(intentOn(readMornings(parseSaved(v)), localDay(now)))))
       .catch(() => {});
   }, [now]);
 

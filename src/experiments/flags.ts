@@ -5,6 +5,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
+import { parseSaved, savedSwitches } from './saved';
+
 export type Experiment = {
   /** The flag name. */
   id: string;
@@ -242,7 +244,7 @@ async function load() {
   loaded = true;
   try {
     const raw = await AsyncStorage.getItem(STORAGE_KEY);
-    if (raw) flags = JSON.parse(raw) ?? {};
+    flags = savedSwitches(parseSaved(raw));
   } catch {
     flags = {};
   }

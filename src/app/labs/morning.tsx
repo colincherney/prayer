@@ -57,6 +57,7 @@ import {
   readMornings,
   verseFor,
 } from '@/experiments/morning/offering';
+import { parseSaved } from '@/experiments/saved';
 import { BackButton, LF, useLabFonts } from '@/experiments/ui';
 import { localDay } from '@/lib/quests';
 
@@ -103,7 +104,7 @@ export default function MorningOffering() {
     AsyncStorage.getItem(MORNING_KEY)
       .then(v => {
         if (!alive) return;
-        const m = readMornings(v ? JSON.parse(v) : null);
+        const m = readMornings(parseSaved(v));
         setMornings(m);
         if (givenOn(m, day)) {
           // Already given today: the room is as you left it.

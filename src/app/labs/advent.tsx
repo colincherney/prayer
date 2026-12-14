@@ -20,6 +20,7 @@ import { authHaptic, prayerHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
 import { useTheme } from '@/components/saint/theme';
 import { ADVENT_NIGHT, AdventPicture } from '@/experiments/advent/pictures';
+import { parseSaved, savedNumbers } from '@/experiments/saved';
 import { LabPage, LF } from '@/experiments/ui';
 
 const DAYS: { ref: string; text: string }[] = [
@@ -105,7 +106,7 @@ export default function AdventCalendar() {
   const KEY = keyFor(year);
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY).then(v => setOpened(v ? JSON.parse(v) : [])).catch(() => {});
+    AsyncStorage.getItem(KEY).then(v => setOpened(savedNumbers(parseSaved(v)))).catch(() => {});
   }, [KEY]);
 
   const open = (day: number) => {

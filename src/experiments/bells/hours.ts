@@ -68,6 +68,22 @@ export function verseFor(hour: Hour, d: Date): Verse {
 /** day -> the hours kept that day, with when each was kept. */
 export type Kept = Record<string, Partial<Record<Hour, number>>>;
 
+/** Whatever was saved, made safe to use: only days that hold hours, and only hours that hold a time. */
+export function readKept(raw: unknown): Kept {
+  const out: Kept = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [day, hours] of Object.entries(raw as Record<string, unknown>)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !hours || typeof hours !== 'object' || Array.isArray(hours)) continue;
+    const kept: Partial<Record<Hour, number>> = {};
+    for (const h of HOURS) {
+      const at = (hours as Record<string, unknown>)[h];
+      if (typeof at === 'number' && Number.isFinite(at)) kept[h] = at;
+    }
+    out[day] = kept;
+  }
+  return out;
+}
+
 /** Marks an hour kept (the first ringing of the hour is the one remembered) and forgets days older than five weeks. */
 export function keep(kept: Kept, hour: Hour, now: Date): Kept {
   const today = dayKey(now);

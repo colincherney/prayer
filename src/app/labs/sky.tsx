@@ -41,6 +41,7 @@ import {
   stepsOf,
   touch,
 } from '@/experiments/sky/stars';
+import { parseSaved } from '@/experiments/saved';
 import { BackButton, LF, useLabFonts } from '@/experiments/ui';
 
 const KEY = 'saint.labs.sky.album';
@@ -187,7 +188,7 @@ export default function NightSky() {
   useEffect(() => {
     let live = true;
     AsyncStorage.getItem(KEY)
-      .then(v => live && setAlbum(readAlbum(v ? JSON.parse(v) : null)))
+      .then(v => live && setAlbum(readAlbum(parseSaved(v))))
       .catch(() => live && setAlbum({}));
     AccessibilityInfo.isScreenReaderEnabled()
       .then(v => live && setReader(v))

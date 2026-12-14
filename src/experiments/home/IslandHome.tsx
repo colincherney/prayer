@@ -20,7 +20,7 @@ import { softHaptic } from '@/components/saint/authHaptics';
 import { FocusedOnly } from '@/components/saint/FocusedOnly';
 import { PressScale } from '@/components/saint/GroupKit';
 import { Moon, NOOK, Stars, Twinkle } from '@/experiments/art';
-import { dayKey, hourAt, type Kept } from '@/experiments/bells/hours';
+import { dayKey, hourAt, type Kept, readKept } from '@/experiments/bells/hours';
 import { EventChip } from '@/experiments/EventChip';
 import { EXPERIMENTS, groupsRoute, othersRoute, questsRoute, shareRoute, useFlags } from '@/experiments/flags';
 import { HOME, Land, PlacePicture, PlaceSprite, ScenerySprite, Sea, SEA_PAD, SPRITE } from '@/experiments/home/art';
@@ -43,6 +43,7 @@ import {
 } from '@/experiments/home/places';
 import { LabPicture } from '@/experiments/labPictures';
 import { MORNING_KEY, readMornings } from '@/experiments/morning/offering';
+import { parseSaved, savedDays } from '@/experiments/saved';
 import { BackButton, LF, useLabFonts } from '@/experiments/ui';
 import { router } from '@/lib/nav';
 import { usePetProgress, XP_PER_LEVEL } from '@/lib/pet';
@@ -178,19 +179,8 @@ export function IslandHome({ preview = false }: { preview?: boolean }) {
       AsyncStorage.multiGet(KEYS)
         .then(rows => {
           if (!live) return;
-          const parse = (v: string | null): unknown => {
-            try {
-              return v ? JSON.parse(v) : null;
-            } catch {
-              return null;
-            }
-          };
-          const [m, n, b] = rows.map(r => parse(r[1]));
-          setSaved({
-            mornings: readMornings(m).days,
-            nights: Array.isArray(n) ? n.filter((d): d is string => typeof d === 'string') : [],
-            bells: b && typeof b === 'object' && !Array.isArray(b) ? (b as Kept) : {},
-          });
+          const [m, n, b] = rows.map(r => parseSaved(r[1]));
+          setSaved({ mornings: readMornings(m).days, nights: savedDays(n), bells: readKept(b) });
           setNow(new Date());
         })
         .catch(() => {});

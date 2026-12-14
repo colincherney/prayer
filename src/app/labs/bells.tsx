@@ -26,7 +26,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { ScreenPet, petFeetOffset } from '@/components/pets/ScreenPet';
 import { authHaptic, softHaptic } from '@/components/saint/authHaptics';
 import { GrassTuft, GroundShadow, Moon, NOOK, Stars, Twinkle } from '@/experiments/art';
-import { countKept, dayKey, Hour, hourAt, HOUR_INFO, HOURS, keep, Kept, lastWeek, verseFor } from '@/experiments/bells/hours';
+import { countKept, dayKey, Hour, hourAt, HOUR_INFO, HOURS, keep, Kept, lastWeek, readKept, verseFor } from '@/experiments/bells/hours';
+import { parseSaved } from '@/experiments/saved';
 import { readyBell, releaseBell, ringBell } from '@/experiments/bells/sound';
 import { BackButton, LF, useLabFonts } from '@/experiments/ui';
 import { useSoundSettings } from '@/lib/sounds';
@@ -164,7 +165,7 @@ export default function HillBell() {
   useEffect(() => {
     AsyncStorage.getItem(KEY)
       .then(v => {
-        if (v) setKept(JSON.parse(v));
+        if (v) setKept(readKept(parseSaved(v)));
       })
       .catch(() => {});
     const tick = setInterval(() => setNow(new Date()), 30000);
