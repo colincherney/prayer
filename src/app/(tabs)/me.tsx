@@ -68,6 +68,7 @@ import { stripUnowned, useOwned } from '@/lib/store';
 import { useTrinkets } from '@/lib/trinkets';
 import { latestDropDay, patchNotesSeenDay } from '@/lib/drops';
 import { useEvents } from '@/lib/winterEvent';
+import { trinketsRoute } from '@/experiments/flags';
 
 const TAB_BAR_SPACE = 92;
 /** Space between the header and the top of the medallion. */
@@ -403,7 +404,7 @@ function MeContent() {
           <View style={styles.below}>
             <Animated.View entering={reducedMotion ? undefined : enterUp(1)}
               onLayout={e => setBelowH(e.nativeEvent.layout.height)} style={styles.content}>
-              <KeepsakeShelf trinkets={trinkets} onOpen={() => router.push('/trinkets')} />
+              <KeepsakeShelf trinkets={trinkets} onOpen={() => router.push(trinketsRoute())} />
               <View style={styles.actions}>
                 <NookButton onPress={() => setDecorating(true)} disabled={!ownedLoaded}
                   accessibilityLabel="Decorate your Prayer Nook" style={[styles.action, actionSizing, styles.primaryAction]}>

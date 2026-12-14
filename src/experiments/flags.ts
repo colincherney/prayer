@@ -19,6 +19,13 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'curioCabinet',
+    name: 'Curio cabinet',
+    blurb: 'Keepsakes behind glass in a lit wooden cabinet. Take one out to look at it up close.',
+    route: '/labs/curio',
+    whenOn: 'Opens the cabinet when you tap the keepsake shelf on the Me tab.',
+  },
+  {
     id: 'postcards',
     name: 'Postcards',
     blurb: 'Your companion wanders while you\u2019re away and sends a postcard each day from somewhere in Scripture.',
@@ -168,6 +175,11 @@ export function othersRoute(): '/explore' {
 /** Where the Quests badge goes: the pilgrim's map when its flag is on, else the quest book. */
 export function questsRoute(): '/quests' {
   return (flags.pilgrimMap ? '/labs/pilgrim' : '/quests') as '/quests';
+}
+
+/** Where the keepsake shelf goes: the curio cabinet when its flag is on, else the gallery. */
+export function trinketsRoute(): '/trinkets' {
+  return (flags.curioCabinet ? '/labs/curio' : '/trinkets') as '/trinkets';
 }
 
 /** Re-renders when any flag changes. */
