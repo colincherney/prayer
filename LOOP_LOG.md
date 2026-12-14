@@ -28,6 +28,31 @@ Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touc
 
 ---
 
+## Cycle 14: Polish pass on beads and night prayer (adjustment)
+
+- **What changed:** Prayer beads no longer clicks when it restores today's place on open (only real bead moves click).
+  Night prayer fades the companion and lamp out while the keyboard is up, so the writing box never covers them
+  awkwardly on small phones.
+- **Files:** `src/app/labs/beads.tsx`, `src/app/labs/night.tsx`.
+- **Commit:** 7100398
+- **Rating:** keep.
+
+## Cycle 13: Prayer garden (redesign of My Prayers)
+
+- **What it does:** A golden-hour garden behind a white picket fence, with your companion at the gate. Each of your
+  20 most recent prayers is a plant in a raised bed: a **seed** (no prayers yet), a **sprout** (1+), **leaves** (3+),
+  a **bud** (10+, or marked progress), and **in bloom** with a colored flower once marked answered. A setback leans
+  it. One firefly hovers over a plant for each encouragement note (up to 4). Header: "N planted, N in bloom, N prayers
+  have watered them." Tap a plant to read it, see who prayed (as a count) and the notes left for you, each with
+  Report; reported notes disappear. Marking answered or progress still happens in My Prayers (a button goes there).
+- **Backend:** none new. Same `fetchPrayerHistory` and `fetchPrayerStats` as `myPrayers.tsx`; ReportSheet for notes.
+- **Files:** `src/app/labs/garden.tsx`, flags + dock.
+- **Flag:** `prayerGarden`. On: a "Garden" button under Quests on the Pray tab.
+- **See it:** Labs → Prayer garden.
+- **Commit:** d2680fb
+- **Rating:** keep. I'd like to see it on a real account with real prayers. The plant art is simple but readable.
+- **Needs from you:** nothing.
+
 ## Cycle 12: Hide it in your heart (verse memory game)
 
 - **What it does:** Ten short, well-known verses (KJV: Psalm 23:1, Psalm 46:10, 1 John 4:19, Psalm 119:105, Psalm
