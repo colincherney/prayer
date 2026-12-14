@@ -68,7 +68,7 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 
 ---
 
-## Cycle 33: The letter really folds (rework of cycle 8's Letter to heaven)
+## Cycle 33: The letter really folds (rework of cycle 3's Letter to heaven)
 
 - **What changed:** "Seal and send" used to shrink the letter and fade an envelope in. Now it is a small piece of
   paper craft, about three and a half seconds:
@@ -198,7 +198,7 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 - **Needs from you:** answers to question 8 at the top. If you like it, the next steps are saving it with the nook
   and a way in from the nook itself.
 
-## Cycle 28: Advent pictures redrawn (adjustment to cycle 13's Advent calendar)
+## Cycle 28: Advent pictures redrawn (adjustment to cycle 15's Advent calendar)
 
 - **What changed:** The calendar had 13 gold line icons shared between 25 doors, repeating, and not tied to the
   verses. Now every door has its own picture drawn for that day's verse, in the style of your pet designs: the great
