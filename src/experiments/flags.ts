@@ -19,6 +19,13 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'groupVillage',
+    name: 'The lane',
+    blurb: 'Groups as cottages on a lane at dusk. A lit window for each person praying; knock to join an open circle.',
+    route: '/labs/village',
+    whenOn: 'Replaces "Pray with group" on the Pray tab with the lane.',
+  },
+  {
     id: 'gratitudeJar',
     name: 'Gratitude jar',
     blurb: 'Each thing you\u2019re thankful for becomes a paper star dropped into a glass jar. One jar a month.',
@@ -91,6 +98,11 @@ export function setFlag(id: string, on: boolean) {
 /** Where "share a prayer" goes: the letter redesign when its flag is on, else the current screen. */
 export function shareRoute(): '/prayerRequest' {
   return (flags.letterShare ? '/labs/letter' : '/prayerRequest') as '/prayerRequest';
+}
+
+/** Where "pray with group" goes: the lane when its flag is on, else the current list. */
+export function groupsRoute(): '/groups' {
+  return (flags.groupVillage ? '/labs/village' : '/groups') as '/groups';
 }
 
 /** Re-renders when any flag changes. */

@@ -28,6 +28,20 @@ Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touc
 
 ---
 
+## Cycle 6: Gratitude jar
+
+- **What it does:** A glass jar with a wooden lid and twine stands on a shelf. Type something you're thankful for and
+  "Fold it into a star": a colored paper star drops in from the top, spinning, and springs to rest on the pile.
+  Up to three a day. Each month gets its own jar; arrows step back through past months. Tap the jar and it wobbles,
+  and a slip tumbles out showing something you were thankful for and the day you wrote it.
+- **Files:** `src/app/labs/jar.tsx`, flags + dock.
+- **Flag:** `gratitudeJar`. On: a "Thanks" button under Quests on the Pray tab.
+- **See it:** Labs → Gratitude jar.
+- **Commit:** 51cb453
+- **Rating:** keep. The star stacking is a simple grid with jitter, not real physics. A full month (90 stars) gets
+  dense but still fits.
+- **Needs from you:** nothing (private by design; it could sync through `cloudProgress` later).
+
 ## Cycle 5: Candle wall, second pass (adjustment)
 
 - **What changed:** Your companion now sits on the chapel floor by the stand, lit warm by the candles, and hops when
