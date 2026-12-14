@@ -113,3 +113,53 @@ test('island home: the card points at what suits the hour', () => {
   assert.equal(h.greeting(20), 'Good evening');
   assert.equal(h.greeting(2), 'Good evening');
 });
+
+test('island home: a mark shows over a place only while something is waiting there today', () => {
+  const on = { morningOffering: true, nightPrayer: true, hillBell: true };
+  const day = '2026-12-14';
+  const at = (hour, more = {}) => ({ day, hour, questsDone: 0, mornings: [], nights: [], bellHour: null, bellRung: false, ...more });
+
+  // quests: how many are left, until none are
+  assert.deepEqual(h.statusOf('quests', at(9, { questsDone: 1 }), {}, false), { waiting: true, n: 3, line: '1 of 4 done today.' });
+  assert.deepEqual(h.statusOf('quests', at(9, { questsDone: 4 }), {}, false), { waiting: false, line: 'All four done today.' });
+  assert.equal(h.statusOf('quests', at(9, { questsDone: 6 }), {}, false).waiting, false);
+
+  // the camp by day: waiting until the day is given, and quiet once the afternoon is over
+  assert.equal(h.statusOf('camp', at(8), on, false).waiting, true);
+  assert.equal(h.statusOf('camp', at(8, { mornings: [day] }), on, false).waiting, false);
+  assert.equal(h.statusOf('camp', at(8, { mornings: ['2026-12-13'] }), on, false).waiting, true, 'yesterday does not count');
+  assert.equal(h.statusOf('camp', at(18), { morningOffering: true }, false), null);
+
+  // the camp after dark: night prayer waits from seven, and is done once tonight's is said
+  assert.equal(h.statusOf('camp', at(17), on, false), null, 'too early in the evening for a mark');
+  assert.equal(h.statusOf('camp', at(22), on, false).waiting, true);
+  assert.equal(h.statusOf('camp', at(22, { nights: [day] }), on, false).waiting, false);
+  assert.equal(h.statusOf('camp', at(22, { mornings: [day] }), on, false).waiting, true, 'a given morning does not finish the night');
+
+  // the bell: only while one of its hours is open
+  assert.equal(h.statusOf('bell', at(3), on, false), null);
+  assert.equal(h.statusOf('bell', at(13, { bellHour: 'midday' }), on, false).waiting, true);
+  assert.match(h.statusOf('bell', at(13, { bellHour: 'midday' }), on, false).line, /midday bell/);
+  assert.equal(h.statusOf('bell', at(13, { bellHour: 'midday', bellRung: true }), on, false).waiting, false);
+
+  // nothing for a place that is not standing, or one with nothing to keep track of
+  assert.equal(h.statusOf('bell', at(13, { bellHour: 'midday' }), {}, false), null);
+  assert.equal(h.statusOf('camp', at(8), {}, false), null);
+  assert.equal(h.statusOf('chapel', at(8), on, false), null);
+  for (const p of h.PLACES) {
+    const s = h.statusOf(p.id, at(8, { bellHour: 'morning' }), {}, true);
+    if (s) assert.ok(s.line.length > 8 && s.line.length <= 60, `${p.id} has a line that fits the card`);
+  }
+});
+
+test('island home: the card stops pointing at something that is already done today', () => {
+  const on = { morningOffering: true, nightPrayer: true };
+  const day = '2026-12-14';
+  const t = (hour, more = {}) => ({ day, hour, questsDone: 0, mornings: [], nights: [], bellHour: null, bellRung: false, ...more });
+  assert.equal(h.suggest(7, 0, on, false, t(7)), 'camp');
+  assert.equal(h.suggest(7, 0, on, false, t(7, { mornings: [day] })), 'quests');
+  assert.equal(h.suggest(7, 4, on, false, t(7, { mornings: [day], questsDone: 4 })), 'others');
+  assert.equal(h.suggest(22, 4, on, false, t(22, { questsDone: 4 })), 'camp');
+  assert.equal(h.suggest(22, 4, on, false, t(22, { nights: [day], questsDone: 4 })), 'others');
+  assert.equal(h.suggest(22, 2, on, false, t(22, { nights: [day], questsDone: 2 })), 'quests');
+});

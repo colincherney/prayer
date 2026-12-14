@@ -7,9 +7,11 @@
 // card points at the one thing that suits the hour. Your companion walks the stepping stones.
 // What stands where: src/experiments/home/places.ts. The drawing: src/experiments/home/art.tsx.
 
-import React, { memo, useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFocusEffect } from 'expo-router';
+import React, { memo, useCallback, useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -18,6 +20,7 @@ import { softHaptic } from '@/components/saint/authHaptics';
 import { FocusedOnly } from '@/components/saint/FocusedOnly';
 import { PressScale } from '@/components/saint/GroupKit';
 import { Moon, NOOK, Stars, Twinkle } from '@/experiments/art';
+import { dayKey, hourAt, type Kept } from '@/experiments/bells/hours';
 import { EventChip } from '@/experiments/EventChip';
 import { EXPERIMENTS, groupsRoute, othersRoute, questsRoute, shareRoute, useFlags } from '@/experiments/flags';
 import { HOME, Land, PlacePicture, PlaceSprite, ScenerySprite, Sea, SEA_PAD, SPRITE } from '@/experiments/home/art';
@@ -31,6 +34,7 @@ import {
   PLACES,
   SCENERY,
   standing,
+  statusOf,
   suggest,
   tileXY,
   VIEW_H,
@@ -38,10 +42,11 @@ import {
   WALK,
 } from '@/experiments/home/places';
 import { LabPicture } from '@/experiments/labPictures';
+import { MORNING_KEY, readMornings } from '@/experiments/morning/offering';
 import { BackButton, LF, useLabFonts } from '@/experiments/ui';
 import { router } from '@/lib/nav';
 import { usePetProgress, XP_PER_LEVEL } from '@/lib/pet';
-import { useQuests } from '@/lib/quests';
+import { localDay, useQuests } from '@/lib/quests';
 import { useTrinkets } from '@/lib/trinkets';
 
 const TAB_BAR_SPACE = 92;
@@ -77,6 +82,29 @@ const Scenery = memo(function Scenery({ piece, r, c, k }: { piece: string; r: nu
     </View>
   );
 });
+
+/** The mark over a roof when something is waiting there today: how many, for the quests; otherwise a small light. */
+function Mark({ id, n, k }: { id: PlaceId; n?: number; k: number }) {
+  const reduced = useReducedMotion();
+  const bob = useSharedValue(0);
+  useEffect(() => {
+    if (reduced) return;
+    bob.set(withRepeat(withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.quad) }), -1, true));
+  }, [reduced, bob]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: -3 * bob.get() }] }));
+  const place = PLACE[id];
+  const { x, y } = tileXY(place.r, place.c);
+  return (
+    <Animated.View pointerEvents="none" style={[styles.mark, { left: (x + 15) * k - 11, top: (y - place.tall) * k - 12 }, style]}>
+      {n ? <Text style={styles.markNum}>{n}</Text> : <View style={styles.markDot} />}
+    </Animated.View>
+  );
+}
+
+/** What this phone has saved about today's offering, night prayer and bell. Kept by those screens; only read here. */
+type Saved = { mornings: string[]; nights: string[]; bells: Kept };
+const NOTHING_SAVED: Saved = { mornings: [], nights: [], bells: {} };
+const KEYS = [MORNING_KEY, 'saint.labs.night', 'saint.labs.bells.kept'];
 
 /** Your companion, walking from one stepping stone to the next every few seconds. */
 function Walker({ k }: { k: number }) {
@@ -138,13 +166,54 @@ export function IslandHome({ preview = false }: { preview?: boolean }) {
   const { name, progress } = usePetProgress();
   const { currentStreak } = useTrinkets();
   const quests = useQuests();
-  const [hour] = useState(() => new Date().getHours());
   const [picked, setPicked] = useState<PlaceId | null>(null);
   const [more, setMore] = useState(false);
+
+  // What has been done today, read again each time you come back to the island (you may just have done it).
+  const [saved, setSaved] = useState<Saved>(NOTHING_SAVED);
+  const [now, setNow] = useState(() => new Date());
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      AsyncStorage.multiGet(KEYS)
+        .then(rows => {
+          if (!live) return;
+          const parse = (v: string | null): unknown => {
+            try {
+              return v ? JSON.parse(v) : null;
+            } catch {
+              return null;
+            }
+          };
+          const [m, n, b] = rows.map(r => parse(r[1]));
+          setSaved({
+            mornings: readMornings(m).days,
+            nights: Array.isArray(n) ? n.filter((d): d is string => typeof d === 'string') : [],
+            bells: b && typeof b === 'object' && !Array.isArray(b) ? (b as Kept) : {},
+          });
+          setNow(new Date());
+        })
+        .catch(() => {});
+      return () => {
+        live = false;
+      };
+    }, []),
+  );
 
   if (!fonts) return <View style={{ flex: 1, backgroundColor: HOME.sky }} />;
 
   const questsDone = quests.quests.filter(q => q.slot !== 'bonus' && quests.statusOf(q) === 'done').length;
+  const hour = now.getHours();
+  const bellHour = hourAt(now);
+  const today = {
+    day: localDay(now),
+    hour,
+    questsDone,
+    mornings: saved.mornings,
+    nights: saved.nights,
+    bellHour,
+    bellRung: !!bellHour && saved.bells[dayKey(now)]?.[bellHour] != null,
+  };
   const up = PLACES.filter(p => standing(p, flags, preview));
   const lots = PLACES.filter(p => !standing(p, flags, preview) && p.lot);
   const extras = EXPERIMENTS.filter(x => x.kind === 'new' && !PLACED.has(x.id) && (preview || flags[x.id]));
@@ -152,8 +221,13 @@ export function IslandHome({ preview = false }: { preview?: boolean }) {
   // What a place is called and where it leads, with today's numbers in it.
   const about = (id: PlaceId): { name: string; line: string; route: string } => {
     const p = PLACE[id];
-    if (id === 'camp') return campFor(hour, flags, preview);
-    if (id === 'quests') return { name: p.name, line: questsDone >= 4 ? 'All four done today.' : `${questsDone} of 4 done today.`, route: questsRoute() };
+    const line = statusOf(id, today, flags, preview)?.line;
+    if (id === 'camp') {
+      const camp = campFor(hour, flags, preview);
+      return { ...camp, line: line ?? camp.line };
+    }
+    if (id === 'quests') return { name: p.name, line: line ?? p.line, route: questsRoute() };
+    if (id === 'bell') return { ...p, line: line ?? p.line };
     if (id === 'fire' && currentStreak > 0) return { name: p.name, line: `${currentStreak}-day streak. Keep it lit.`, route: p.route };
     if (id === 'share') return { ...p, route: shareRoute() };
     if (id === 'others') return { ...p, route: othersRoute() };
@@ -177,7 +251,7 @@ export function IslandHome({ preview = false }: { preview?: boolean }) {
   const stageW = VIEW_W * k;
   const stageH = VIEW_H * k;
 
-  const shown = picked ?? suggest(hour, questsDone, flags, preview);
+  const shown = picked ?? suggest(hour, questsDone, flags, preview, today);
   const info = about(shown);
   const tagAt = picked ? tileXY(PLACE[picked].r, PLACE[picked].c) : null;
   const tagX = tagAt ? Math.max(92 - (W - stageW) / 2, Math.min(stageW - 92 + (W - stageW) / 2, tagAt.x * k)) : 0;
@@ -248,6 +322,10 @@ export function IslandHome({ preview = false }: { preview?: boolean }) {
           {up.map(p => (
             <Building key={p.id} id={p.id} k={k} picked={picked === p.id} />
           ))}
+          {up.map(p => {
+            const s = picked === p.id ? null : statusOf(p.id, today, flags, preview);
+            return s?.waiting ? <Mark key={p.id} id={p.id} n={s.n} k={k} /> : null;
+          })}
           <Walker k={k} />
           <Twinkle size={11 * k} delay={300} style={{ position: 'absolute', left: (tileXY(0, 0).x + 18) * k, top: (tileXY(0, 0).y - 58) * k, zIndex: 90 }} />
           <Twinkle size={9 * k} delay={1500} color={NOOK.goldSoft} style={{ position: 'absolute', left: (tileXY(4, 6).x - 20) * k, top: (tileXY(4, 6).y - 44) * k, zIndex: 90 }} />
@@ -358,6 +436,9 @@ const styles = StyleSheet.create({
   hello: { paddingHorizontal: 22, marginTop: 8, height: 52, zIndex: 2 },
   helloText: { fontFamily: LF.semi, fontSize: 26, lineHeight: 32, color: NOOK.cream, letterSpacing: -0.3 },
   helloSub: { fontFamily: LF.medium, fontSize: 14, lineHeight: 20, color: CREAM_SOFT },
+  mark: { position: 'absolute', width: 22, height: 22, borderRadius: 11, backgroundColor: NOOK.gold, alignItems: 'center', justifyContent: 'center', zIndex: 150, borderWidth: 1.5, borderColor: '#141b2e' },
+  markNum: { fontFamily: LF.bold, fontSize: 12.5, lineHeight: 16, color: '#2B2420' },
+  markDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#2B2420' },
   tag: { borderRadius: 12, backgroundColor: 'rgba(10,17,28,0.92)', paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: 'rgba(242,233,216,0.18)' },
   tagText: { fontFamily: LF.semi, fontSize: 13.5, color: NOOK.cream },
   more: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, paddingHorizontal: 13, borderRadius: 19, backgroundColor: NOOK.card, zIndex: 400 },

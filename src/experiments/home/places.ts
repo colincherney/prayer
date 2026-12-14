@@ -135,13 +135,54 @@ export function campFor(hour: number, flags: Record<string, boolean>, showAll: b
   return { name: 'Morning offering', line: 'Open the shutters and give God the day.', route: '/labs/morning' };
 }
 
+/** What has been done today, as far as this phone knows. Days are written 'YYYY-MM-DD'. */
+export type Today = {
+  day: string;
+  hour: number;
+  questsDone: number;
+  /** The days the morning offering was given, and the days night prayer was said. */
+  mornings: string[];
+  nights: string[];
+  /** The bell's hour that is open now ('morning', 'midday' or 'evening'; none before five), and whether it has been rung. */
+  bellHour: string | null;
+  bellRung: boolean;
+};
+
+/** How a place stands today: something is waiting there (with how many, for the quests), or it is done. */
+export type Status = { waiting: boolean; n?: number; line: string };
+
 /**
- * The one place the island points you to right now: the morning offering early, night prayer late, the quests while
- * any are left, and otherwise someone waiting for prayer.
+ * Today's state of a place, for the mark over its roof and the line on its card. Null for a place with nothing to
+ * keep track of, or one that has nothing to say at this hour.
  */
-export function suggest(hour: number, questsDone: number, flags: Record<string, boolean>, showAll: boolean): PlaceId {
+export function statusOf(id: PlaceId, t: Today, flags: Record<string, boolean>, showAll: boolean): Status | null {
+  if (!standing(PLACE[id], flags, showAll)) return null;
+  if (id === 'quests') {
+    const left = Math.max(0, 4 - t.questsDone);
+    return left ? { waiting: true, n: left, line: `${t.questsDone} of 4 done today.` } : { waiting: false, line: 'All four done today.' };
+  }
+  if (id === 'camp') {
+    if (campFor(t.hour, flags, showAll).route === '/labs/night') {
+      if (t.nights.includes(t.day)) return { waiting: false, line: 'Said tonight. Rest well.' };
+      return t.hour >= 19 || t.hour < 4 ? { waiting: true, line: 'Five quiet minutes before sleep.' } : null;
+    }
+    if (t.mornings.includes(t.day)) return { waiting: false, line: 'You gave today to God this morning.' };
+    return t.hour >= 4 && t.hour < 17 ? { waiting: true, line: 'Today has not been given yet.' } : null;
+  }
+  if (id === 'bell') {
+    if (!t.bellHour) return null;
+    return t.bellRung ? { waiting: false, line: `The ${t.bellHour} bell is rung.` } : { waiting: true, line: `The ${t.bellHour} bell has not been rung yet.` };
+  }
+  return null;
+}
+
+/**
+ * The one place the island points you to right now: the morning offering early, night prayer late (unless today's
+ * is already done), the quests while any are left, and otherwise someone waiting for prayer.
+ */
+export function suggest(hour: number, questsDone: number, flags: Record<string, boolean>, showAll: boolean, today?: Today): PlaceId {
   const has = (id: PlaceId) => standing(PLACE[id], flags, showAll);
-  if (has('camp')) {
+  if (has('camp') && (!today || statusOf('camp', today, flags, showAll)?.waiting !== false)) {
     const morning = showAll || !!flags.morningOffering;
     const night = showAll || !!flags.nightPrayer;
     if (hour >= 4 && hour < 10 && morning) return 'camp';
