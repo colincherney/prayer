@@ -12,7 +12,7 @@ const React = require('react');
 const MAX_PASSES = 40;
 const MAX_SELF_RENDERS = 25;
 
-function createRuntime(report) {
+function createRuntime(report, onPass = () => {}) {
   /** path -> { hooks, seen } for every component now on screen */
   const instances = new Map();
   let current = null;
@@ -189,6 +189,7 @@ function createRuntime(report) {
     for (let n = 0; ; n++) {
       if (n >= MAX_PASSES) throw new Error(`the screen never stopped re-drawing itself (${MAX_PASSES} passes): on a phone this is "Maximum update depth exceeded"`);
       pass++;
+      onPass();
       dirty = false;
       pendingEffects = [];
       const seen = new Set();

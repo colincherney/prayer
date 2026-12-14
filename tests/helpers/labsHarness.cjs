@@ -6,7 +6,8 @@
 // react-dom/server, so hooks behave. Everything else is stood in for: react-native and react-native-svg are
 // components that check their props and pass their children through; Reanimated runs each animated style once;
 // the app's own hooks (pet, quests, theme, events) return fixed, realistic data; anything not listed is a stand-in
-// that accepts any use. Effects do not run, so this is each screen's first frame only.
+// that accepts any use. render() draws a first frame with the real React (no effects). mount() opens the screen on
+// the small React in tinyReact.cjs, which does run effects, and can then type, press and drag everything on it.
 'use strict';
 
 const fs = require('node:fs');
@@ -111,8 +112,213 @@ function checkNoBareText(env, name, children) {
   });
 }
 
+/** The words inside an element, for naming a button that has no accessibility label. */
+function wordsIn(children, depth = 0) {
+  let out = '';
+  if (depth > 4) return out;
+  React.Children.forEach(children, c => {
+    if (typeof c === 'string' || typeof c === 'number') out += String(c);
+    else if (React.isValidElement(c) && c.props) out += wordsIn(c.props.children, depth + 1);
+  });
+  return out;
+}
+
+/** Everything a finger (or the phone itself) can do to this element is noted, so a test can do it. */
+function noteTouch(env, name, props, children) {
+  const touch = { nativeEvent: { locationX: 10, locationY: 10, pageX: 10, pageY: 10 } };
+  if (!props.disabled) {
+    const label = String(props.accessibilityLabel || wordsIn(children) || name).slice(0, 60);
+    if (typeof props.onPress === 'function') {
+      env.touch.presses.push({
+        label,
+        press: () => {
+          if (typeof props.onPressIn === 'function') props.onPressIn(touch);
+          const result = props.onPress(touch);
+          if (typeof props.onPressOut === 'function') props.onPressOut(touch);
+          return result;
+        },
+      });
+    }
+    if (typeof props.onLongPress === 'function') env.touch.presses.push({ label: `${label} (held)`, press: () => props.onLongPress(touch) });
+  }
+  // the hardware back button on a sheet
+  if (name === 'Modal' && typeof props.onRequestClose === 'function') env.touch.presses.push({ label: 'the back button on a sheet', press: () => props.onRequestClose() });
+  // what the phone does by itself once the element is on screen
+  if (typeof props.onLayout === 'function') env.touch.autos.push({ label: `${name} laid out`, run: () => props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: env.width, height: Math.round(env.height * 0.4) } } }) });
+  if (typeof props.onContentSizeChange === 'function') env.touch.autos.push({ label: `${name} content measured`, run: () => props.onContentSizeChange(env.width, env.height * 2) });
+}
+
+/**
+ * Stand-ins for react-native-gesture-handler's builders that remember their callbacks, so a test can drag.
+ * A pan is dragged up and to the left, let go, then down and to the right, as two separate drags.
+ */
+function makeGestures(env) {
+  const HOOKS = ['onBegin', 'onStart', 'onUpdate', 'onChange', 'onEnd', 'onFinalize', 'onTouchesDown', 'onTouchesMove', 'onTouchesUp', 'onTouchesCancelled'];
+  const make = kind => () => {
+    const hooks = {};
+    const g = new Proxy(
+      { kind, hooks, parts: null },
+      {
+        get(t, k) {
+          if (k in t) return t[k];
+          if (typeof k === 'symbol') return undefined;
+          if (HOOKS.includes(k)) return f => ((hooks[k] = f), g);
+          return () => g; // activeOffsetY, minDistance, enabled, hitSlop ...
+        },
+      },
+    );
+    return g;
+  };
+  const compose = (...parts) => ({ kind: 'group', hooks: {}, parts });
+  const flat = g => (!g ? [] : g.parts ? g.parts.flatMap(flat) : [g]);
+  const at = (dx, dy, vx, vy, cx, cy) => ({ x: 160 + dx, y: 300 + dy, absoluteX: 160 + dx, absoluteY: 300 + dy, translationX: dx, translationY: dy, changeX: cx, changeY: cy, velocityX: vx, velocityY: vy, numberOfPointers: 1, state: 4, handlerTag: 1 });
+  const drag = (g, sx, sy) => () => {
+    const h = g.hooks;
+    const call = (name, ...args) => typeof h[name] === 'function' && h[name](...args);
+    call('onBegin', at(0, 0, 0, 0, 0, 0));
+    call('onStart', at(0, 0, 0, 0, 0, 0));
+    let last = [0, 0];
+    for (const step of [12, 60, 140, 260]) {
+      const now = [sx * step * 0.4, sy * step];
+      const e = at(now[0], now[1], sx * 300, sy * 900, now[0] - last[0], now[1] - last[1]);
+      call('onUpdate', e);
+      call('onChange', e);
+      last = now;
+    }
+    call('onEnd', at(last[0], last[1], sx * 300, sy * 900, 0, 0), true);
+    call('onFinalize', at(last[0], last[1], 0, 0, 0, 0), true);
+  };
+  const tap = g => () => {
+    const h = g.hooks;
+    const call = (name, ...args) => typeof h[name] === 'function' && h[name](...args);
+    call('onBegin', at(0, 0, 0, 0, 0, 0));
+    call('onStart', at(0, 0, 0, 0, 0, 0));
+    call('onEnd', at(0, 0, 0, 0, 0, 0), true);
+    call('onFinalize', at(0, 0, 0, 0, 0, 0), true);
+  };
+  const Detector = props => {
+    if (env.touch) {
+      for (const g of flat(props.gesture)) {
+        if (g.kind === 'Pan' || g.kind === 'Fling' || g.kind === 'Pinch' || g.kind === 'Rotation') {
+          env.touch.presses.push({ label: `drag up (${g.kind})`, press: drag(g, -1, -1) });
+          env.touch.presses.push({ label: `drag down (${g.kind})`, press: drag(g, 1, 1) });
+        } else env.touch.presses.push({ label: `gesture (${g.kind})`, press: tap(g) });
+      }
+    }
+    return React.createElement(React.Fragment, null, props.children);
+  };
+  const Gesture = { Pan: make('Pan'), Tap: make('Tap'), LongPress: make('LongPress'), Fling: make('Fling'), Pinch: make('Pinch'), Rotation: make('Rotation'), Native: make('Native'), Manual: make('Manual'), Hover: make('Hover'), Race: compose, Simultaneous: compose, Exclusive: compose };
+  return { Gesture, GestureDetector: Detector };
+}
+
+/**
+ * What the app's servers would answer. env.data is 'full' (a person who has used the app for a while), 'empty'
+ * (a first day) or 'offline' (every request fails). Times are counted back from now.
+ */
+function makeData(env) {
+  const mode = env.data || 'empty';
+  const offline = mode === 'offline';
+  const full = mode === 'full';
+  const ago = (days, hours = 0) => new Date(Date.now() - days * 86400000 - hours * 3600000).toISOString();
+  const netError = () => Object.assign(new Error('Network request failed'), { code: '' });
+  const WORDS = [
+    'Please pray for my mother, who goes in for surgery on Thursday morning.',
+    'I lost my job last week and I am afraid of what comes next.',
+    'Thank you, Lord. My brother came home after three years away.',
+    'For my daughter, who is finding it hard to make friends at her new school.',
+    'I have been angry with God for months. Pray that I can pray again.',
+    'For peace in my marriage. We are both tired.',
+    'A very long request that keeps going so that cards and lanterns have to cope with a lot of words: for my grandfather in the hospital, for the nurses on the night shift, for my aunt who is driving six hours to be there, for my cousins who have not spoken in years, and for me, because I do not know how to be strong for all of them at once and I am running out of ways to say it.',
+    'Help.',
+    'For everyone who is alone tonight.',
+    'For a friend who has stopped believing, and for patience while I wait with him.',
+  ];
+  const TOPICS = ['family', 'health', 'work', 'grief', 'gratitude', 'faith', 'relationships', 'other'];
+  const requests = full ? WORDS.map((text, i) => ({ id: `${String(i).padStart(8, '0')}-aaaa-4bbb-8ccc-0000000000${String(10 + i)}`, category: TOPICS[i % TOPICS.length], prayedCount: [0, 1, 4, 12, 37, 2, 108, 0, 5, 9][i], text })) : [];
+  // prayers offered: 47 over the last twelve days, some today, so the streak is alive and one window is finished
+  const offered = full ? Array.from({ length: 47 }, (_, i) => ({ prayer_id: `p${i}`, created_at: ago(Math.floor(i / 4), i % 4) })) : [];
+  const mine = full
+    ? [
+        { id: 'm1', text: WORDS[0], createdAt: ago(1), status: 'active', prayedCount: 6, reflections: [{ id: 'r1', content: 'Praying with you tonight.', createdAt: ago(0, 3) }], updates: [], groupName: null },
+        { id: 'm2', text: WORDS[2], createdAt: ago(9), status: 'answered', prayedCount: 31, reflections: [], updates: [{ id: 'u1', kind: 'answered', note: 'He is home.', visibility: 'public', createdAt: ago(2) }], groupName: 'Tuesday circle' },
+        { id: 'm3', text: WORDS[6], createdAt: ago(40), status: 'progress', prayedCount: 0, reflections: [], updates: [], groupName: null },
+        { id: 'm4', text: WORDS[7], createdAt: ago(200), status: 'setback', prayedCount: 2, reflections: [], updates: [], groupName: null },
+      ]
+    : [];
+  const stats = full ? { offered: 47, offeredThisWeek: 21, shared: 4, answered: 1, prayersReceived: 39, notesSent: 3, notesReceived: 1 } : { offered: 0, offeredThisWeek: 0, shared: 0, answered: 0, prayersReceived: 0, notesSent: 0, notesReceived: 0 };
+  const group = (id, name, n, open, about) => ({ id, name, description: about, is_public: open, group_members: [{ count: n }] });
+  const groups = full
+    ? [group('g-1', 'Tuesday circle', 6, false, 'We meet after work.'), group('g-2', 'A group with a much longer name than fits on one door', 1, true, null), group('g-3', 'Night watch', 240, true, 'Anyone awake.'), group('g-4', 'Mothers', 12, true, '')]
+    : [];
+  const tables = {
+    prayer_interactions: () => offered,
+    group_members: () => groups.slice(0, 2).map(g => ({ group_id: g.id, groups: g })),
+    groups: () => groups,
+  };
+  const answer = rows => (offline ? { data: null, error: netError(), count: null } : { data: rows, error: null, count: Array.isArray(rows) ? rows.length : null });
+  const from = table => {
+    const state = { one: false };
+    const q = new Proxy(state, {
+      get(t, k) {
+        if (k === 'then') {
+          return (done, failed) => {
+            const rows = table in tables ? tables[table]() : [];
+            return Promise.resolve(answer(t.one ? (rows[0] ?? null) : rows)).then(done, failed);
+          };
+        }
+        if (typeof k === 'symbol') return undefined;
+        if (k === 'single' || k === 'maybeSingle') return () => ((t.one = true), q);
+        return () => q; // select, eq, in, order, limit, gte ...
+      },
+    });
+    return q;
+  };
+  const supabase = {
+    from,
+    rpc: async name => answer(name === 'join_group' ? 'g-3' : name === 'complete_quest' ? { ok: true, xp: 10 } : null),
+    functions: { invoke: async () => (offline ? { data: null, error: netError() } : { data: { ok: true, id: 'new-1' }, error: null }) },
+    auth: { getSession: async () => ({ data: { session: { user: { id: 'user-1', is_anonymous: true } } }, error: null }), getUser: async () => ({ data: { user: { id: 'user-1', is_anonymous: true } }, error: null }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) },
+    channel: () => {
+      const c = { on: () => c, subscribe: () => c, unsubscribe: async () => {}, send: async () => {} };
+      return c;
+    },
+    removeChannel: async () => {},
+  };
+  const failIfOffline = () => {
+    if (offline) throw netError();
+  };
+  const TRINKETS = ['firstLightCandle', 'olivewoodRosary', 'mustardSeedJar', 'pilgrimLantern', 'shepherdBell', 'starOfBethlehem'];
+  const RARITY = ['common', 'common', 'common', 'rare', 'epic', 'legendary'];
+  const trinkets = mode === 'empty' ? TRINKETS.map(id => ({ id, earned: false, honor: false, quest: false, progress: [0, 7] })) : TRINKETS.map((id, i) => ({ id, earned: i < 3, honor: i === 4, quest: i === 3, progress: i === 3 ? [12, 30] : i === 5 ? [3, 3] : undefined }));
+  return {
+    supabase,
+    trinkets,
+    trinketInfo: id => ({ name: `Keepsake ${id}`, rarity: RARITY[Math.max(0, TRINKETS.indexOf(id))] || 'common', goal: 'Pray 7 days in a row', sound: 'Amen!' }),
+    modules: {
+      '@/lib/supabase': { __esModule: true, supabase },
+      '@/lib/prayerFeed': {
+        __esModule: true,
+        startPrayerFeed: () => ({ start: '00000000-0000-4000-8000-000000000000', wrapped: false }),
+        fetchPrayerFeedPage: async () => (failIfOffline(), { requests, next: null }),
+        fetchVigilHistory: async () => (failIfOffline(), { requests: requests.slice(0, 6), prayedIds: new Set(requests.slice(0, 4).map(r => r.id)) }),
+      },
+      '@/lib/prayerHistory': {
+        __esModule: true,
+        PRAYER_PAGE_SIZE: 20,
+        fetchOfferedPrayerHistory: () => from('prayer_interactions'),
+        fetchPrayerHistory: async () => (failIfOffline(), { prayers: mine, total: mine.length }),
+        fetchPrayerStats: async () => (failIfOffline(), stats),
+      },
+      '@/lib/safety': { __esModule: true, isReportedContentHidden: (_kind, id) => full && String(id).endsWith('19'), hideReportedContent: async () => {} },
+      '@/lib/localCache': { __esModule: true, LOCAL_KEYS: new Proxy({}, { get: (_t, k) => (typeof k === 'symbol' ? undefined : `local.${String(k)}`) }), readLocal: () => undefined, readForUser: () => undefined, writeLocal: async () => {}, writeForUser() {}, clearLocal: async () => {}, preloadLocal: async () => {} },
+    },
+  };
+}
+
 // ---- the stand-ins for the libraries -------------------------------------------------------------------------------
 function makeMocks(env, R) {
+  const data = makeData(env);
+  const gestures = makeGestures(env);
   const kids = c => (typeof c === 'function' ? c({ pressed: false }) : c);
   const view = name =>
     function View(props) {
@@ -120,6 +326,8 @@ function makeMocks(env, R) {
       checkStyle(env, name, props.contentContainerStyle);
       const children = kids(props.children);
       checkNoBareText(env, name, children);
+      // Anything that can be pressed is noted, so a test can press it.
+      if (env.touch) noteTouch(env, name, props, children);
       return React.createElement(React.Fragment, null, children);
     };
   const text = name =>
@@ -163,9 +371,18 @@ function makeMocks(env, R) {
       SafeAreaView: view('SafeAreaView'),
       Modal: props => (props.visible === false ? null : view('Modal')(props)),
       Text: text('Text'),
-      TextInput: props => (checkStyle(env, 'TextInput', props.style), null),
+      TextInput: props => {
+        checkStyle(env, 'TextInput', props.style);
+        const label = String(props.accessibilityLabel || props.placeholder || 'text').slice(0, 60);
+        if (env.touch && props.editable !== false && typeof props.onChangeText === 'function') env.touch.inputs.push({ label, value: props.value, type: props.onChangeText });
+        if (env.touch && props.editable !== false && typeof props.onSubmitEditing === 'function') env.touch.presses.push({ label: `return key in "${label}"`, press: () => props.onSubmitEditing({ nativeEvent: { text: String(props.value ?? '') } }) });
+        return null;
+      },
       Image: props => (checkStyle(env, 'Image', props.style), null),
-      Switch: nothing,
+      Switch: props => {
+        if (env.touch && !props.disabled && typeof props.onValueChange === 'function') env.touch.presses.push({ label: `switch ${String(props.accessibilityLabel || '')}`.trim(), press: () => props.onValueChange(!props.value) });
+        return null;
+      },
       StatusBar: nothing,
       ActivityIndicator: nothing,
       FlatList: listOf('FlatList'),
@@ -177,6 +394,7 @@ function makeMocks(env, R) {
     function SvgTag(props) {
       checkSvg(env, name, props);
       checkNoBareText(env, name, props.children);
+      if (env.touch && typeof props.onPress === 'function') noteTouch(env, `Svg.${name}`, props, null);
       return React.createElement(React.Fragment, null, props.children);
     };
   const svgNames = ['Svg', 'G', 'Path', 'Rect', 'Circle', 'Ellipse', 'Line', 'Polygon', 'Polyline', 'Defs', 'ClipPath', 'LinearGradient', 'RadialGradient', 'Stop', 'Mask', 'Use', 'Symbol', 'Pattern', 'Image'];
@@ -186,7 +404,9 @@ function makeMocks(env, R) {
   svg.default = svg.Svg;
   svg.__esModule = true;
 
-  const first = x => x;
+  const finish = done => {
+    if (typeof done === 'function' && env.tiny) setTimeout(() => done(true), 300);
+  };
   const Animated = { View: view('Animated.View'), Text: text('Animated.Text'), ScrollView: view('Animated.ScrollView'), Image: reactNative.Image, FlatList: listOf('Animated.FlatList'), createAnimatedComponent: c => c };
   const reanimated = new Proxy(
     {
@@ -201,11 +421,13 @@ function makeMocks(env, R) {
       useAnimatedReaction: (prepare, react) => void react(prepare(), null),
       useAnimatedRef: () => ({ current: null }),
       useReducedMotion: () => env.reduced,
-      withTiming: first,
-      withSpring: first,
-      withDecay: () => 0,
+      // The value jumps to where it is going. What the screen asked to happen when the animation finishes is put
+      // on a timer, as on a phone it comes later; a test that fires timers runs it.
+      withTiming: (to, config, done) => (finish(typeof config === 'function' ? config : done), to),
+      withSpring: (to, config, done) => (finish(typeof config === 'function' ? config : done), to),
+      withDecay: (_config, done) => (finish(done), 0),
       withDelay: (_d, x) => x,
-      withRepeat: first,
+      withRepeat: (x, times, _reverse, done) => (times > 0 && finish(done), x),
       withSequence: (...xs) => xs[xs.length - 1],
       cancelAnimation: () => {},
       interpolate: (v, i, o) => {
@@ -238,8 +460,9 @@ function makeMocks(env, R) {
     'react-native': reactNative,
     'react-native-svg': svg,
     'react-native-reanimated': reanimated,
-    'react-native-worklets': { __esModule: true, scheduleOnRN: () => {}, runOnJS: () => () => {}, runOnUI: () => () => {} },
-    'react-native-gesture-handler': { __esModule: true, Gesture: chain(), GestureDetector: p => React.createElement(React.Fragment, null, p.children), GestureHandlerRootView: view('GestureHandlerRootView') },
+    // Going back to the ordinary thread really calls the function, so what a gesture or a finished animation sets off is run.
+    'react-native-worklets': { __esModule: true, scheduleOnRN: (fn, ...args) => void fn(...args), scheduleOnUI: (fn, ...args) => void fn(...args), runOnJS: fn => (...args) => void fn(...args), runOnUI: fn => (...args) => void fn(...args) },
+    'react-native-gesture-handler': { __esModule: true, Gesture: gestures.Gesture, GestureDetector: gestures.GestureDetector, GestureHandlerRootView: view('GestureHandlerRootView') },
     'react-native-safe-area-context': { __esModule: true, useSafeAreaInsets: () => ({ top: env.top, bottom: env.bottom, left: 0, right: 0 }), SafeAreaView: view('SafeAreaView') },
     '@react-native-async-storage/async-storage': {
       __esModule: true,
@@ -257,7 +480,7 @@ function makeMocks(env, R) {
     'expo-router': { __esModule: true, useFocusEffect: cb => R.useEffect(() => cb(), [cb]), useLocalSearchParams: () => ({}), useRouter: () => anything('router'), router: anything('router'), Stack: Object.assign(() => null, { Screen: () => null }), Link: view('Link') },
     'expo-font': { __esModule: true, useFonts: () => [true, null] },
     'expo-linear-gradient': { __esModule: true, LinearGradient: view('LinearGradient') },
-    'expo-keep-awake': { __esModule: true, activateKeepAwakeAsync: async () => {}, deactivateKeepAwake: () => {}, useKeepAwake: () => {} },
+    'expo-keep-awake': { __esModule: true, activateKeepAwakeAsync: async () => {}, deactivateKeepAwake: async () => {}, useKeepAwake: () => {} },
     'expo-haptics': { __esModule: true, impactAsync: async () => {}, notificationAsync: async () => {}, selectionAsync: async () => {}, ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy', Soft: 'soft', Rigid: 'rigid' }, NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' } },
     '@/components/saint/GroupKit': { __esModule: true, PressScale: view('PressScale') },
     '@/components/saint/authHaptics': { __esModule: true, authHaptic: () => {}, softHaptic: () => {}, prayerHaptic: () => {} },
@@ -266,8 +489,16 @@ function makeMocks(env, R) {
     '@/components/pets/ScreenPet': { __esModule: true, ScreenPet: p => ((!Number.isFinite(p.size) || p.size <= 0) && env.problem(`<ScreenPet> size is ${p.size}`), null), petFeetOffset: size => 0.86 * ((size * 260) / 240), petHeight: size => (size * 260) / 240 },
     '@/components/pets/LyingPets': { __esModule: true, lyingFeetOffset: size => 0.5 * size, lyingHeight: size => 0.6 * size },
     '@/components/pets/registry': { __esModule: true, Pet: nothing, petStageName: () => 'Fledgling', getPet: () => anything('pet') },
-    '@/components/pets/trinketArt': { __esModule: true, TRINKET_ART: record(() => nothing), TRINKET_INFO: record(() => ({ name: 'Pilgrim’s lantern', goal: 'Finish thirty quests.' })) },
-    '@/lib/nav': { __esModule: true, router: { push() {}, back() {}, replace() {}, navigate() {}, canGoBack: () => true } },
+    '@/components/pets/trinketArt': { __esModule: true, TRINKET_ART: record(() => nothing), TRINKET_INFO: record(id => data.trinketInfo(id)) },
+    '@/components/pets/Trinket': {
+      __esModule: true,
+      RARITY_COLOR: { common: '#8FC6A9', rare: '#6E9BEA', epic: '#B98AF0', legendary: '#F2C462' },
+      TrinketArt: p => ((!Number.isFinite(p.size) || p.size <= 0) && env.problem(`<TrinketArt> size is ${p.size}`), null),
+      TapTrinket: p => React.createElement(React.Fragment, null, p.children),
+    },
+    ...data.modules,
+    // The same methods as expo-router's router, and nothing more.
+    '@/lib/nav': { __esModule: true, router: { push() {}, back() {}, replace() {}, navigate() {}, dismiss() {}, dismissAll() {}, dismissTo() {}, setParams() {}, prefetch() {}, canGoBack: () => true, canDismiss: () => true } },
     '@/lib/pet': {
       __esModule: true,
       XP: { share: 20, prayed: 10, journal: 5, bibleRead: 3, bibleNote: 5, bibleHighlight: 2 },
@@ -285,7 +516,7 @@ function makeMocks(env, R) {
       localDay: (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
       useQuests: () => ({ quests, statusOf, accept: async () => {}, complete: async () => ({ ok: true, xp: 10 }), reroll: async () => true, rerolls: {}, loading: false }),
     },
-    '@/lib/trinkets': { __esModule: true, useTrinkets: () => ({ trinkets: [], currentStreak: env.questsDone ? 5 : 0, reload: async () => [] }) },
+    '@/lib/trinkets': { __esModule: true, useTrinkets: () => ({ trinkets: data.trinkets, claim: async () => true, reload: async () => data.trinkets, info: record(id => data.trinketInfo(id)), currentStreak: env.questsDone ? 5 : 0 }) },
     '@/lib/auth': { __esModule: true, useAuth: () => ({ session: { user: { id: 'user-1', is_anonymous: true } }, userId: 'user-1', loading: false }) },
     '@/lib/releases': { __esModule: true, useReleases: () => ({ isAvailable: () => true, isDev: false }) },
     '@/lib/winterEvent': { __esModule: true, refreshAllEvents: async () => {}, useEvents: () => (env.event ? { states: { winter: { event: { title: 'The Long Winter', config: {} } } }, liveId: 'winter', today: '2026-12-14', devToday: null } : { states: {}, liveId: null, today: '2026-12-14', devToday: null }) },
@@ -312,6 +543,13 @@ function compile(file) {
   }
   return compiled.get(file);
 }
+
+/** What gets typed into text boxes: ordinary words, something very long with emoji, and nothing but spaces. */
+const TYPED = [
+  'Lord, be near to my family tonight.',
+  `${'For my mother and my father and everyone I have ever loved, and for the ones I have not. '.repeat(12)}\u{1F64F}\u{1F54A}\uFE0F`,
+  '   ',
+];
 
 /** Timers that do not run by themselves: a test fires them when it wants to see what a screen does next. */
 function fakeTimers() {
@@ -372,7 +610,18 @@ function makeWorld(env) {
     if (!problems.includes(line)) problems.push(line);
   };
   const short = e => (e && e.stack ? e.stack.split('\n').slice(0, 4).join(' | ') : String(e));
-  const runtime = env.tiny ? createRuntime(msg => env.problem(msg)) : null;
+  env.touch = env.tiny ? { presses: [], inputs: [], autos: [] } : null;
+  const runtime = env.tiny
+    ? createRuntime(
+        msg => env.problem(msg),
+        // each pass starts a fresh list of what can be pressed
+        () => {
+          env.touch.presses = [];
+          env.touch.inputs = [];
+          env.touch.autos = [];
+        },
+      )
+    : null;
   const R = runtime ? runtime.api : Object.assign({}, React, { __esModule: true, useSyncExternalStore: (sub, get, server) => React.useSyncExternalStore(sub, get, server || get) });
   R.default = R;
   const mocks = makeMocks(env, R);
@@ -412,8 +661,9 @@ function makeWorld(env) {
    * Open a screen and let it run: draw, run effects, let what it loads arrive, fire its timers twice, then leave.
    * Returns the text on screen at the end. Needs a world made with `tiny`.
    */
-  async function mount(label, element) {
+  async function mount(label, element, { presses = 0 } = {}) {
     where = label;
+    const did = [];
     const immediate = globalThis.setImmediate;
     const wait = async () => {
       for (let i = 0; i < 8; i++) await new Promise(r => immediate(r));
@@ -439,13 +689,63 @@ function makeWorld(env) {
         throw new Error('the screen was still changing after eight rounds of loading');
       };
       await arrive();
-      for (let round = 0; round < 2; round++) {
+      const tick = async () => {
         timers.fire(e => env.problem(`a timer threw ${short(e)}`));
         if (runtime.isDirty()) text = runtime.settle(element);
         await arrive();
+      };
+      // What the phone does by itself as soon as something is on screen (measuring it), once for each thing.
+      const measured = new Set();
+      const measure = async () => {
+        for (let round = 0; round < 4; round++) {
+          const todo = env.touch.autos.filter(a => !measured.has(a.label));
+          if (!todo.length) return;
+          for (const a of todo) {
+            measured.add(a.label);
+            a.run();
+          }
+          if (runtime.isDirty()) text = runtime.settle(element);
+          await arrive();
+        }
+      };
+      await measure();
+      await tick();
+      await tick();
+      // Then use the screen: type into every box, and press or drag everything that can be, taking whatever appears
+      // next (a sheet, the next step) into account. What has been pressed least goes first, and nothing is pressed
+      // more than three times (a bell is rung three times; "Go on" is pressed until the prayer ends). Each press
+      // is followed by its timers.
+      const pressed = new Map();
+      const typed = new Set();
+      for (let n = 0; n < presses; n++) {
+        await measure();
+        const box = env.touch.inputs.find(i => !typed.has(i.label));
+        if (box) {
+          typed.add(box.label);
+          did.push(`type in "${box.label}"`);
+          box.type(TYPED[typed.size % TYPED.length]);
+        } else {
+          const count = {};
+          const all = env.touch.presses.map(b => ({ ...b, key: `${b.label}#${(count[b.label] = (count[b.label] || 0) + 1)}` }));
+          let next = null;
+          for (const b of all) {
+            const times = pressed.get(b.key) || 0;
+            if (times < 3 && (!next || times < (pressed.get(next.key) || 0))) next = b;
+          }
+          if (!next) break;
+          pressed.set(next.key, (pressed.get(next.key) || 0) + 1);
+          did.push(`press "${next.label}"`);
+          // A handler may wait on a timer of its own, so it is not awaited here: the timers below move it along.
+          const result = next.press();
+          const name = next.label;
+          if (result && typeof result.then === 'function') result.then(null, e => env.problem(`after press "${name}": the handler failed: ${short(e)}`));
+        }
+        if (runtime.isDirty()) text = runtime.settle(element);
+        await arrive();
+        await tick();
       }
     } catch (e) {
-      env.problem(`threw ${short(e)}`);
+      env.problem(`${did.length ? `after ${did.slice(-3).join(', then ')}: ` : ''}threw ${short(e)}`);
     } finally {
       try {
         runtime.unmount();
@@ -459,6 +759,7 @@ function makeWorld(env) {
         for (const l of listeners) process.on(ev, l);
       }
     }
+    mount.did = did;
     return text;
   }
   return { load, render, mount, problems, React };

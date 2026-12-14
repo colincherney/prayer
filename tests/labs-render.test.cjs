@@ -14,9 +14,12 @@ const screens = fs.readdirSync(labsDir).filter(f => f.endsWith('.tsx')).sort();
 
 /** Phones and situations. Between them: small and large, light and dark, motion on and off, morning, noon and night. */
 const WORLDS = [
-  { name: 'iPhone 14, light, morning, nothing switched on', width: 390, height: 844, top: 47, bottom: 34, dark: false, reduced: false, questsDone: 1, event: false, hour: 8, flags: 'none' },
-  { name: 'iPhone SE, dark, reduced motion, night, everything on, all quests done, event live', width: 320, height: 568, top: 20, bottom: 0, dark: true, reduced: true, questsDone: 4, event: true, hour: 22, flags: 'all' },
-  { name: 'iPhone 15 Pro Max, light, midday, everything on, no quests done, event live', width: 430, height: 932, top: 59, bottom: 34, dark: false, reduced: false, questsDone: 0, event: true, hour: 13, flags: 'all' },
+  // data: what the servers answer. 'empty' is a first day, 'full' is someone who has prayed for a while,
+  // 'offline' is every request failing.
+  { name: 'iPhone 14, light, morning, nothing switched on, first day', width: 390, height: 844, top: 47, bottom: 34, dark: false, reduced: false, questsDone: 1, event: false, hour: 8, flags: 'none', data: 'empty' },
+  { name: 'iPhone SE, dark, reduced motion, night, everything on, all quests done, event live, months of use', width: 320, height: 568, top: 20, bottom: 0, dark: true, reduced: true, questsDone: 4, event: true, hour: 22, flags: 'all', data: 'full' },
+  { name: 'iPhone 15 Pro Max, light, midday, everything on, no quests done, event live, months of use', width: 430, height: 932, top: 59, bottom: 34, dark: false, reduced: false, questsDone: 0, event: true, hour: 13, flags: 'all', data: 'full' },
+  { name: 'iPhone 14, dark, evening, everything on, no connection', width: 390, height: 844, top: 47, bottom: 34, dark: true, reduced: false, questsDone: 2, event: true, hour: 19, flags: 'all', data: 'offline' },
 ];
 
 /** Draw every screen in one world and return what went wrong. */
@@ -62,26 +65,28 @@ for (const world of WORLDS) {
  * Open every screen and let it run: effects, what it loads from the phone, and its timers (fired twice).
  * A screen that never stops re-drawing itself fails here, as does one that throws once its data arrives.
  */
-async function openAll(world) {
+async function openAll(world, presses = 0) {
   const w = makeWorld({ ...world, tiny: true, storage: { ...(world.storage || {}) } });
   const texts = {};
+  const did = {};
   await atHour(world.hour, async () => {
     const flags = w.load(path.join(root, 'src/experiments/flags.ts'));
     if (world.flags === 'all') flags.setAllFlags(true);
     for (const f of screens) {
       const mod = w.load(path.join(labsDir, f));
-      texts[f] = await w.mount(`labs/${f}`, w.React.createElement(mod.default));
+      texts[f] = await w.mount(`labs/${f}`, w.React.createElement(mod.default), { presses });
+      did[f] = w.mount.did.length;
     }
     const { IslandHome } = w.load(path.join(root, 'src/experiments/home/IslandHome.tsx'));
     const { PrayShelves } = w.load(path.join(root, 'src/experiments/pray/PrayShelves.tsx'));
     const { PrayDrawer } = w.load(path.join(root, 'src/experiments/pray/PrayDrawer.tsx'));
     const { PrayDock } = w.load(path.join(root, 'src/experiments/PrayDock.tsx'));
-    texts.IslandHome = await w.mount('Home tab: IslandHome', w.React.createElement(IslandHome));
-    texts.PrayShelves = await w.mount('Pray tab: PrayShelves', w.React.createElement(PrayShelves));
-    texts.PrayDrawer = await w.mount('Pray tab: PrayDrawer', w.React.createElement(PrayDrawer));
-    texts.PrayDock = await w.mount('Pray tab: PrayDock', w.React.createElement(PrayDock, { top: 46 }));
+    texts.IslandHome = await w.mount('Home tab: IslandHome', w.React.createElement(IslandHome), { presses });
+    texts.PrayShelves = await w.mount('Pray tab: PrayShelves', w.React.createElement(PrayShelves), { presses });
+    texts.PrayDrawer = await w.mount('Pray tab: PrayDrawer', w.React.createElement(PrayDrawer), { presses });
+    texts.PrayDock = await w.mount('Pray tab: PrayDock', w.React.createElement(PrayDock, { top: 46 }), { presses });
   });
-  return { problems: w.problems, texts };
+  return { problems: w.problems, texts, did };
 }
 
 for (const world of WORLDS) {
@@ -89,6 +94,20 @@ for (const world of WORLDS) {
     const { problems, texts } = await openAll(world);
     assert.deepEqual(problems, [], `\n${problems.join('\n')}\n`);
     for (const f of screens) assert.ok(texts[f].length > 20, `${f} shows something once it has loaded (got "${texts[f]}")`);
+  });
+}
+
+/**
+ * Use every screen: type into every text box and press everything that can be pressed, once each, following
+ * whatever opens (a sheet, the next step of a prayer). Nothing a tap leads to may throw or loop.
+ */
+for (const world of WORLDS) {
+  test(`labs render, every button pressed: ${world.name}`, async () => {
+    const { problems, did } = await openAll(world, 150);
+    assert.deepEqual(problems, [], `\n${problems.join('\n')}\n`);
+    const total = Object.values(did).reduce((a, b) => a + b, 0);
+    assert.ok(total > 900, `only ${total} presses were made across the Labs screens: the test is not reaching the buttons`);
+    for (const f of screens) assert.ok(did[f] >= 1, `${f} has nothing that can be pressed`);
   });
 }
 
