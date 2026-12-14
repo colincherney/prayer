@@ -414,3 +414,6 @@ const styles = StyleSheet.create({
   helpBtnText: { fontFamily: LF.semi, fontSize: 15, color: NOOK.cream },
   stoneShadow: { position: 'absolute', bottom: 12, width: 54, height: 12, borderRadius: 6, backgroundColor: '#000000', opacity: 0.22 },
 });
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

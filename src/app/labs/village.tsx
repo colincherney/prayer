@@ -374,3 +374,6 @@ const styles = StyleSheet.create({
   buildText: { fontFamily: LF.semi, fontSize: 15, color: CREAM },
   puff: { position: 'absolute', left: 0, top: 0, width: 12, height: 12, borderRadius: 6, backgroundColor: '#CFC6D8' },
 });
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

@@ -403,3 +403,6 @@ const styles = StyleSheet.create({
   weekLabel: { fontFamily: LF.medium, fontSize: 12.5, color: 'rgba(242,233,216,0.6)', marginTop: 2 },
   total: { fontFamily: LF.medium, fontSize: 13.5, color: 'rgba(242,233,216,0.66)', textAlign: 'center', marginTop: 14 },
 });
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

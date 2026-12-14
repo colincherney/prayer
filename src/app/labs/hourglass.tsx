@@ -249,3 +249,6 @@ const styles = StyleSheet.create({
   begin: { borderRadius: 999, paddingVertical: 17, alignItems: 'center' },
   beginText: { fontFamily: LF.semi, fontSize: 16 },
 });
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

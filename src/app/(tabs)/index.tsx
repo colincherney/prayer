@@ -58,6 +58,7 @@ import { useSaintFonts } from '@/components/saint/useFonts';
 import { useFlag } from '@/experiments/flags';
 import { HoursHome } from '@/experiments/home/HoursHome';
 import { IslandHome } from '@/experiments/home/IslandHome';
+import { ExperimentBoundary } from '@/experiments/safety';
 
 export default function HomeScreen() {
   const { simple } = useAppDisplay();
@@ -67,9 +68,11 @@ export default function HomeScreen() {
   const islandHome = useFlag('islandHome');
   const hoursHome = useFlag('hoursHome');
   if (simple) return <SimpleHome />;
-  if (hoursHome) return <HoursHome />;
-  if (islandHome) return <IslandHome />;
-  return mode === 'theme' ? <ThemeHomeScreen /> : <RoomHomeScreen />;
+  const own = mode === 'theme' ? <ThemeHomeScreen /> : <RoomHomeScreen />;
+  // If a Labs page fails, this tab shows its own page again and the switch goes off.
+  if (hoursHome) return <ExperimentBoundary key="hoursHome" flag="hoursHome" fallback={own}><HoursHome /></ExperimentBoundary>;
+  if (islandHome) return <ExperimentBoundary key="islandHome" flag="islandHome" fallback={own}><IslandHome /></ExperimentBoundary>;
+  return own;
 }
 
 // Theme mode — flat color palette, the same design across every page. No

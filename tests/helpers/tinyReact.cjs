@@ -6,6 +6,9 @@
 // effects after each pass, and gives up (and says so) if a screen never stops re-drawing itself, which on a phone is
 // the "Maximum update depth exceeded" error.
 //
+// Class components are run only as far as error boundaries need: render, setState, getDerivedStateFromError,
+// componentDidCatch and componentWillUnmount.
+//
 // Elements are made by the real React.createElement, so JSX, keys, Children and cloneElement behave as usual.
 const React = require('react');
 
@@ -32,7 +35,25 @@ function createRuntime(report, onPass = () => {}) {
     return inst.hooks[i];
   }
 
+  class Component {
+    constructor(props) {
+      this.props = props;
+    }
+    setState(next) {
+      const patch = typeof next === 'function' ? next(this.state, this.props) : next;
+      if (patch == null) return;
+      this.state = { ...this.state, ...patch };
+      dirty = true;
+    }
+    forceUpdate() {
+      dirty = true;
+    }
+  }
+  Component.prototype.isReactComponent = {};
+
   const api = {
+    Component,
+    PureComponent: Component,
     useState(init) {
       const inst = current;
       const h = hook(() => ({ v: typeof init === 'function' ? init() : init }));
@@ -152,6 +173,39 @@ function createRuntime(report, onPass = () => {}) {
     } else draw(out, path, seen, text);
   }
 
+  /** A class component. If something under it throws while drawing and it is an error boundary, it draws its fallback. */
+  function drawClass(type, props, path, seen, text) {
+    const name = type.displayName || type.name || 'Anonymous';
+    let inst = instances.get(path);
+    if (!inst || inst.type !== type) {
+      if (inst) drop(inst);
+      const made = new type(props);
+      if (made.state === undefined) made.state = {};
+      inst = { type, name, hooks: [], made, mounted: true };
+      instances.set(path, inst);
+    }
+    seen.add(path);
+    inst.made.props = props;
+    const seenBefore = new Set(seen);
+    const effectsBefore = pendingEffects.length;
+    const textBefore = text.length;
+    try {
+      draw(inst.made.render(), path, seen, text);
+    } catch (error) {
+      if (typeof type.getDerivedStateFromError !== 'function') throw error;
+      // forget whatever was half drawn under it
+      for (const p of [...seen]) if (!seenBefore.has(p)) seen.delete(p);
+      pendingEffects.length = effectsBefore;
+      text.length = textBefore;
+      inst.made.state = { ...inst.made.state, ...type.getDerivedStateFromError(error) };
+      draw(inst.made.render(), path, seen, text);
+      if (typeof inst.made.componentDidCatch === 'function') {
+        const made = inst.made;
+        pendingEffects.push({ h: { cleanup: null }, effect: () => void made.componentDidCatch(error, { componentStack: '' }), name });
+      }
+    }
+  }
+
   function draw(node, path, seen, text) {
     if (node == null || typeof node === 'boolean') return;
     if (typeof node === 'string' || typeof node === 'number') {
@@ -166,14 +220,16 @@ function createRuntime(report, onPass = () => {}) {
     if (!React.isValidElement(node)) throw new Error(`Something that is not an element was drawn: ${Object.prototype.toString.call(node)} with keys ${Object.keys(node).slice(0, 5).join(', ')}`);
     const { type, props } = node;
     if (typeof type === 'function') {
-      if (type.prototype && type.prototype.isReactComponent) throw new Error(`${type.name} is a class component, which this small React does not run`);
-      drawComponent(type, props, `${path}>${type.displayName || type.name || 'Anonymous'}`, seen, text);
+      const at = `${path}>${type.displayName || type.name || 'Anonymous'}`;
+      if (type.prototype && type.prototype.isReactComponent) drawClass(type, props, at, seen, text);
+      else drawComponent(type, props, at, seen, text);
     } else if (typeof type === 'symbol' || typeof type === 'string') draw(props.children, `${path}>`, seen, text);
     else if (type == null) throw new Error('An element has no type: a component was imported under a name that does not exist');
     else throw new Error(`An element has a type this small React does not know: ${String(type.$$typeof || type)}`);
   }
 
   function drop(inst) {
+    if (inst.made && typeof inst.made.componentWillUnmount === 'function') inst.made.componentWillUnmount();
     for (const h of inst.hooks) {
       if (h && h.isEffect && typeof h.cleanup === 'function') {
         const c = h.cleanup;

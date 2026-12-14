@@ -257,3 +257,6 @@ const styles = StyleSheet.create({
   cork: { marginHorizontal: 14, padding: 14, gap: 14, borderRadius: 16, backgroundColor: '#B98B5E', flexDirection: 'row', flexWrap: 'wrap' },
   pin: { position: 'absolute', top: -4, alignSelf: 'center', left: '48%', width: 10, height: 10, borderRadius: 5, backgroundColor: '#C2493A', zIndex: 5 },
 });
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

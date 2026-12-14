@@ -505,3 +505,6 @@ const styles = StyleSheet.create({
   note: { marginTop: 12, minHeight: 64, borderRadius: 14, padding: 12, backgroundColor: 'rgba(244,233,212,0.06)', color: CREAM, fontFamily: LF.medium, fontSize: 15, lineHeight: 21, textAlignVertical: 'top' },
   noteCount: { fontFamily: LF.medium, fontSize: 11.5, color: CREAM_SOFT, textAlign: 'right', marginTop: 4 },
 });
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

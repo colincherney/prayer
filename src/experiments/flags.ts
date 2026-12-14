@@ -5,7 +5,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
-import { parseSaved, savedSwitches } from './saved';
+import { parseSaved, savedSwitches, savedTexts } from './saved';
 
 export type Experiment = {
   /** The flag name. */
@@ -244,7 +244,11 @@ export const EXPERIMENTS: Experiment[] = [
 ];
 
 const STORAGE_KEY = 'saint.labs.flags';
+const BROKEN_KEY = 'saint.labs.broken';
 let flags: Record<string, boolean> = {};
+/** Experiments that failed while running, and what went wrong (see src/experiments/safety.tsx). */
+let broken: Record<string, string> = {};
+const saveBroken = () => void AsyncStorage.setItem(BROKEN_KEY, JSON.stringify(broken)).catch(() => {});
 let loaded = false;
 const listeners = new Set<() => void>();
 
@@ -252,10 +256,13 @@ async function load() {
   if (loaded) return;
   loaded = true;
   try {
-    const raw = await AsyncStorage.getItem(STORAGE_KEY);
-    flags = savedSwitches(parseSaved(raw));
+    const [[, raw], [, rawBroken]] = await AsyncStorage.multiGet([STORAGE_KEY, BROKEN_KEY]);
+    // what happened before this finished loading is newer than what was saved
+    flags = { ...savedSwitches(parseSaved(raw)), ...flags };
+    broken = { ...savedTexts(parseSaved(rawBroken)), ...broken };
+    for (const id of Object.keys(broken)) if (flags[id]) flags[id] = false;
   } catch {
-    flags = {};
+    // keep whatever is in memory
   }
   listeners.forEach(l => l());
 }
@@ -272,6 +279,12 @@ export function isFlagOn(id: string): boolean {
 
 export function setFlag(id: string, on: boolean) {
   flags = { ...flags, [id]: on };
+  // Switching it on again is a fresh try: forget that it failed.
+  if (on && broken[id]) {
+    const { [id]: _gone, ...rest } = broken;
+    broken = rest;
+    saveBroken();
+  }
   // Two versions of one page can't both be showing.
   const group = on ? EXPERIMENTS.find(x => x.id === id)?.group : undefined;
   if (group) for (const x of EXPERIMENTS) if (x.group === group && x.id !== id) flags[x.id] = false;
@@ -289,7 +302,35 @@ export function groupsRoute(): '/groups' {
   return (flags.groupVillage ? '/labs/village' : '/groups') as '/groups';
 }
 
+/**
+ * An experiment failed while it was on screen. Its switch is turned off, so the app's own page comes back, and
+ * what went wrong is kept for the Labs list until the switch is turned on again.
+ */
+export function markBroken(id: string, message: string) {
+  const text = message.slice(0, 240);
+  if (broken[id] === text && !flags[id]) return;
+  broken = { ...broken, [id]: text };
+  saveBroken();
+  if (flags[id]) setFlagOff(id);
+  else listeners.forEach(l => l());
+}
+
+function setFlagOff(id: string) {
+  flags = { ...flags, [id]: false };
+  listeners.forEach(l => l());
+  AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(flags)).catch(() => {});
+}
+
+/** What went wrong with each experiment that failed, by flag. Re-renders when it changes. */
+export function useBroken(): Record<string, string> {
+  return useSyncExternalStore(subscribe, () => broken);
+}
+
 export function setAllFlags(on: boolean) {
+  if (on && Object.keys(broken).length) {
+    broken = {};
+    saveBroken();
+  }
   // Of the versions of one page, "All on" shows the newest.
   const taken = new Set<string>();
   flags = Object.fromEntries(

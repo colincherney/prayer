@@ -45,6 +45,7 @@ import { PrayDock } from '@/experiments/PrayDock';
 import { groupsRoute, othersRoute, questsRoute, shareRoute, useFlag } from '@/experiments/flags';
 import { PrayDrawer } from '@/experiments/pray/PrayDrawer';
 import { PrayShelves } from '@/experiments/pray/PrayShelves';
+import { ExperimentBoundary } from '@/experiments/safety';
 
 const APath = Animated.createAnimatedComponent(Path);
 const ACircle = Animated.createAnimatedComponent(Circle);
@@ -338,8 +339,10 @@ export default function PrayLauncherScreen() {
   const shelves = useFlag('prayShelves');
   const drawer = useFlag('prayDrawer');
   if (simple) return <SimpleHome />;
-  if (drawer) return <PrayDrawer />;
-  return shelves ? <PrayShelves /> : <PrayLauncherContent />;
+  // If a Labs page fails, this tab shows its own page again and the switch goes off.
+  if (drawer) return <ExperimentBoundary key="prayDrawer" flag="prayDrawer" fallback={<PrayLauncherContent />}><PrayDrawer /></ExperimentBoundary>;
+  if (shelves) return <ExperimentBoundary key="prayShelves" flag="prayShelves" fallback={<PrayLauncherContent />}><PrayShelves /></ExperimentBoundary>;
+  return <PrayLauncherContent />;
 }
 
 function PrayLauncherContent() {
@@ -687,7 +690,9 @@ function PrayLauncherContent() {
             <Text style={styles.questBadgeCount}>{questsDone}/4</Text>
           </Pressable>
           {/* Labs experiments switched on (src/experiments/flags.ts); empty unless a flag is on. */}
-          <PrayDock top={46} />
+          <ExperimentBoundary fallback={null}>
+            <PrayDock top={46} />
+          </ExperimentBoundary>
           {/* The running event is always reachable from here, even after its home banner is put away for the day. */}
           {liveEvent ? (
             <Pressable

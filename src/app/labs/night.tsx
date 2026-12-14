@@ -297,3 +297,6 @@ const styles = StyleSheet.create({
   breath: { width: 120, height: 120, borderRadius: 60, backgroundColor: LAMP },
   moons: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginVertical: 6 },
 });
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

@@ -248,3 +248,6 @@ const styles = StyleSheet.create({
   btn: { marginHorizontal: 22, borderRadius: 999, paddingVertical: 16, alignItems: 'center', backgroundColor: '#F2A24A' },
   btnText: { fontFamily: LF.semi, fontSize: 16, color: ROOM },
 });
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

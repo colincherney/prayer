@@ -280,3 +280,6 @@ const styles = StyleSheet.create({
   hint: { fontFamily: LF.medium, fontSize: 12.5, textAlign: 'center' },
   done: { fontFamily: LF.medium, fontSize: 15, textAlign: 'center' },
 });
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

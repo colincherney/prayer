@@ -46,6 +46,13 @@ export function savedMarks(v: unknown): Record<string, true> {
   return out;
 }
 
+/** name -> a line of text; entries that are not text are dropped. */
+export function savedTexts(v: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (isRecord(v)) for (const [k, text] of Object.entries(v)) if (typeof text === 'string') out[k] = text;
+  return out;
+}
+
 /** name -> true or false, for switches. */
 export function savedSwitches(v: unknown): Record<string, boolean> {
   const out: Record<string, boolean> = {};

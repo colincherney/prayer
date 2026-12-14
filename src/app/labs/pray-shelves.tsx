@@ -8,3 +8,6 @@ import { PrayShelves } from '@/experiments/pray/PrayShelves';
 export default function PrayShelvesPreview() {
   return <PrayShelves preview />;
 }
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

@@ -210,3 +210,6 @@ const styles = StyleSheet.create({
   cardRef: { fontFamily: LF.semi, fontSize: 13 },
   hint: { fontFamily: LF.medium, fontSize: 15, textAlign: 'center', marginTop: 10 },
 });
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

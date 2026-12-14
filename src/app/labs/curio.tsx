@@ -188,3 +188,6 @@ const styles = StyleSheet.create({
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, opacity: 0.6 },
   trackText: { fontFamily: LF.semi, fontSize: 13, color: CREAM, textAlign: 'center' },
 });
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

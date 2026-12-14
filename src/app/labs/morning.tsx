@@ -387,3 +387,6 @@ const styles = StyleSheet.create({
   linkHit: { minHeight: 36, justifyContent: 'center' },
   link: { fontFamily: LF.semi, fontSize: 14, color: NOOK.cream, textDecorationLine: 'underline' },
 });
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

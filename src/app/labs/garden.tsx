@@ -285,3 +285,6 @@ const styles = StyleSheet.create({
   report: { fontFamily: LF.semi, fontSize: 12, color: INK_SOFT, marginTop: 3 },
   noteText: { flex: 1, fontFamily: LF.medium, fontSize: 15, lineHeight: 22, color: INK },
 });
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

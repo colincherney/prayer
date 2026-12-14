@@ -567,3 +567,6 @@ const styles = StyleSheet.create({
   actionText: { fontFamily: LF.semi, fontSize: 15, color: NOOK.cream },
   size: { fontFamily: LF.medium, fontSize: 13.5, lineHeight: 20, color: CREAM_SOFT, textAlign: 'center', paddingHorizontal: 30, marginTop: 18 },
 });
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

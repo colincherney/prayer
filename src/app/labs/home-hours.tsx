@@ -8,3 +8,6 @@ import { HoursHome } from '@/experiments/home/HoursHome';
 export default function HoursHomePreview() {
   return <HoursHome preview />;
 }
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

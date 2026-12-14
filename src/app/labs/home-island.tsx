@@ -8,3 +8,6 @@ import { IslandHome } from '@/experiments/home/IslandHome';
 export default function IslandHomePreview() {
   return <IslandHome preview />;
 }
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

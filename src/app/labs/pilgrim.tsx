@@ -278,3 +278,6 @@ const styles = StyleSheet.create({
   rewardLinkHit: { minHeight: 40, justifyContent: 'center', marginTop: 4 },
   rewardLink: { fontFamily: LF.semi, fontSize: 14.5, color: NOOK.cream, textDecorationLine: 'underline' },
 });
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

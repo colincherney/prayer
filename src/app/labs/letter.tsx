@@ -515,3 +515,6 @@ const styles = StyleSheet.create({
   crisisBtn: { borderWidth: 1, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14 },
   crisisBtnText: { fontFamily: LF.semi, fontSize: 14.5 },
 });
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

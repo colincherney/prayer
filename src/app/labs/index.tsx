@@ -8,7 +8,7 @@ import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { PressScale } from '@/components/saint/GroupKit';
 import { ArrowIcon } from '@/components/saint/Icons';
 import { useTheme } from '@/components/saint/theme';
-import { EXPERIMENTS, type Experiment, setAllFlags, setFlag, useFlags } from '@/experiments/flags';
+import { EXPERIMENTS, type Experiment, setAllFlags, setFlag, useBroken, useFlags } from '@/experiments/flags';
 import { LabPicture } from '@/experiments/labPictures';
 import { LabPage, LF } from '@/experiments/ui';
 import { router } from '@/lib/nav';
@@ -36,6 +36,7 @@ const SECTIONS: { kind: Experiment['kind']; title: string; about: string }[] = [
 export default function Labs() {
   const { theme } = useTheme();
   const flags = useFlags();
+  const broken = useBroken();
   const [december] = useState(() => new Date().getMonth() === 11);
   const anyOn = EXPERIMENTS.some(x => flags[x.id]);
   const onCount = EXPERIMENTS.filter(x => x.whenOn && flags[x.id]).length;
@@ -92,6 +93,12 @@ export default function Labs() {
                   </View>
                   <ArrowIcon size={16} color={theme.inkSoft} />
                 </PressScale>
+                {broken[x.id] ? (
+                  <Text style={[styles.rough, { color: theme.inkSoft }]}>
+                    <Text style={{ fontFamily: LF.semi, color: theme.ink }}>{x.whenOn ? 'It failed, so its switch was turned off. ' : 'It failed the last time it ran. '}</Text>
+                    {broken[x.id]}
+                  </Text>
+                ) : null}
                 {x.rough ? (
                   <Text style={[styles.rough, { color: theme.inkSoft }]}>
                     <Text style={{ fontFamily: LF.semi, color: theme.ink }}>Still rough. </Text>
@@ -144,3 +151,6 @@ const styles = StyleSheet.create({
   },
   flagText: { flex: 1, fontFamily: LF.medium, fontSize: 13, lineHeight: 18 },
 });
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

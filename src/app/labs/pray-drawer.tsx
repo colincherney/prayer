@@ -8,3 +8,6 @@ import { PrayDrawer } from '@/experiments/pray/PrayDrawer';
 export default function PrayDrawerPreview() {
   return <PrayDrawer preview />;
 }
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

@@ -607,3 +607,6 @@ const styles = StyleSheet.create({
   holdFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: '#C8643C' },
   holdText: { fontFamily: LF.semi, fontSize: 16, color: CREAM },
 });
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';

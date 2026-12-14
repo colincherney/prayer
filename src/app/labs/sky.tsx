@@ -465,3 +465,6 @@ const styles = StyleSheet.create({
   note: { flex: 1, fontFamily: LF.medium, fontSize: 13.5, color: CREAM_SOFT },
   labs: { fontFamily: LF.medium, fontSize: 13, color: CREAM_SOFT, textDecorationLine: 'underline' },
 });
+
+// If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).
+export { LabsError as ErrorBoundary } from '@/experiments/safety';
