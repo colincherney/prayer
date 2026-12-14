@@ -26,7 +26,29 @@ on its entry point in the real app.
 Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touched files, `node --test tests/*.cjs`
 (stays at the 13 failures that were already there), and `npx expo export --platform ios` once in a while to prove it bundles.
 
+Looking at the art (from cycle 24 on): nothing here can run the app on a phone, so I draw the real SVG components to
+PNG files and look at them. The tools are throwaway scripts outside the repo, in the session scratch folder
+(`rnsvg.cjs` loads a screen with stand-in React Native modules and collects what its `react-native-svg` elements
+draw; `svgprev.py` paints those paths with Pillow). They show shapes, colors and clipping. They do not show layout
+of plain Views, gradients (drawn flat), text, or animation, so those are still unchecked until you run it.
+
 ---
+
+## Cycle 26: Art check of earlier screens, and the hourglass sand fixed (adjustment)
+
+- **What I did:** Drew the SVG art from the earlier cycles to pictures and looked at all of it: the six postcard
+  scenes, cottages, garden plants, lanterns, envelope and seal, paper stars, the 13 Advent pictures, the fireplace,
+  the lamp, the jar, the candle chapel, the night room, the lane sky, the lake, and the hourglass at seven stages.
+- **What was wrong:** The hourglass. The fallen sand was a square-shouldered block that stuck out through the curved
+  glass, and the sand in the top bulb was a straight-sided triangle that didn't touch the glass.
+- **Fix:** The sand is now clipped to the glass outline, and its level comes from a table of how much glass there
+  is at each height (`src/experiments/hourglass/sand.ts`). So the top sinks slowly while the bulb is wide and fast
+  near the neck, the bottom fills the same way in reverse, and the two always hold the same amount.
+- **What else I saw:** Everything else draws as intended. Weakest art: the Advent pictures. There are only 13 for 25
+  doors, they repeat, they don't match the day's verse, and the dove, lamb and angel are hard to read. Worth a pass.
+- **Files:** `src/app/labs/hourglass.tsx`, `src/experiments/hourglass/sand.ts`, `tests/labs-hourglass-sand.test.cjs` (3 tests).
+- **Commit:** 45fade4
+- **Rating:** keep. Sit with God still "needs work" for the screen-lock question in cycle 21.
 
 ## Cycle 25: The Pray dock folds (UI rework)
 
