@@ -27,6 +27,14 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'islandTab',
+    kind: 'redesign',
+    name: 'Island tab',
+    blurb: 'The Story tab becomes one long island you scroll down, with a building for everything in the app and every Labs feature, each with its name under it: chapel hill, the village, the garden and the shore. The story is the ship moored at the foot of it, and its button never leaves the bottom of the screen.',
+    route: '/labs/world',
+    whenOn: 'Replaces the Story tab with the island. The story opens from the gold button, or the ship.',
+  },
+  {
     id: 'hoursHome',
     kind: 'redesign',
     name: 'The day',

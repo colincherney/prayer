@@ -206,6 +206,30 @@ const OWN: Record<string, () => React.ReactNode> = {
       <Rect x={40.4} y={40.4} width={1.6} height={4} fill="#7d5436" />
     </>
   ),
+  // the island tab: a long island down the picture, the chapel at its head and the story's ship at its foot
+  islandTab: () => (
+    <>
+      <Polygon points="24,3 38,10 24,17 10,10" fill="#56824f" />
+      <Polygon points="10,10 24,17 24,20 10,13" fill="#6b4a34" />
+      <Polygon points="24,17 38,10 38,13 24,20" fill="#573a28" />
+      <Polygon points="24,16 36,22 24,28 12,22" fill="#4f7a4a" />
+      <Polygon points="12,22 24,28 24,31 12,25" fill="#6b4a34" />
+      <Polygon points="24,28 36,22 36,25 24,31" fill="#573a28" />
+      <Polygon points="24,27 33,31.5 24,36 15,31.5" fill="#d3b47c" />
+      <Polygon points="15,31.5 24,36 24,38.6 15,34.1" fill="#6b4a34" />
+      <Polygon points="24,36 33,31.5 33,34.1 24,38.6" fill="#573a28" />
+      <Circle cx={24} cy={6.4} r={6} fill={NOOK.glow} opacity={0.16} />
+      <Rect x={21.6} y={5.4} width={4.8} height={5} fill="#d6cab3" />
+      <Polygon points="20.8,5.8 24,2.2 27.2,5.8" fill="#7a3b33" />
+      <Circle cx={18} cy={21.4} r={1.3} fill="#ffcf6e" />
+      <Circle cx={30} cy={23} r={1.3} fill="#ffcf6e" />
+      <Circle cx={24} cy={31} r={1.2} fill="#ffcf6e" />
+      <Rect x={23.2} y={36} width={1.6} height={6.4} fill="#9a6844" />
+      <Path d="M26 43 H37 L35.2 45.8 H27.8 Z" fill="#7d5436" />
+      <Polygon points="31.4,34.6 31.4,42.2 37,42.2" fill="#f4ecd8" />
+      <Polygon points="30.4,36.4 30.4,42.2 26.8,42.2" fill="#e0d5ba" />
+    </>
+  ),
   // the day home: the sun coming up over the hills, and the four parts of the day as dots under them
   hoursHome: () => (
     <>

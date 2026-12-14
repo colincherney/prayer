@@ -490,7 +490,7 @@ function makeMocks(env, R) {
       },
     },
     // A screen coming into focus runs its focus effect, as it does when you open it.
-    'expo-router': { __esModule: true, useFocusEffect: cb => R.useEffect(() => cb(), [cb]), usePathname: () => env.path || '/labs', useLocalSearchParams: () => ({}), useRouter: () => anything('router'), router: anything('router'), Stack: Object.assign(() => null, { Screen: () => null }), Link: view('Link') },
+    'expo-router': { __esModule: true, useFocusEffect: cb => R.useEffect(() => cb(), [cb]), useIsFocused: () => env.focused !== false, usePathname: () => env.path || '/labs', useLocalSearchParams: () => ({}), useRouter: () => anything('router'), router: anything('router'), Stack: Object.assign(() => null, { Screen: () => null }), Link: view('Link') },
     'expo-font': { __esModule: true, useFonts: () => [true, null] },
     'expo-linear-gradient': { __esModule: true, LinearGradient: view('LinearGradient') },
     'expo-keep-awake': { __esModule: true, activateKeepAwakeAsync: async () => {}, deactivateKeepAwake: async () => {}, useKeepAwake: () => {} },

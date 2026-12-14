@@ -42,6 +42,7 @@ export const ON_SHELF: Record<Exclude<ShelfId, 'hand'>, string[]> = {
 
 /** Labs features that are not a tile here, and why: each changes where something else leads, or is a page layout. */
 export const ELSEWHERE: Record<string, string> = {
+  islandTab: 'the island in the Story tab',
   prayShelves: 'a layout of the Pray tab',
   prayDrawer: 'a layout of the Pray tab',
   islandHome: 'a layout of the Home tab',

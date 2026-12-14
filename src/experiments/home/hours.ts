@@ -83,6 +83,7 @@ export const PLAN: Record<Part, string[]> = {
 
 /** Labs experiments that are not a row in the day, and where each one is found instead. */
 export const ELSEWHERE: Record<string, string> = {
+  islandTab: 'the island in the Story tab',
   hoursHome: 'a layout of the Home tab',
   islandHome: 'a layout of the Home tab',
   prayShelves: 'a layout of the Pray tab',

@@ -431,3 +431,7 @@ export function Land({ k }: { k: number }) {
     </Svg>
   );
 }
+
+/** The same colors and helpers, for the island tab's own buildings (src/experiments/world/art.tsx). */
+export const ART = { GLOW, CREAM, STONE_L, STONE_R, STONE_T, WALL_L, WALL_R, ROOF_L, ROOF_R, WOOD_L, WOOD_R, TRUNK, DARK, GRASS };
+export { Box, Candle, Halo, onLeft, onRight, Roof, Sh };
