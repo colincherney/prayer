@@ -5,6 +5,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useState } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   StatusBar,
@@ -122,6 +123,16 @@ export default function NightPrayer() {
   const [released, setReleased] = useState(false);
   const [nights, setNights] = useState<string[]>([]);
   const [now] = useState(() => new Date());
+  // While the keyboard is up the writing needs the room; your companion and the lamp step out of the way.
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setTyping(true));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setTyping(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
   const dark = useSharedValue(0);
   const breathe = useSharedValue(0);
 
@@ -171,7 +182,7 @@ export default function NightPrayer() {
       <Room w={W} h={H} lampOn={lampOn} />
 
       {/* your companion, dozing off by the lamp */}
-      <View pointerEvents="box-none" style={{ position: 'absolute', right: 26, top: H * 0.62 - 96, flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
+      <View pointerEvents="box-none" style={{ position: 'absolute', right: 26, top: H * 0.62 - 96, flexDirection: 'row', alignItems: 'flex-end', gap: 6, opacity: typing ? 0 : 1 }}>
         <ScreenPet size={92} pose="lie" sleepy={!lampOn || step >= 3} warm={lampOn} interactive zAt={{ x: 60, y: -10 }} />
         <Lamp on={lampOn} onPress={last ? lightsOut : () => setLampOn(o => !o)} />
       </View>

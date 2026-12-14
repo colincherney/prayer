@@ -3,7 +3,7 @@
 // the day's mysteries, or a simple strand of 33 for one short prayer. Your place is kept for the day.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -141,6 +141,7 @@ export default function PrayerBeads() {
   const start = useSharedValue(0);
 
   const storeKey = `saint.labs.beads.${mode}.${localDay()}`;
+  const quiet = useRef(false);
 
   // Pick up where you left off today.
   useEffect(() => {
@@ -148,6 +149,8 @@ export default function PrayerBeads() {
     AsyncStorage.getItem(storeKey).then(v => {
       if (!live) return;
       const i = Math.min(beads.length - 1, Math.max(0, Number(v) || 0));
+      // Restoring your place isn't a bead passing through your fingers: no click for this one.
+      quiet.current = i !== Math.round(offset.get());
       offset.set(i);
       setIndex(i);
       setFinished(false);
@@ -159,6 +162,10 @@ export default function PrayerBeads() {
 
   const onBead = useCallback((i: number) => {
     setIndex(i);
+    if (quiet.current) {
+      quiet.current = false;
+      return;
+    }
     const b = beads[i];
     if (b?.kind === 'small') softHaptic();
     else authHaptic('press');
