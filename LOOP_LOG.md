@@ -98,6 +98,49 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 
 ---
 
+## Cycle 49: Slow reading (new feature)
+
+- **What it is:** one short Bible passage a day, read the old way (lectio divina) in four steps. It is the first
+  Labs feature that is about reading scripture slowly, not about getting through it.
+  1. **Read.** The passage, in large type, in the Bible version you chose in the app. "Read it slowly. Then read it
+     once more."
+  2. **Notice.** The same passage again, cut into lines where you would take a breath. Tap the line that stays
+     with you (up to two).
+  3. **Answer.** Your line, large, and a box to say something back to God. You can leave it empty and only say it.
+  4. **Rest.** A candle in a ring that closes over one minute, with your line under it. The screen stays on. You
+     can finish early; nothing makes you wait.
+  At the end: "Carry it with you", and your line. The opening page lists the words you have kept, newest first,
+  with what you said back.
+- **Calls I made:**
+  - 48 passages, two to eight verses each, one a day in turn; "Another passage" steps to the next. I picked only
+    passages that are numbered the same in the King James and the Catholic version, which is why there is one psalm.
+  - The words of scripture are not copied into the app. They come from the app's own Bible, with the same request
+    the Bible reader makes. **I could not try the 48 references against the real Bible tables** (I do not touch
+    the backend). They are written the way the reader's own rule expects, and a test checks that. If one does not
+    load, or there is no connection, the page says so, asks you to open your own Bible and write your line
+    yourself, and the four steps still work.
+  - Two tapped lines that follow each other are kept as printed ("Abide in me, and I in you."); two from
+    different places get "…" between them.
+  - What you write stays on the phone. It is never shown to anyone, so there is nothing to moderate.
+- **Where it shows up when switched on:** a "Read" button in the row under Quests on the Pray tab; "Quiet places"
+  on the Pray shelves; the morning on the day home; and on the island tab, **a reading bench under a leafy arch
+  in the garden** (where a plain bench stood), which brings the island to 28 places.
+- **Files:** new `src/app/labs/reading.tsx`, `src/experiments/reading/lectio.ts` (passages, lines, what is kept),
+  `src/experiments/reading/art.tsx` (the desk and the candle), `tests/labs-reading.test.cjs` (13 tests). Changed:
+  `flags.ts`, `labPictures.tsx`, `PrayDock.tsx`, `pray/shelves.ts`, `home/hours.ts`, `world/map.ts`,
+  `world/art.tsx`, `tests/helpers/labsHarness.cjs`, `SUPABASE_TODO.md`. None of the app's own screens changed.
+- **Flag:** `slowReading`
+- **How to see it:** Labs, "Slow reading". Or switch on "Island tab" and find the bench in the garden.
+- **Checked:** type checker and linter clean; 254 tests, the same 13 failing as before the loop; full iOS bundle
+  built. In tests the page is opened on three phones (one with no connection, one in the Catholic version) and
+  pressed all the way through until a reading is saved. I drew the garden with the bench picked and looked at it.
+  **Not seen on a phone:** the page itself. I have not looked at the type sizes or the keyboard over the answer
+  box on a real screen.
+- **Commit:** 11581a4
+- **Rating:** keep, once you have read one passage with it and the type feels right.
+- **Needs from you:** try a few passages ("Another passage") and tell me if any fails to load. If you would like
+  the kept words to follow an account to another phone, the table is in `SUPABASE_TODO.md`.
+
 ## Cycle 48: Island tab (the island in the Story tab's slot, with everything on it)
 
 - **Why:** you said "maybe try putting the island where the story icon slot is with all those new features on the
