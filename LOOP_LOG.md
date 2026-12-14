@@ -28,6 +28,15 @@ Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touc
 
 ---
 
+## Cycle 17: Pilgrim's map, second pass (adjustment)
+
+- **What changed:** A quest's reading is now a link that opens the app's own BiblePassageReader ("Back to the map").
+  Finishing a quest makes your companion hop on the road, reloads XP and keepsakes, and the line says "Level N!" or
+  "The X is yours", with the warm double haptic, the way the quest book does.
+- **Files:** `src/app/labs/pilgrim.tsx`.
+- **Commit:** 6d53f11
+- **Rating:** keep. The map now covers the daily loop fully; the weekly journey still lives in the quest book.
+
 ## Cycle 16: Pilgrim's map (redesign of Quests)
 
 - **What it does:** Quests on a parchment map drawn in brown ink: hills, little trees, a dotted road winding up from
