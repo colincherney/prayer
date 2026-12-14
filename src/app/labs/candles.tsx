@@ -24,6 +24,7 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   withRepeat,
+  withDelay,
   withSequence,
   withSpring,
   withTiming,
@@ -32,6 +33,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { petFeetOffset, ScreenPet } from '@/components/pets/ScreenPet';
 import { authHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
 import { useTheme } from '@/components/saint/theme';
@@ -56,6 +58,8 @@ const FLAME = '#F4B860';
 const IRON = '#3B2C2A';
 const IRON_HI = '#5A443C';
 const TIERS = [6, 7, 8];
+const PET = 64;
+const EMBERS = 7;
 
 /* ---------------------------------------------- one candle ---------------------------------------------- */
 
@@ -184,6 +188,41 @@ function CandleView({
         style={{ position: 'absolute', left: glow / 2 - w * 0.72, top: glow / 2 - flameH * 0.55, width: w * 1.44, height: flameH + bodyH + 4 }}
       />
     </View>
+  );
+}
+
+/* ---------------------------------------------- embers ---------------------------------------------- */
+
+/** One spark lifting off the candles and fading as it climbs. */
+function Ember({ i, w, top, bottom }: { i: number; w: number; top: number; bottom: number }) {
+  const reduced = useReducedMotion();
+  const p = useSharedValue(0);
+  const x0 = w * (0.2 + hash01(i * 5.3) * 0.6);
+  const drift = (hash01(i * 9.1) - 0.5) * 50;
+  useEffect(() => {
+    if (reduced) return;
+    const dur = 5200 + hash01(i * 2.7) * 3800;
+    p.set(withDelay(hash01(i * 4.4) * 4000, withRepeat(withTiming(1, { duration: dur, easing: Easing.out(Easing.quad) }), -1, false)));
+    return () => cancelAnimation(p);
+  }, [reduced, i, p]);
+  const style = useAnimatedStyle(() => {
+    const t = p.get();
+    return {
+      opacity: t < 0.1 ? t * 8 : (1 - t) * 0.9,
+      transform: [{ translateX: x0 + Math.sin(t * 6 + i) * 8 + drift * t }, { translateY: bottom - (bottom - top + 80) * t }],
+    };
+  });
+  if (reduced) return null;
+  return <Animated.View pointerEvents="none" style={[styles.ember, style]} />;
+}
+
+function Embers({ w, top, bottom }: { w: number; top: number; bottom: number }) {
+  return (
+    <>
+      {Array.from({ length: EMBERS }, (_, i) => (
+        <Ember key={i} i={i} w={w} top={top} bottom={bottom} />
+      ))}
+    </>
   );
 }
 
@@ -359,6 +398,7 @@ export default function CandleWall() {
   const [sheetKey, setSheetKey] = useState(0);
   const [fresh, setFresh] = useState<string | null>(null);
   const [flares, setFlares] = useState<Record<string, number>>({});
+  const [petHop, setPetHop] = useState(0);
 
   const refresh = useCallback(async () => {
     const t = Date.now();
@@ -376,9 +416,11 @@ export default function CandleWall() {
     };
   }, [refresh]);
 
-  const cw = Math.min(26, (W - 60) / (TIERS[2] * 1.55 + 1));
-  const maxH = cw * 2.6;
   const standTop = Math.max(insets.top + 250, H * 0.36);
+  // Fit the stand across the width and between the title and the button (with room for your companion below it).
+  const roomBelow = H - insets.bottom - 16 - 56 - 70;
+  const cw = Math.min(26, (W - 60) / (TIERS[2] * 1.55 + 1), (roomBelow - standTop - 40) / 12.2);
+  const maxH = cw * 2.6;
   const gap = maxH + cw * 1.6;
   const shelves = TIERS.map((_, i) => standTop + maxH + cw * 1.2 + i * gap);
 
@@ -401,6 +443,7 @@ export default function CandleWall() {
     setSheet(false);
     const c = await localCandles.light(intent, note, Date.now());
     setFresh(c.id);
+    setPetHop(h => h + 1);
     setSelected(c.id);
     await refresh();
   }, [refresh]);
@@ -409,6 +452,7 @@ export default function CandleWall() {
     if (c.prayedByMe) return;
     authHaptic('success');
     setFlares(f => ({ ...f, [c.id]: (f[c.id] ?? 0) + 1 }));
+    setPetHop(h => h + 1);
     await localCandles.prayAt(c.id);
     await refresh();
   }, [refresh]);
@@ -418,6 +462,7 @@ export default function CandleWall() {
       <StatusBar barStyle="light-content" />
       <Chapel w={W} h={H} />
       <Stand w={W} shelves={shelves} cw={cw} />
+      <Embers w={W} top={standTop} bottom={shelves[2]} />
       <Pressable accessibilityElementsHidden importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={() => setSelected(null)} />
       {placed.map(p => (
         <CandleView
@@ -437,6 +482,10 @@ export default function CandleWall() {
           }}
         />
       ))}
+      {/* your companion keeps watch on the floor by the stand, warmed by the candles */}
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: 12, top: shelves[2] + 52 - petFeetOffset(PET) }}>
+        <ScreenPet size={PET} warm hop={petHop} interactive />
+      </View>
 
       <View style={{ position: 'absolute', left: 22, right: 22, top: insets.top + 8 }} pointerEvents="box-none">
         <BackButton bg="rgba(246,235,214,0.1)" color={CREAM} />
@@ -499,6 +548,7 @@ export default function CandleWall() {
 }
 
 const styles = StyleSheet.create({
+  ember: { position: 'absolute', left: 0, top: 0, width: 3, height: 3, borderRadius: 1.5, backgroundColor: '#FFD9A0' },
   title: { fontFamily: LF.semi, fontSize: 34, color: CREAM, marginTop: 14, letterSpacing: -0.3 },
   sub: { fontFamily: LF.medium, fontSize: 14.5, lineHeight: 21, color: CREAM_SOFT, marginTop: 4, maxWidth: 300 },
   bottom: { position: 'absolute', left: 20, right: 20, bottom: 0 },
