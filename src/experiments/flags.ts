@@ -19,9 +19,20 @@ export type Experiment = {
   kind: 'new' | 'redesign';
   /** What is still unfinished about it, in a sentence, when something is. Shown in Labs. */
   rough?: string;
+  /** Experiments that replace the same page. Only one of a group can be on: switching one on switches the others off. */
+  group?: 'home' | 'pray';
 };
 
 export const EXPERIMENTS: Experiment[] = [
+  {
+    id: 'islandHome',
+    kind: 'redesign',
+    name: 'Island home',
+    blurb: 'The Home tab as one small island with a building for each part of the app: the chapel to pray now, a lantern line for others, a post box, a lectern, cottages, a signpost for quests. Labs features you switch on get a building too.',
+    route: '/labs/home-island',
+    whenOn: 'Replaces the Home tab with the island.',
+    group: 'home',
+  },
   {
     id: 'morningOffering',
     kind: 'new',
@@ -232,6 +243,9 @@ export function isFlagOn(id: string): boolean {
 
 export function setFlag(id: string, on: boolean) {
   flags = { ...flags, [id]: on };
+  // Two versions of one page can't both be showing.
+  const group = on ? EXPERIMENTS.find(x => x.id === id)?.group : undefined;
+  if (group) for (const x of EXPERIMENTS) if (x.group === group && x.id !== id) flags[x.id] = false;
   listeners.forEach(l => l());
   AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(flags)).catch(() => {});
 }
@@ -247,7 +261,15 @@ export function groupsRoute(): '/groups' {
 }
 
 export function setAllFlags(on: boolean) {
-  flags = Object.fromEntries(EXPERIMENTS.filter(x => x.whenOn).map(x => [x.id, on]));
+  // Of the versions of one page, "All on" shows the newest.
+  const taken = new Set<string>();
+  flags = Object.fromEntries(
+    EXPERIMENTS.filter(x => x.whenOn).map(x => {
+      const first = !x.group || !taken.has(x.group);
+      if (x.group) taken.add(x.group);
+      return [x.id, on && first];
+    }),
+  );
   listeners.forEach(l => l());
   AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(flags)).catch(() => {});
 }

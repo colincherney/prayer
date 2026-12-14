@@ -152,6 +152,32 @@ const OWN: Record<string, () => React.ReactNode> = {
       <Sparkle x={9} y={42} size={5} color={NOOK.goldSoft} />
     </>
   ),
+  islandHome: () => (
+    <>
+      <Ellipse cx={24} cy={30} rx={24} ry={12} fill="#1b2a4a" />
+      <Polygon points="24,17 44,27 24,37 4,27" fill="#56824f" />
+      <Polygon points="4,27 24,37 24,42 4,32" fill="#6b4a34" />
+      <Polygon points="24,37 44,27 44,32 24,42" fill="#573a28" />
+      <Circle cx={24} cy={15} r={8} fill={NOOK.glow} opacity={0.14} />
+      <Polygon points="18,21 24,24 24,15 18,12" fill="#d6cab3" />
+      <Polygon points="24,24 30,21 30,12 24,15" fill="#b3a690" />
+      <Polygon points="17,12 24,15.6 24,7" fill="#7a3b33" />
+      <Polygon points="24,15.6 31,12 24,7" fill="#632e28" />
+      <Rect x={23.5} y={2.6} width={1} height={5} fill="#e4dccb" />
+      <Rect x={22.2} y={3.8} width={3.6} height={1} fill="#e4dccb" />
+      <Polygon points="25.6,21.6 28.4,20.2 28.4,16 25.6,17.4" fill={NOOK.glow} />
+      <Polygon points="7,27 11,29 11,25 7,23" fill="#9a6844" />
+      <Polygon points="11,29 15,27 15,23 11,25" fill="#7d5436" />
+      <Polygon points="6.4,23 11,25.4 11,20.6" fill="#6f9160" />
+      <Polygon points="11,25.4 15.6,23 11,20.6" fill="#557548" />
+      <Rect x={36.4} y={19} width={1.2} height={8} fill="#3b2f2a" />
+      <Rect x={34.6} y={19.4} width={4.8} height={5} rx={1.4} fill="#ffd27a" />
+      <Rect x={23.4} y={27} width={1.2} height={7} fill="#6b4a34" />
+      <Polygon points="20,27.6 27,27.6 28.6,29.2 27,30.8 20,30.8" fill="#b98a4a" />
+      <Circle cx={41} cy={40} r={3.4} fill={NOOK.glow} opacity={0.18} />
+      <Rect x={39.8} y={38} width={2.4} height={3.4} rx={0.8} fill="#ffd27a" />
+    </>
+  ),
   morningOffering: () => (
     <>
       <Rect x={0} y={0} width={48} height={36} fill="#2B2A50" />
