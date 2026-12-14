@@ -16,6 +16,16 @@ type DockItem = { flag: string; route: string; label: string; icon: (color: stri
 
 const ITEMS: DockItem[] = [
   {
+    flag: 'breathPrayer',
+    route: '/labs/breath',
+    label: 'Breathe',
+    icon: c => (
+      <Svg width={16} height={16} viewBox="0 0 24 24">
+        <Path d="M3 9c3 0 4-3 7-3s3 3 1 3 M3 14h13c3 0 4 2 3 4s-4 1-4-1 M3 19h6" stroke={c} strokeWidth={1.8} fill="none" strokeLinecap="round" />
+      </Svg>
+    ),
+  },
+  {
     flag: 'candleWall',
     route: '/labs/candles',
     label: 'Candles',

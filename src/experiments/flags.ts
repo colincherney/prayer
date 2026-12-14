@@ -19,11 +19,18 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'breathPrayer',
+    name: 'Breath prayer',
+    blurb: 'Pray one short line on the breath, in and out, with your companion breathing beside you.',
+    route: '/labs/breath',
+    whenOn: 'Adds a "Breathe" button under Quests on the Pray tab.',
+  },
+  {
     id: 'candleWall',
     name: 'Candle wall',
     blurb: 'Light a candle for an intention. It burns down over a day beside everyone else’s.',
     route: '/labs/candles',
-    whenOn: 'Adds a "Light a candle" row to the Pray tab.',
+    whenOn: 'Adds a "Candles" button under Quests on the Pray tab.',
   },
 ];
 
