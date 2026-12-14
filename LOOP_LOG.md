@@ -98,6 +98,39 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 
 ---
 
+## Cycle 50: Island tab shows what is waiting today (adjustment to cycle 48)
+
+- **Why:** thinking as someone who opens the island every day, a map of 28 names is the same each time. What makes
+  a hub worth opening is seeing what there is to do today, and seeing it get done.
+- **What changed:**
+  - Seven places keep a day: quests, the hill bell, the camp (morning offering by day, night prayer after dark),
+    the gratitude jar, Advent, slow reading and the postcards. Each has **a gold mark beside its name while it
+    waits** (the quests show how many are left) and **a small gold tick once it is done**.
+  - Tap one and its card says which: "Door 14 is waiting.", "One star folded today.", "Read today. Carry your
+    line with you."
+  - **A district's name across the top has a gold dot under it** while anything in it is waiting, so you can see
+    from the hill that something is waiting down at the shore.
+  - **Your companion stands beside the first thing waiting** in the district you are looking at, and walks to
+    the next district's as you scroll.
+- **Calls I made:**
+  - The day begins at four in the morning (as it already does at the camp), so nothing new "waits" at 1 am.
+  - The jar waits from midday, because gratitude looks back on a day. Advent only from 1 to 25 December.
+  - No count in the header and no "3 of 7" bar. I tried the idea on paper and it read like a to-do list, which
+    is the wrong feeling for prayer. Marks that quietly go from dot to tick felt right.
+  - "Advent calendar" is written "Advent" on the island, so its name has room for the mark.
+- **Files:** new `src/experiments/world/today.ts`; changed `world/IslandWorld.tsx`, `world/map.ts`,
+  `tests/labs-world.test.cjs` (4 new tests, 20 in all).
+- **Flag:** `islandTab` (same switch)
+- **How to see it:** Labs, "Island tab". Fold a star in the gratitude jar or read today's passage, come back,
+  and the mark by its name is a tick.
+- **Checked:** type checker and linter clean; 258 tests, the same 13 failing as before the loop; full iOS bundle
+  built. Tests open the page with nothing done, everything done and broken saved data, and check what each place
+  says. I drew the village and the garden at one in the afternoon and looked at the marks.
+  **Not seen on a phone.**
+- **Commit:** e013e5e
+- **Rating:** keep (with the island tab).
+- **Needs from you:** nothing. If the marks feel like nagging, say so and I will make them fainter or drop them.
+
 ## Cycle 49: Slow reading (new feature)
 
 - **What it is:** one short Bible passage a day, read the old way (lectio divina) in four steps. It is the first
