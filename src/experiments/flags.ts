@@ -19,6 +19,13 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'prayerGarden',
+    name: 'Prayer garden',
+    blurb: 'Your shared prayers as plants that grow as people pray, bloom when answered, with fireflies for notes.',
+    route: '/labs/garden',
+    whenOn: 'Adds a "Garden" button under Quests on the Pray tab.',
+  },
+  {
     id: 'verseMemory',
     name: 'Hide it in your heart',
     blurb: 'A small game for memorizing verses. Tap missing words back in; more go missing each round until it\u2019s kept.',

@@ -28,6 +28,22 @@ Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touc
 
 ---
 
+## Cycle 12: Hide it in your heart (verse memory game)
+
+- **What it does:** Ten short, well-known verses (KJV: Psalm 23:1, Psalm 46:10, 1 John 4:19, Psalm 119:105, Psalm
+  118:24, Philippians 4:13, John 14:27, Proverbs 3:5, Matthew 11:28, John 3:16), each with three progress dots.
+  Open one: words are blanked out as underlines, and tiles below hold the missing words plus two decoys from other
+  verses. Tap them in order: a right word springs into the blank in the accent color and your companion hops; a wrong
+  one shakes with an error haptic. Round 1 blanks a third of the words, round 2 two thirds, round 3 all of them. A round
+  with no slips moves the verse forward; after three it's "kept". Saved on the phone.
+- **Files:** `src/app/labs/verses.tsx`, flags + dock.
+- **Flag:** `verseMemory`. On: a "Verses" button under Quests on the Pray tab.
+- **See it:** Labs → Hide it in your heart.
+- **Commit:** d6d74ba
+- **Rating:** keep. Could count toward the scripture quests later. Uses KJV; the app has a Bible version setting
+  (`lib/bibleVersion.ts`) this could follow.
+- **Needs from you:** nothing.
+
 ## Cycle 11: Lantern lake, notes (adjustment)
 
 - **What changed:** The lantern card has "Tie on a note": a 140-character box ("A few kind words. No names."). The
