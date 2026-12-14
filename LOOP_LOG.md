@@ -61,6 +61,25 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 
 ---
 
+## Cycle 30: Labs list reworked (UI rework)
+
+- **What changed:** The Labs list was 19 numbered cards. Now it opens with a **Start here** row: five large pictures
+  to open first (Prayer island, The hill bell, Chapel window, the Advent calendar while it is December, Postcards),
+  each with a few words on why. Below it, **New ideas** and **Redesigns**, with a line under each heading saying
+  what the switch does there. Every experiment has its own small picture, drawn in the style of your pet designs.
+  Nine experiments carry a plain **Still rough** line saying what is unfinished (no bell sound, the screen may
+  lock, saved on this phone only...), so you know what you're looking at before you open it. The top line counts
+  how many are showing in the app.
+- **Files:** `src/app/labs/index.tsx`, `src/experiments/labPictures.tsx` (new: 9 new pictures, 10 shared with the
+  Advent calendar), `src/experiments/flags.ts` (a `rough` note on experiments), `tests/labs-registry.test.cjs`
+  (4 tests: every experiment has a screen and a picture, and every dock button belongs to one).
+- **Flag:** none. It is the Labs screen itself.
+- **See it:** Me tab → long-press **Saint Central**.
+- **Commit:** 3bc7832
+- **Rating:** keep. I looked at all 19 pictures drawn large and at list size. The page layout itself I could not
+  see.
+- **Needs from you:** nothing.
+
 ## Cycle 29: Prayer island (your Prayer Island v2 design, built)
 
 - **What it does:** Your design as a real screen. A checkered island floats on a dark sea under the scene's sky.
