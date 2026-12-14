@@ -18,6 +18,18 @@
 7. **Rosary.** Prayer beads include a full Catholic rosary next to a simple strand. If the app should stay
    non-denominational, drop the rosary tab and keep the simple strand.
 
+8. **Prayer island: the calls I made where your design and the app's data didn't line up.** (Cycle 29.)
+   - `chapel` and `fountain` are in the design's trays but are not nook pieces. The chapel comes with the island; the
+     fountain comes when the island reaches 7 by 7.
+   - `rose` is the Rose window in the nook and a bed of roses on the island (the design uses the same id for both), so
+     owning the window gives you the roses.
+   - The five sky layers the nook is holding back (fireflies, snowfall, mist, petals, shooting stars) are in the
+     island's Sky tray, but only for an account that owns them. A dev account sees every piece.
+   - The design has eight skies. I added seven so every base nook scene has one (grove, desert with sand, meadow,
+     Easter dawn, harvest, cabin, northern lights). The other collection scenes don't show on the island yet.
+   - Island size uses your highest companion level, so switching to a new companion never shrinks the island.
+   Tell me which of these to change.
+
 ## Art style (from cycle 27 on)
 
 You told me at about 11:25 pm to use your **Saint Central Pets** designs as the main art reference and **Prayer
@@ -48,6 +60,40 @@ draw; `svgprev.py` paints those paths with Pillow). They show shapes, colors and
 of plain Views, gradients (drawn flat), text, or animation, so those are still unchecked until you run it.
 
 ---
+
+## Cycle 29: Prayer island (your Prayer Island v2 design, built)
+
+- **What it does:** Your design as a real screen. A checkered island floats on a dark sea under the scene's sky.
+  Pick a piece from the trays, tap a tile, and it pops up there. Standing pieces (candles, lantern, cross, chapel,
+  trees, bench, hay, fire pit, fountain...) take a tile and your real companion walks around them, one tile every
+  few seconds, in front of and behind things as it should be. Rugs, mats and flagstones lie on the grass and can be
+  walked over. Sky pieces switch on and off over the whole island: string lights and fireflies twinkle, snow and
+  petals fall, mist, garland, bunting, a shooting star. Keepsakes you've earned stand on stone pedestals, drawn
+  with the app's own keepsake art. The scene sets the sky, the sea and the ground (snow for Advent and Alpine, sand
+  for Desert, northern lights, rain on the rainy scene). The island is 5 by 5, then 6 by 6 at companion level 5 and
+  7 by 7 at level 10.
+- **What it uses from the real app (read only):** nook item ids and what you own (`useOwned`), release dates,
+  earned keepsakes (`useTrinkets`), companion levels, and the nook's current scene for a new island's sky. Pieces
+  you don't have show dimmed and say so when tapped. Nothing is bought or unlocked here.
+- **Small things I added to the design:** tapping a piece with the same piece in hand takes it away; if you place
+  something where your pal stands, it steps aside (it only refuses when boxed in); pieces pop up from their base,
+  and the island deals itself back to front when the screen opens; "Clear island" asks for a second tap; with a
+  screen reader on, every tile is a labelled button. The snow is a little bluer than the design's so cream candles
+  show on it.
+- **Backend:** none. The island is saved on the phone. `SUPABASE_TODO.md` has the shape for
+  `user_progress.nook.island` and the two places in the app that would change.
+- **Files:** `src/app/labs/island.tsx`, `src/experiments/island/model.ts` (rules), `art.tsx` (every drawing),
+  `service.ts` (storage), `tests/labs-island-model.test.cjs` (7 tests), flags + dock.
+- **Flag:** `prayerIsland`. On: an "Island" button under Quests on the Pray tab.
+- **See it:** Labs → Prayer island.
+- **Commit:** 3649d38
+- **Rating:** keep, with a phone check owed. I drew six islands (a new free account's, the design's full starting
+  layout, a full 7 by 7 in snow, desert, aurora, rainy), every tray picture, every scene and the pedestals, and
+  looked at them: they match your design. What I could not see: taps landing on the right tile, the companion at
+  this small size and its layering with the pieces, and any of the motion. iOS bundle export passed after this
+  cycle.
+- **Needs from you:** answers to question 8 at the top. If you like it, the next steps are saving it with the nook
+  and a way in from the nook itself.
 
 ## Cycle 28: Advent pictures redrawn (adjustment to cycle 13's Advent calendar)
 
