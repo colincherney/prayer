@@ -9,6 +9,7 @@ the other off. With all of them off the app is exactly as it was.
 | --- | --- | --- | --- |
 | Island home | The Home tab as one island, a building for each part of the app, your companion walking it | `islandHome` | 39 |
 | Pray shelves | The Pray tab as a scrolling page: companion and level, quests, the four ways of praying, then shelves of pictures for every feature | `prayShelves` | 40 |
+| Pray drawer | The Pray tab with the companion kept big, only the four ways of praying under it, and everything else in a drawer you pull up | `prayDrawer` | 42 |
 
 ## Questions for Steve
 
@@ -53,11 +54,12 @@ the other off. With all of them off the app is exactly as it was.
 10. **Verses.** Every verse the loop added (bells, night sky, well, Advent, postcards) is King James wording,
     because it is free to use. If the app should use another translation, that is a licence question for you.
 
-11. **Your phone hit an error at 1:03 am.** About 20 seconds after you first opened the app from the QR code it
-    logged "Maximum update depth exceeded" (a screen stuck re-drawing itself) and the app loaded again. I could not
-    tell which screen it was: by the time I looked, you were in Labs on the night sky with no errors. If you
-    remember what you tapped first, tell me. I am checking the Labs screens one by one for it (see the later
-    cycles), and a listener now records the screen name if it happens again.
+11. **Your phone hit an error at 1:03 am, and I have not found it.** About 20 seconds after you first opened the app
+    from the QR code it logged "Maximum update depth exceeded" (a screen stuck re-drawing itself) and the app
+    loaded again. I could not tell which screen. I have since checked every Labs screen for the usual causes and
+    found none, and it has not happened again in the 10 am session. It may be in one of the app's own screens
+    rather than the loop's. A listener records the screen if it happens again. If you remember what you tapped
+    first that night, tell me.
 
 ## Art style (from cycle 27 on)
 
@@ -89,6 +91,51 @@ draw; `svgprev.py` paints those paths with Pillow). They show shapes, colors and
 of plain Views, gradients (drawn flat), text, or animation, so those are still unchecked until you run it.
 
 ---
+
+## Fix: the Pilgrim's map closed the app (you reported it at 10:20 am)
+
+- **What happened:** opening the Pilgrim's map closed the app, twice (your phone's log shows the app going away at
+  10:17 and 10:18, with no error message).
+- **Cause:** my mistake, from the redraw in cycle 36. Your companion's position on the road is animated, and the
+  animation called an ordinary function (`petFeetOffset`). Animations run on a separate thread where that is not
+  allowed, and on iOS it closes the app instead of showing an error.
+- **Fix:** the offset is worked out once, outside the animation. Commit 9a71afe.
+- **Not confirmed on your phone.** You had closed the app before the fix landed. Please open the map once.
+- **Everything else:** I checked all 59 Labs files for the same mistake. None of the others have it. I also checked
+  for screens that set state in a loop, for text drawn outside a text element, and for components rebuilt on every
+  draw, and found none.
+- **So it stays fixed:** `tests/labs-worklets.test.cjs` (commit 8b94908) now fails if any Labs screen calls an
+  ordinary function from an animated style, an animated prop, a gesture or an animation-finished callback. It runs
+  with the other tests every cycle.
+- **What this means for the ratings below:** every "keep" in this log was given from a type-check, lint, tests and
+  a drawing rendered on the computer. None of them were given from a phone. The Pilgrim's map passed all of those
+  and still crashed. Treat a rating as "the design is worth keeping", not as "tested on a device".
+
+## Cycle 42: Pray drawer (new Pray page, version 2)
+
+- **What it does:** The other answer to the Pray page. Cycle 40 lays everything out; this one keeps your companion
+  the star and tidies everything else away.
+  - Your companion is big in the middle (242 points on an iPhone 14, close to the current page), with its name,
+    level, stage and XP bar under it. Quests (with its four dots) and the season's event sit above as two buttons.
+  - At the bottom is a drawer. Shut, it shows only the four ways of praying as pictures: Pray right now, Pray for
+    others, Share a request, Pray with group.
+  - Pull the handle up, or tap "More ways to pray", and the drawer rises over the pet with every other feature in
+    a grid, sorted the same way as the shelves: Today, Quiet places, Yours to tend, Close at hand. Tap outside it,
+    tap "Close", or pull it down to shut it.
+  - On a short phone (iPhone SE) there is no room to stack the pet and its level, so the level goes beside it.
+- **Switchable:** `prayDrawer` swaps the Pray tab. Only one Pray layout can be on; switching this on switches the
+  shelves off. The current page is untouched.
+- **Files:** `src/experiments/pray/PrayDrawer.tsx` (the page), `src/experiments/pray/shelves.ts` (`drawerLayout`,
+  the sizes for any screen), `src/experiments/pray/Framed.tsx` (the picture tile, now shared by both layouts),
+  `src/app/labs/pray-drawer.tsx` (Labs preview), `src/app/(tabs)/Pray.tsx` (the switch),
+  `tests/labs-pray-shelves.test.cjs` (1 more test: the layout fits four phone sizes, shut and open).
+- **See it:** Labs, then Pray drawer. Or switch it on and open the Pray tab.
+- **Commit:** 80453f6
+- **Rating:** needs work, on purpose: version 2 to compare with version 1. Checked as drawings, shut and open, in
+  the cream and navy themes, at 320 and 390 wide. Your phone opened the Labs preview at 10:16 with no error, but I
+  did not see the screen. The drag on the handle is the part most likely to need tuning on a phone; tapping the
+  handle does the same thing if the drag feels wrong.
+- **Needs from you:** which Pray page you prefer: the current one, the shelves, or the drawer.
 
 ## Cycle 41: Island home, marks for what is waiting today (adjustment to cycle 39)
 
