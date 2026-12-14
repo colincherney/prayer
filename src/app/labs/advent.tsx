@@ -49,7 +49,7 @@ const DAYS: { ref: string; text: string }[] = [
   { ref: 'Luke 2:14', text: 'Glory to God in the highest, and on earth peace, good will toward men.' },
   { ref: 'Luke 2:11', text: 'For unto you is born this day in the city of David a Saviour, which is Christ the Lord.' },
 ];
-const KEY = 'saint.labs.advent.2026';
+const keyFor = (year: number) => `saint.labs.advent.${year}`;
 const DOOR_COLORS = ['#B5483A', '#3F6B57', '#2F4E7A', '#C08A3E', '#7A4A6B'];
 
 /** The little picture behind each door. */
@@ -122,15 +122,16 @@ export default function AdventCalendar() {
   const [opened, setOpened] = useState<number[]>([]);
   const [showing, setShowing] = useState<number | null>(null);
   const [hop, setHop] = useState(0);
-  const [today] = useState(() => {
+  // This year's Advent: doors open through December; after Christmas they all stay open until the year turns.
+  const [{ today, year }] = useState(() => {
     const d = new Date();
-    if (d.getFullYear() > 2026 || (d.getFullYear() === 2026 && d.getMonth() === 11 && d.getDate() > 25)) return 25;
-    return d.getFullYear() === 2026 && d.getMonth() === 11 ? d.getDate() : 0;
+    return { year: d.getFullYear(), today: d.getMonth() === 11 ? Math.min(25, d.getDate()) : 0 };
   });
+  const KEY = keyFor(year);
 
   useEffect(() => {
     AsyncStorage.getItem(KEY).then(v => setOpened(v ? JSON.parse(v) : [])).catch(() => {});
-  }, []);
+  }, [KEY]);
 
   const open = (day: number) => {
     setShowing(day);

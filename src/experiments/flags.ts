@@ -15,11 +15,14 @@ export type Experiment = {
   route: string;
   /** What turning the flag on changes in the real app, if anything beyond Labs. */
   whenOn?: string;
+  /** A new idea, or a redesign of a screen the app already has. */
+  kind: 'new' | 'redesign';
 };
 
 export const EXPERIMENTS: Experiment[] = [
   {
     id: 'curioCabinet',
+    kind: 'redesign',
     name: 'Curio cabinet',
     blurb: 'Keepsakes behind glass in a lit wooden cabinet. Take one out to look at it up close.',
     route: '/labs/curio',
@@ -27,6 +30,7 @@ export const EXPERIMENTS: Experiment[] = [
   },
   {
     id: 'postcards',
+    kind: 'new',
     name: 'Postcards',
     blurb: 'Your companion wanders while you\u2019re away and sends a postcard each day from somewhere in Scripture.',
     route: '/labs/postcards',
@@ -34,6 +38,7 @@ export const EXPERIMENTS: Experiment[] = [
   },
   {
     id: 'pilgrimMap',
+    kind: 'redesign',
     name: 'Pilgrim\u2019s map',
     blurb: 'Today\u2019s quests as milestones on a road up to a hilltop chapel. Your companion walks it with you.',
     route: '/labs/pilgrim',
@@ -41,6 +46,7 @@ export const EXPERIMENTS: Experiment[] = [
   },
   {
     id: 'adventCalendar',
+    kind: 'new',
     name: 'Advent calendar',
     blurb: 'Twenty-five little painted doors. One swings open each day in December to a picture and a verse.',
     route: '/labs/advent',
@@ -48,6 +54,7 @@ export const EXPERIMENTS: Experiment[] = [
   },
   {
     id: 'prayerGarden',
+    kind: 'redesign',
     name: 'Prayer garden',
     blurb: 'Your shared prayers as plants that grow as people pray, bloom when answered, with fireflies for notes.',
     route: '/labs/garden',
@@ -55,6 +62,7 @@ export const EXPERIMENTS: Experiment[] = [
   },
   {
     id: 'verseMemory',
+    kind: 'new',
     name: 'Hide it in your heart',
     blurb: 'A small game for memorizing verses. Tap missing words back in; more go missing each round until it\u2019s kept.',
     route: '/labs/verses',
@@ -62,6 +70,7 @@ export const EXPERIMENTS: Experiment[] = [
   },
   {
     id: 'lanternLake',
+    kind: 'redesign',
     name: 'Lantern lake',
     blurb: 'Pray for others as lanterns on a night lake. Each one you pray for lights up and rises into the sky.',
     route: '/labs/lanterns',
@@ -69,6 +78,7 @@ export const EXPERIMENTS: Experiment[] = [
   },
   {
     id: 'nightPrayer',
+    kind: 'new',
     name: 'Night prayer',
     blurb: 'A five-step examen at bedtime. Switch off the lamp at the end and your companion falls asleep.',
     route: '/labs/night',
@@ -76,6 +86,7 @@ export const EXPERIMENTS: Experiment[] = [
   },
   {
     id: 'groupVillage',
+    kind: 'redesign',
     name: 'The lane',
     blurb: 'Groups as cottages on a lane at dusk. A lit window for each person praying; knock to join an open circle.',
     route: '/labs/village',
@@ -83,6 +94,7 @@ export const EXPERIMENTS: Experiment[] = [
   },
   {
     id: 'gratitudeJar',
+    kind: 'new',
     name: 'Gratitude jar',
     blurb: 'Each thing you\u2019re thankful for becomes a paper star dropped into a glass jar. One jar a month.',
     route: '/labs/jar',
@@ -90,6 +102,7 @@ export const EXPERIMENTS: Experiment[] = [
   },
   {
     id: 'prayerBeads',
+    kind: 'new',
     name: 'Prayer beads',
     blurb: 'Swipe a strand of wooden beads through your fingers, one prayer per bead. Rosary or a simple strand of 33.',
     route: '/labs/beads',
@@ -97,6 +110,7 @@ export const EXPERIMENTS: Experiment[] = [
   },
   {
     id: 'letterShare',
+    kind: 'redesign',
     name: 'Letter to heaven',
     blurb: 'Share a prayer by writing a letter. It folds into an envelope, gets a wax seal and rises away.',
     route: '/labs/letter',
@@ -104,6 +118,7 @@ export const EXPERIMENTS: Experiment[] = [
   },
   {
     id: 'breathPrayer',
+    kind: 'new',
     name: 'Breath prayer',
     blurb: 'Pray one short line on the breath, in and out, with your companion breathing beside you.',
     route: '/labs/breath',
@@ -111,6 +126,7 @@ export const EXPERIMENTS: Experiment[] = [
   },
   {
     id: 'candleWall',
+    kind: 'new',
     name: 'Candle wall',
     blurb: 'Light a candle for an intention. It burns down over a day beside everyone else’s.',
     route: '/labs/candles',

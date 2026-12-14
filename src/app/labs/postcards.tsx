@@ -40,6 +40,18 @@ const PLACES: { place: string; scene: Scene; note: string; verse: string; ref: s
   { place: 'the shore at dawn', scene: 'sea', note: 'Someone had made a little fire of coals on the beach and was cooking fish. It smelled wonderful.', verse: 'Come and dine.', ref: 'John 21:12' },
   { place: 'the still waters', scene: 'river', note: 'A green meadow by a slow river. I lay down and did absolutely nothing, and it was lovely.', verse: 'He leadeth me beside the still waters.', ref: 'Psalm 23:2' },
   { place: 'Mount Sinai', scene: 'desert', note: 'A long climb. At the top the wind was loud and then, all at once, very quiet.', verse: 'Be still, and know that I am God.', ref: 'Psalm 46:10' },
+  { place: 'the well at Sychar', scene: 'desert', note: 'I rested by an old well in the heat of the day. A stranger shared a cup of water with me.', verse: 'Whosoever drinketh of the water that I shall give him shall never thirst.', ref: 'John 4:14' },
+  { place: 'a vineyard on a hill', scene: 'garden', note: 'Rows and rows of vines, heavy with grapes. The keeper let me walk between them till sunset.', verse: 'I am the vine, ye are the branches.', ref: 'John 15:5' },
+  { place: 'Cana', scene: 'hills', note: 'There was a wedding in the village! Music, lanterns, and so much laughing. I danced a little.', verse: 'Thou hast kept the good wine until now.', ref: 'John 2:10' },
+  { place: 'the Pool of Siloam', scene: 'river', note: 'Cool steps down to the water, and people sitting in the shade. Someone was singing.', verse: 'One thing I know, that, whereas I was blind, now I see.', ref: 'John 9:25' },
+  { place: 'the hills of Judea', scene: 'hills', note: 'I helped look for a lost lamb today. We found it in the brambles, and everyone cheered.', verse: 'Rejoice with me; for I have found my sheep which was lost.', ref: 'Luke 15:6' },
+  { place: 'a fishing boat', scene: 'sea', note: 'The wind came up and the waves got big. Then, very suddenly, everything was calm again.', verse: 'Peace, be still.', ref: 'Mark 4:39' },
+  { place: 'a night by the fire', scene: 'stars', note: 'Shepherds let me sit by their fire. They told old stories until the stars went pale.', verse: 'The heavens declare the glory of God.', ref: 'Psalm 19:1' },
+  { place: 'an olive grove', scene: 'garden', note: 'The trees here are hundreds of years old. I think they have seen a great many prayers.', verse: 'Watch and pray.', ref: 'Matthew 26:41' },
+  { place: 'the river bank', scene: 'river', note: 'A tree planted right by the water, green even in the dry season. I napped under it.', verse: 'He shall be like a tree planted by the rivers of water.', ref: 'Psalm 1:3' },
+  { place: 'a mountaintop', scene: 'stars', note: 'Up above the clouds the light was so bright I had to squint. I never want to forget it.', verse: 'Lord, it is good for us to be here.', ref: 'Matthew 17:4' },
+  { place: 'a small village', scene: 'hills', note: 'A woman was sweeping her whole house for one lost coin. She found it! She threw a party.', verse: 'There is joy in the presence of the angels of God.', ref: 'Luke 15:10' },
+  { place: 'the edge of the sea', scene: 'sea', note: 'I wrote your name in the sand. Don’t worry, the sea took it straight to God.', verse: 'Cast thy burden upon the LORD, and he shall sustain thee.', ref: 'Psalm 55:22' },
 ];
 const KEY = 'saint.labs.postcards';
 const PALETTES: Record<Scene, [string, string, string]> = {

@@ -23,15 +23,17 @@ export default function Labs() {
           <Text style={[styles.allText, { color: theme.ink }]}>{anyOn ? 'All off' : 'All on'}</Text>
         </PressScale>
       }>
-      <View style={{ paddingHorizontal: 22, marginTop: 22, gap: 14 }}>
-        {EXPERIMENTS.map((x, i) => (
+      {(['new', 'redesign'] as const).map(kind => (
+      <View key={kind} style={{ paddingHorizontal: 22, marginTop: 22, gap: 14 }}>
+        <Text style={[styles.section, { color: theme.ink }]}>{kind === 'new' ? 'New ideas' : 'Redesigns of screens you have'}</Text>
+        {EXPERIMENTS.filter(x => x.kind === kind).map(x => (
           <View key={x.id} style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
             <PressScale
               accessibilityRole="link"
               accessibilityLabel={`Open ${x.name}`}
               onPress={() => router.push(x.route as never)}
               style={styles.cardTop}>
-              <Text style={[styles.num, { color: theme.accent }]}>{String(EXPERIMENTS.length - i).padStart(2, '0')}</Text>
+              <Text style={[styles.num, { color: theme.accent }]}>{String(EXPERIMENTS.length - EXPERIMENTS.indexOf(x)).padStart(2, '0')}</Text>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.name, { color: theme.ink }]}>{x.name}</Text>
                 <Text style={[styles.blurb, { color: theme.inkSoft }]}>{x.blurb}</Text>
@@ -54,11 +56,13 @@ export default function Labs() {
           </View>
         ))}
       </View>
+      ))}
     </LabPage>
   );
 }
 
 const styles = StyleSheet.create({
+  section: { fontFamily: LF.semi, fontSize: 20 },
   all: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
   allText: { fontFamily: LF.semi, fontSize: 13 },
   card: { borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
