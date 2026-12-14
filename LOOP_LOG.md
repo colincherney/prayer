@@ -28,6 +28,35 @@ Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touc
 
 ---
 
+## Cycle 11: Lantern lake, notes (adjustment)
+
+- **What changed:** The lantern card has "Tie on a note": a 140-character box ("A few kind words. No names."). The
+  button becomes "I prayed. Tie on the note and light it." The note goes through the same moderated
+  `submit-reflection` edge function as the vigil's notes. If it's blocked, the lantern stays on the water with
+  "Try rewording it", so nothing goes up half-done. The header adds "…, N with a note". The card now moves up for
+  the keyboard.
+- **Files:** `src/app/labs/lanterns.tsx`.
+- **Commit:** d645e07
+- **Rating:** keep. This closes the main gap with the vigil (history is still missing).
+
+## Cycle 10: Lantern lake (redesign of Pray for others)
+
+- **What it does:** A night lake under stars and a moon, with the moon's path on the water. Up to ten unlit paper
+  lanterns bob on the water in three rows (smaller further back), each one a request from the feed. Tap one and it
+  opens in a card showing its category, the request, and how many have prayed. **"I prayed. Light it."** closes the
+  card, and that lantern lights orange and drifts up over about five seconds, swaying, to its own spot in the sky,
+  where it stays. The header counts "N lanterns lit tonight". When the water is empty, "Set out more lanterns" loads
+  the next batch. "Report" opens the existing ReportSheet, and a reported request leaves the lake.
+- **Backend:** none new. `fetchPrayerFeedPage`, the same `prayer_interactions` insert (action `prayed`), and the same
+  streak, widget and event refreshes as `explore.tsx`. **Turning the flag on means real prayers get counted from it.**
+- **Not carried over (yet):** the 140-character encouragement notes and the vigil history live only in the current screen.
+- **Files:** `src/app/labs/lanterns.tsx`, `src/experiments/flags.ts` (`othersRoute()`), `src/app/(tabs)/Pray.tsx`.
+- **Flag:** `lanternLake`. On: "Pray for others" on the Pray tab opens the lake.
+- **See it:** Labs → Lantern lake.
+- **Commit:** e745072
+- **Rating:** keep / needs work. The feeling is right. It needs notes before it could replace the vigil.
+- **Needs from you:** nothing.
+
 ## Cycle 9: Night prayer
 
 - **What it does:** A bedtime examen in a dim room: a round window with a crescent moon, floorboards, a lamp casting
