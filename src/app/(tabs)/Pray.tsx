@@ -43,6 +43,7 @@ import { SKINS } from '@/components/winter/winterUi';
 import { useEvents } from '@/lib/winterEvent';
 import { PrayDock } from '@/experiments/PrayDock';
 import { groupsRoute, othersRoute, questsRoute, shareRoute, useFlag } from '@/experiments/flags';
+import { PrayDrawer } from '@/experiments/pray/PrayDrawer';
 import { PrayShelves } from '@/experiments/pray/PrayShelves';
 
 const APath = Animated.createAnimatedComponent(Path);
@@ -332,9 +333,12 @@ type Size = { w: number; h: number };
 
 export default function PrayLauncherScreen() {
   const { simple } = useAppDisplay();
-  // Labs: the shelves layout, when its flag is on (src/experiments/flags.ts). Simple display keeps its own page.
+  // Labs: another layout of this page, when its flag is on (src/experiments/flags.ts; only one can be on).
+  // Simple display keeps its own page.
   const shelves = useFlag('prayShelves');
+  const drawer = useFlag('prayDrawer');
   if (simple) return <SimpleHome />;
+  if (drawer) return <PrayDrawer />;
   return shelves ? <PrayShelves /> : <PrayLauncherContent />;
 }
 

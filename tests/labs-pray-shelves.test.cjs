@@ -80,3 +80,31 @@ test('pray shelves: Today leads with the prayer that suits the hour', () => {
   assert.equal(s.questsLine(4), 'All four done');
   assert.equal(s.questsLine(5), 'All four done');
 });
+
+test('pray drawer: the companion and the row of four fit on every phone, shut and open', () => {
+  const phones = [
+    { w: 320, h: 568, top: 20, bottom: 0 },
+    { w: 375, h: 667, top: 20, bottom: 0 },
+    { w: 390, h: 844, top: 47, bottom: 34 },
+    { w: 430, h: 932, top: 59, bottom: 34 },
+  ];
+  for (const phone of phones) {
+    for (const preview of [false, true]) {
+      const L = s.drawerLayout({ ...phone, preview });
+      const tag = `${phone.w}x${phone.h}${preview ? ' in Labs' : ''}`;
+      assert.ok(L.col >= 60, `${tag}: the four pictures are big enough to tap (${Math.round(L.col)})`);
+      assert.ok(Math.abs(4 * L.col + 3 * L.gap + 2 * L.side - phone.w) < 0.01, `${tag}: the row of four fills the width`);
+      assert.ok(L.travel > 150, `${tag}: the drawer has somewhere to go (${Math.round(L.travel)})`);
+      assert.ok(L.pet >= 110 && L.pet <= 250, `${tag}: the companion is a sensible size (${L.pet})`);
+      const needs = L.beside ? Math.max(L.pet * 1.08, 92) : L.pet * 1.08 + 92;
+      assert.ok(needs <= L.zoneH + 0.5, `${tag}: the companion and its level fit above the drawer (${Math.round(needs)} in ${Math.round(L.zoneH)})`);
+      if (L.beside) assert.ok(phone.w - 2 * L.side - L.pet - 14 >= 120, `${tag}: the name and level have room beside the companion`);
+      assert.equal(L.beside, phone.h < 600, `${tag}: only a short phone puts the level beside the companion`);
+      // shut: the drawer's top edge is exactly where the companion's room ends
+      assert.ok(Math.abs(L.sheetTop + L.travel - (L.zoneTop + L.zoneH)) < 0.01, `${tag}: shut, the drawer starts where the companion's room ends`);
+      // open: the title is still showing above it
+      assert.ok(L.sheetTop >= phone.top + 46, `${tag}: open, the title still shows`);
+      assert.ok(L.sheetTop + L.sheetH === phone.h, `${tag}: the drawer reaches the bottom of the screen`);
+    }
+  }
+});

@@ -25,6 +25,15 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'prayDrawer',
+    kind: 'redesign',
+    name: 'Pray drawer',
+    blurb: 'The Pray tab with your companion kept big. Under it, only the four ways of praying. Everything else is in a drawer you pull up, sorted by what it is for.',
+    route: '/labs/pray-drawer',
+    whenOn: 'Replaces the Pray tab with the companion and the drawer.',
+    group: 'pray',
+  },
+  {
     id: 'prayShelves',
     kind: 'redesign',
     name: 'Pray shelves',

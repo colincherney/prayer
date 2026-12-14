@@ -17,6 +17,7 @@ import { router } from '@/lib/nav';
 const FIRST: { id: string; why: string; december?: boolean }[] = [
   { id: 'islandHome', why: 'A new Home tab' },
   { id: 'prayShelves', why: 'A new Pray tab' },
+  { id: 'prayDrawer', why: 'Or this Pray tab' },
   { id: 'theWell', why: 'Set a worry down' },
   { id: 'nightSky', why: 'Tonight\u2019s shape in the stars' },
   { id: 'adventCalendar', why: 'Today has a door to open', december: true },

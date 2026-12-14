@@ -152,6 +152,32 @@ const OWN: Record<string, () => React.ReactNode> = {
       <Sparkle x={9} y={42} size={5} color={NOOK.goldSoft} />
     </>
   ),
+  prayDrawer: () => (
+    <>
+      <Circle cx={24} cy={15} r={9.5} fill="#F7F2E8" />
+      <Circle cx={20.6} cy={14} r={1.3} fill="#2B2420" />
+      <Circle cx={27.4} cy={14} r={1.3} fill="#2B2420" />
+      <Path d="M21.6 18 Q24 20 26.4 18" stroke="#2B2420" strokeWidth={1.1} fill="none" strokeLinecap="round" />
+      <Circle cx={18.4} cy={17.2} r={1.5} fill="#F2B8A0" opacity={0.8} />
+      <Circle cx={29.6} cy={17.2} r={1.5} fill="#F2B8A0" opacity={0.8} />
+      <Ellipse cx={24} cy={26.4} rx={7} ry={1.6} fill="#000000" opacity={0.28} />
+      <Path d="M2 48 V34 Q2 29 7 29 H41 Q46 29 46 34 V48 Z" fill="#FBF7EF" />
+      <Rect x={20} y={31} width={8} height={1.6} rx={0.8} fill="#8A8470" opacity={0.6} />
+      <Rect x={5.5} y={35.5} width={8} height={8} rx={2.4} fill="#22304f" />
+      <Rect x={15.5} y={35.5} width={8} height={8} rx={2.4} fill="#22304f" />
+      <Rect x={25.5} y={35.5} width={8} height={8} rx={2.4} fill="#22304f" />
+      <Rect x={35.5} y={35.5} width={8} height={8} rx={2.4} fill="#22304f" />
+      <Polygon points="7.6,41.6 9.5,42.6 9.5,39 7.6,38" fill="#d6cab3" />
+      <Polygon points="9.5,42.6 11.4,41.6 11.4,38 9.5,39" fill="#b3a690" />
+      <Polygon points="7.2,38.1 9.5,39.3 9.5,36.4" fill="#7a3b33" />
+      <Polygon points="9.5,39.3 11.8,38.1 9.5,36.4" fill="#632e28" />
+      <Rect x={18.5} y={37.6} width={2} height={3.6} rx={0.7} fill="#ffd27a" />
+      <Rect x={28.4} y={38} width={2.4} height={3} fill="#c0463c" />
+      <Rect x={29.2} y={41} width={0.8} height={1.8} fill="#3b2f2a" />
+      <Polygon points="37.6,42.4 37.6,39.4 39.5,38.4 41.4,39.4 41.4,42.4" fill="#b98a4a" />
+      <Path d="M21 6.4 l3 -3 l3 3" stroke={NOOK.gold} strokeWidth={1.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
   prayShelves: () => (
     <>
       <Rect x={5} y={6} width={11} height={11} rx={3} fill="#22304f" />

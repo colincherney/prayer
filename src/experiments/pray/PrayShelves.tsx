@@ -21,9 +21,8 @@ import { NOOK, Stars } from '@/experiments/art';
 import { EventChip } from '@/experiments/EventChip';
 import { EXPERIMENTS, groupsRoute, othersRoute, questsRoute, shareRoute, useFlags } from '@/experiments/flags';
 import { PlacePicture } from '@/experiments/home/art';
-import type { PlaceId } from '@/experiments/home/places';
-import { LabPicture } from '@/experiments/labPictures';
-import { MAIN, type MainId, type Picture, questsLine, shelvesFor } from '@/experiments/pray/shelves';
+import { Framed, nightEdge } from '@/experiments/pray/Framed';
+import { MAIN, type MainId, questsLine, shelvesFor } from '@/experiments/pray/shelves';
 import { BackButton, LF, useLabFonts } from '@/experiments/ui';
 import { router } from '@/lib/nav';
 import { usePetProgress, XP, XP_PER_LEVEL } from '@/lib/pet';
@@ -33,21 +32,6 @@ import { useEvents } from '@/lib/winterEvent';
 const TAB_BAR_SPACE = 92;
 const SIDE = 18;
 const CREAM_SOFT = 'rgba(242,233,216,0.74)';
-
-/** A picture on a rounded square of night sky, the way Labs shows them. On a dark theme it gets a thin edge, so the square still shows. */
-function Framed({ picture, size, edge }: { picture: Picture; size: number; edge?: string }) {
-  const inner = edge ? size - 2 : size;
-  const art =
-    picture.kind === 'lab' ? (
-      <LabPicture id={picture.id} size={inner} />
-    ) : (
-      <View style={{ width: inner, height: inner, borderRadius: inner * 0.26, backgroundColor: ADVENT_NIGHT, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-        <PlacePicture id={picture.id as PlaceId} size={inner * 0.92} fit />
-      </View>
-    );
-  if (!edge) return art;
-  return <View style={{ width: size, height: size, borderRadius: size * 0.26, borderWidth: 1, borderColor: edge }}>{art}</View>;
-}
 
 export function PrayShelves({ preview = false }: { preview?: boolean }) {
   const fonts = useLabFonts();
@@ -80,7 +64,7 @@ export function PrayShelves({ preview = false }: { preview?: boolean }) {
   const third = (W - SIDE * 2 - 24) / 3;
   const tile = Math.min(104, Math.max(84, (W - SIDE - 3 * 12) / 3.45));
   const pet = Math.min(118, W * 0.29);
-  const edge = T.isDark ? 'rgba(234,239,250,0.16)' : undefined;
+  const edge = nightEdge(T.isDark);
 
   return (
     <View style={{ flex: 1, backgroundColor: T.bg }}>

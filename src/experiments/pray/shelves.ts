@@ -42,7 +42,8 @@ export const ON_SHELF: Record<Exclude<ShelfId, 'hand'>, string[]> = {
 
 /** Labs features that are not a tile here, and why: each changes where something else leads, or is a page layout. */
 export const ELSEWHERE: Record<string, string> = {
-  prayShelves: 'this page',
+  prayShelves: 'a layout of the Pray tab',
+  prayDrawer: 'a layout of the Pray tab',
   islandHome: 'a layout of the Home tab',
   pilgrimMap: 'where Quests leads',
   lanternLake: 'where Pray for others leads',
@@ -85,6 +86,39 @@ export function shelvesFor(features: Feature[], flags: Flags, showAll: boolean, 
     if (tiles.length) out.push({ id, title: SHELF_TITLE[id], tiles });
   }
   return out;
+}
+
+/**
+ * Pray drawer (flag prayDrawer): where everything sits for a screen of this size. Your companion has the room
+ * above the drawer; the drawer shows its handle and the row of four when shut, and slides up by `travel` to open.
+ */
+export function drawerLayout(screen: { w: number; h: number; top: number; bottom: number; preview: boolean }) {
+  const side = 18;
+  const gap = 10;
+  const tabBar = 92;
+  /** One of the four pictures across the drawer. */
+  const col = (screen.w - side * 2 - gap * 3) / 4;
+  const handle = 46;
+  /** The row of four: a picture and two lines of name under it. */
+  const row = col + 6 + 36;
+  const bottomPad = screen.preview ? screen.bottom + 10 : tabBar;
+  const peek = handle + row + 10;
+  /** The back button (Labs only), then the title, which stays showing above the open drawer. */
+  const titleBottom = screen.top + 10 + (screen.preview ? 50 : 0) + 36;
+  const sheetTop = titleBottom + 8;
+  const sheetH = screen.h - sheetTop;
+  const travel = sheetH - peek - bottomPad;
+  /** Under the title: one more line, then the quests and the event. */
+  const zoneTop = titleBottom + 21 + 10 + 38 + 8;
+  const zoneH = screen.h - zoneTop - peek - bottomPad;
+  /**
+   * Your companion, as big as the room allows, with its name and level under it (92 tall; the pet's own box is
+   * 1.08 of its size). On a short phone there is no room to stack them, so the name and level go beside it.
+   */
+  const stacked = Math.min(screen.w * 0.62, 250, (zoneH - 96) / 1.08);
+  const beside = stacked < 140;
+  const pet = Math.round(beside ? Math.min((zoneH - 8) / 1.08, screen.w * 0.4) : stacked);
+  return { side, gap, col, handle, row, bottomPad, peek, sheetTop, sheetH, travel, zoneTop, zoneH, pet, beside };
 }
 
 /** "2 of 4 today", or that the day's quests are finished. */
