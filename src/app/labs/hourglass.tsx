@@ -3,7 +3,7 @@
 // gentle line fades in and out. When the last grain falls, a soft double tap and "Amen." Minutes are counted on the phone.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -18,13 +18,14 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { ScreenPet } from '@/components/pets/ScreenPet';
 import { authHaptic, prayerHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
 import { useTheme } from '@/components/saint/theme';
+import { glassShape, levelFor } from '@/experiments/hourglass/sand';
 import { BackButton, LF, useLabFonts } from '@/experiments/ui';
 
 const APath = Animated.createAnimatedComponent(Path);
@@ -64,8 +65,7 @@ export default function Hourglass() {
 
   const gw = Math.min(W * 0.46, 190);
   const gh = gw * 1.7;
-  const neckY = gh / 2;
-  const inset = gw * 0.12;
+  const { inset, neckY, path: glass, ys, areas, total: bulb } = useMemo(() => glassShape(gw, gh), [gw, gh]);
 
   const finish = () => {
     timers.current.forEach(clearInterval);
@@ -111,31 +111,29 @@ export default function Hourglass() {
   };
 
   // Before it's turned, the glass stands upside down, so the full bulb rests at the bottom; turning it brings the sand
-  // to the top. Top bulb: sand surface sinks from near the top to the neck, shaped like a funnel.
+  // to the top. The sand is clipped to the glass, and its level comes from how much glass there is at each height, so
+  // it sinks slowly while the bulb is wide and quickly near the neck.
   const topProps = useAnimatedProps(() => {
     const s = sand.get();
-    const level = inset + 10 + (neckY - inset - 14) * s;
-    const halfAt = (y: number) => ((neckY - y) / (neckY - inset)) * (gw / 2 - inset) + 3;
-    const hw = halfAt(level);
-    const dip = 8 * Math.min(1, s * 4);
-    return { d: s >= 0.999 ? '' : `M${gw / 2 - hw} ${level} Q${gw / 2} ${level + dip} ${gw / 2 + hw} ${level} L${gw / 2 + 3} ${neckY - 2} L${gw / 2 - 3} ${neckY - 2} Z` };
+    if (s >= 0.999) return { d: '' };
+    const level = levelFor(ys, areas, (1 - s) * bulb);
+    // The middle sinks first, like a funnel.
+    const dip = 6 * Math.min(1, s * 8) * Math.min(1, (1 - s) * 6);
+    return { d: `M0 ${level - dip} Q${gw / 2} ${level + dip * 2} ${gw} ${level - dip} L${gw} ${neckY} L0 ${neckY} Z` };
   });
-  // Bottom pile: a mound that rises from the floor.
+  // The fallen sand: a mound that rises from the floor of the bottom bulb, which is the top bulb upside down.
   const pileProps = useAnimatedProps(() => {
     const s = sand.get();
-    const floor = gh - inset;
-    const height = (gh / 2 - inset - 20) * s;
-    const peak = floor - height - 12 * Math.min(1, s * 3);
-    const hw = gw / 2 - inset - 2;
-    return { d: s <= 0.001 ? '' : `M${gw / 2 - hw} ${floor} L${gw / 2 - hw} ${floor - height * 0.75} Q${gw / 2} ${peak} ${gw / 2 + hw} ${floor - height * 0.75} L${gw / 2 + hw} ${floor} Z` };
+    if (s <= 0.001) return { d: '' };
+    const surface = gh - levelFor(ys, areas, (1 - s) * bulb);
+    const mound = 7 * Math.min(1, s * 6) * Math.min(1, (1 - s) * 8);
+    return { d: `M0 ${gh} L0 ${surface + mound} Q${gw / 2} ${surface - mound * 2} ${gw} ${surface + mound} L${gw} ${gh} Z` };
   });
   const streamStyle = useAnimatedStyle(() => ({
     opacity: phase === 'running' && sand.get() < 0.995 ? 0.9 : 0,
     transform: [{ scaleY: 0.92 + stream.get() * 0.08 }],
   }));
   const glassStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${180 + flip.get() * 180}deg` }] }));
-
-  const glass = `M${inset} ${inset} H${gw - inset} C${gw - inset} ${neckY * 0.7} ${gw / 2 + 5} ${neckY - 8} ${gw / 2 + 5} ${neckY} C${gw / 2 + 5} ${neckY + 8} ${gw - inset} ${gh - neckY * 0.7} ${gw - inset} ${gh - inset} H${inset} C${inset} ${gh - neckY * 0.7} ${gw / 2 - 5} ${neckY + 8} ${gw / 2 - 5} ${neckY} C${gw / 2 - 5} ${neckY - 8} ${inset} ${neckY * 0.7} ${inset} ${inset} Z`;
 
   if (!fonts) return <View style={{ flex: 1, backgroundColor: theme.bg }} />;
 
@@ -164,9 +162,14 @@ export default function Hourglass() {
                   <Stop offset="0.3" stopColor="#ffffff" stopOpacity={0.3} />
                   <Stop offset="1" stopColor="#ffffff" stopOpacity={0.05} />
                 </LinearGradient>
+                <ClipPath id="hgSand">
+                  <Path d={glass} />
+                </ClipPath>
               </Defs>
-              <APath animatedProps={topProps} fill={SAND} />
-              <APath animatedProps={pileProps} fill={SAND} />
+              <G clipPath="url(#hgSand)">
+                <APath animatedProps={topProps} fill={SAND} />
+                <APath animatedProps={pileProps} fill={SAND} />
+              </G>
               <Path d={glass} fill="url(#hgGlass)" stroke={theme.inkSoft} strokeOpacity={0.5} strokeWidth={2} />
               {/* the wooden caps and posts */}
               <Rect x={0} y={0} width={gw} height={inset} rx={4} fill="#7A5236" />
