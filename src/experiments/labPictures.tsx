@@ -152,6 +152,34 @@ const OWN: Record<string, () => React.ReactNode> = {
       <Sparkle x={9} y={42} size={5} color={NOOK.goldSoft} />
     </>
   ),
+  prayShelves: () => (
+    <>
+      <Rect x={5} y={6} width={11} height={11} rx={3} fill="#22304f" />
+      <Rect x={18.5} y={6} width={11} height={11} rx={3} fill="#22304f" />
+      <Rect x={32} y={6} width={11} height={11} rx={3} fill="#22304f" />
+      <Polygon points="8,14.5 10.5,15.8 10.5,11 8,9.7" fill="#d6cab3" />
+      <Polygon points="10.5,15.8 13,14.5 13,9.7 10.5,11" fill="#b3a690" />
+      <Polygon points="7.4,9.8 10.5,11.4 10.5,7.4" fill="#7a3b33" />
+      <Polygon points="10.5,11.4 13.6,9.8 10.5,7.4" fill="#632e28" />
+      <Circle cx={24} cy={11.5} r={3.6} fill={NOOK.glow} opacity={0.2} />
+      <Rect x={22.7} y={9} width={2.6} height={5.4} rx={0.9} fill="#ffd27a" />
+      <Circle cx={37.5} cy={11.5} r={3.2} fill="#F4B860" />
+      <Circle cx={37.5} cy={12.4} r={1.7} fill="#FFE7A8" />
+      <Rect x={3} y={19} width={42} height={2.4} rx={1.2} fill="#9a6844" />
+      <Rect x={5} y={25} width={11} height={11} rx={3} fill="#22304f" />
+      <Rect x={18.5} y={25} width={11} height={11} rx={3} fill="#22304f" />
+      <Rect x={32} y={25} width={11} height={11} rx={3} fill="#22304f" />
+      <Circle cx={10.5} cy={30.5} r={2.6} fill="#8fb0d8" />
+      <Circle cx={10.5} cy={30.5} r={1.2} fill="#22304f" />
+      <Polygon points="20.6,33.6 24,27 27.4,33.6" fill="#6f9160" />
+      <Rect x={23.5} y={33} width={1} height={2} fill="#6b4a34" />
+      <Polygon points="35,33.6 35,28.4 37.5,27.2 40,28.4 40,33.6" fill="#b98a4a" />
+      <Rect x={36.6} y={30.4} width={1.8} height={3.2} fill="#3b2f2a" />
+      <Rect x={3} y={38} width={42} height={2.4} rx={1.2} fill="#9a6844" />
+      <Rect x={6} y={40.4} width={1.6} height={4} fill="#7d5436" />
+      <Rect x={40.4} y={40.4} width={1.6} height={4} fill="#7d5436" />
+    </>
+  ),
   islandHome: () => (
     <>
       <Ellipse cx={24} cy={30} rx={24} ry={12} fill="#1b2a4a" />

@@ -25,6 +25,15 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'prayShelves',
+    kind: 'redesign',
+    name: 'Pray shelves',
+    blurb: 'The Pray tab as a page that shows everything: your companion and its level, today\u2019s quests, the four ways of praying, then shelves of pictures you slide sideways, one for every feature that is switched on.',
+    route: '/labs/pray-shelves',
+    whenOn: 'Replaces the Pray tab with the shelves.',
+    group: 'pray',
+  },
+  {
     id: 'islandHome',
     kind: 'redesign',
     name: 'Island home',

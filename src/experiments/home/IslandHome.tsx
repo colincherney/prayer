@@ -18,6 +18,7 @@ import { softHaptic } from '@/components/saint/authHaptics';
 import { FocusedOnly } from '@/components/saint/FocusedOnly';
 import { PressScale } from '@/components/saint/GroupKit';
 import { Moon, NOOK, Stars, Twinkle } from '@/experiments/art';
+import { EventChip } from '@/experiments/EventChip';
 import { EXPERIMENTS, groupsRoute, othersRoute, questsRoute, shareRoute, useFlags } from '@/experiments/flags';
 import { HOME, Land, PlacePicture, PlaceSprite, ScenerySprite, Sea, SEA_PAD, SPRITE } from '@/experiments/home/art';
 import {
@@ -281,6 +282,7 @@ export function IslandHome({ preview = false }: { preview?: boolean }) {
           </Animated.View>
         ) : null}
 
+        <EventChip style={{ position: 'absolute', right: (W - stageW) / -2 + 16, bottom: 6, maxWidth: 190, zIndex: 400 }} />
         {extras.length ? (
           <PressScale accessibilityRole="button" accessibilityLabel={`More, ${extras.length} other things to do`} onPress={() => setMore(true)} style={[styles.more, { left: (W - stageW) / -2 + 16, bottom: 6 }]}>
             <Svg width={16} height={16} viewBox="0 0 24 24">

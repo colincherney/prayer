@@ -8,7 +8,7 @@ import Svg, { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
 import { Sparkle } from '@/experiments/art';
 import { PieceArt } from '@/experiments/island/art';
 
-import { BUILD_SCALE, DEPTH, N, type PlaceId, TILE_H, TILE_W, tileXY, VIEW_H, VIEW_W, WALK } from './places';
+import { BUILD_SCALE, DEPTH, N, PLACE, type PlaceId, TILE_H, TILE_W, tileXY, VIEW_H, VIEW_W, WALK } from './places';
 
 const GLOW = '#ffcf6e';
 const CREAM = '#f4ecd8';
@@ -340,9 +340,12 @@ export function ScenerySprite({ piece, k }: { piece: string; k: number }) {
 }
 
 /** A building by itself for a card: cropped closer than the sprite, on no background. */
-export function PlacePicture({ id, size }: { id: PlaceId; size: number }) {
+export function PlacePicture({ id, size, fit = false }: { id: PlaceId; size: number; fit?: boolean }) {
+  // With `fit` the box closes in on the building, so a signpost fills its picture as well as the chapel does.
+  const tall = PLACE[id].tall / BUILD_SCALE;
+  const box = Math.max(tall + 20, 62);
   return (
-    <Svg width={size} height={size} viewBox="-39 -70 78 84">
+    <Svg width={size} height={size} viewBox={fit ? `${-box / 2} ${-(tall + box) / 2 - 1} ${box} ${box}` : '-39 -70 78 84'}>
       {BUILDINGS[id]()}
     </Svg>
   );
