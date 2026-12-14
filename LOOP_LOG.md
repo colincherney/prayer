@@ -37,6 +37,12 @@
      nook's real drawings. If the game is the island's home, scrap this one, or keep it as the quick way in from the
      nook. Your call.
 
+9. **Crisis numbers.** The well (cycle 35) always offers "Call 988" and "Text HOME to 741741", the same two the
+   share screen shows when the server flags a prayer. Both are United States numbers. If people outside the US
+   use the app, tell me what to show them instead; I have not changed the existing screens.
+10. **Verses.** Every verse the loop added (bells, night sky, well, Advent, postcards) is King James wording,
+    because it is free to use. If the app should use another translation, that is a licence question for you.
+
 ## Art style (from cycle 27 on)
 
 You told me at about 11:25 pm to use your **Saint Central Pets** designs as the main art reference and **Prayer
