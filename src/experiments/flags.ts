@@ -102,7 +102,6 @@ export const EXPERIMENTS: Experiment[] = [
     blurb: 'Today\u2019s quests as milestones on a road up to a hilltop chapel. Your companion walks it with you.',
     route: '/labs/pilgrim',
     whenOn: 'Opens the map from the Quests badge on the Pray tab.',
-    rough: "Level-ups and new keepsakes aren't celebrated here the way the quest book does.",
   },
   {
     id: 'adventCalendar',

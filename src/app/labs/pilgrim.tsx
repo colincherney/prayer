@@ -1,29 +1,85 @@
-// Experiment: Pilgrim's map (flag pilgrimMap). A redesign of Quests as a hand-drawn map. Today's four quests are
-// milestones on a road winding up from a village to a chapel on the hill, with the hard bonus quest off on a side
-// path. Your companion stands at the last milestone you reached and walks up the road to the next one when you
-// finish a quest. Same quests, same accept / swap / complete (complete_quest RPC) as src/app/quests.tsx.
+// Experiment: Pilgrim's map (flag pilgrimMap). A redesign of Quests as a map of hill country at night. Today's four
+// quests are milestones on a road winding up from a village to a chapel on the hill, with the hard bonus quest at a
+// shrine off a side path. Your companion stands at the last milestone you reached and walks up the road when you
+// finish a quest; after all four it stands by the chapel and the windows light. A new level or a new keepsake gets
+// its own moment. Same quests, same accept / swap / complete (complete_quest RPC) as src/app/quests.tsx.
+// The road is laid out in src/experiments/pilgrim/road.ts and drawn in src/experiments/pilgrim/art.tsx.
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Circle } from 'react-native-svg';
 
 import { ScreenPet, petFeetOffset } from '@/components/pets/ScreenPet';
 import { authHaptic, prayerHaptic } from '@/components/saint/authHaptics';
 import { BiblePassageReader } from '@/components/saint/BiblePassageReader';
-import { TRINKET_INFO } from '@/components/pets/trinketArt';
+import { TRINKET_ART, TRINKET_INFO, type TrinketId } from '@/components/pets/trinketArt';
 import { PressScale } from '@/components/saint/GroupKit';
 import { useTheme } from '@/components/saint/theme';
+import { NOOK, Twinkle } from '@/experiments/art';
+import { MapScene, Shrine, Waystone } from '@/experiments/pilgrim/art';
+import { MAP_H, roadFor, standPoint } from '@/experiments/pilgrim/road';
 import { LabPage, LF } from '@/experiments/ui';
 import { router } from '@/lib/nav';
 import { usePetProgress, XP_PER_LEVEL } from '@/lib/pet';
 import { CATEGORY_INFO, DailyQuest, MAX_REROLLS, QUEST_XP, useQuests } from '@/lib/quests';
 import { useTrinkets } from '@/lib/trinkets';
 
-const PARCH = '#F1E4C6';
-const PARCH_DARK = '#D9C49A';
-const INK = '#4A3A28';
 const PET = 58;
+const CREAM_SOFT = 'rgba(242,233,216,0.72)';
+
+/** Something worth stopping for: a new level, a new keepsake, or both at once. */
+type Won = { level: number | null; trinket: TrinketId | null };
+
+function Reward({ won, petName, onClose, onShelf }: { won: Won | null; petName: string; onClose: () => void; onShelf: () => void }) {
+  const trinket = won?.trinket ?? null;
+  const info = trinket ? TRINKET_INFO[trinket] : null;
+  const Art = trinket ? (TRINKET_ART as Record<string, React.ComponentType | undefined>)[trinket] : undefined;
+  return (
+    <Modal transparent visible={!!won} animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+      <View style={styles.scrim}>
+        {won ? (
+          <View accessibilityViewIsModal style={styles.reward}>
+            <View style={styles.prize}>
+              <Svg width={160} height={160} style={StyleSheet.absoluteFill}>
+                <Circle cx={80} cy={80} r={76} fill={NOOK.glow} opacity={0.07} />
+                <Circle cx={80} cy={80} r={56} fill={NOOK.glow} opacity={0.1} />
+              </Svg>
+              {Art ? (
+                <Svg width={120} height={120} viewBox="0 0 120 120">
+                  <Art />
+                </Svg>
+              ) : (
+                <ScreenPet size={96} hop={1} />
+              )}
+              <Twinkle size={18} style={{ position: 'absolute', left: 8, top: 20 }} />
+              <Twinkle size={14} delay={400} color={NOOK.goldSoft} style={{ position: 'absolute', right: 12, top: 36 }} />
+              <Twinkle size={12} delay={800} style={{ position: 'absolute', right: 28, bottom: 16 }} />
+              <Twinkle size={13} delay={1100} color={NOOK.goldSoft} style={{ position: 'absolute', left: 22, bottom: 24 }} />
+            </View>
+            <Text accessibilityRole="header" style={styles.rewardTitle}>
+              {info ? `The ${info.name} is yours` : `Level ${won.level}`}
+            </Text>
+            <Text style={styles.rewardBody}>
+              {info
+                ? `It waits on your shelf.${won.level ? ` And ${petName} reached Level ${won.level} on the way.` : ''}`
+                : `${petName} has grown on the road with you.`}
+            </Text>
+            {info ? <Text style={styles.rewardGoal}>{info.goal}</Text> : null}
+            <PressScale accessibilityRole="button" onPress={onClose} style={styles.rewardBtn}>
+              <Text style={styles.rewardBtnText}>Walk on</Text>
+            </PressScale>
+            {info ? (
+              <PressScale accessibilityRole="link" haptic="select" onPress={onShelf} hitSlop={8} style={styles.rewardLinkHit}>
+                <Text style={styles.rewardLink}>See it on your shelf</Text>
+              </PressScale>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+    </Modal>
+  );
+}
 
 export default function PilgrimMap() {
   const { theme } = useTheme();
@@ -36,47 +92,32 @@ export default function PilgrimMap() {
   const [sel, setSel] = useState<DailyQuest | null>(null);
   const [busy, setBusy] = useState(false);
   const [line, setLine] = useState<string | null>(null);
+  const [won, setWon] = useState<Won | null>(null);
 
   const regular = q.quests.filter(x => x.slot !== 'bonus');
   const bonus = q.quests.find(x => x.slot === 'bonus');
   const done = regular.filter(x => q.statusOf(x) === 'done').length;
 
   const mapW = W - 32;
-  const mapH = 560;
-  // Milestones from the village (bottom) up to the chapel (top).
-  const stops = useMemo(() => {
-    const pts = [{ x: mapW * 0.5, y: mapH - 40 }];
-    for (let i = 0; i < 4; i++) pts.push({ x: mapW * (i % 2 ? 0.7 : 0.3), y: mapH - 130 - i * 100 });
-    pts.push({ x: mapW * 0.5, y: 46 });
-    return pts;
-  }, [mapW]);
-  const road = useMemo(() => {
-    let d = `M${stops[0].x} ${stops[0].y}`;
-    for (let i = 1; i < stops.length; i++) {
-      const a = stops[i - 1];
-      const b = stops[i];
-      d += ` C${a.x} ${(a.y + b.y) / 2} ${b.x} ${(a.y + b.y) / 2} ${b.x} ${b.y}`;
-    }
-    return d;
-  }, [stops]);
-  const bonusAt = { x: mapW * 0.86, y: stops[3].y - 20 };
+  const mapH = MAP_H;
+  const road = useMemo(() => roadFor(mapW, mapH), [mapW, mapH]);
+  const { stops } = road;
 
-  // Your companion walks to the milestone after the last finished quest.
-  const at = Math.min(done, 4);
-  const px = useSharedValue(stops[at].x);
-  const py = useSharedValue(stops[at].y);
+  // Your companion walks to the last milestone reached, and to the chapel when all four are done.
+  const stand = standPoint(road, done);
+  const px = useSharedValue(stand.x);
+  const py = useSharedValue(stand.y);
   const first = useRef(true);
   useEffect(() => {
-    const target = stops[done >= 4 ? 5 : at];
     if (first.current) {
-      px.set(target.x);
-      py.set(target.y);
+      px.set(stand.x);
+      py.set(stand.y);
       first.current = false;
       return;
     }
-    px.set(withSpring(target.x, { damping: 16, stiffness: 50 }));
-    py.set(withSpring(target.y, { damping: 16, stiffness: 50 }));
-  }, [at, done, stops, px, py]);
+    px.set(withSpring(stand.x, { damping: 16, stiffness: 50 }));
+    py.set(withSpring(stand.y, { damping: 16, stiffness: 50 }));
+  }, [stand.x, stand.y, px, py]);
   const petStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: px.get() - PET / 2 }, { translateY: py.get() - petFeetOffset(PET) }],
   }));
@@ -104,15 +145,14 @@ export default function PilgrimMap() {
     const before = progress.level;
     const after = 1 + Math.floor((progress.xp + res.xp) / XP_PER_LEVEL);
     const [, awarded] = await Promise.all([reload(), reloadTrinkets()]);
-    const keepsake = awarded?.length ? TRINKET_INFO[awarded[0]].name : null;
-    if (after > before || keepsake) prayerHaptic(false);
-    setLine(
-      after > before
-        ? `Level ${after}! ${name} grows on the road with you.${keepsake ? ` And the ${keepsake} is yours.` : ''}`
-        : keepsake
-          ? `The ${keepsake} is yours. It waits on your shelf.`
-          : `+${res.xp} XP. ${name} walks on to the next milestone.`,
-    );
+    const trinket = awarded?.length ? awarded[0] : null;
+    const last = quest.slot !== 'bonus' && done + 1 >= 4;
+    setLine(last ? `+${res.xp} XP. The chapel is lit. ${name} is home for today.` : `+${res.xp} XP. ${name} walks on to the next milestone.`);
+    if (after > before || trinket) {
+      prayerHaptic(false);
+      // Let the walk up the road be seen first.
+      setTimeout(() => setWon({ level: after > before ? after : null, trinket }), 900);
+    }
   };
 
   const swap = async (quest: DailyQuest) => {
@@ -129,14 +169,9 @@ export default function PilgrimMap() {
         accessibilityRole="button"
         accessibilityLabel={`${info.ring} quest, ${status === 'done' ? 'done' : status === 'active' ? 'under way' : 'not started'}`}
         onPress={() => setSel(quest)}
-        style={{ position: 'absolute', left: x - 22, top: y - 22 }}>
-        <Svg width={44} height={44} viewBox="0 0 44 44">
-          <Circle cx={22} cy={22} r={19} fill={status === 'done' ? info.color : PARCH} stroke={info.color} strokeWidth={3} strokeDasharray={status === 'new' ? '5 4' : undefined} />
-          {status === 'done' ? (
-            <Path d="M14 22l5 5 10-11" stroke="#fff" strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          ) : null}
-        </Svg>
-        {status !== 'done' ? <Text style={[styles.stopNum, { color: info.color }]}>{i + 1}</Text> : null}
+        style={{ position: 'absolute', left: x - 24, top: y - 24 }}>
+        <Waystone color={info.color} status={status} />
+        {status !== 'done' ? <Text style={[styles.stopNum, { color: status === 'new' ? NOOK.creamSoft : NOOK.cream }]}>{i + 1}</Text> : null}
       </PressScale>
     );
   };
@@ -144,35 +179,21 @@ export default function PilgrimMap() {
   return (
     <LabPage title="Pilgrim's map" subtitle={`${done} of 4 milestones today. Tap one to see where the road goes.`}>
       <View style={[styles.map, { width: mapW, height: mapH, marginLeft: 16, marginTop: 16 }]}>
-        <Svg width={mapW} height={mapH} style={StyleSheet.absoluteFill}>
-          <Rect x={0} y={0} width={mapW} height={mapH} rx={18} fill={PARCH} />
-          {/* hills and trees drawn in brown ink */}
-          <Path d={`M0 ${mapH * 0.3} Q${mapW * 0.25} ${mapH * 0.18} ${mapW * 0.5} ${mapH * 0.26} T${mapW} ${mapH * 0.2}`} stroke={PARCH_DARK} strokeWidth={2} fill="none" />
-          <Path d={`M0 ${mapH * 0.62} Q${mapW * 0.3} ${mapH * 0.52} ${mapW * 0.6} ${mapH * 0.6} T${mapW} ${mapH * 0.55}`} stroke={PARCH_DARK} strokeWidth={2} fill="none" />
-          {[0.12, 0.85, 0.1, 0.9, 0.18].map((tx, k) => (
-            <Path key={k} d={`M${mapW * tx} ${mapH * (0.16 + k * 0.17)} l-8 14 h16 z M${mapW * tx} ${mapH * (0.16 + k * 0.17) + 14} v6`} stroke={INK} strokeOpacity={0.45} strokeWidth={1.4} fill="none" />
-          ))}
-          {/* the road */}
-          <Path d={road} stroke={PARCH_DARK} strokeWidth={16} fill="none" strokeLinecap="round" />
-          <Path d={road} stroke={INK} strokeOpacity={0.5} strokeWidth={2} strokeDasharray="1 9" fill="none" strokeLinecap="round" />
-          {/* side path to the bonus */}
-          <Path d={`M${stops[3].x} ${stops[3].y} Q${mapW * 0.8} ${stops[3].y + 10} ${bonusAt.x} ${bonusAt.y}`} stroke={INK} strokeOpacity={0.4} strokeWidth={2} strokeDasharray="4 6" fill="none" />
-          {/* village */}
-          <Path d={`M${stops[0].x - 40} ${stops[0].y + 6} v-14 l8 -8 l8 8 v14 M${stops[0].x + 18} ${stops[0].y + 6} v-18 l10 -9 l10 9 v18`} stroke={INK} strokeWidth={1.6} fill="none" />
-          {/* chapel on the hill */}
-          <Path d={`M${stops[5].x - 16} ${stops[5].y + 16} v-18 l16 -14 l16 14 v18 z M${stops[5].x} ${stops[5].y - 16} v-12 M${stops[5].x - 5} ${stops[5].y - 23} h10`} stroke={INK} strokeWidth={1.8} fill={done >= 4 ? '#F2C46B' : 'none'} />
-        </Svg>
-        <Text style={[styles.place, { left: stops[0].x - 60, top: stops[0].y + 10 }]}>the village</Text>
-        <Text style={[styles.place, { left: stops[5].x + 22, top: stops[5].y - 6 }]}>the chapel</Text>
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <MapScene w={mapW} h={mapH} road={road} done={done} />
+        </View>
+        <Text style={[styles.place, { left: stops[0].x - 150, top: stops[0].y + 14, textAlign: 'right' }]}>the village</Text>
+        <Text style={[styles.place, { left: stops[5].x - 152, top: stops[5].y - 30, textAlign: 'right' }]}>the chapel</Text>
         {regular.map((quest, i) => (
           <Milestone key={quest.id} quest={quest} x={stops[i + 1].x} y={stops[i + 1].y} i={i} />
         ))}
         {bonus ? (
-          <PressScale accessibilityRole="button" accessibilityLabel="The bonus quest, a harder road" onPress={() => setSel(bonus)}
-            style={{ position: 'absolute', left: bonusAt.x - 20, top: bonusAt.y - 20 }}>
-            <Svg width={40} height={40} viewBox="0 0 24 24">
-              <Path d="M12 2l2.6 6 6.4.6-4.8 4.3 1.4 6.3L12 16l-5.6 3.2 1.4-6.3L3 8.6 9.4 8z" fill={q.statusOf(bonus) === 'done' ? '#E0A640' : PARCH} stroke="#B07A1E" strokeWidth={1.4} strokeLinejoin="round" />
-            </Svg>
+          <PressScale
+            accessibilityRole="button"
+            accessibilityLabel={`The bonus quest, a harder road${q.statusOf(bonus) === 'done' ? ', done' : ''}`}
+            onPress={() => setSel(bonus)}
+            style={{ position: 'absolute', left: road.bonus.x - 24, top: road.bonus.y - 24 }}>
+            <Shrine status={q.statusOf(bonus)} />
           </PressScale>
         ) : null}
         <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, top: 0 }, petStyle]}>
@@ -181,7 +202,11 @@ export default function PilgrimMap() {
       </View>
 
       <View style={{ paddingHorizontal: 22, marginTop: 14, gap: 10 }}>
-        {line ? <Animated.Text key={line} entering={FadeIn.duration(250)} style={[styles.line, { color: theme.inkSoft }]}>{line}</Animated.Text> : null}
+        {line ? (
+          <Animated.Text key={line} entering={FadeIn.duration(250)} accessibilityLiveRegion="polite" style={[styles.line, { color: theme.inkSoft }]}>
+            {line}
+          </Animated.Text>
+        ) : null}
         {sel ? (
           <Animated.View key={sel.id} entering={FadeInDown.duration(240)} style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
             <Text style={[styles.cat, { color: CATEGORY_INFO[sel.category].color }]}>
@@ -214,14 +239,23 @@ export default function PilgrimMap() {
         </PressScale>
       </View>
       {reading ? <BiblePassageReader references={reading} onClose={() => setReading(null)} backLabel="Back to the map" /> : null}
+      <Reward
+        won={won}
+        petName={name}
+        onClose={() => setWon(null)}
+        onShelf={() => {
+          setWon(null);
+          router.push('/trinkets');
+        }}
+      />
     </LabPage>
   );
 }
 
 const styles = StyleSheet.create({
-  map: { borderRadius: 18, borderWidth: 3, borderColor: PARCH_DARK, overflow: 'hidden' },
-  place: { position: 'absolute', fontFamily: LF.semi, fontSize: 12, color: INK, opacity: 0.7, width: 120 },
-  stopNum: { position: 'absolute', width: 44, top: 9, textAlign: 'center', fontFamily: LF.bold, fontSize: 18 },
+  map: { borderRadius: 22, overflow: 'hidden', backgroundColor: NOOK.skyTop },
+  place: { position: 'absolute', fontFamily: LF.semi, fontSize: 12.5, color: CREAM_SOFT, width: 100 },
+  stopNum: { position: 'absolute', width: 48, top: 11, textAlign: 'center', fontFamily: LF.bold, fontSize: 18 },
   line: { fontFamily: LF.medium, fontSize: 15, lineHeight: 22, textAlign: 'center' },
   card: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: 18, gap: 6 },
   cat: { fontFamily: LF.semi, fontSize: 13 },
@@ -230,4 +264,14 @@ const styles = StyleSheet.create({
   btn: { borderRadius: 999, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center' },
   btnText: { fontFamily: LF.semi, fontSize: 15 },
   link: { fontFamily: LF.semi, fontSize: 13.5 },
+  scrim: { flex: 1, backgroundColor: 'rgba(6,9,18,0.72)', alignItems: 'center', justifyContent: 'center', padding: 26 },
+  reward: { width: '100%', maxWidth: 360, borderRadius: 28, backgroundColor: NOOK.card, paddingHorizontal: 22, paddingTop: 16, paddingBottom: 18, alignItems: 'center' },
+  prize: { width: 160, height: 160, alignItems: 'center', justifyContent: 'center' },
+  rewardTitle: { fontFamily: LF.bold, fontSize: 25, lineHeight: 32, color: NOOK.cream, textAlign: 'center', marginTop: 4 },
+  rewardBody: { fontFamily: LF.medium, fontSize: 16, lineHeight: 24, color: NOOK.cream, textAlign: 'center', marginTop: 8 },
+  rewardGoal: { fontFamily: LF.medium, fontSize: 13.5, lineHeight: 19, color: CREAM_SOFT, textAlign: 'center', marginTop: 8 },
+  rewardBtn: { alignSelf: 'stretch', marginTop: 18, borderRadius: 999, paddingVertical: 16, alignItems: 'center', backgroundColor: NOOK.gold },
+  rewardBtnText: { fontFamily: LF.semi, fontSize: 16, color: '#2B2420' },
+  rewardLinkHit: { minHeight: 40, justifyContent: 'center', marginTop: 4 },
+  rewardLink: { fontFamily: LF.semi, fontSize: 14.5, color: NOOK.cream, textDecorationLine: 'underline' },
 });
