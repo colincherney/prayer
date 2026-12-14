@@ -4,14 +4,14 @@
 
 1. **SDK version.** The brief says SDK 54, but the repo is on SDK 58 (package.json, and my notes say Expo Go needs 58).
    I built against what's installed and kept code version-agnostic. Nothing new needs a native build.
-2. **Fable at 11 pm.** I can't change my own model mid-session; only you can (`/model`). What I did instead: from
-   11 pm on, each cycle's build work is handed to a sub-agent running on Fable, and I check and commit its work. If
-   you'd rather I just keep going on Opus, nothing breaks; say so.
+2. **Fable at 11 pm.** You switched the model yourself at 11 pm (`/model`), so cycles 1-23 were built on Opus 5.5
+   and cycle 24 onward on Fable 5.2, directly, with no sub-agent hand-off. Commits say which model wrote them.
 3. **Hidden Labs entry.** Long-press the "Saint Central" title on the Me tab. Pick a different secret spot if you like.
 4. **Font.** Experiments load Playfair Display (500/600/700) themselves, whatever font the rest of the app is using
    this season. The existing screens are untouched (they still swap Inter / Playfair by event).
 5. **Tests that were already failing.** Before I changed anything, 13 of 113 tests in `tests/` already failed
    (prayer-feed 31-32, widget/tour 47-57). I left them alone and check every cycle that the count doesn't go up.
+   Experiments with pure logic get their own test file (`tests/labs-*.test.cjs`), so the total grows; the 13 stay 13.
 6. **Candle wall, everyone else's candles.** Until the table exists, the other candles are stand-ins drawn from the
    clock (about 18 at a time, stable as time passes), so the wall isn't empty. Should the live version show
    only real candles, even if it's sparse at first?
@@ -27,6 +27,26 @@ Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touc
 (stays at the 13 failures that were already there), and `npx expo export --platform ios` once in a while to prove it bundles.
 
 ---
+
+## Cycle 24: Chapel window (stained glass)
+
+- **What it does:** A pointed chapel window of 30 pieces of stained glass. Every person you pray for sets one piece.
+  The glass is a sunburst around a round medallion: the light closes in from the edges, ring by ring, and the
+  medallion with the window's symbol is lit last. Pieces set since your last visit light up one after another when
+  you open the screen. The window throws its colors on the floor, where your companion sits. Tap a piece to see the
+  day it was set. A finished window shows its verse, joins a row of finished windows (tap one to look at it again),
+  and a new window in new colors begins: Dawn (sun), Mercy (heart), Spirit (flame), Star, Cross, Crown, then round
+  again. If a window was finished since your last visit, it opens on that one first.
+- **Backend:** none new. It reads the prayers you've offered with `fetchOfferedPrayerHistory`, like the streak does.
+  Only "pieces seen so far" is kept on the phone.
+- **Files:** `src/app/labs/glass.tsx`, `src/experiments/glass/window.ts` (geometry, themes, symbols; pure math),
+  `tests/labs-glass-window.test.cjs` (4 tests), flags + dock.
+- **Flag:** `stainedGlass`. On: a "Window" button under Quests on the Pray tab.
+- **See it:** Labs → Chapel window.
+- **Commit:** ee4a58a
+- **Rating:** keep. I drew the real SVG paths to a picture and looked at all six windows, the symbols and the floor
+  light before committing, so the art is checked; the lighting-up animation and taps are not checked on a phone.
+- **Needs from you:** nothing. If you like it, the piece count per window (30) is one number to tune.
 
 ## Cycle 23: Streak fire wired to the Me tab (adjustment)
 
