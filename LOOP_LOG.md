@@ -74,6 +74,29 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 
 ---
 
+## Cycle 36: Pilgrim's map redrawn, and rewards get their moment (rework of cycle 16)
+
+- **What changed:**
+  - **The map.** It was a parchment with thin brown outlines, the last screen still drawn nothing like your
+    references. It is now hill country at night in flat colour: five ranges of hills, trees, a cream road winding
+    up from a village with lit windows to a chapel on the top hill. The chapel's windows are dark until all four
+    of the day's quests are done, then they light gold with a halo and your companion stands beside it.
+  - **Milestones** are round waystones in the quest's colour: a dim ring before you start, a bright ring with a
+    small lamp once under way, filled with a check when done. The bonus quest is a star on a stone, off a side
+    path, clear of the road (it used to cross the whole map).
+  - **Rewards.** A new level or a new keepsake used to be one line of text under the map. Now, a moment after
+    your companion walks on, a card opens with the keepsake's own art in a glow ("The Olive Branch Vase is
+    yours"), what it was for, and "See it on your shelf". A level with no keepsake shows your companion hopping.
+- **Unchanged:** the quests, accepting, swapping, completing and XP are the app's own, as before.
+- **Files:** `src/app/labs/pilgrim.tsx` (reworked), `src/experiments/pilgrim/road.ts` (where the road runs),
+  `src/experiments/pilgrim/art.tsx` (the scene and markers), `tests/labs-pilgrim-road.test.cjs` (3 tests).
+- **Flag:** `pilgrimMap` (unchanged).
+- **Commit:** ee696f2
+- **Rating:** keep (was "needs work"). I looked at the map drawn at three points in a day. Not checked on a
+  phone: the reward card, since I cannot finish a quest from here. It opens only when the server says a level or
+  keepsake was earned.
+- **Needs from you:** nothing.
+
 ## Cycle 35: The well (new feature)
 
 - **What it does:** "Casting all your care upon him; for he careth for you." A stone well stands on the night hill
@@ -451,8 +474,8 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 - **Flag:** `pilgrimMap`. On: the Quests badge on the Pray tab opens the map.
 - **See it:** Labs → Pilgrim's map.
 - **Commit:** f720e78
-- **Rating:** needs work. Level-up and keepsake celebrations from the quest book aren't repeated here (just a line of
-  text), and the reading isn't opened in the Bible reader from the map yet.
+- **Rating:** needs work at the time. Both fixed since: the reading opens in the Bible reader (cycle 17) and rewards
+  get their own card (cycle 36), where the map was also redrawn.
 - **Needs from you:** nothing.
 
 ## Cycle 15: Advent calendar
