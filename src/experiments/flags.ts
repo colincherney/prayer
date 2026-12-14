@@ -19,6 +19,13 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'adventCalendar',
+    name: 'Advent calendar',
+    blurb: 'Twenty-five little painted doors. One swings open each day in December to a picture and a verse.',
+    route: '/labs/advent',
+    whenOn: 'Adds an "Advent" button under Quests on the Pray tab.',
+  },
+  {
     id: 'prayerGarden',
     name: 'Prayer garden',
     blurb: 'Your shared prayers as plants that grow as people pray, bloom when answered, with fireflies for notes.',
