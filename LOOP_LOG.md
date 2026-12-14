@@ -49,6 +49,23 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 
 ---
 
+## Cycle 28: Advent pictures redrawn (adjustment to cycle 13's Advent calendar)
+
+- **What changed:** The calendar had 13 gold line icons shared between 25 doors, repeating, and not tied to the
+  verses. Now every door has its own picture drawn for that day's verse, in the style of your pet designs: the great
+  light over dark hills (Isaiah 9:2), a swaddled child (9:6), a candle in a window for Immanuel, the little town of
+  Bethlehem, the winding way, a shoot from a stump, an angel, a lily, a song, Joseph's dream, a heart, the dayspring,
+  the decree as a scroll, the donkey, a lantern, a bell, a small brave flame, an open book, a crown, the gates, the
+  stable with an empty manger, a sheep, a trumpet, a dove with an olive sprig, and on the 25th the child in the manger
+  under the star. The recess behind each door is night blue and the picture fills it. The verse card under the
+  calendar now shows the picture beside the date.
+- **Files:** `src/experiments/advent/pictures.tsx` (new), `src/app/labs/advent.tsx`.
+- **Flag:** `adventCalendar` (unchanged).
+- **See it:** Labs → Advent calendar. It is December 13, so doors 1 to 13 open now.
+- **Commit:** be3e63c
+- **Rating:** keep. I looked at all 25 drawn large and at door size; each one reads. Not checked on a phone.
+- **Needs from you:** nothing.
+
 ## Cycle 27: The hill bell
 
 - **What it does:** A small gold bell under a wooden roof on a hilltop, for praying three times a day. Pull the rope
