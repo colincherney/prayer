@@ -68,6 +68,31 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 
 ---
 
+## Cycle 31: The bell has a voice, and the hourglass stays awake (adjustment to cycles 21 and 27)
+
+- **What changed:** The two things holding those experiments back.
+  - **A real bell.** The app's sound set has no bell and I can't use ElevenLabs, so I made one from a bell's own
+    overtones (the hum an octave down, the minor third, the fifth, the octave up, each fading at its own pace):
+    `node scripts/make-labs-bell.js` writes `assets/sounds/labs-bell.wav` (150 KB, 3.4 seconds). It ships inside
+    the app, so there is nothing to download. The hill bell now tolls with it on every pull, and tolls overlap as
+    real ones do. Sit with God rings it softly when the glass turns and again when the last grain falls. It
+    follows the Me tab's sound-effects switch and the phone's silent switch, like every other sound.
+  - **The screen stays on during a sit.** Sit with God now keeps the phone awake while the sand runs, and lets it
+    sleep again the moment the sit ends or you leave.
+- **New package (the only one this whole loop):** `expo-keep-awake ~58.0.4`, added with `npx expo install`. It was
+  already in node_modules and in every Expo build, because the `expo` package itself depends on it, so it works
+  in Expo Go and should need no new native build. `package.json` and `package-lock.json` changed by a few lines.
+- **Files:** `src/experiments/bells/sound.ts` (new), `scripts/make-labs-bell.js` (new),
+  `assets/sounds/labs-bell.wav` (new), `src/app/labs/bells.tsx`, `src/app/labs/hourglass.tsx`,
+  `tests/labs-bell-sound.test.cjs` (4 tests), `package.json`, `package-lock.json`.
+- **Flags:** `hillBell`, `hourglass` (unchanged).
+- **Commit:** 91e6cfe
+- **Rating:** keep, but **I have not heard the bell.** I can only measure it: it starts cleanly, never clips, its
+  loudest tones are where a bell's are, and it fades smoothly over three seconds. If it sounds wrong to you, a bell
+  from ElevenLabs saved over that one file replaces it with no code change. Sit with God moves from "needs work"
+  to "keep".
+- **Needs from you:** a listen.
+
 ## Cycle 30: Labs list reworked (UI rework)
 
 - **What changed:** The Labs list was 19 numbered cards. Now it opens with a **Start here** row: five large pictures
@@ -153,7 +178,7 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 - **Flag:** `hillBell`. On: a "Bell" button under Quests on the Pray tab.
 - **See it:** Labs → The hill bell.
 - **Commit:** aee0846
-- **Rating:** keep. I looked at the scene drawn for all four times of day. Not checked on a phone: the rope drag,
+- **Rating:** keep (it has a bell sound since cycle 31). I looked at the scene drawn for all four times of day. Not checked on a phone: the rope drag,
   the swing, and where the bell and rope sit over the frame (they are placed by numbers, not by eye).
 - **Needs from you:** a bell sound. The app's sound set has no bell, so it tolls by haptics only. One short bell
   note from ElevenLabs in the `app-sounds` bucket, added to `src/lib/sounds.ts`, would finish it. Reminders at the
