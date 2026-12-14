@@ -17,6 +17,8 @@ export type Experiment = {
   whenOn?: string;
   /** A new idea, or a redesign of a screen the app already has. */
   kind: 'new' | 'redesign';
+  /** What is still unfinished about it, in a sentence, when something is. Shown in Labs. */
+  rough?: string;
 };
 
 export const EXPERIMENTS: Experiment[] = [
@@ -27,6 +29,7 @@ export const EXPERIMENTS: Experiment[] = [
     blurb: 'Your Prayer Island design as a real screen: a little island on a dark sea that takes the pieces, scenes and keepsakes from your nook. Your companion walks around what you place.',
     route: '/labs/island',
     whenOn: 'Adds an "Island" button under Quests on the Pray tab.',
+    rough: "Saved on this phone only for now, so it does not follow your account to another phone.",
   },
   {
     id: 'hillBell',
@@ -35,6 +38,7 @@ export const EXPERIMENTS: Experiment[] = [
     blurb: 'A bell on a hilltop for praying morning, midday and evening. Pull the rope, three tolls, then a verse and a prayer.',
     route: '/labs/bells',
     whenOn: 'Adds a "Bell" button under Quests on the Pray tab.',
+    rough: "There is no bell sound yet. It tolls by vibration.",
   },
   {
     id: 'stainedGlass',
@@ -59,6 +63,7 @@ export const EXPERIMENTS: Experiment[] = [
     blurb: 'Silent prayer with an hourglass. Turn it over and stay until the sand runs out.',
     route: '/labs/hourglass',
     whenOn: 'Adds a "Sit" button under Quests on the Pray tab.',
+    rough: "The screen may lock during a long sit, and there is no closing bell.",
   },
   {
     id: 'curioCabinet',
@@ -83,6 +88,7 @@ export const EXPERIMENTS: Experiment[] = [
     blurb: 'Today\u2019s quests as milestones on a road up to a hilltop chapel. Your companion walks it with you.',
     route: '/labs/pilgrim',
     whenOn: 'Opens the map from the Quests badge on the Pray tab.',
+    rough: "Level-ups and new keepsakes aren't celebrated here the way the quest book does.",
   },
   {
     id: 'adventCalendar',
@@ -115,6 +121,7 @@ export const EXPERIMENTS: Experiment[] = [
     blurb: 'Pray for others as lanterns on a night lake. Each one you pray for lights up and rises into the sky.',
     route: '/labs/lanterns',
     whenOn: 'Replaces "Pray for others" on the Pray tab with the lake.',
+    rough: "Your history of who you prayed for isn't here yet.",
   },
   {
     id: 'nightPrayer',
@@ -131,6 +138,7 @@ export const EXPERIMENTS: Experiment[] = [
     blurb: 'Groups as cottages on a lane at dusk. A lit window for each person praying; knock to join an open circle.',
     route: '/labs/village',
     whenOn: 'Replaces "Pray with group" on the Pray tab with the lane.',
+    rough: "Long group names and many open circles make a very long lane.",
   },
   {
     id: 'gratitudeJar',
@@ -147,6 +155,7 @@ export const EXPERIMENTS: Experiment[] = [
     blurb: 'Swipe a strand of wooden beads through your fingers, one prayer per bead. Rosary or a simple strand of 33.',
     route: '/labs/beads',
     whenOn: 'Adds a "Beads" button under Quests on the Pray tab.',
+    rough: "The swipe needs tuning on a real phone.",
   },
   {
     id: 'letterShare',
@@ -155,6 +164,7 @@ export const EXPERIMENTS: Experiment[] = [
     blurb: 'Share a prayer by writing a letter. It folds into an envelope, gets a wax seal and rises away.',
     route: '/labs/letter',
     whenOn: 'Replaces "Share request" on the Pray tab and "share a prayer" in groups with the letter.',
+    rough: "The fold is a simple shrink and fade, not a real paper fold.",
   },
   {
     id: 'breathPrayer',
@@ -171,6 +181,7 @@ export const EXPERIMENTS: Experiment[] = [
     blurb: 'Light a candle for an intention. It burns down over a day beside everyone else’s.',
     route: '/labs/candles',
     whenOn: 'Adds a "Candles" button under Quests on the Pray tab.',
+    rough: "Other people's candles are stand-ins until the app has a table for them.",
   },
 ];
 
