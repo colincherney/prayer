@@ -68,7 +68,7 @@ import { stripUnowned, useOwned } from '@/lib/store';
 import { useTrinkets } from '@/lib/trinkets';
 import { latestDropDay, patchNotesSeenDay } from '@/lib/drops';
 import { useEvents } from '@/lib/winterEvent';
-import { trinketsRoute } from '@/experiments/flags';
+import { trinketsRoute, useFlag } from '@/experiments/flags';
 
 const TAB_BAR_SPACE = 92;
 /** Space between the header and the top of the medallion. */
@@ -252,7 +252,9 @@ function MeContent() {
   const { trinkets, currentStreak } = useTrinkets();
   const accountLevel = useAccountLevel();
   const streakUserId = Platform.OS === 'ios' ? session?.user.id : undefined;
-  const StreakChip = streakUserId ? Pressable : View;
+  // Labs: with the streak fire on, the chip opens the fireplace everywhere (it links on to the Live Activity on iOS).
+  const streakFire = useFlag('streakFire');
+  const StreakChip = streakUserId || streakFire ? Pressable : View;
   const pageW = Math.min(screenW, 500);
   const actionSizing = { flexBasis: ACTION_MIN_WIDTH * fontScale };
   const frameW = pageW - ARCH_MARGIN * 2;
@@ -362,7 +364,13 @@ function MeContent() {
           <Squiggle color={theme.accent} w={140} waves={11} />
         </View>
         <View style={styles.headerMeta}>
-          <StreakChip style={styles.streak} {...(streakUserId ? {
+          <StreakChip style={styles.streak} {...(streakFire ? {
+            accessibilityRole: 'button',
+            accessibilityLabel: `${currentStreak}-day prayer streak`,
+            accessibilityHint: 'Opens your streak fire',
+            hitSlop: 8,
+            onPress: () => router.push('/labs/fire' as never),
+          } : streakUserId ? {
             accessibilityRole: 'button',
             accessibilityLabel: `${currentStreak}-day prayer streak`,
             accessibilityHint: 'Manage your prayer streak Live Activity',
@@ -371,7 +379,7 @@ function MeContent() {
           } : {})}>
             <StreakFlame />
             <Text style={styles.metaText}>{currentStreak} day streak</Text>
-            {streakUserId ? <ArrowIcon size={9} color={theme.inkSoft} /> : null}
+            {streakUserId || streakFire ? <ArrowIcon size={9} color={theme.inkSoft} /> : null}
           </StreakChip>
           {/* The account's own level: everything earned with every companion, all together. */}
           {accountLevel ? (

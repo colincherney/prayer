@@ -4,7 +4,7 @@
 // Reads the same history the streak widget does (fetchOfferedPrayerHistory + getPrayerStreak).
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Platform, StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -22,6 +22,7 @@ import { PressScale } from '@/components/saint/GroupKit';
 import { hash01 } from '@/experiments/candles/service';
 import { BackButton, LF, useLabFonts } from '@/experiments/ui';
 import { useAuth } from '@/lib/auth';
+import { showPrayerStreakActivityControls } from '@/lib/prayerStreakActivity';
 import { router } from '@/lib/nav';
 import { fetchOfferedPrayerHistory } from '@/lib/prayerHistory';
 import { getPrayerStreak, prayerDay } from '@/lib/prayerStreak';
@@ -222,6 +223,11 @@ export default function StreakFire() {
       </View>
 
       <View style={{ flex: 1 }} />
+      {Platform.OS === 'ios' && userId ? (
+        <PressScale accessibilityRole="button" onPress={() => showPrayerStreakActivityControls(userId)} style={{ alignSelf: 'center', padding: 12, marginBottom: 4 }}>
+          <Text style={[styles.statLabel, { fontSize: 14.5 }]}>Keep the fire on your lock screen</Text>
+        </PressScale>
+      ) : null}
       {!prayedToday ? (
         <PressScale accessibilityRole="button" onPress={() => router.push('/explore')} style={styles.btn}>
           <Text style={styles.btnText}>Pray for someone</Text>
