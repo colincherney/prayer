@@ -68,6 +68,34 @@ of plain Views, gradients (drawn flat), text, or animation, so those are still u
 
 ---
 
+## Cycle 33: The letter really folds (rework of cycle 8's Letter to heaven)
+
+- **What changed:** "Seal and send" used to shrink the letter and fade an envelope in. Now it is a small piece of
+  paper craft, about three and a half seconds:
+  1. the sheet lifts from where you wrote it to the middle of the screen,
+  2. its bottom third folds up, then its top third folds down over it (you see the blank back of the paper),
+  3. an envelope arrives with its flap open, and the folded letter slides down into it,
+  4. the flap closes over it and the wax seal lands on the point of the flap,
+  5. it rises away, as before, with your companion watching from the bottom of the screen.
+- **Also fixed while in there:**
+  - It now plays in the middle of the screen for a letter of any length. Before, a long letter sealed somewhere off
+    the top of the scroll.
+  - If the prayer is refused (the name check, or no connection) the folding stops there and then and your letter is
+    back as you wrote it. Before, you watched the whole thing seal and then got the error.
+  - The envelope is drawn in flat fills like the rest of the new art, in pieces so the letter can go between its
+    back and its front.
+- **Files:** `src/app/labs/letter.tsx` (reworked), `src/experiments/letter/fold.ts` (where things sit and when),
+  `src/experiments/letter/art.tsx` (envelope and seal), `tests/labs-letter-fold.test.cjs` (3 tests: the folded
+  letter fits the envelope and everything stays on screen, on five screen sizes and six letter lengths).
+- **Flag:** `letterShare` (unchanged). What it sends is unchanged too: the same `submit-prayer` call.
+- **Commit:** 5c8bc4a
+- **Rating:** keep, **but this is the one to look at on a phone first.** I checked the envelope drawings and the
+  key frames of the sequence drawn flat, for a short and a long letter. I could not see the folds themselves turn:
+  they are real 3D turns of each third, which my preview cannot draw. Two things to watch for: (1) the thirds
+  should swing towards you; if they look wrong on Android, say so. (2) at the moment you press send, the box you
+  typed in is swapped for a still copy of the letter; if a line of text jumps at that instant, tell me which phone.
+- **Needs from you:** send one letter "Just to God" (nothing leaves the phone) and watch it.
+
 ## Cycle 32: The night sky (new feature)
 
 - **What it does:** Each night a shape is hidden in the stars over the hill. One star glows; you put your finger on
