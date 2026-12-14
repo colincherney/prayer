@@ -28,6 +28,23 @@ Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touc
 
 ---
 
+## Cycle 18: Postcards
+
+- **What it does:** Each day you open it, a postcard drops in through a mail slot (spring and a warm haptic) from
+  somewhere your companion "visited": the Sea of Galilee, Bethlehem's fields, the Jordan, the Mount of Olives, the
+  wilderness, the road to Emmaus, the still waters, Sinai… (12 places). The front is a painted scene (sea, hills,
+  desert, garden, river or starry night) with "Greetings from…" and your actual companion standing in it. Tap and it
+  flips over in 3D: "Dear friend," a short note in your pet's voice, "Love, (your pet's name)", a stamp, a verse and a
+  postmark with the date. Earlier cards are pinned at slight angles on a corkboard, and they flip too. The card for a
+  day comes from the date; only the list of days is saved.
+- **Files:** `src/app/labs/postcards.tsx`, flags + dock.
+- **Flag:** `postcards`. On: a "Mail" button under Quests on the Pray tab.
+- **See it:** Labs → Postcards.
+- **Commit:** 309b61c
+- **Rating:** keep. A real "come back tomorrow" hook that fits the prayer pals. 12 places repeat quickly; it needs
+  ~60 for a season. Could arrive as a push notification later.
+- **Needs from you:** nothing.
+
 ## Cycle 17: Pilgrim's map, second pass (adjustment)
 
 - **What changed:** A quest's reading is now a link that opens the app's own BiblePassageReader ("Back to the map").
