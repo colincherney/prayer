@@ -451,9 +451,22 @@ function makeMocks(env, R) {
   const categories = ['prayer', 'scripture', 'kindness', 'gratitude'];
   const quests = [0, 1, 2, 3].map(i => ({ id: `q${i}`, slot: `slot${i}`, category: categories[i], tier: 'easy', text: 'Pray for someone who is hard to love.', reading: i === 1 ? ['Psalm 23'] : undefined }));
   quests.push({ id: 'qb', slot: 'bonus', category: 'prayer', tier: 'hard', text: 'Fast from one meal and pray in its place.' });
-  const statusOf = q => (q.slot === 'bonus' ? 'new' : quests.indexOf(q) < env.questsDone ? 'done' : quests.indexOf(q) === env.questsDone ? 'active' : 'new');
+  const place = q => quests.findIndex(x => x.id === q.id);
+  const statusOf = q => (q.slot === 'bonus' ? 'new' : place(q) < env.questsDone ? 'done' : place(q) === env.questsDone ? 'active' : 'new');
   const pad = n => String(n).padStart(2, '0');
   const record = make => new Proxy({}, { get: (_t, k) => (typeof k === 'symbol' ? undefined : make(String(k))), has: () => true });
+
+  // With env.unstable, every app hook hands back brand-new objects, lists and functions each time it is called: the
+  // worst a hook may do. A screen whose effect depends on getting the very same object back, and sets state, then
+  // re-draws for ever, which is how "Maximum update depth exceeded" happens on a phone.
+  const fresh = v => {
+    if (!env.unstable) return v;
+    if (Array.isArray(v)) return v.map(fresh);
+    if (typeof v === 'function') return (...args) => v(...args);
+    if (v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fresh(x)]));
+    return v;
+  };
+  const hook = make => () => fresh(make());
 
   const mocks = {
     react: R,
@@ -485,7 +498,7 @@ function makeMocks(env, R) {
     '@/components/saint/GroupKit': { __esModule: true, PressScale: view('PressScale') },
     '@/components/saint/authHaptics': { __esModule: true, authHaptic: () => {}, softHaptic: () => {}, prayerHaptic: () => {} },
     '@/components/saint/FocusedOnly': { __esModule: true, FocusedOnly: p => React.createElement(React.Fragment, null, p.children) },
-    '@/components/saint/theme': { __esModule: true, useTheme: () => ({ theme, name: env.dark ? 'navy' : 'cream' }), useThemedStyles: make => make(theme), mixColors: a => a, FONTS: record(k => `Font-${k}`) },
+    '@/components/saint/theme': { __esModule: true, useTheme: hook(() => ({ theme, name: env.dark ? 'navy' : 'cream' })), useThemedStyles: make => make(theme), mixColors: a => a, FONTS: record(k => `Font-${k}`) },
     '@/components/pets/ScreenPet': { __esModule: true, ScreenPet: p => ((!Number.isFinite(p.size) || p.size <= 0) && env.problem(`<ScreenPet> size is ${p.size}`), null), petFeetOffset: size => 0.86 * ((size * 260) / 240), petHeight: size => (size * 260) / 240 },
     '@/components/pets/LyingPets': { __esModule: true, lyingFeetOffset: size => 0.5 * size, lyingHeight: size => 0.6 * size },
     '@/components/pets/registry': { __esModule: true, Pet: nothing, petStageName: () => 'Fledgling', getPet: () => anything('pet') },
@@ -504,8 +517,8 @@ function makeMocks(env, R) {
       XP: { share: 20, prayed: 10, journal: 5, bibleRead: 3, bibleNote: 5, bibleHighlight: 2 },
       XP_PER_LEVEL: 50,
       petProgressFromXp: xp => ({ xp, level: 1 + Math.floor(xp / 50), xpInLevel: xp % 50, stage: 1 }),
-      usePetProgress: () => ({ name: 'Pip', petId: 'pip', progress: { xp: 132, level: 3, xpInLevel: 32, stage: 1 }, leveledUp: false, owned: ['pip'], xpByPet: { pip: 132 }, reload: async () => {}, setName() {}, setPetId() {} }),
-      usePetChoice: () => ({ petId: 'pip', name: 'Pip', setName() {}, setPetId() {} }),
+      usePetProgress: hook(() => ({ name: 'Pip', petId: 'pip', progress: { xp: 132, level: 3, xpInLevel: 32, stage: 1 }, leveledUp: false, owned: ['pip'], xpByPet: { pip: 132 }, reload: async () => {}, setName() {}, setPetId() {} })),
+      usePetChoice: hook(() => ({ petId: 'pip', name: 'Pip', setName() {}, setPetId() {} })),
       savePetName: async () => {},
     },
     '@/lib/quests': {
@@ -514,12 +527,13 @@ function makeMocks(env, R) {
       QUEST_XP: record(() => 10),
       MAX_REROLLS: 1,
       localDay: (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
-      useQuests: () => ({ quests, statusOf, accept: async () => {}, complete: async () => ({ ok: true, xp: 10 }), reroll: async () => true, rerolls: {}, loading: false }),
+      // statusOf goes by the quest's id, so it still answers when the quests are fresh copies
+      useQuests: hook(() => ({ quests, statusOf, accept: async () => {}, complete: async () => ({ ok: true, xp: 10 }), reroll: async () => true, rerolls: {}, loading: false })),
     },
-    '@/lib/trinkets': { __esModule: true, useTrinkets: () => ({ trinkets: data.trinkets, claim: async () => true, reload: async () => data.trinkets, info: record(id => data.trinketInfo(id)), currentStreak: env.questsDone ? 5 : 0 }) },
-    '@/lib/auth': { __esModule: true, useAuth: () => ({ session: { user: { id: 'user-1', is_anonymous: true } }, userId: 'user-1', loading: false }) },
-    '@/lib/releases': { __esModule: true, useReleases: () => ({ isAvailable: () => true, isDev: false }) },
-    '@/lib/winterEvent': { __esModule: true, refreshAllEvents: async () => {}, useEvents: () => (env.event ? { states: { winter: { event: { title: 'The Long Winter', config: {} } } }, liveId: 'winter', today: '2026-12-14', devToday: null } : { states: {}, liveId: null, today: '2026-12-14', devToday: null }) },
+    '@/lib/trinkets': { __esModule: true, useTrinkets: hook(() => ({ trinkets: data.trinkets, claim: async () => true, reload: async () => data.trinkets, info: Object.fromEntries(data.trinkets.map(t => [t.id, data.trinketInfo(t.id)])), currentStreak: env.questsDone ? 5 : 0 })) },
+    '@/lib/auth': { __esModule: true, useAuth: hook(() => ({ session: { user: { id: 'user-1', is_anonymous: true } }, userId: 'user-1', loading: false })) },
+    '@/lib/releases': { __esModule: true, useReleases: hook(() => ({ isAvailable: () => true, isReleased: () => true, isDev: false })) },
+    '@/lib/winterEvent': { __esModule: true, refreshAllEvents: async () => {}, useEvents: hook(() => (env.event ? { states: { winter: { event: { title: 'The Long Winter', config: {} } } }, liveId: 'winter', today: '2026-12-14', devToday: null } : { states: {}, liveId: null, today: '2026-12-14', devToday: null })) },
     '@/components/winter/winterUi': { __esModule: true, SKINS: record(() => ({ route: '/winter', palLine: 'frostLord', palette: { navy: '#14233F', ice: '#BFE0F2', gold: '#F2C462', cream: '#F2E9D8' } })) },
   };
   return mocks;

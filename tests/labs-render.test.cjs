@@ -112,6 +112,43 @@ for (const world of WORLDS) {
 }
 
 /**
+ * The tabs stay open underneath while you are in Labs. So every switch on the Labs list is flipped (and "All on",
+ * "All off") while the new Home page, both new Pray pages and the Pray dock are on screen with it: a page that
+ * calls a different number of hooks when its flag changes would break here.
+ */
+test('labs render: flipping every Labs switch while the tab pages are open underneath', async () => {
+  for (const world of [WORLDS[1], WORLDS[2]]) {
+    const w = makeWorld({ ...world, tiny: true, storage: {} });
+    await atHour(world.hour, async () => {
+      const h = w.React.createElement;
+      const Labs = w.load(path.join(labsDir, 'index.tsx')).default;
+      const { IslandHome } = w.load(path.join(root, 'src/experiments/home/IslandHome.tsx'));
+      const { PrayShelves } = w.load(path.join(root, 'src/experiments/pray/PrayShelves.tsx'));
+      const { PrayDrawer } = w.load(path.join(root, 'src/experiments/pray/PrayDrawer.tsx'));
+      const { PrayDock } = w.load(path.join(root, 'src/experiments/PrayDock.tsx'));
+      const { EventChip } = w.load(path.join(root, 'src/experiments/EventChip.tsx'));
+      const all = h(w.React.Fragment, null, h(Labs, { key: 'labs' }), h(IslandHome, { key: 'home' }), h(PrayShelves, { key: 'shelves' }), h(PrayDrawer, { key: 'drawer' }), h(PrayDock, { key: 'dock', top: 46 }), h(EventChip, { key: 'chip' }));
+      await w.mount('Labs list with the tab pages open', all, { presses: 400 });
+      const switches = w.mount.did.filter(d => /switch |All on|All off/.test(d)).length;
+      assert.ok(switches > 50, `only ${switches} switches were flipped`);
+    });
+    assert.deepEqual(w.problems, [], `\n${w.problems.join('\n')}\n`);
+  }
+});
+
+/**
+ * The app's own hooks (pet, quests, keepsakes, theme, events, sign-in) are allowed to hand back a brand-new object
+ * every time they are called. A screen whose effect leans on getting the same one back, and sets state, re-draws
+ * for ever: "Maximum update depth exceeded" on a phone. Here every hook does its worst and every screen is used.
+ */
+for (const data of ['full', 'empty', 'offline']) {
+  test(`labs render, hooks that hand back new objects every time (${data} data): no screen re-draws for ever`, async () => {
+    const { problems } = await openAll({ ...WORLDS[2], unstable: true, data }, 150);
+    assert.deepEqual(problems, [], `\n${problems.join('\n')}\n`);
+  });
+}
+
+/**
  * What a phone may have saved under a screen's key is not always what today's code writes: an earlier build of the
  * same experiment saved a different shape, or the write was cut short. A screen has to open anyway.
  */
