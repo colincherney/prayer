@@ -4,6 +4,8 @@
 // leaves the bottom of the screen, so it is one tap away from anywhere.
 // Tap a building to see what it is; tap it again, or its card, to go. The names across the top jump to a district
 // and follow you as you scroll. Your companion walks the stepping stones to whatever you are looking at.
+// Places that keep a day (quests, bell, camp, jar, Advent, slow reading, postcards) show a gold mark while they
+// wait and a tick once done; a district's name has a dot under it while anything in it waits (today.ts).
 // The island slides with the phone's own scrolling (nothing here runs on the animation thread).
 // What stands where, and every size: src/experiments/world/map.ts. The drawing: src/experiments/world/art.tsx.
 
@@ -25,9 +27,10 @@ import { dayKey, hourAt, type Kept, readKept } from '@/experiments/bells/hours';
 import { EventChip } from '@/experiments/EventChip';
 import { groupsRoute, othersRoute, questsRoute, shareRoute, trinketsRoute } from '@/experiments/flags';
 import { HOME, PlacePicture, PlaceSprite, ScenerySprite, SPRITE } from '@/experiments/home/art';
-import { campFor, type PlaceId, statusOf } from '@/experiments/home/places';
+import { campFor, type PlaceId } from '@/experiments/home/places';
 import { MORNING_KEY, readMornings } from '@/experiments/morning/offering';
-import { parseSaved, savedDays } from '@/experiments/saved';
+import { KEPT_KEY, readKeptWords, readToday } from '@/experiments/reading/lectio';
+import { parseSaved, savedDays, savedList, savedNumbers } from '@/experiments/saved';
 import { BackButton, LF, useLabFonts } from '@/experiments/ui';
 import { router } from '@/lib/nav';
 import { localDay, useQuests } from '@/lib/quests';
@@ -44,7 +47,6 @@ import {
   districtInView,
   DISTRICTS,
   districtTop,
-  districtStand,
   hitBox,
   middleOf,
   nameBox,
@@ -60,6 +62,7 @@ import {
   type WorldPlace,
   worldView,
 } from './map';
+import { type Day, markOf, standFor, waitingIn } from './today';
 
 const CREAM_SOFT = 'rgba(242,233,216,0.72)';
 const SKY_CLEAR = 'rgba(20,27,46,0)';
@@ -117,10 +120,24 @@ function Walker({ k, stone }: { k: number; stone: number }) {
   );
 }
 
-/** What this phone has saved about today's offering, night prayer and bell. Kept by those screens; only read here. */
-type Saved = { mornings: string[]; nights: string[]; bells: Kept };
-const NOTHING_SAVED: Saved = { mornings: [], nights: [], bells: {} };
-const KEYS = [MORNING_KEY, 'saint.labs.night', 'saint.labs.bells.kept'];
+/** What this phone has saved about today. Kept by the screens themselves; only read here. */
+type Saved = { mornings: string[]; nights: string[]; bells: Kept; stars: number; doorOpen: boolean; read: boolean; postcard: boolean };
+const NOTHING_SAVED: Saved = { mornings: [], nights: [], bells: {}, stars: 0, doorOpen: false, read: false, postcard: false };
+async function readSaved(at: Date): Promise<Saved> {
+  const rows = await AsyncStorage.multiGet([MORNING_KEY, 'saint.labs.night', 'saint.labs.bells.kept', 'saint.labs.jar', `saint.labs.advent.${at.getFullYear()}`, KEPT_KEY, 'saint.labs.postcards']);
+  const [m, n, b, j, a, r, p] = rows.map(row => parseSaved(row[1]));
+  const date = at.toDateString();
+  const day = localDay(at);
+  return {
+    mornings: readMornings(m).days,
+    nights: savedDays(n),
+    bells: readKept(b),
+    stars: savedList<{ at: number }>(j, s => typeof s.at === 'number' && Number.isFinite(s.at)).filter(s => new Date(s.at).toDateString() === date).length,
+    doorOpen: savedNumbers(a).includes(at.getDate()),
+    read: readToday(readKeptWords(r), day),
+    postcard: savedDays(p).includes(day),
+  };
+}
 
 /**
  * `preview` is the page opened from Labs: it has a back button and no tab bar under it. `onStory` opens the story;
@@ -148,12 +165,12 @@ export function IslandWorld({ preview = false, onStory }: { preview?: boolean; o
   useFocusEffect(
     useCallback(() => {
       let live = true;
-      AsyncStorage.multiGet(KEYS)
-        .then(rows => {
+      const at = new Date();
+      readSaved(at)
+        .then(s => {
           if (!live) return;
-          const [m, n, b] = rows.map(r => parseSaved(r[1]));
-          setSaved({ mornings: readMornings(m).days, nights: savedDays(n), bells: readKept(b) });
-          setNow(new Date());
+          setSaved(s);
+          setNow(at);
         })
         .catch(() => {});
       return () => {
@@ -167,17 +184,23 @@ export function IslandWorld({ preview = false, onStory }: { preview?: boolean; o
   const questsDone = quests.quests.filter(q => q.slot !== 'bonus' && quests.statusOf(q) === 'done').length;
   const hour = now.getHours();
   const bellHour = hourAt(now);
-  const today = {
+  const today: Day = {
     day: localDay(now),
     hour,
+    month: now.getMonth(),
+    date: now.getDate(),
     questsDone,
     mornings: saved.mornings,
     nights: saved.nights,
     bellHour,
     bellRung: !!bellHour && saved.bells[dayKey(now)]?.[bellHour] != null,
+    stars: saved.stars,
+    doorOpen: saved.doorOpen,
+    read: saved.read,
+    postcard: saved.postcard,
   };
-  /** Whether something is waiting at a place today (the quests, the bell, the camp). Everything stands here. */
-  const waiting = (id: string) => (id === 'quests' || id === 'bell' || id === 'camp' ? statusOf(id, today, {}, true) : null);
+  /** Whether something is waiting at a place today, or has been done there. Null for a place that keeps no day. */
+  const waiting = (id: string) => markOf(id, today);
 
   // What a place is called and where it leads, with today's numbers in it.
   const about = (id: string): { name: string; line: string; route: string } => {
@@ -194,7 +217,7 @@ export function IslandWorld({ preview = false, onStory }: { preview?: boolean; o
     if (id === 'others') return { ...p, route: othersRoute() };
     if (id === 'groups') return { ...p, route: groupsRoute() };
     if (id === 'keepsakes') return { ...p, route: trinketsRoute() };
-    return p;
+    return line ? { ...p, line } : p;
   };
   const story = () => {
     softHaptic();
@@ -250,7 +273,8 @@ export function IslandWorld({ preview = false, onStory }: { preview?: boolean; o
 
   const info = picked ? about(picked) : null;
   const fs = Math.max(11, Math.min(14, Math.round(9.4 * k * 2) / 2));
-  const stone = picked ? nearestStand(PLACE[picked]) : districtStand(district);
+  // your companion goes to what you picked, or else stands by the first thing waiting in the district on show
+  const stone = picked ? nearestStand(PLACE[picked]) : standFor(district, today);
 
   return (
     <View
@@ -301,6 +325,11 @@ export function IslandWorld({ preview = false, onStory }: { preview?: boolean; o
                     {p.id === 'camp' ? a.name : p.name}
                   </Text>
                   {mark?.waiting ? <View style={styles.mark}>{mark.n ? <Text style={styles.markNum}>{mark.n}</Text> : null}</View> : null}
+                  {mark && !mark.waiting ? (
+                    <Svg width={11} height={11} viewBox="0 0 24 24" style={{ marginRight: -1 }}>
+                      <Path d="M4 12.6l5.2 5.2L20 6.6" stroke={NOOK.gold} strokeWidth={3.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                    </Svg>
+                  ) : null}
                 </View>
               </View>
             );
@@ -343,10 +372,19 @@ export function IslandWorld({ preview = false, onStory }: { preview?: boolean; o
         <View accessibilityRole="tablist" style={styles.tabs}>
           {DISTRICTS.map(d => {
             const on = d.id === district;
+            const left = waitingIn(d.id, today).length;
             return (
-              <Pressable key={d.id} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={d.name} onPress={() => jump(d.id)} style={styles.tab}>
+              <Pressable
+                key={d.id}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={d.name}
+                accessibilityHint={left ? `${left} waiting today` : undefined}
+                onPress={() => jump(d.id)}
+                style={styles.tab}>
                 <Text numberOfLines={1} style={[styles.tabText, on ? { color: NOOK.cream } : null]}>{d.name}</Text>
-                <View style={[styles.tabLine, on ? { backgroundColor: NOOK.gold } : null]} />
+                {/* the district on show is underlined; another with something waiting in it has a dot */}
+                {on || !left ? <View style={[styles.tabLine, on ? { backgroundColor: NOOK.gold } : null]} /> : <View style={styles.tabDot} />}
               </Pressable>
             );
           })}
@@ -423,6 +461,7 @@ const styles = StyleSheet.create({
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   tabText: { fontFamily: LF.semi, fontSize: 14.5, lineHeight: 20, color: 'rgba(242,233,216,0.56)' },
   tabLine: { marginTop: 3, width: 22, height: 2.5, borderRadius: 2, backgroundColor: 'transparent' },
+  tabDot: { marginTop: 1.5, marginBottom: -1.5, width: 5, height: 5, borderRadius: 2.5, backgroundColor: NOOK.gold },
   name: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 8, paddingHorizontal: 7, backgroundColor: 'rgba(10,17,28,0.66)' },
   nameOn: { backgroundColor: NOOK.cream },
   nameText: { fontFamily: LF.semi, color: NOOK.cream },

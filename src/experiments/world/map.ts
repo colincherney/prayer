@@ -146,7 +146,7 @@ export const PLACES: WorldPlace[] = [
   place('islet', 68, 4, { name: 'Prayer island', line: 'An island of your own to build.', route: '/labs/island', flag: 'prayerIsland', art: 'world', tall: 44 }),
   // the shore
   place('stars', 75, -3, { name: 'Night sky', line: 'A shape is hidden in tonight\u2019s stars.', route: '/labs/sky', flag: 'nightSky', art: 'home', tall: 50 }),
-  place('advent', 75, 3, { name: 'Advent calendar', line: 'A door for each day of December.', route: '/labs/advent', flag: 'adventCalendar', art: 'world', tall: 62 }),
+  place('advent', 75, 3, { name: 'Advent', line: 'A door for each day of December.', route: '/labs/advent', flag: 'adventCalendar', art: 'world', tall: 62 }),
   place('fire', 78, 0, { name: 'Streak fire', line: 'Each day you pray keeps it lit.', route: '/labs/fire', flag: 'streakFire', art: 'home', tall: 38 }),
   place('camp', 81, -3, { name: 'Morning offering', line: 'Open the day with God, or close it.', route: '/labs/morning', flag: 'morningOffering', art: 'home', tall: 42 }),
   // at the end of the jetty: the ship to the story
@@ -244,10 +244,15 @@ export const SCENERY: { piece: string; r: number; c: number }[] = [
   scenery('lantern', 85, 1),
 ];
 
+/** The places that keep a day: a mark stands beside their name while something waits there (see today.ts). */
+export const MARKED: string[] = ['quests', 'bell', 'camp', 'jar', 'advent', 'reading', 'postcards'];
+/** The room the mark takes beside a name, on each side of its middle. */
+const MARK_HALF = 4;
+
 /** Where a place's name is written: just under its building, centred on it. In the drawing box. */
 export function nameBox(p: WorldPlace): { left: number; top: number; width: number; height: number } {
   const { x, y } = tileXY(p.r, p.c);
-  const half = Math.min(58, 6 + p.name.length * 3.05);
+  const half = Math.min(58 + MARK_HALF, 6 + p.name.length * 3.05 + (MARKED.includes(p.id) ? MARK_HALF : 0));
   // a name near the edge of the box is moved in until it fits
   const mid = Math.max(half + 2, Math.min(VIEW_W - half - 2, x));
   return { left: mid - half, top: y + 10, width: half * 2, height: 14 };
