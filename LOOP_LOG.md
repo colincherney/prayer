@@ -7,6 +7,7 @@ the other off. With all of them off the app is exactly as it was.
 
 | Version | What it is | Switch | Cycle |
 | --- | --- | --- | --- |
+| The day | The Home tab as the day you are in: the sky at this hour with your companion on the hill, and under it only what belongs to this part of the day. Morning, midday, evening and night are one tap apart | `hoursHome` | 45 |
 | Island home | The Home tab as one island, a building for each part of the app, your companion walking it | `islandHome` | 39 |
 | Pray shelves | The Pray tab as a scrolling page: companion and level, quests, the four ways of praying, then shelves of pictures for every feature | `prayShelves` | 40 |
 | Pray drawer | The Pray tab with the companion kept big, only the four ways of praying under it, and everything else in a drawer you pull up | `prayDrawer` | 42 |
@@ -95,6 +96,60 @@ draw; `svgprev.py` paints those paths with Pillow). They show shapes, colors and
 of plain Views, gradients (drawn flat), text, or animation, so those are still unchecked until you run it.
 
 ---
+
+## Cycle 45: The day (new home page, version 2)
+
+- **The idea:** the island sorts the app by place. This one sorts it by time. Most of what the loop built
+  belongs to an hour (morning offering, the three bells, the gratitude jar, night prayer, the night sky), so the
+  page shows only the handful that suit the hour it is, and the rest of the day is one tap away. It is meant to be
+  the calm version: four or five rows, not a menu of twenty-five.
+- **What you see:**
+  - The top two fifths of the page is the sky outside as it is now. Dawn has a low sun and pink bands, midday is
+    blue with clouds, dusk has the sun going down behind the far chapel, night has stars and a moon. It is the
+    same sky as the window in the morning offering. Your companion stands on the hill, and dozes at night.
+  - Over the sky: your level, streak and quests (the same row as the island), a greeting, and the seasonal event
+    when one is running.
+  - Under it, four small round pictures: Morning, Midday, Evening, Night. The page opens on the one it is now.
+    Tap another to look ahead or back; its sky comes with it. A dot marks which one is now, and a part gets a
+    small tick when everything in it that can be tracked is done.
+  - Then the rows for that part of the day. Anything this phone knows you did today is ticked, with a line that
+    says so ("Given this morning.", "Rung at 7:05 am.", "2 stars folded today.", "Door 14 is open.").
+  - "Pray right now" and "Pray for others" stay at the foot of the page at every hour.
+- **What is in each part** (a Labs feature only shows if its switch is on; in Labs everything shows):
+  - Morning: morning offering, the morning bell, today's quests, the Advent door (December 1 to 25 only), Bible,
+    verse memory, postcards.
+  - Midday: the midday bell, share a request, breath prayer, sit with God, prayer beads, pray with a group.
+  - Evening: the evening bell, gratitude jar, candle wall, the well, prayer garden, chapel window, journal.
+  - Night: night prayer, the night sky, streak fire, prayer island, Prayer Nook.
+- **Calls I made:**
+  - With no Labs feature switched on, the page is thin (Morning is quests and Bible; Night is only the Prayer
+    Nook). I left it honest rather than showing features whose switches are off. Press "All on" in Labs to see it
+    as intended; that also leaves this home page on, since it is the newest.
+  - "Pray for others" is a button at the foot, not a row, so it is never more than one tap away.
+  - The companion stands left of the middle so the event's button can sit beside it without covering it.
+  - The app's Simple display still wins over this page, as it does over the island.
+- **Shared pieces:** the island's top row moved into `HomeHud.tsx` so both home pages use the same one. The
+  morning window's sky and hills gained three options (start the colour bands lower, leave out the birds, move the
+  chapel); the morning offering itself draws exactly as before.
+- **Files:** `src/experiments/home/hours.ts` (what goes where, what is done, the page's sizes),
+  `src/experiments/home/HoursHome.tsx`, `src/experiments/home/HomeHud.tsx`, `src/app/labs/home-hours.tsx`,
+  `tests/labs-home-hours.test.cjs` (10 tests, including "every experiment is in a part of the day or listed as
+  elsewhere", so a new feature cannot be forgotten). Touched: `src/experiments/home/IslandHome.tsx`,
+  `src/experiments/morning/art.tsx`, `src/experiments/flags.ts`, `src/experiments/labPictures.tsx`,
+  `src/experiments/pray/shelves.ts`, `src/app/labs/index.tsx`, `tests/labs-render.test.cjs`, and one existing file,
+  `src/app/(tabs)/index.tsx` (three lines: show this page when its switch is on).
+- **Flag:** `hoursHome` (group "home": switching it on switches the island off).
+- **How to see it:** Labs, "The day" at the top of Start here. To live with it, turn its switch on and go to the
+  Home tab.
+- **Checked:** type checker and linter clean; 216 tests, the same 13 failing as before the loop; the page is
+  opened, pressed and left running by the render tests on four phones and with no connection; a full iOS bundle
+  built. I drew the page to a picture at dawn, midday, dusk and night, cream and navy, on 320, 375, 390 and 430
+  wide screens and looked at each. Not seen on a phone: real text widths, the companion itself (a stand-in shape
+  in my pictures), and the fade between skies.
+- **Commit:** 09daa0b
+- **Rating:** needs work until you have seen it. I think it is the better of the two home pages for daily use; the
+  island is the more charming one.
+- **Needs from you:** which of the two home pages is closer, or what to take from each.
 
 ## Cycle 44: Every Labs screen is used in a test, not just opened (hardening)
 
