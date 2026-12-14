@@ -1,7 +1,10 @@
 // Experiment: Lantern lake (flag lanternLake). A redesign of "Pray for others". Unlit paper lanterns bob on a dark lake,
 // each holding someone's request. Tap one to bring it close and read it. "I prayed" lights it, and it rises slowly
 // into the sky, where every lantern you've lit tonight keeps glowing among the stars.
-// Same feed (fetchPrayerFeedPage), the same 'prayed' interaction insert, and the same report sheet as explore.tsx.
+// "Look up" turns from the water to the sky, where the lanterns you have lit before still hang, newest lowest; tap
+// one to read it again.
+// Same feed (fetchPrayerFeedPage), the same 'prayed' interaction insert, the same history (fetchVigilHistory) and the
+// same report sheet as explore.tsx.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StatusBar, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
@@ -17,6 +20,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import { LinearGradient as Fade } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
@@ -24,9 +28,10 @@ import { ReportSheet } from '@/components/saint/ReportSheet';
 import { authHaptic, prayerHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
 import { hash01 } from '@/experiments/candles/service';
+import { skyLayout, type Spot } from '@/experiments/lanterns/sky';
 import { BackButton, LF, useLabFonts } from '@/experiments/ui';
 import { useAuth } from '@/lib/auth';
-import { fetchPrayerFeedPage, PrayerRequest, startPrayerFeed } from '@/lib/prayerFeed';
+import { fetchPrayerFeedPage, fetchVigilHistory, PrayerRequest, startPrayerFeed } from '@/lib/prayerFeed';
 import { refreshPrayerStreakActivity } from '@/lib/prayerStreakActivity';
 import { refreshPrayerStreakWidget } from '@/lib/prayerStreakWidget';
 import { isReportedContentHidden, type ReportTarget } from '@/lib/safety';
@@ -39,23 +44,33 @@ const CREAM_SOFT = 'rgba(244,233,212,0.66)';
 const PAPER = '#E9D9BB';
 const LIT = '#F7B955';
 
-function LanternArt({ size, lit, seed }: { size: number; lit: boolean; seed: number }) {
-  const id = `l${Math.round(seed * 1e6)}${lit ? 'on' : ''}`;
+/** A paper lantern in flat colours: a darker shade down each side, the light paper in the middle. */
+function LanternArt({ size, lit }: { size: number; lit: boolean; seed?: number }) {
   return (
     <Svg width={size} height={size * 1.3} viewBox="0 0 40 52">
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0" stopColor={lit ? '#E48A3C' : '#8E8070'} />
-          <Stop offset="0.5" stopColor={lit ? '#FFD88A' : PAPER} />
-          <Stop offset="1" stopColor={lit ? '#E48A3C' : '#8E8070'} />
-        </LinearGradient>
-      </Defs>
-      {lit ? <Circle cx={20} cy={24} r={24} fill={LIT} opacity={0.22} /> : null}
-      <Rect x={13} y={2} width={14} height={4} rx={1.5} fill="#5A3F2C" />
-      <Path d="M10 8 Q4 26 12 44 H28 Q36 26 30 8 Z" fill={`url(#${id})`} />
-      <Path d="M20 8 V44 M14 8 Q11 26 15 44 M26 8 Q29 26 25 44" stroke="#000" strokeOpacity={0.1} strokeWidth={0.8} fill="none" />
-      <Rect x={13} y={44} width={14} height={4} rx={1.5} fill="#5A3F2C" />
+      {lit ? (
+        <>
+          <Circle cx={20} cy={26} r={24} fill={LIT} opacity={0.12} />
+          <Circle cx={20} cy={26} r={17} fill={LIT} opacity={0.14} />
+        </>
+      ) : null}
+      <Rect x={13} y={3} width={14} height={5} rx={2} fill="#5A3F2C" />
+      <Path d="M10 8 Q4 26 12 44 H28 Q36 26 30 8 Z" fill={lit ? '#EE9A45' : '#A39478'} />
+      <Path d="M14.5 8 Q10.5 26 15.5 44 H24.5 Q29.5 26 25.5 8 Z" fill={lit ? '#FFCB73' : PAPER} />
+      {lit ? <Ellipse cx={20} cy={29} rx={4.6} ry={8} fill="#FFF1C2" /> : null}
+      <Rect x={13} y={44} width={14} height={5} rx={2} fill="#5A3F2C" />
     </Svg>
+  );
+}
+
+/** A lantern you lit before, hanging in the sky. */
+function Remembered({ spot, index, label, onPress }: { spot: Spot; index: number; label: string; onPress: () => void }) {
+  return (
+    <Animated.View entering={FadeIn.delay(Math.min(index, 14) * 45).duration(420)} style={{ position: 'absolute', left: spot.x - 28, top: spot.y - 36 }}>
+      <PressScale accessibilityRole="button" accessibilityLabel={label} haptic="select" onPress={onPress} style={{ width: 56, height: 72, alignItems: 'center', justifyContent: 'center' }}>
+        <LanternArt size={spot.size} lit />
+      </PressScale>
+    </Animated.View>
   );
 }
 
@@ -129,7 +144,19 @@ export default function LanternLake() {
   const [sending, setSending] = useState(false);
   const [cardError, setCardError] = useState<string | null>(null);
   const [notes, setNotes] = useState(0);
+  // Looking up: the lanterns you have lit before. `kept` is null while they are being fetched.
+  const [lookingUp, setLookingUp] = useState(false);
+  const [kept, setKept] = useState<PrayerRequest[] | null>(null);
+  const [keptError, setKeptError] = useState(false);
+  const skyScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const cursor = useRef(startPrayerFeed());
+
+  const closeCard = () => {
+    setOpen(null);
+    setNote('');
+    setNoteOpen(false);
+    setCardError(null);
+  };
 
   const load = useCallback(() => {
     const controller = new AbortController();
@@ -149,6 +176,35 @@ export default function LanternLake() {
     const c = load();
     return () => c.abort();
   }, [load]);
+
+  // Fetches your lit lanterns each time you look up, so the ones lit a moment ago are there too.
+  useEffect(() => {
+    if (!lookingUp || !userId) return;
+    const controller = new AbortController();
+    fetchVigilHistory(userId, controller.signal)
+      .then(({ requests: seen, prayedIds }) => {
+        setKept(seen.filter(r => prayedIds.has(r.id) && !isReportedContentHidden('prayer', r.id)));
+        setKeptError(false);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setKeptError(true);
+      });
+    return () => controller.abort();
+  }, [lookingUp, userId]);
+
+  const lookUp = () => {
+    authHaptic('select');
+    setKept(null);
+    setKeptError(false);
+    setLookingUp(true);
+  };
+  const lookDown = () => {
+    setLookingUp(false);
+    closeCard();
+  };
+
+  const skyPad = { top: insets.top + 204, bottom: insets.bottom + 96 };
+  const sky = useMemo(() => skyLayout(kept?.length ?? 0, W, H, { top: skyPad.top, bottom: skyPad.bottom }), [kept?.length, W, H, skyPad.top, skyPad.bottom]);
 
   const waterTop = H * 0.56;
   // Seats on the water: three loose rows, further rows smaller.
@@ -171,13 +227,6 @@ export default function LanternLake() {
   // Each request keeps its own seat, so the others don't shuffle when one rises.
   const floating = requests.slice(0, seats.length).map((r, i) => ({ r, seat: seats[i], i })).filter(f => !risen.some(x => x.id === f.r.id));
   const seatOf = (id: string) => seats[Math.max(0, requests.findIndex(r => r.id === id))] ?? seats[0];
-
-  const closeCard = () => {
-    setOpen(null);
-    setNote('');
-    setNoteOpen(false);
-    setCardError(null);
-  };
 
   const pray = async (req: PrayerRequest) => {
     if (!session || sending) return;
@@ -279,6 +328,14 @@ export default function LanternLake() {
             : 'Each lantern holds someone’s prayer. Tap one to read it.'}
         </Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
+        {userId ? (
+          <PressScale haptic={null} accessibilityRole="button" accessibilityHint="Shows the lanterns you have lit before" onPress={lookUp} hitSlop={8} style={styles.lookUp}>
+            <Svg width={14} height={14} viewBox="0 0 14 14">
+              <Path d="M3 9 L7 5 L11 9" stroke={LIT} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            </Svg>
+            <Text style={styles.lookUpText}>Look up</Text>
+          </PressScale>
+        ) : null}
       </View>
 
       {loading ? <ActivityIndicator color={CREAM} style={{ position: 'absolute', top: waterTop + 120, alignSelf: 'center' }} /> : null}
@@ -290,24 +347,89 @@ export default function LanternLake() {
         </View>
       ) : null}
 
+      {lookingUp ? (
+        <Animated.View entering={FadeIn.duration(380)} exiting={FadeOut.duration(260)} style={[StyleSheet.absoluteFill, { backgroundColor: '#070812' }]}>
+          <Svg width={W} height={H} style={StyleSheet.absoluteFill} pointerEvents="none">
+            <Defs>
+              <LinearGradient id="upSky" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor="#070812" />
+                <Stop offset="1" stopColor="#24254A" />
+              </LinearGradient>
+            </Defs>
+            <Rect width={W} height={H} fill="url(#upSky)" />
+          </Svg>
+          <ScrollView
+            ref={skyScroll}
+            showsVerticalScrollIndicator={false}
+            contentOffset={{ x: 0, y: Math.max(0, sky.height - H) }}
+            onContentSizeChange={() => skyScroll.current?.scrollToEnd({ animated: false })}
+            contentContainerStyle={{ height: sky.height }}>
+            <Svg width={W} height={sky.height} style={StyleSheet.absoluteFill} pointerEvents="none">
+              {Array.from({ length: Math.round(sky.height / 13) }, (_, i) => (
+                <Circle key={i} cx={hash01(i * 2.1 + 7) * W} cy={hash01(i * 3.7 + 3) * sky.height} r={hash01(i * 5.3) + 0.3} fill="#fff" opacity={0.2 + hash01(i * 9.9) * 0.5} />
+              ))}
+            </Svg>
+            {(kept ?? []).map((r, i) => (
+              <Remembered
+                key={r.id}
+                spot={sky.spots[i]}
+                index={i}
+                label={`A lantern you lit: ${r.category}. Tap to read it again.`}
+                onPress={() => setOpen(r)}
+              />
+            ))}
+          </ScrollView>
+
+          {/* older lanterns fade out behind the heading as you scroll up to them */}
+          <Fade pointerEvents="none" colors={['#070812', '#070812', 'rgba(7,8,18,0)']} locations={[0, 0.7, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: insets.top + 196 }} />
+          <View style={{ position: 'absolute', top: insets.top + 8, left: 22, right: 22 }} pointerEvents="box-none">
+            <BackButton bg="rgba(244,233,212,0.08)" color={CREAM} onPress={lookDown} />
+            <Text accessibilityRole="header" style={styles.title}>Lanterns you{'’'}ve lit</Text>
+            <Text accessibilityLiveRegion="polite" style={styles.sub}>
+              {keptError
+                ? 'Clouds tonight. Check your connection and look again.'
+                : kept === null
+                  ? 'Looking up…'
+                  : kept.length === 0
+                    ? 'None yet. The first one you light will be waiting here.'
+                    : kept.length === 1
+                      ? 'One, still glowing. Tap it to read it again.'
+                      : `${kept.length} still glowing, the newest lowest. Tap one to read it again.`}
+            </Text>
+          </View>
+          {kept === null && !keptError ? <ActivityIndicator color={CREAM} style={{ position: 'absolute', top: H * 0.5, alignSelf: 'center' }} /> : null}
+          <View style={[styles.bottom, { paddingBottom: insets.bottom + 18 }]}>
+            <PressScale accessibilityRole="button" onPress={lookDown} style={styles.down}>
+              <Text style={styles.downText}>Back to the water</Text>
+            </PressScale>
+          </View>
+        </Animated.View>
+      ) : null}
+
       {open ? (
         <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} style={StyleSheet.absoluteFill}>
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[StyleSheet.absoluteFill, styles.scrim]}>
-          <PressScale accessibilityLabel="Put it back on the water" haptic={null} onPress={closeCard} style={StyleSheet.absoluteFill}>
+          <PressScale accessibilityLabel={lookingUp ? 'Let it go back up' : 'Put it back on the water'} haptic={null} onPress={closeCard} style={StyleSheet.absoluteFill}>
             <View />
           </PressScale>
           <View style={[styles.card, { marginBottom: insets.bottom + 16 }]}>
             <View style={{ alignItems: 'center', marginTop: -50 }}>
-              <LanternArt size={50} lit={false} seed={0.5} />
+              <LanternArt size={50} lit={lookingUp} />
             </View>
             <Text style={styles.cat}>{open.category}</Text>
             <ScrollView style={{ maxHeight: H * 0.34 }}>
               <Text style={styles.text}>{open.text}</Text>
             </ScrollView>
             <Text style={styles.count}>
-              {open.prayedCount === 0 ? 'No one has prayed for this yet.' : `${open.prayedCount} ${open.prayedCount === 1 ? 'person has' : 'people have'} prayed for this.`}
+              {lookingUp
+                ? open.prayedCount > 1
+                  ? `You lit this one. ${open.prayedCount - 1} ${open.prayedCount === 2 ? 'other has' : 'others have'} prayed for it too.`
+                  : 'You lit this one.'
+                : open.prayedCount === 0
+                  ? 'No one has prayed for this yet.'
+                  : `${open.prayedCount} ${open.prayedCount === 1 ? 'person has' : 'people have'} prayed for this.`}
             </Text>
-            {noteOpen ? (
+            {noteOpen && !lookingUp ? (
               <View>
                 <TextInput
                   value={note}
@@ -324,14 +446,16 @@ export default function LanternLake() {
               </View>
             ) : null}
             {cardError ? <Text style={[styles.error, { marginTop: 8 }]}>{cardError}</Text> : null}
-            <PressScale haptic={null} accessibilityRole="button" disabled={sending} onPress={() => pray(open)} style={[styles.pray, sending && { opacity: 0.6 }]}>
-              {sending ? <ActivityIndicator color={NIGHT} /> : <Text style={styles.prayText}>{note.trim() ? 'I prayed. Tie on the note and light it.' : 'I prayed. Light it.'}</Text>}
-            </PressScale>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
-              <PressScale accessibilityRole="button" onPress={closeCard} style={{ padding: 8 }}>
-                <Text style={styles.link}>Put it back</Text>
+            {lookingUp ? null : (
+              <PressScale haptic={null} accessibilityRole="button" disabled={sending} onPress={() => pray(open)} style={[styles.pray, sending && { opacity: 0.6 }]}>
+                {sending ? <ActivityIndicator color={NIGHT} /> : <Text style={styles.prayText}>{note.trim() ? 'I prayed. Tie on the note and light it.' : 'I prayed. Light it.'}</Text>}
               </PressScale>
-              {!noteOpen ? (
+            )}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: lookingUp ? 10 : 4 }}>
+              <PressScale accessibilityRole="button" onPress={closeCard} style={{ padding: 8 }}>
+                <Text style={styles.link}>{lookingUp ? 'Let it go back up' : 'Put it back'}</Text>
+              </PressScale>
+              {!noteOpen && !lookingUp ? (
                 <PressScale accessibilityRole="button" onPress={() => setNoteOpen(true)} style={{ padding: 8 }}>
                   <Text style={[styles.link, { color: LIT }]}>Tie on a note</Text>
                 </PressScale>
@@ -352,6 +476,7 @@ export default function LanternLake() {
           const gone = reporting?.id;
           closeCard();
           if (gone) setRequests(prev => prev.filter(r => r.id !== gone));
+          if (gone) setKept(prev => (prev ? prev.filter(r => r.id !== gone) : prev));
         }}
       />
     </View>
@@ -365,6 +490,10 @@ const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 22, right: 22, bottom: 0 },
   more: { borderRadius: 999, paddingVertical: 16, alignItems: 'center', backgroundColor: 'rgba(247,185,85,0.9)' },
   moreText: { fontFamily: LF.semi, fontSize: 16, color: NIGHT },
+  lookUp: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 40, marginTop: 6 },
+  lookUpText: { fontFamily: LF.semi, fontSize: 15, color: LIT },
+  down: { borderRadius: 999, paddingVertical: 16, alignItems: 'center', backgroundColor: 'rgba(26,29,54,0.94)', borderWidth: 1, borderColor: 'rgba(244,233,212,0.22)' },
+  downText: { fontFamily: LF.semi, fontSize: 16, color: CREAM },
   scrim: { backgroundColor: 'rgba(5,6,14,0.55)', justifyContent: 'flex-end', paddingHorizontal: 16 },
   card: { backgroundColor: '#1A1D36', borderRadius: 26, padding: 20, paddingTop: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(247,185,85,0.3)' },
   cat: { fontFamily: LF.semi, fontSize: 14, color: LIT, textAlign: 'center', marginTop: 6, marginBottom: 10 },

@@ -127,7 +127,6 @@ export const EXPERIMENTS: Experiment[] = [
     blurb: 'Pray for others as lanterns on a night lake. Each one you pray for lights up and rises into the sky.',
     route: '/labs/lanterns',
     whenOn: 'Replaces "Pray for others" on the Pray tab with the lake.',
-    rough: "Your history of who you prayed for isn't here yet.",
   },
   {
     id: 'nightPrayer',
