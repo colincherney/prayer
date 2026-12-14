@@ -18,6 +18,21 @@
 7. **Rosary.** Prayer beads include a full Catholic rosary next to a simple strand. If the app should stay
    non-denominational, drop the rosary tab and keep the simple strand.
 
+## Art style (from cycle 27 on)
+
+You told me at about 11:25 pm to use your **Saint Central Pets** designs as the main art reference and **Prayer
+Island v2** for more possibilities ("prayer land v2" is how you typed it; Prayer Island v2 is the one that exists).
+I read both, drew their SVG to pictures and looked at them. What I took from them, now in `src/experiments/art.tsx`
+(a shared palette `NOOK` and pieces: sparkle, moon, stars, ground shadow, grass tuft, twinkle):
+
+- Flat fills, no outlines. Things are built from circles, ellipses and rounded rects.
+- Deep navy grounds, cream text, gold light. A soft dark ellipse under anything that stands on the ground.
+- Gold halo discs and four-point sparkles for moments of delight. Warm halos round every flame.
+- From the island: two-tone faces (lighter left, darker right), strings of lights, small scenes like dioramas.
+
+Cycles 1-26 were drawn before this. They are dark and candlelit already, but they were not drawn from the
+references. I'll bring the weakest ones over in the adjustment cycles (the Advent pictures first).
+
 ## How to see things
 
 Me tab → long-press **Saint Central** → Labs. Every experiment opens from there. The switch on each card also turns
@@ -33,6 +48,27 @@ draw; `svgprev.py` paints those paths with Pillow). They show shapes, colors and
 of plain Views, gradients (drawn flat), text, or animation, so those are still unchecked until you run it.
 
 ---
+
+## Cycle 27: The hill bell
+
+- **What it does:** A small gold bell under a wooden roof on a hilltop, for praying three times a day. Pull the rope
+  down (it gives, then resists) or tap the bell: it swings, the clapper hangs back, three haptic beats fade out,
+  sparkles leap off it and your companion hops. Three tolls, then the hour's verse (a different one each day, five
+  per hour, KJV) and a short prayer fade in, and the hour is marked kept. The sky is the hour: a sun rising behind
+  the hills in the morning, high at midday, moon and stars in the evening. From midnight to five the bell is quiet
+  and your companion sleeps. Under it: today's three hours, and the last seven days as three dots a day.
+- **Art:** the first screen drawn from your references. See "Art style" at the top.
+- **Backend:** none. Hours kept are saved on the phone (`saint.labs.bells.kept`, five weeks).
+- **Files:** `src/app/labs/bells.tsx`, `src/experiments/bells/hours.ts`, `src/experiments/art.tsx` (new shared art
+  pieces), `tests/labs-bell-hours.test.cjs` (4 tests), flags + dock.
+- **Flag:** `hillBell`. On: a "Bell" button under Quests on the Pray tab.
+- **See it:** Labs → The hill bell.
+- **Commit:** aee0846
+- **Rating:** keep. I looked at the scene drawn for all four times of day. Not checked on a phone: the rope drag,
+  the swing, and where the bell and rope sit over the frame (they are placed by numbers, not by eye).
+- **Needs from you:** a bell sound. The app's sound set has no bell, so it tolls by haptics only. One short bell
+  note from ElevenLabs in the `app-sounds` bucket, added to `src/lib/sounds.ts`, would finish it. Reminders at the
+  three hours would be a natural next step and need notification work, so I left them out.
 
 ## Cycle 26: Art check of earlier screens, and the hourglass sand fixed (adjustment)
 
