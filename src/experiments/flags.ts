@@ -167,10 +167,9 @@ export const EXPERIMENTS: Experiment[] = [
     id: 'letterShare',
     kind: 'redesign',
     name: 'Letter to heaven',
-    blurb: 'Share a prayer by writing a letter. It folds into an envelope, gets a wax seal and rises away.',
+    blurb: 'Share a prayer by writing a letter. It folds in three, slides into an envelope, gets a wax seal and rises away.',
     route: '/labs/letter',
     whenOn: 'Replaces "Share request" on the Pray tab and "share a prayer" in groups with the letter.',
-    rough: "The fold is a simple shrink and fade, not a real paper fold.",
   },
   {
     id: 'breathPrayer',

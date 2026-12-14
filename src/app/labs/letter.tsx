@@ -1,11 +1,15 @@
 // Experiment: Letter to heaven (flag letterShare). A redesign of "Share a prayer request". You write on a sheet of
-// letter paper that already begins "Dear Lord," and ends unsigned. Sending folds it into an envelope, a wax seal
-// stamps it shut, and it rises out of sight while your companion watches it go.
+// letter paper that already begins "Dear Lord," and ends unsigned. Sending folds the sheet in three (the bottom third
+// up, the top third down over it), slides it into an envelope, closes the flap, stamps a wax seal on it, and lets it
+// rise out of sight while your companion watches it go.
 // It sends exactly what the current screen sends (the submit-prayer edge function, same moderation and crisis help).
+// Where everything sits while it folds, and when, is in src/experiments/letter/fold.ts.
 
 import { useLocalSearchParams } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
+  Keyboard,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -20,7 +24,6 @@ import {
 import Animated, {
   Easing,
   FadeIn,
-  FadeInDown,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -29,12 +32,14 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
+import Svg, { Line } from 'react-native-svg';
 
 import { ScreenPet } from '@/components/pets/ScreenPet';
-import { authHaptic, prayerHaptic } from '@/components/saint/authHaptics';
+import { authHaptic, prayerHaptic, softHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
-import { mixColors, useTheme } from '@/components/saint/theme';
+import { useTheme } from '@/components/saint/theme';
+import { EnvelopeBack, EnvelopeFlap, EnvelopeFront, WaxSeal } from '@/experiments/letter/art';
+import { type Box, FOLD, stageFor } from '@/experiments/letter/fold';
 import { BackButton, LF, useLabFonts } from '@/experiments/ui';
 import { useAuth } from '@/lib/auth';
 import { router } from '@/lib/nav';
@@ -47,32 +52,37 @@ const TOPIC_LABEL: Record<(typeof TOPICS)[number], string> = {
   relationships: 'Relationships', 'something else': 'Other',
 };
 const RULE = 30;
+const PAPER_INK = '#2B2433';
+const SEAL = '#9E2B25';
+const SEAL_SIZE = 44;
 
 type Stage = 'write' | 'sealing' | 'sent';
 
-/** The envelope, drawn at its final size. The flap is drawn closed. */
-function Envelope({ w, paper, ink, seal }: { w: number; paper: string; ink: string; seal: string }) {
-  const h = w * 0.62;
+/** The sheet of letter paper. The words go in as children: the box you type in, or a still copy of it for folding. */
+function LetterPaper({ w, lines, paper, children }: { w: number; lines: number; paper: string; children: React.ReactNode }) {
   return (
-    <Svg width={w} height={h}>
-      <Rect x={1} y={1} width={w - 2} height={h - 2} rx={6} fill={paper} stroke={ink} strokeOpacity={0.18} />
-      <Path d={`M1 ${h - 1} L${w / 2} ${h * 0.5} L${w - 1} ${h - 1}`} fill="none" stroke={ink} strokeOpacity={0.14} />
-      <Path d={`M1 1 L${w / 2} ${h * 0.56} L${w - 1} 1 Z`} fill={mixColors(paper, ink, 0.06)} stroke={ink} strokeOpacity={0.18} />
-    </Svg>
+    <View style={[styles.sheet, { width: w, backgroundColor: paper }]}>
+      <Text style={[styles.dear, { color: PAPER_INK }]}>Dear Lord,</Text>
+      <View>
+        <Svg width={w - 48} height={RULE * lines} style={StyleSheet.absoluteFill} pointerEvents="none">
+          {Array.from({ length: lines }, (_, i) => (
+            <Line key={i} x1={0} x2={w - 48} y1={(i + 1) * RULE - 4} y2={(i + 1) * RULE - 4} stroke={PAPER_INK} strokeOpacity={0.12} />
+          ))}
+        </Svg>
+        {children}
+      </View>
+      <Text style={[styles.signoff, { color: PAPER_INK }]}>Amen.</Text>
+      <Text style={[styles.unsigned, { color: 'rgba(43,36,51,0.45)' }]}>Unsigned, always.</Text>
+    </View>
   );
 }
 
-function WaxSeal({ size, color }: { size: number; color: string }) {
+/** One third of the letter: a window `panel` tall onto the whole sheet. */
+function Third({ index, box, panel, children }: { index: number; box: Box; panel: number; children: React.ReactNode }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 40 40">
-      <Path
-        d="M20 2 C25 3 27 1 30 4 C33 7 36 7 37 11 C38 15 40 17 38 21 C36 25 38 28 35 31 C32 34 31 37 27 38 C23 39 21 40 17 38 C13 36 10 38 7 35 C4 32 2 30 2 26 C2 22 0 19 2 15 C4 11 3 8 6 5 C9 2 12 3 15 2 C17 1 18 2 20 2 Z"
-        fill={color}
-      />
-      <Circle cx={20} cy={20} r={12} fill="none" stroke="#000" strokeOpacity={0.18} strokeWidth={1.4} />
-      {/* a small cross pressed into the wax */}
-      <Path d="M20 13 V27 M14.5 18 H25.5" stroke="#000" strokeOpacity={0.28} strokeWidth={2.4} strokeLinecap="round" />
-    </Svg>
+    <View style={{ width: box.w, height: panel, overflow: 'hidden' }}>
+      <View style={{ position: 'absolute', left: 0, top: -index * panel, width: box.w, height: box.h }}>{children}</View>
+    </View>
   );
 }
 
@@ -93,93 +103,173 @@ export default function LetterShare() {
   const [error, setError] = useState<string | null>(null);
   const [sensitive, setSensitive] = useState<string | null>(null);
   const [inputH, setInputH] = useState(RULE * 5);
+  // Where the sheet was on the screen when "Seal and send" was pressed. While this is set, a still copy of the letter
+  // takes its place and does the folding.
+  const [origin, setOrigin] = useState<Box | null>(null);
 
-  // 0 = the open letter, 1 = folded into the envelope; then the seal stamps and it all lifts away.
-  const fold = useSharedValue(0);
+  const sheetRef = useRef<React.ComponentRef<typeof View>>(null);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
+  // Each runs 0 to 1: the letter comes to the middle, its bottom third folds up, its top third folds down, the
+  // envelope arrives, the letter slides in, the flap closes, the seal lands, and it all lifts away.
+  const arrive = useSharedValue(0);
+  const lower = useSharedValue(0);
+  const upper = useSharedValue(0);
+  const envIn = useSharedValue(0);
+  const tuck = useSharedValue(0);
+  const flap = useSharedValue(0);
   const seal = useSharedValue(0);
   const lift = useSharedValue(0);
+  const veil = useSharedValue(1);
 
   const paper = theme.isDark ? '#EFE6D2' : '#FFFBF2';
-  const paperInk = '#2B2433';
-  const sealColor = '#9E2B25';
+  const paperBack = theme.isDark ? '#E6DCC6' : '#F7F0E2';
   const sheetW = Math.min(W - 36, 420);
-  const envW = sheetW * 0.78;
+  const lines = Math.max(5, Math.ceil(inputH / RULE));
 
-  const letterStyle = useAnimatedStyle(() => ({
-    opacity: 1 - fold.get(),
-    transform: [{ translateY: fold.get() * 60 }, { scaleY: 1 - fold.get() * 0.55 }, { scaleX: 1 - fold.get() * 0.2 }],
-  }));
-  const envStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(1, fold.get() * 1.6) * (1 - lift.get() * 0.9),
-    transform: [
-      { translateY: -lift.get() * (H * 0.75) },
-      { rotate: `${lift.get() * -7}deg` },
-      { scale: 0.9 + fold.get() * 0.1 - lift.get() * 0.35 },
-    ],
-  }));
+  const box: Box = origin ?? { x: (W - sheetW) / 2, y: insets.top + 74, w: sheetW, h: RULE * lines + 150 };
+  const geo = stageFor(W, H, insets.top, box);
+  const { panel, scale, restX, restY, tuckY } = geo;
+  const fromX = box.x + box.w / 2;
+  const fromY = box.y + box.h / 2;
+
+  const veilStyle = useAnimatedStyle(() => ({ opacity: veil.get() }));
+  const groundStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, arrive.get() * 1.6) }));
+  const petStyle = useAnimatedStyle(() => ({ opacity: arrive.get() }));
+  const carrierStyle = useAnimatedStyle(() => {
+    const l = lift.get();
+    if (reduced) return { opacity: 1 - l };
+    return { opacity: 1 - l * 0.9, transform: [{ translateY: -l * H * 0.8 }, { rotate: `${l * -7}deg` }, { scale: 1 - l * 0.35 }] };
+  });
+  const letterStyle = useAnimatedStyle(() => {
+    const a = arrive.get();
+    const cx = fromX + (restX - fromX) * a;
+    const cy = fromY + (restY - fromY) * a + (tuckY - restY) * tuck.get();
+    return { transform: [{ translateX: cx - box.w / 2 }, { translateY: cy - box.h / 2 }, { scale: 1 + (scale - 1) * a }] };
+  });
+  const shadowStyle = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, arrive.get() * 1.4) }));
+  const lowerStyle = useAnimatedStyle(() => ({ transform: [{ perspective: 1200 }, { rotateX: `${lower.get() * 180}deg` }] }));
+  const lowerFront = useAnimatedStyle(() => ({ opacity: lower.get() < 0.5 ? 1 : 0 }));
+  const lowerBack = useAnimatedStyle(() => ({ opacity: lower.get() < 0.5 ? 0 : 1 }));
+  const lowerShade = useAnimatedStyle(() => ({ opacity: Math.sin(Math.min(1, Math.max(0, lower.get())) * Math.PI) * 0.16 }));
+  const upperStyle = useAnimatedStyle(() => ({ transform: [{ perspective: 1200 }, { rotateX: `${-upper.get() * 180}deg` }] }));
+  const upperFront = useAnimatedStyle(() => ({ opacity: upper.get() < 0.5 ? 1 : 0 }));
+  const upperBack = useAnimatedStyle(() => ({ opacity: upper.get() < 0.5 ? 0 : 1 }));
+  const upperShade = useAnimatedStyle(() => ({ opacity: Math.sin(Math.min(1, Math.max(0, upper.get())) * Math.PI) * 0.16 }));
+  const envStyle = useAnimatedStyle(() => ({ opacity: envIn.get(), transform: [{ translateY: (1 - envIn.get()) * 22 }] }));
+  // The flap is two pictures on one hinge: its inside, behind the letter, while it stands open, and its outside, in
+  // front of everything, once it is past upright on the way down.
+  const flapOpenStyle = useAnimatedStyle(() => {
+    const angle = (1 - flap.get()) * 180;
+    return { opacity: angle >= 90 ? envIn.get() : 0, transform: [{ perspective: 1200 }, { translateY: (1 - envIn.get()) * 22 }, { rotateX: `${angle}deg` }] };
+  });
+  const flapShutStyle = useAnimatedStyle(() => {
+    const angle = (1 - flap.get()) * 180;
+    return { opacity: angle < 90 ? 1 : 0, transform: [{ perspective: 1200 }, { rotateX: `${angle}deg` }] };
+  });
   const sealStyle = useAnimatedStyle(() => ({
     opacity: seal.get() > 0 ? 1 : 0,
     transform: [{ scale: seal.get() === 0 ? 1.8 : 2.2 - seal.get() * 1.2 }],
   }));
 
-  const animateSend = () =>
-    new Promise<void>(resolve => {
-      if (reduced) {
-        fold.set(1);
-        seal.set(1);
-        lift.set(1);
-        setTimeout(resolve, 400);
+  /** Where the sheet is on the screen right now. */
+  const measure = () =>
+    new Promise<Box>(resolve => {
+      const fallback: Box = { x: (W - sheetW) / 2, y: insets.top + 74, w: sheetW, h: RULE * lines + 150 };
+      const node = sheetRef.current;
+      if (!node) {
+        resolve(fallback);
         return;
       }
-      fold.set(withTiming(1, { duration: 520, easing: Easing.inOut(Easing.cubic) }));
-      seal.set(withDelay(620, withSpring(1, { damping: 9, stiffness: 260, mass: 0.6 })));
-      setTimeout(() => authHaptic('press'), 700);
-      lift.set(withDelay(1500, withTiming(1, { duration: 1100, easing: Easing.in(Easing.quad) })));
-      setTimeout(resolve, 2650);
+      node.measureInWindow((x, y, w, h) => resolve(w > 0 && h > 0 ? { x, y, w, h } : fallback));
     });
 
-  const unfold = () => {
-    lift.set(0);
-    seal.set(0);
-    fold.set(withTiming(0, { duration: 380, easing: Easing.out(Easing.cubic) }));
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const later = (ms: number, f: () => void) => {
+    timers.current.push(setTimeout(() => alive.current && f(), ms));
+  };
+
+  /** Folds the letter, puts it in the envelope and seals it. Done when the seal has set. */
+  const foldAndSeal = () =>
+    new Promise<void>(resolve => {
+      for (const v of [arrive, lower, upper, envIn, tuck, flap, seal, lift]) v.set(0);
+      veil.set(1);
+      if (reduced) {
+        arrive.set(withTiming(1, { duration: 200 }));
+        for (const v of [lower, upper, envIn, tuck, flap, seal]) v.set(1);
+        later(500, resolve);
+        return;
+      }
+      const ease = Easing.inOut(Easing.cubic);
+      arrive.set(withTiming(1, { duration: FOLD.arrive, easing: ease }));
+      lower.set(withDelay(FOLD.lower[0], withTiming(1, { duration: FOLD.lower[1], easing: ease })));
+      upper.set(withDelay(FOLD.upper[0], withTiming(1, { duration: FOLD.upper[1], easing: ease })));
+      envIn.set(withDelay(FOLD.envelope[0], withTiming(1, { duration: FOLD.envelope[1], easing: Easing.out(Easing.cubic) })));
+      tuck.set(withDelay(FOLD.tuck[0], withTiming(1, { duration: FOLD.tuck[1], easing: ease })));
+      flap.set(withDelay(FOLD.flap[0], withTiming(1, { duration: FOLD.flap[1], easing: ease })));
+      seal.set(withDelay(FOLD.seal, withSpring(1, { damping: 9, stiffness: 260, mass: 0.6 })));
+      later(FOLD.lower[0] + FOLD.lower[1], softHaptic);
+      later(FOLD.upper[0] + FOLD.upper[1], softHaptic);
+      later(FOLD.flap[0] + FOLD.flap[1], softHaptic);
+      later(FOLD.seal + 80, () => authHaptic('press'));
+      setTimeout(resolve, FOLD.sealed);
+    });
+
+  const riseAway = () =>
+    new Promise<void>(resolve => {
+      const ms = reduced ? 300 : FOLD.lift;
+      lift.set(withTiming(1, { duration: ms, easing: Easing.in(Easing.quad) }));
+      setTimeout(resolve, ms + 50);
+    });
+
+  /** The letter could not be sent: the folding fades out and the sheet is back as it was, words and all. */
+  const backToWriting = (message: string) => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    authHaptic('error');
+    setError(message);
+    veil.set(withTiming(0, { duration: 260 }));
+    setTimeout(() => {
+      setOrigin(null);
+      setStage('write');
+    }, 280);
   };
 
   const send = async () => {
     const body = text.trim();
     if (!body || stage !== 'write') return;
+    if (!toGod && !session) {
+      setError('You need to be signed in to share a prayer.');
+      return;
+    }
     setError(null);
     setStage('sealing');
+    Keyboard.dismiss();
+    AccessibilityInfo.announceForAccessibility('Sealing your letter.');
+    setOrigin(await measure());
 
     if (toGod) {
-      await animateSend();
+      await foldAndSeal();
+      await riseAway();
       prayerHaptic();
       setStage('sent');
       return;
     }
-    if (!session) {
-      setStage('write');
-      setError('You need to be signed in to share a prayer.');
-      return;
-    }
     const title = body.split('\n')[0].slice(0, 80);
-    const [result] = await Promise.all([
-      supabase.functions.invoke('submit-prayer', {
-        body: { body, title, category: TOPIC_LABEL[topic], group_id: groupId ?? null },
-      }),
-      // The letter folds and seals while it sends; it only lifts away once the server has said yes.
-      new Promise<void>(resolve => {
-        fold.set(withTiming(1, { duration: reduced ? 0 : 520, easing: Easing.inOut(Easing.cubic) }));
-        seal.set(withDelay(reduced ? 0 : 620, withSpring(1, { damping: 9, stiffness: 260, mass: 0.6 })));
-        setTimeout(() => authHaptic('press'), 700);
-        setTimeout(resolve, reduced ? 0 : 1300);
-      }),
-    ]);
-    const { data, error: e } = result;
+    // The letter folds and seals while it sends. If the server says no, the folding stops there and then; it only
+    // lifts away once the server has said yes.
+    const folding = foldAndSeal();
+    const { data, error: e } = await supabase.functions.invoke('submit-prayer', {
+      body: { body, title, category: TOPIC_LABEL[topic], group_id: groupId ?? null },
+    });
     if (e || data?.ok === false) {
-      authHaptic('error');
-      unfold();
-      setStage('write');
-      setError(
+      backToWriting(
         data?.reason === 'moderation_blocked'
           ? 'This prayer doesn’t fit our community guidelines. To keep everyone anonymous, avoid people’s names. Try "my friend" or "my brother" instead.'
           : e?.message ?? 'Something went wrong. Please try again.',
@@ -187,8 +277,8 @@ export default function LetterShare() {
       return;
     }
     setSensitive(typeof data?.sensitive === 'string' ? data.sensitive : null);
-    lift.set(withTiming(1, { duration: reduced ? 0 : 1100, easing: Easing.in(Easing.quad) }));
-    await new Promise(r => setTimeout(r, reduced ? 200 : 1150));
+    await folding;
+    await riseAway();
     prayerHaptic();
     setStage('sent');
   };
@@ -235,60 +325,50 @@ export default function LetterShare() {
   }
 
   const sealing = stage === 'sealing';
-  const lines = Math.max(5, Math.ceil(inputH / RULE));
+  // The letter as it stood when it was sent, for folding. It is laid out exactly like the sheet you typed on.
+  const copy = (
+    <LetterPaper w={box.w} lines={lines} paper={paper}>
+      <Text style={[styles.input, { color: PAPER_INK, minHeight: RULE * lines }]}>{text}</Text>
+    </LetterPaper>
+  );
+  const face = StyleSheet.absoluteFill;
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: theme.bg }}>
-      <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        scrollEnabled={!sealing}
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 30 }}>
-        <View style={{ paddingHorizontal: 22, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <BackButton />
-          <Text style={[styles.to, { color: theme.inkSoft }]}>
-            {toGod ? 'Just to God' : groupId ? `To ${groupName ?? 'your group'}` : 'To the community'}
-          </Text>
-        </View>
+    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} />
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          scrollEnabled={!sealing}
+          contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 30 }}>
+          <View style={{ paddingHorizontal: 22, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <BackButton />
+            <Text style={[styles.to, { color: theme.inkSoft }]}>
+              {toGod ? 'Just to God' : groupId ? `To ${groupName ?? 'your group'}` : 'To the community'}
+            </Text>
+          </View>
 
-        <View style={{ alignItems: 'center', marginTop: 22, minHeight: RULE * lines + 150 }}>
-          {/* the envelope sits behind the letter, waiting */}
-          <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 70, alignItems: 'center' }, envStyle]}>
-            <Envelope w={envW} paper={paper} ink={paperInk} seal={sealColor} />
-            <Animated.View style={[{ position: 'absolute', top: envW * 0.62 * 0.56 - 22 }, sealStyle]}>
-              <WaxSeal size={44} color={sealColor} />
-            </Animated.View>
-          </Animated.View>
-
-          <Animated.View style={[styles.sheet, { width: sheetW, backgroundColor: paper }, letterStyle]}>
-            <Text style={[styles.dear, { color: paperInk }]}>Dear Lord,</Text>
-            <View>
-              <Svg width={sheetW - 48} height={RULE * lines} style={StyleSheet.absoluteFill} pointerEvents="none">
-                {Array.from({ length: lines }, (_, i) => (
-                  <Line key={i} x1={0} x2={sheetW - 48} y1={(i + 1) * RULE - 4} y2={(i + 1) * RULE - 4} stroke={paperInk} strokeOpacity={0.12} />
-                ))}
-              </Svg>
-              <TextInput
-                accessibilityLabel="Your prayer"
-                value={text}
-                onChangeText={setText}
-                editable={!sealing}
-                multiline
-                maxLength={1000}
-                scrollEnabled={false}
-                placeholder="Write it the way you'd say it. No names needed."
-                placeholderTextColor="rgba(43,36,51,0.35)"
-                onContentSizeChange={e => setInputH(e.nativeEvent.contentSize.height)}
-                style={[styles.input, { color: paperInk, minHeight: RULE * lines }]}
-              />
+          <View style={{ alignItems: 'center', marginTop: 22, marginBottom: 26 }}>
+            <View ref={sheetRef} collapsable={false} style={[styles.sheetShadow, { backgroundColor: paper, opacity: origin ? 0 : 1 }]}>
+              <LetterPaper w={sheetW} lines={lines} paper={paper}>
+                <TextInput
+                  accessibilityLabel="Your prayer"
+                  value={text}
+                  onChangeText={setText}
+                  editable={!sealing}
+                  multiline
+                  maxLength={1000}
+                  scrollEnabled={false}
+                  placeholder="Write it the way you'd say it. No names needed."
+                  placeholderTextColor="rgba(43,36,51,0.35)"
+                  onContentSizeChange={e => setInputH(e.nativeEvent.contentSize.height)}
+                  style={[styles.input, { color: PAPER_INK, minHeight: RULE * lines }]}
+                />
+              </LetterPaper>
             </View>
-            <Text style={[styles.signoff, { color: paperInk }]}>Amen.</Text>
-            <Text style={[styles.unsigned, { color: 'rgba(43,36,51,0.45)' }]}>Unsigned, always.</Text>
-          </Animated.View>
-        </View>
+          </View>
 
-        {!sealing ? (
-          <Animated.View entering={FadeInDown.duration(260)} style={{ paddingHorizontal: 22, gap: 18 }}>
+          <View style={{ paddingHorizontal: 22, gap: 18 }}>
             <View>
               <Text style={[styles.label, { color: theme.muted }]}>It{'’'}s about</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 18, paddingVertical: 6 }}>
@@ -324,37 +404,99 @@ export default function LetterShare() {
                 );
               })}
             </View>
-            {error ? <Text style={[styles.error, { color: '#B4442E' }]}>{error}</Text> : null}
+            {error ? (
+              <Text accessibilityLiveRegion="polite" style={[styles.error, { color: '#B4442E' }]}>
+                {error}
+              </Text>
+            ) : null}
             <PressScale
               haptic={null}
               accessibilityRole="button"
-              disabled={!text.trim()}
+              disabled={!text.trim() || sealing}
               onPress={send}
               style={[styles.send, { backgroundColor: theme.accent, opacity: text.trim() ? 1 : 0.45 }]}>
               <Text style={[styles.sendText, { color: theme.accentInk }]}>Seal and send</Text>
             </PressScale>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      {origin ? (
+        <Animated.View accessibilityViewIsModal style={[StyleSheet.absoluteFill, veilStyle]}>
+          <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: theme.bg }, groundStyle]} />
+          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: W / 2 - 132, bottom: insets.bottom + 26 }, petStyle]}>
+            <ScreenPet size={84} watching />
           </Animated.View>
-        ) : null}
-      </ScrollView>
-    </KeyboardAvoidingView>
+
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transformOrigin: `${W / 2}px ${geo.envTop + geo.envH / 2}px` }, carrierStyle]}>
+            <Animated.View style={[{ position: 'absolute', left: geo.envLeft, top: geo.envTop }, envStyle]}>
+              <EnvelopeBack w={geo.envW} />
+            </Animated.View>
+            <Animated.View style={[{ position: 'absolute', left: geo.envLeft, top: geo.envTop, width: geo.envW, height: geo.flapH, transformOrigin: 'top' }, flapOpenStyle]}>
+              <EnvelopeFlap w={geo.envW} inside />
+            </Animated.View>
+
+            <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: box.w, height: box.h }, letterStyle]}>
+              <Animated.View style={[face, styles.sheetShadowOnly, { backgroundColor: paper }, shadowStyle]} />
+              <View style={{ position: 'absolute', left: 0, top: panel }}>
+                <Third index={1} box={box} panel={panel}>
+                  {copy}
+                </Third>
+              </View>
+              <Animated.View style={[{ position: 'absolute', left: 0, top: panel * 2, width: box.w, height: panel, transformOrigin: 'top' }, lowerStyle]}>
+                <Animated.View style={[face, lowerFront]}>
+                  <Third index={2} box={box} panel={panel}>
+                    {copy}
+                  </Third>
+                </Animated.View>
+                <Animated.View style={[face, { backgroundColor: paperBack, borderBottomLeftRadius: 6, borderBottomRightRadius: 6 }, lowerBack]} />
+                <Animated.View style={[face, { backgroundColor: PAPER_INK }, lowerShade]} />
+              </Animated.View>
+              <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: box.w, height: panel, transformOrigin: 'bottom' }, upperStyle]}>
+                <Animated.View style={[face, upperFront]}>
+                  <Third index={0} box={box} panel={panel}>
+                    {copy}
+                  </Third>
+                </Animated.View>
+                <Animated.View style={[face, { backgroundColor: paperBack, borderTopLeftRadius: 6, borderTopRightRadius: 6 }, upperBack]}>
+                  <View style={styles.crease} />
+                </Animated.View>
+                <Animated.View style={[face, { backgroundColor: PAPER_INK }, upperShade]} />
+              </Animated.View>
+            </Animated.View>
+
+            <Animated.View style={[{ position: 'absolute', left: geo.envLeft, top: geo.envTop }, envStyle]}>
+              <EnvelopeFront w={geo.envW} />
+            </Animated.View>
+            <Animated.View style={[{ position: 'absolute', left: geo.envLeft, top: geo.envTop, width: geo.envW, height: geo.flapH, transformOrigin: 'top' }, flapShutStyle]}>
+              <EnvelopeFlap w={geo.envW} />
+            </Animated.View>
+            <Animated.View style={[{ position: 'absolute', left: W / 2 - SEAL_SIZE / 2, top: geo.envTop + geo.flapH - SEAL_SIZE * 0.6 }, sealStyle]}>
+              <WaxSeal size={SEAL_SIZE} color={SEAL} />
+            </Animated.View>
+          </Animated.View>
+        </Animated.View>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   to: { fontFamily: LF.semi, fontSize: 14 },
-  sheet: {
+  sheet: { borderRadius: 6, paddingHorizontal: 24, paddingTop: 26, paddingBottom: 22 },
+  sheetShadow: {
     borderRadius: 6,
-    paddingHorizontal: 24,
-    paddingTop: 26,
-    paddingBottom: 22,
     shadowColor: '#2B2433',
     shadowOpacity: 0.12,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
     elevation: 4,
   },
+  // The same shadow without Android's elevation, which would lift it above the folding thirds.
+  sheetShadowOnly: { borderRadius: 6, shadowColor: '#2B2433', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } },
+  crease: { position: 'absolute', left: 0, right: 0, top: 0, height: 1.5, backgroundColor: 'rgba(43,36,51,0.1)' },
   dear: { fontFamily: LF.semi, fontSize: 24, marginBottom: 10 },
-  input: { fontFamily: LF.medium, fontSize: 18, lineHeight: RULE, paddingTop: 0, paddingBottom: 0, textAlignVertical: 'top' },
+  input: { fontFamily: LF.medium, fontSize: 18, lineHeight: RULE, paddingTop: 0, paddingBottom: 0, paddingLeft: 0, paddingRight: 0, textAlignVertical: 'top' },
   signoff: { fontFamily: LF.semi, fontSize: 20, marginTop: 14, textAlign: 'right' },
   unsigned: { fontFamily: LF.medium, fontSize: 12.5, textAlign: 'right', marginTop: 2 },
   label: { fontFamily: LF.semi, fontSize: 13, letterSpacing: 0.4 },
