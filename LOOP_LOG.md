@@ -26,6 +26,42 @@ Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touc
 
 ---
 
+## Cycle 3: Letter to heaven (redesign of Share a prayer)
+
+- **What it does:** "Share a prayer request" rebuilt as letter-writing. A sheet of ruled letter paper already begins
+  "Dear Lord," and ends "Amen. Unsigned, always." Topics are a quiet row of underlined words, not chips. You choose the
+  community / your group, or "Just to God". **Seal and send**: the letter folds down into an envelope, a red wax seal
+  with a pressed cross stamps it shut (spring and haptic), and once the server has accepted it the envelope tilts and
+  rises off the screen. Then "Sent." with your companion watching where it went. If moderation blocks it, the letter
+  unfolds back with the same message the current screen gives. The 988 / 741741 crisis panel is kept for
+  `sensitive: self-harm`.
+- **Backend:** none new. It calls the same `submit-prayer` edge function with the same body as `prayerRequest.tsx`.
+  **Turning the flag on means real prayers get posted from it**, same as the current screen.
+- **Files:** `src/app/labs/letter.tsx`, `src/experiments/flags.ts` (`shareRoute()`), `src/app/(tabs)/Pray.tsx`,
+  `src/app/group/[id].tsx`.
+- **Flag:** `letterShare`. On: "Share request" on the Pray tab and "share a prayer" on a group page open the letter
+  instead. Simple mode and My Prayers still use the current screen.
+- **See it:** Labs → Letter to heaven.
+- **Commit:** c7e013c
+- **Rating:** keep / needs work. The fold is an approximation (scale and fade, not a real paper fold). Urgency
+  ("weight on your heart") was dropped; the current screen doesn't send it to the server either.
+- **Needs from you:** nothing.
+
+## Cycle 2: Breath prayer
+
+- **What it does:** A guided breath prayer. Choose one of six lines (Psalm 46:10, the Jesus Prayer, Psalm 23, John
+  14:27, 1 Samuel 3:10, Matthew 11:28), a pace (slow / gentle / short) and 5, 10 or 20 breaths. A ring of candlelight
+  swells as you breathe in and settles as you breathe out; your companion sits inside it, rising and breathing with
+  you, warmly lit. The first half of the line shows on the in-breath, the second half on the out-breath, and a soft
+  haptic tap marks each turn so you can pray it with your eyes closed. It ends with "Amen" and a sleepy pet, plus a
+  running count kept on the phone.
+- **Files:** `src/app/labs/breath.tsx`, `src/experiments/flags.ts`, `src/experiments/PrayDock.tsx`.
+- **Flag:** `breathPrayer`. On: a "Breathe" button under Quests on the Pray tab.
+- **See it:** Labs → Breath prayer.
+- **Commit:** 7e8442d
+- **Rating:** keep. Simple and fits the app. It could give XP or count toward quests later, but I didn't touch the XP system.
+- **Needs from you:** nothing.
+
 ## Cycle 1: Candle wall
 
 - **What it does:** A dark chapel with a tall moonlit window and a three-tier iron votive stand. Every candle burns

@@ -19,6 +19,13 @@ export type Experiment = {
 
 export const EXPERIMENTS: Experiment[] = [
   {
+    id: 'prayerBeads',
+    name: 'Prayer beads',
+    blurb: 'Swipe a strand of wooden beads through your fingers, one prayer per bead. Rosary or a simple strand of 33.',
+    route: '/labs/beads',
+    whenOn: 'Adds a "Beads" button under Quests on the Pray tab.',
+  },
+  {
     id: 'letterShare',
     name: 'Letter to heaven',
     blurb: 'Share a prayer by writing a letter. It folds into an envelope, gets a wax seal and rises away.',
