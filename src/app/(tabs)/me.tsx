@@ -353,7 +353,9 @@ function MeContent() {
       {decorating ? null : <FocusedOnly><PageAmbience name={themeName} /></FocusedOnly>}
       <View style={styles.header}>
         <View style={styles.titleBlock}>
-          <Text accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.title}>
+          {/* Hidden: a long press opens Labs, the overnight experiments (src/experiments/flags.ts). */}
+          <Text accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.title}
+            onLongPress={() => router.push('/labs' as never)}>
             Saint <Text style={styles.titleAccent}>Central</Text>
           </Text>
           <Squiggle color={theme.accent} w={140} waves={11} />

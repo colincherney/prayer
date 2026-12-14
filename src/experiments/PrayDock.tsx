@@ -1,0 +1,66 @@
+// The Pray tab's dock of switched-on experiments: a small column of round buttons under the Quests badge.
+// Shows nothing until an experiment's flag is turned on in Labs.
+
+import React from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+
+import { PressScale } from '@/components/saint/GroupKit';
+import { useTheme } from '@/components/saint/theme';
+import { router } from '@/lib/nav';
+
+import { useFlags } from './flags';
+import { LF, useLabFonts } from './ui';
+
+type DockItem = { flag: string; route: string; label: string; icon: (color: string) => React.ReactNode };
+
+const ITEMS: DockItem[] = [
+  {
+    flag: 'candleWall',
+    route: '/labs/candles',
+    label: 'Candles',
+    icon: c => (
+      <Svg width={16} height={16} viewBox="0 0 24 24">
+        <Path d="M12 2c2 3 3 4.5 3 6.5a3 3 0 0 1-6 0C9 6.5 10 5 12 2z" fill={c} />
+        <Path d="M9 13h6v9H9z" stroke={c} strokeWidth={1.8} fill="none" strokeLinejoin="round" />
+      </Svg>
+    ),
+  },
+];
+
+export function PrayDock({ top }: { top: number }) {
+  const flags = useFlags();
+  const { theme } = useTheme();
+  const fonts = useLabFonts();
+  const on = ITEMS.filter(i => flags[i.flag]);
+  if (!on.length || !fonts) return null;
+  return (
+    <View style={[styles.dock, { top }]} pointerEvents="box-none">
+      {on.map(i => (
+        <PressScale
+          key={i.flag}
+          accessibilityRole="link"
+          accessibilityLabel={i.label}
+          onPress={() => router.push(i.route as never)}
+          style={[styles.item, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+          {i.icon(theme.accent)}
+          <Text style={[styles.label, { color: theme.ink }]}>{i.label}</Text>
+        </PressScale>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  dock: { position: 'absolute', right: 16, gap: 8, alignItems: 'flex-end' },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  label: { fontFamily: LF.semi, fontSize: 12.5 },
+});

@@ -41,6 +41,7 @@ import { savePetName, usePetProgress, XP, XP_PER_LEVEL } from '@/lib/pet';
 import { useQuests } from '@/lib/quests';
 import { SKINS } from '@/components/winter/winterUi';
 import { useEvents } from '@/lib/winterEvent';
+import { PrayDock } from '@/experiments/PrayDock';
 
 const APath = Animated.createAnimatedComponent(Path);
 const ACircle = Animated.createAnimatedComponent(Circle);
@@ -676,6 +677,8 @@ function PrayLauncherContent() {
             <Text style={styles.questBadgeText}>Quests</Text>
             <Text style={styles.questBadgeCount}>{questsDone}/4</Text>
           </Pressable>
+          {/* Labs experiments switched on (src/experiments/flags.ts); empty unless a flag is on. */}
+          <PrayDock top={46} />
           {/* The running event is always reachable from here, even after its home banner is put away for the day. */}
           {liveEvent ? (
             <Pressable
