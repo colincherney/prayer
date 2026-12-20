@@ -101,6 +101,11 @@ function ReportBody({ target, onClose, onDone }: Props) {
                   );
                 })}
               </View>
+              {reason === 'copyright' ? (
+                <Text style={styles.body}>
+                  Reports are anonymous, so we can’t write back about this one. To ask us formally to remove your work, email saintcentral59@gmail.com with the subject “DMCA”: section 10 of the Terms says what to include.
+                </Text>
+              ) : null}
               <View style={styles.hideRow}>
                 <Text style={styles.hideText}>Also hide everything from whoever wrote this</Text>
                 <Switch
