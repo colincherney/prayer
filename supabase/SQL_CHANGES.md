@@ -1444,3 +1444,21 @@ delete from storage.buckets where id = 'app-data';
 ```
 
 and delete the functions `generate-quests` and `review-content` on the dashboard's Edge Functions page.
+
+## Prayer sets: Danielle and Bjorn, in English and Spanish, uploaded to `app-sounds` (2026-12-19, night)
+
+No SQL. 184 files were uploaded through the dashboard (Storage, bucket `app-sounds`), in four new folders inside
+`beads/`: `danielle/` and `bjorn/` (English), `danielle-es/` and `bjorn-es/` (Spanish), each holding 46 files
+named `<prayer>.m4a` after the prayer keys in `src/experiments/beads/prayers.ts` (mono speech, 24 kHz, 32 kbps
+AAC; 10.0 MB in all). Made with ElevenLabs. The app reads them at `beads/<voice>/<prayer>.m4a` in English and
+`beads/<voice>-es/<prayer>.m4a` in Spanish (`src/experiments/beads/voices.ts`, `speak.ts`). Checked after the
+upload: all 184 were downloaded from the public address and matched the local copies byte for byte. They are
+served as `application/octet-stream`, like the earlier voices. Nothing that was already in the bucket was changed.
+`beads/chulu/` and `beads/amir/` are still there on purpose: the app no longer offers those two voices, but any
+build made from the code before this change still reads them. Leave them until no such build is in use.
+
+**Revert:** in the dashboard, open the bucket `app-sounds`, folder `beads`, and delete the four folders
+`danielle`, `bjorn`, `danielle-es`, `bjorn-es`. A build that offers those voices then shows "The voice could
+not be fetched" when Listen is on; everything else carries on. To offer Chulu and Amir again, put
+`src/experiments/beads/voices.ts` back as it was before this change (their files never left the bucket). The
+local copies and the original recordings are in `C:\Users\steve\prayer-master\beads-audio` (outside git).

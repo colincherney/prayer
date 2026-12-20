@@ -146,6 +146,8 @@ The files are in Supabase (uploaded 19 Dec, once you had signed in): bucket `app
 all 184 checked at the public address. Copies, with the original recordings, are in
 `C:\Users\steve\prayer-master\beads-audio` (outside git). Nobody has listened to the
 clips yet. If a prayer's words change, that prayer has to be recorded again in all four voices.
+*Since 19 Dec, night:* Chulu and Amir have given way to Danielle and Bjorn, who also read in Spanish. See "Prayer
+sets: Danielle and Bjorn, and Spanish" further down.
 
 Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touched files, `node --test tests/*.cjs`
 (stays at the 13 failures that were already there), and `npx expo export --platform ios` once in a while to prove it bundles.
@@ -297,6 +299,43 @@ new features" commit, and the faults they found are fixed, each with a test:
 
 **Version (19 Dec).** `app.json` now says 7.2.0. The App Store has 7.1.0 live, and Apple refuses a build with a
 version it already has. Any higher number will do if you want a different one.
+
+**Prayer sets: Danielle and Bjorn, and Spanish (19 Dec, night).** You asked for the two voices from the Saint
+Central ads in place of the two non-British ones, and for both of them in Spanish "for our spanish users".
+- *Voices:* Danielle replaces Chulu and Bjorn replaces Amir. Beth and Rowan stay. A phone that had Chulu or Amir
+  chosen moves to Danielle or Bjorn by itself.
+- *Spanish:* the voice list now starts with **English / Español**. In Español the whole Prayer sets screen is in
+  Spanish (the prayers, the names of the sets, the buttons) and Danielle and Bjorn read in Spanish. Beth and
+  Rowan only read English, so in Español they are not offered: a phone set to Beth hears Danielle and one set to
+  Rowan hears Bjorn. A phone whose own language is Spanish starts in Español; the choice is remembered. The voice
+  button shows the language beside the name ("Danielle · ES"). The rest of the app is still English only.
+- *Recordings:* 184 new clips (46 prayers, 2 voices, 2 languages), the recipe you picked ("B": `eleven_v4`,
+  stability 0.5, similarity 0.75), one take each. Bjorn has the cleanup from the ads; Danielle only a 70 Hz
+  high-pass. Every clip is brought to the same loudness. They are in the bucket `app-sounds` (`beads/danielle`,
+  `bjorn`, `danielle-es`, `bjorn-es`), all 184 compared byte for byte with the copies here.
+- *What "sounds perfect" was checked against:* I cannot hear, so I measured. Every clip is within half a decibel
+  of the same loudness (Beth and Rowan vary by five); nothing clips; every clip starts within 80 ms and ends on a
+  clean tail; the English pace is within 8 % of Beth and Rowan. A speech-to-text pass over all four voices found
+  every word of every prayer in both languages, with one exception: Danielle's English Luther's Morning Prayer
+  said "has" for "hast". That one clip was recorded again and the new take checked. The pass also showed nothing
+  stray (no extra words, no noises). Separately, the ad cleanup was shaving the first consonant off Bjorn's clips
+  (openings were 8 dB down on average, the "K" of Kyrie among them); its noise gate now opens 45 ms early and
+  the openings are back at the recorded level.
+- *Left as they are:* a few of Bjorn's very quiet lead-in sounds are still about 10 dB softer than recorded
+  (`heavenlyKing` in English; `inTheName` and `lutherEvening` in Spanish), the last "s" of his English
+  `trisagion` is shortened from about half a second to a third, and his `beStill` dips briefly after the last
+  vowel. The speech-to-text pass was run before the last two fixes (the early gate and a longer lead-in), which
+  only give sound back at the edges, so it was not paid for twice.
+- *Cost:* 16,158 credits for the recordings, 347 for the retake and its check, and 15,263 for the speech-to-text
+  pass. That last one is on me: the tool's own estimate said about 200 credits a file, the real price was about
+  3,800, and I had started all four before the first bill came back. About 18,500 of 90,000 credits are left.
+- *Not checked:* nobody has listened. A page with all 184 clips and their words:
+  `C:\Users\steve\prayer-master\beads-audio\listen-final.html`. The Spanish wording of the prayers and of the
+  screen was written by me from memory and wants a read by a Spanish speaker. Reading the phone's language has
+  not been tried on a phone, and neither has the screen in Spanish (long Spanish names may want room).
+- *Code:* `src/experiments/beads/voices.ts`, `lang.ts`, `spanish.ts`, `speak.ts`, `src/app/labs/beads.tsx`;
+  tests `tests/labs-beads-voice.test.cjs`, `labs-beads-spanish.test.cjs`. 351 tests, the same 13 failing as
+  before the loop; type checker clean; the iPhone bundle builds.
 
 ## Cycle 51: Island tab opens faster (adjustment to cycle 48)
 
