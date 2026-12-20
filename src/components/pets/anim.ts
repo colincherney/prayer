@@ -72,13 +72,18 @@ const TICK_MS = 30;
 const SMOOTH_TICK_MS = 14;
 const clock = makeMutable(0);
 const smoothClock = makeMutable(0);
-// A loop's start is taken from performance.now(); a frame brings its own, evenly spaced, timestamp. The two only
-// ever differ by a fixed amount, measured on the first frame.
+// A loop's start is taken from performance.now(); a frame brings its own, evenly spaced, timestamp. While the phone
+// is awake the two differ by a fixed amount, measured on the first frame. They are not the same clock, though: on an
+// iPhone the frames' clock stops while the phone sleeps and performance.now() keeps counting. Left alone, every loop
+// started after a night's sleep would wait that whole night before it moved. So the amount is measured again
+// whenever it has shifted by more than a late frame could explain.
 const offset = makeMutable(0);
+const RESYNC_MS = 1000;
 
 function onFrame(frame: FrameInfo) {
   'worklet';
-  if (offset.get() === 0) offset.set(performance.now() - frame.timestamp);
+  const apart = performance.now() - frame.timestamp;
+  if (offset.get() === 0 || Math.abs(apart - offset.get()) > RESYNC_MS) offset.set(apart);
   const now = frame.timestamp + offset.get();
   if (now - smoothClock.get() >= SMOOTH_TICK_MS) smoothClock.set(now);
   if (now - clock.get() >= TICK_MS) clock.set(now);

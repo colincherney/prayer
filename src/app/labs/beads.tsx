@@ -78,6 +78,8 @@ const OVER = 60;
 const EDGE = 0.07;
 /** A flick carries the strand at most this many beads past where the finger let go. */
 const FLICK_BEADS = 4;
+// How long a bead has to be the one you are on before Listen starts reading it.
+const LISTEN_AFTER_MS = 180;
 /** Where the card was left, and the last height it was raised to: { at, up }, each 0 (down) to 1 (all the way up). */
 const CARD_KEY = 'saint.labs.beads.card';
 const STRAND_KEY = 'saint.labs.beads.strand';
@@ -232,6 +234,7 @@ export default function PrayerBeads() {
   const beads = useMemo(() => strand.beads({ day, hour, simple: simplePrayer }), [strand, day, hour, simplePrayer]);
   const [rawIndex, setIndex] = useState(0);
   const [finished, setFinished] = useState(false);
+  const last = beads.length - 1;
   const offset = useSharedValue(0);
   const start = useSharedValue(0);
 
@@ -250,7 +253,12 @@ export default function PrayerBeads() {
   const [headH, setHeadH] = useState(insets.top + 62);
   const [footH, setFootH] = useState(insets.bottom + 74);
 
-  const storeKey = `saint.labs.beads.${strand.id}.${localDay()}`;
+  // The place is kept under the day the screen was opened on. Read afresh on every draw, the day would change at
+  // midnight and someone praying through it would be sent back to the first bead.
+  const [openedOn] = useState(() => localDay());
+  const storeKey = `saint.labs.beads.${strand.id}.${openedOn}`;
+  // Which strand's saved place has been put back: Listen waits for it, so it never starts reading from the wrong bead.
+  const [placedFor, setPlacedFor] = useState<string | null>(null);
   const quiet = useRef(false);
 
   // The strand and the line chosen last time.
@@ -291,13 +299,17 @@ export default function PrayerBeads() {
       offset.set(i);
       setIndex(i);
       setFinished(false);
-    }).catch(() => {});
+      setPlacedFor(storeKey);
+    }).catch(() => {
+      if (live) setPlacedFor(storeKey);
+    });
     return () => {
       live = false;
     };
   }, [storeKey, beads.length, offset]);
 
-  const onBead = useCallback((i: number) => {
+  const onBead = useCallback((n: number) => {
+    const i = Math.min(beads.length - 1, Math.max(0, n));
     setIndex(i);
     if (quiet.current) {
       quiet.current = false;
@@ -312,8 +324,10 @@ export default function PrayerBeads() {
     AsyncStorage.setItem(storeKey, String(i)).catch(() => {});
   }, [beads, storeKey]);
 
+  // The strand can be a little past either end for a moment (pulled against the stop, or a spring running on before
+  // it settles). The bead you are on is still the first or the last one then, never one that isn't there.
   useAnimatedReaction(
-    () => Math.round(offset.get()),
+    () => Math.min(last, Math.max(0, Math.round(offset.get()))),
     (cur, prev) => {
       if (prev !== null && cur !== prev) scheduleOnRN(onBead, cur);
     },
@@ -328,14 +342,15 @@ export default function PrayerBeads() {
   const perch = Math.round(petFeetOffset(PET)) - 4;
   const openTop = headH + perch + 2;
   const shift = Math.max(1, headH + chainH - openTop);
-  const last = beads.length - 1;
   // Switching strands can leave the old place past the end of the new one for a frame.
-  const index = Math.min(rawIndex, last);
+  const index = Math.max(0, Math.min(rawIndex, last));
 
   const pan = useMemo(
     () =>
       Gesture.Pan()
         .onBegin(() => {
+          // A strand still running on from the last flick stops under the finger, and is pulled from there.
+          cancelAnimation(offset);
           start.set(offset.get());
         })
         .onUpdate(e => {
@@ -357,6 +372,10 @@ export default function PrayerBeads() {
           if (t === from && Math.abs(moved) > 0.2 && carry * moved >= 0) t = from + (moved > 0 ? 1 : -1);
           t = Math.min(last, Math.max(0, t));
           offset.set(withSpring(t, { ...SPRING, velocity: -e.velocityY / sp }));
+        })
+        .onFinalize((_e, pulled) => {
+          // A touch that never became a pull (a tap on a moving strand) still leaves it resting on a bead.
+          if (!pulled) offset.set(withSpring(Math.min(last, Math.max(0, Math.round(offset.get()))), SPRING));
         }),
     [last, sp, offset, start],
   );
@@ -465,15 +484,22 @@ export default function PrayerBeads() {
   const nextPrayer = beads[Math.min(last, index + 1)].prayer;
 
   // While Listen is on, the bead you are on is read aloud: when it is switched on, and each time a new bead arrives.
-  // The next bead's recording is fetched meanwhile, so it starts at once. The voice stops at the last Amen.
+  // The voice stops at once when the bead changes, and the new one starts a moment later, so beads that only pass by
+  // under a flick are not each started and thrown away. The voice stops at the last Amen.
+  const placed = placedFor === storeKey;
+  const reading = listening && !finished && placed;
+  const prayerHere = bead.prayer;
   useEffect(() => {
-    if (!listening || finished) {
-      hush();
-      return;
-    }
-    speak(voiceId, bead.prayer);
-    warm(voiceId, nextPrayer);
-  }, [listening, finished, voiceId, strand.id, index, bead.prayer, nextPrayer]);
+    hush();
+    if (!reading) return;
+    const soon = setTimeout(() => speak(voiceId, prayerHere), LISTEN_AFTER_MS);
+    return () => clearTimeout(soon);
+  }, [reading, voiceId, strand.id, index, prayerHere]);
+
+  // The next bead's recording is fetched meanwhile, so it starts at once.
+  useEffect(() => {
+    if (reading) warm(voiceId, nextPrayer);
+  }, [reading, voiceId, nextPrayer]);
 
   // The audio session is the voice's only while Listen is on, and is handed back when it goes off or the screen shuts.
   useEffect(() => {

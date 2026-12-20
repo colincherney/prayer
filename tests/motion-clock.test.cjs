@@ -51,13 +51,16 @@ function load() {
   return { anim: mod.exports, world };
 }
 
-/** Plays `seconds` of screen frames at `hz`, calling `each` after every frame. The frame's own time runs 5s behind performance.now(). */
+/**
+ * Plays `seconds` of screen frames at `hz`, calling `each` after every frame. The frame's own time runs 5s behind
+ * performance.now(), or `world.behind` ms once a test has set it.
+ */
 function play(world, hz, seconds, each) {
   const frames = Math.round(hz * seconds);
   const from = world.now;
   for (let i = 1; i <= frames; i++) {
     world.now = from + (i * 1000) / hz;
-    world.frame({ timestamp: world.now - 5000, timeSincePreviousFrame: 1000 / hz, timeSinceFirstFrame: i });
+    world.frame({ timestamp: world.now - (world.behind ?? 5000), timeSincePreviousFrame: 1000 / hz, timeSinceFirstFrame: i });
     each(i);
   }
 }
@@ -125,6 +128,41 @@ test('a loop starts at 0, waits out its delay, runs 0 to 1 over its length and s
   assert.ok(Math.abs(at(1.5) - 0.5) < 0.03, `halfway through its first run it read ${at(1.5)}`);
   assert.ok(Math.abs(at(3.5) - 0.5) < 0.03, `halfway through its second run it read ${at(3.5)}`);
   assert.ok(at(2.6) < 0.1, `just after starting again it read ${at(2.6)}`);
+});
+
+test('after the phone has slept, a loop that starts then moves at once and the ones already running carry on', () => {
+  // On an iPhone the frames' clock stops while the phone is asleep and performance.now() does not, so the two end
+  // up further apart by the length of the sleep.
+  const { anim, world } = load();
+  anim.MotionClock();
+  world.now = 50000;
+  const before = anim.useLoop(2000, 0, true);
+  play(world, 60, 1, () => {});
+  const asleep = 20 * 60 * 1000;
+  world.now += asleep;
+  world.behind = 5000 + asleep;
+  const after = anim.useLoop(2000, 0, true);
+  const seen = [];
+  play(world, 60, 1.5, i => seen.push([i / 60, after.get(), before.get()]));
+  const at = seconds => seen.find(([t]) => Math.abs(t - seconds) < 0.009);
+  assert.ok(Math.abs(at(1)[1] - 0.5) < 0.05, `a second after waking, the new loop read ${at(1)[1]} (0 means it is waiting out the sleep)`);
+  assert.ok(new Set(seen.map(row => row[2])).size > 30, 'the loop that was running before the sleep stopped moving');
+});
+
+test('a frame that comes late does not throw the clock out', () => {
+  const { anim, world } = load();
+  anim.MotionClock();
+  world.now = 9000;
+  const loop = anim.useLoop(2000, 0, true);
+  play(world, 60, 0.5, () => {});
+  // one frame handled 300ms late: performance.now() has moved on, the frame's own time has not
+  world.now += 300;
+  world.frame({ timestamp: world.now - 5300, timeSincePreviousFrame: 16, timeSinceFirstFrame: 0 });
+  world.now -= 300;
+  const seen = [];
+  play(world, 60, 1, i => seen.push(loop.get()));
+  for (let i = 1; i < seen.length; i++) assert.ok(seen[i] >= seen[i - 1], `the loop went backwards at frame ${i}: ${seen[i - 1]} then ${seen[i]}`);
+  assert.ok(Math.abs(seen[seen.length - 1] - 0.75) < 0.03, `1.5s in, the loop read ${seen[seen.length - 1]}`);
 });
 
 test('a loop that is switched off parks at its rest pose and does not start the clock', () => {

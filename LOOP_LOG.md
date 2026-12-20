@@ -277,6 +277,24 @@ again after adding content: `node scripts/build-app-data.js`, upload the three `
   off for that screen only, and remembers it.
 - None of this has been felt or heard on a phone yet.
 
+**Read through before the build (19 Dec, night).** Three independent readers went over everything in the "game and
+new features" commit, and the faults they found are fixed, each with a test:
+- *Prayer sets broke at the first bead.* Pulling the strand down about a thumb's length on the first bead (or "Begin
+  again" on a long strand) asked for a bead before the first one; the screen showed the "something went wrong" page
+  and switched the feature off. The bead is now always one that exists.
+- *Pets and scenes could stand still after the phone had slept (iPhone).* The shared animation clock compared two
+  clocks, and on an iPhone one of them stops while the phone sleeps. After a night asleep, anything that started
+  moving would have waited a night's length first. The clock now corrects itself on the next frame.
+- *Today's verse on Quests stopped changing* after the second day for someone who never opened the verse game.
+- *The day's quests could change after you had seen them:* with the app left open overnight, when another account
+  signed in on the same day, or when two screens loaded at the same moment on a slow connection. Quests now read the
+  day each time they load, a day's quests belong to one account, and the screens agree on one set.
+- *Smaller:* finished quests no longer show as not done when the connection drops; praying through midnight no
+  longer sends you back to the first bead; Listen does not start from the wrong bead after changing strand, does not
+  restart when you choose a different line, and does not start a voice for every bead a flick passes; a strand still
+  moving stops under your finger; a screen with its music off no longer silences a screen opened over it; an older
+  build without the review or sharing part is skipped cleanly.
+
 **Version (19 Dec).** `app.json` now says 7.2.0. The App Store has 7.1.0 live, and Apple refuses a build with a
 version it already has. Any higher number will do if you want a different one.
 

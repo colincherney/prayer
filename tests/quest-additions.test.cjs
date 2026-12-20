@@ -34,10 +34,17 @@ const gen = load('supabase/functions/generate-quests/index.ts', { 'https://esm.s
 const rules = load('src/lib/questAdditionRules.ts');
 const pool = load('src/lib/questPool.ts');
 const nothing = new Proxy(function () {}, { get: () => nothing, apply: () => nothing });
+/** The phone's storage, in memory. */
+const phone = new Map();
+const storage = {
+  getItem: async key => (phone.has(key) ? phone.get(key) : null),
+  setItem: async (key, value) => void phone.set(key, value),
+};
 const quests = load('src/lib/quests.ts', {
-  '@react-native-async-storage/async-storage': { __esModule: true, default: nothing },
+  '@react-native-async-storage/async-storage': { __esModule: true, default: storage },
   'expo-router': nothing,
   react: nothing,
+  'react-native': nothing,
   '@/lib/auth': nothing,
   '@/lib/cloudProgress': nothing,
   '@/lib/supabase': nothing,
@@ -285,6 +292,55 @@ test("today's quests are remembered for today only, and a switched-off one is fo
 
 // ---------------------------------------------------------------------------------------------------------------------
 // picking the day's quests
+
+test('the quests handed out belong to one account: someone else signing in the same day gets their own', () => {
+  const picks = { 'prayer|0': { id: 'p:3', category: 'prayer', tier: 'n', text: 'Pray for a friend.' } };
+  const saved = JSON.stringify({ day: '2026-12-20', who: 'account-a', picks });
+  assert.deepEqual(Object.keys(rules.readKept(saved, '2026-12-20', [], 'account-a')), ['prayer|0']);
+  assert.deepEqual(rules.readKept(saved, '2026-12-20', [], 'account-b'), {});
+  assert.deepEqual(rules.readKept(saved, '2026-12-20', [], 'guest'), {});
+  // saved before accounts were written down: nobody's, so it is picked afresh
+  assert.deepEqual(rules.readKept(JSON.stringify({ day: '2026-12-20', picks }), '2026-12-20', [], 'account-a'), {});
+});
+
+test('two screens handing out quests at the same moment end up with the same ones', async () => {
+  phone.clear();
+  const q = (id, category, text) => ({ id, category, tier: 'n', text });
+  const pray = { 'prayer|0': q('p:1', 'prayer', 'Say a short prayer.'), 'service|0': q('s:9', 'service', 'Hold a door.') };
+  const tab = { 'prayer|0': q('p:2', 'prayer', 'Pray for a neighbour.'), 'daily|0': q('l:4', 'daily', 'Give thanks at lunch.') };
+  const [first, second] = await Promise.all([quests.keepPicks('2026-12-20', 'account-a', pray), quests.keepPicks('2026-12-20', 'account-a', tab)]);
+  assert.equal(first['prayer|0'].id, 'p:1');
+  assert.equal(second['prayer|0'].id, 'p:1', 'the screen that was second takes the first one\'s quest for the slot they both filled');
+  assert.deepEqual(Object.keys(second).sort(), ['daily|0', 'prayer|0', 'service|0']);
+  assert.deepEqual(Object.keys(rules.readKept(phone.get(rules.PICKS_KEY), '2026-12-20', [], 'account-a')).sort(), ['daily|0', 'prayer|0', 'service|0']);
+
+  // a screen that still has yesterday's idea of things cannot write over today's
+  const late = await quests.keepPicks('2026-12-20', 'account-a', { 'prayer|0': q('p:7', 'prayer', 'An older pick.') });
+  assert.equal(late['prayer|0'].id, 'p:1');
+
+  // another account the same day starts clean, and takes the place over
+  const other = await quests.keepPicks('2026-12-20', 'account-b', { 'prayer|0': q('p:5', 'prayer', 'Pray before a meal.') });
+  assert.deepEqual(Object.keys(other), ['prayer|0']);
+  assert.equal(other['prayer|0'].id, 'p:5');
+
+  // a kept quest that has since been switched off is not handed back
+  phone.clear();
+  phone.set(rules.ADDED_KEY, JSON.stringify({ day: '2026-12-20', list: [], off: [40] }));
+  phone.set(rules.PICKS_KEY, JSON.stringify({ day: '2026-12-20', who: 'account-a', picks: { 'daily|0': q('g:40', 'daily', 'A quest that was pulled.') } }));
+  const after = await quests.keepPicks('2026-12-20', 'account-a', { 'daily|0': q('l:8', 'daily', 'Its replacement.') });
+  assert.equal(after['daily|0'].id, 'l:8');
+});
+
+test('the quests page reads the day when it loads, not when it was first drawn', () => {
+  const app = readFileSync(path.join(root, 'src/lib/quests.ts'), 'utf8');
+  // A tab stays open for days. Read while drawing, the day can be the one the tab was first drawn on.
+  assert.doesNotMatch(app, /^\s+const day = localDay\(\);$/m);
+  assert.match(app, /const \[day, setDay\] = useState\(\(\) => localDay\(\)\);/);
+  assert.match(app, /const today = localDay\(\);\s+const thisWeek = isoWeek\(\);/, 'each load asks what day it is');
+  assert.match(app, /readKept\(picks, today, store\.off, seed\)/, 'and reads only this account\'s picks for that day');
+  assert.match(app, /state === 'active' && onScreen\.current && localDay\(\) !== day/, 'a screen left open overnight loads again when the app comes back');
+  assert.match(app, /if \(!error\) setCompletions\(/, 'a failed read does not wipe what is finished');
+});
 
 test('with nothing added, the day picks exactly what it always did', () => {
   for (const seed of ['a', 'user-123', 'zzz']) {

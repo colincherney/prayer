@@ -88,7 +88,8 @@ export function dueOn(store: AddedStore, day: string): AddedQuest[] {
 export type KeptQuest = { id: string; category: AddedCategory; tier: 'n' | 'A' | 'S'; text: string; reading?: readonly string[] };
 /** The quests handed out today, by slot and by how many times that slot has been swapped. */
 export type KeptPicks = Record<string, KeptQuest>;
-export type KeptDay = { day: string; picks: KeptPicks };
+/** `who` is the account they were handed to: someone else signing in on the same day gets quests of their own. */
+export type KeptDay = { day: string; who?: string; picks: KeptPicks };
 
 export const PICKS_KEY = 'quests.picks.v1';
 export const keptKey = (slot: string, swaps: number) => `${slot}|${swaps}`;
@@ -110,13 +111,15 @@ function isKept(v: unknown): v is KeptQuest {
 
 /**
  * The quests already handed out on `day`, from what was saved. Another day's are dropped, and so is an added quest
- * that has since been switched off (its slot is then picked afresh).
+ * that has since been switched off (its slot is then picked afresh). With `who` given, another account's are dropped
+ * too.
  */
-export function readKept(raw: string | null | undefined, day: string, off: readonly number[] = []): KeptPicks {
+export function readKept(raw: string | null | undefined, day: string, off: readonly number[] = [], who?: string): KeptPicks {
   if (!raw) return {};
   try {
     const saved = JSON.parse(raw) as Partial<KeptDay> | null;
     if (!saved || typeof saved !== 'object' || saved.day !== day || !saved.picks || typeof saved.picks !== 'object') return {};
+    if (who !== undefined && saved.who !== who) return {};
     const gone = new Set(off.map(n => `g:${n}`));
     const out: KeptPicks = {};
     for (const [key, q] of Object.entries(saved.picks)) {

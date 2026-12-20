@@ -30,9 +30,11 @@ export function QuestVerse() {
       Promise.all([AsyncStorage.getItem(TURN_KEY), AsyncStorage.getItem(PROGRESS_KEY), AsyncStorage.getItem(TODAY_KEY)])
         .then(([turnRaw, progressRaw, markRaw]) => {
           if (!live) return;
-          // The same step the game would take on opening today, worked out without saving it: the game saves it.
-          const turn = turnToday(readTurn(parseSaved(turnRaw)), today);
-          if (!turnRaw) AsyncStorage.setItem(TURN_KEY, JSON.stringify(turn)).catch(() => {});
+          // The same step the game takes on opening today, and saved the same way. Without saving it, someone who
+          // reads the verse here each day and never opens the game would be shown the second day's verse for ever.
+          const saved = readTurn(parseSaved(turnRaw));
+          const turn = turnToday(saved, today);
+          if (turn !== saved) AsyncStorage.setItem(TURN_KEY, JSON.stringify(turn)).catch(() => {});
           setShown(verseOfDay(turn, savedCounts(parseSaved(progressRaw)), readMark(parseSaved(markRaw), today)));
         })
         .catch(() => {});

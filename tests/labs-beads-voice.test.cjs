@@ -51,7 +51,8 @@ test('beads voices: the screen never speaks unasked, and hands the sound back wh
   const screen = readFileSync(path.join(__dirname, '../src/app/labs/beads.tsx'), 'utf8');
   assert.match(screen, /const \[listening, setListen\] = useState\(false\);/, 'Listen must start off');
   assert.match(screen, /setListening\(true\);\s+return \(\) => setListening\(false\);/, 'leaving the screen must stop the voice');
-  assert.match(screen, /if \(!listening \|\| finished\) \{\s+hush\(\);/, 'the voice stops with Listen off or the strand finished');
+  assert.match(screen, /const reading = listening && !finished && placed;/, 'nothing is read with Listen off, the strand finished, or the place not yet known');
+  assert.match(screen, /hush\(\);\s+if \(!reading\) return;/, 'and the voice stops then');
   const speak = readFileSync(path.join(__dirname, '../src/experiments/beads/speak.ts'), 'utf8');
   assert.match(speak, /old\.remove\(\)/, 'a finished player is let go');
   assert.match(speak, /if \(mine !== turn\) return;/, 'a recording that arrives late is not played');

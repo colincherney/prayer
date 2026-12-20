@@ -5,6 +5,7 @@
 // they were added does not have them; there the words and the link go out without the picture, and nothing fails.
 
 import type { ComponentRef, RefObject } from 'react';
+import { requireOptionalNativeModule } from 'expo';
 import { Platform, Share, type View } from 'react-native';
 
 export type Sent = 'picture' | 'words' | 'nothing';
@@ -19,8 +20,10 @@ export async function sharePicture(view: RefObject<ComponentRef<typeof View> | n
       await Share.share({ url: uri, message });
       return 'picture';
     }
-    const Sharing = await import('expo-sharing');
-    if (await Sharing.isAvailableAsync()) {
+    // A build without the sharing part sends the words instead. Checked first, because loading a package whose
+    // native half is missing is reported as a fatal error even from inside try/catch.
+    const Sharing = requireOptionalNativeModule('ExpoSharing') ? await import('expo-sharing') : null;
+    if (Sharing && (await Sharing.isAvailableAsync())) {
       // Android's takes one thing at a time, so the picture goes, with the app's address printed under the card.
       await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Send your postcard' });
       return 'picture';

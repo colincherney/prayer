@@ -16,6 +16,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { Directory, File, Paths } from 'expo-file-system';
+import { useIsFocused } from 'expo-router';
 import { useEffect, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, AppState, Platform } from 'react-native';
 
@@ -146,13 +147,15 @@ export function useSoundSettings(): Settings {
 export function useScreenMusic(screen: string): { playing: boolean; toggle: () => void } {
   const now = useSyncExternalStore(subscribe, getSettings, getSettings);
   const quiet = now.quiet.includes(screen);
-  // While a quiet screen is open the music is held back, and it returns when the screen shuts.
+  // While a quiet screen is the one showing, the music is held back. It returns when the screen shuts, and also
+  // when another screen opens over it (a notification tapped while it is up).
+  const showing = useIsFocused();
   useEffect(() => {
-    if (!quiet) return;
+    if (!quiet || !showing) return;
     const who = `quiet:${screen}`;
     setMusicBlocked(who, true);
     return () => setMusicBlocked(who, false);
-  }, [screen, quiet]);
+  }, [screen, quiet, showing]);
   const playing = now.music && !quiet;
   const toggle = () => {
     if (playing) quietScreens.add(screen);

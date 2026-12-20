@@ -7,7 +7,7 @@
 // where Apple decides, at most three times a year for one person, and every time in a build run from Xcode.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { isRunningInExpoGo } from 'expo';
+import { isRunningInExpoGo, requireOptionalNativeModule } from 'expo';
 import Constants from 'expo-constants';
 import { Linking } from 'react-native';
 
@@ -43,7 +43,9 @@ export function happyMoment(): void {
     // In Expo Go the review would be of Expo Go itself.
     if (isRunningInExpoGo()) return;
     await new Promise(resolve => setTimeout(resolve, WAIT_MS));
-    // Loaded only now: a build made before this was added has no such part, and must not fail for it.
+    // A build made before this was added has no such part. Checked first, because loading a package whose native
+    // half is missing is reported as a fatal error even from inside try/catch.
+    if (!requireOptionalNativeModule('ExpoStoreReview')) return;
     const StoreReview = await import('expo-store-review');
     if (!(await StoreReview.isAvailableAsync())) return;
     await StoreReview.requestReview();
