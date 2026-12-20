@@ -19,6 +19,10 @@ import type { WebView as WebViewType, WebViewMessageEvent, WebViewProps } from '
 
 import { authHaptic, gameHaptic } from '@/components/saint/authHaptics';
 import { FONTS, mixColors, relativeLuminance, type Theme, useTheme } from '@/components/saint/theme';
+import { useFlag } from '@/experiments/flags';
+import { ExperimentBoundary } from '@/experiments/safety';
+import { setStoryOpen, useStoryOpen } from '@/experiments/world/door';
+import { IslandBar, IslandWorld } from '@/experiments/world/IslandWorld';
 import { useAuth } from '@/lib/auth';
 import { useMemoryPressure } from '@/lib/memoryPressure';
 import { loadPetId } from '@/lib/pet';
@@ -237,8 +241,11 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
  * Full screen: the page has a button that asks for it. The phone is never told to turn (the rest of the app is
  * upright only, and stays that way); instead the game alone is laid out sideways and turned a quarter turn, the tab
  * bar and the status bar step aside, and you hold the phone on its side. Leaving the tab, or Back on Android, ends it.
+ *
+ * `bar` is a row shown over the game, under the status bar, whenever the game is not in full screen. Only the Labs
+ * island (below) passes one.
  */
-export default function StoryScreen() {
+function StoryScreen({ bar }: { bar?: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const { isDev, isAvailable } = useReleases();
@@ -609,8 +616,37 @@ export default function StoryScreen() {
         The Long Way Home. An illustrated story game. Its scenes are pictures with motion and are not yet described for
         screen readers. Praying, groups, the Bible, your nook and settings are on the other tabs and do not depend on it.
       </Text>
+      {fullNow ? null : bar}
       <View style={frameStyle}>{content}</View>
     </View>
+  );
+}
+
+/**
+ * The Story tab. It is the story and nothing else, as it has always been, unless the Labs switch "Island tab" is on
+ * (flag islandTab, src/experiments/world). Then the tab opens on the island, the story is entered from the island's
+ * gold button or its ship, and a slim bar over the game leads back to the island. If the island ever fails, the
+ * switch turns itself off and this tab is the story again.
+ */
+export default function StoryTab() {
+  const island = useFlag('islandTab');
+  const storyOpen = useStoryOpen();
+  if (!island) return <StoryScreen />;
+  if (storyOpen) {
+    return (
+      <StoryScreen
+        bar={
+          <ExperimentBoundary fallback={null}>
+            <IslandBar />
+          </ExperimentBoundary>
+        }
+      />
+    );
+  }
+  return (
+    <ExperimentBoundary flag="islandTab" fallback={<StoryScreen />}>
+      <IslandWorld onStory={() => setStoryOpen(true)} />
+    </ExperimentBoundary>
   );
 }
 

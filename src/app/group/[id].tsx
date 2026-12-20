@@ -1,4 +1,5 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { shareRoute } from '@/experiments/flags';
 import { router } from '@/lib/nav';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -271,7 +272,7 @@ export default function GroupScreen() {
     if (!group) return;
     openOnce(() => {
       flareAfterShare.current = prayers.filter(p => p.mine).length;
-      router.push({ pathname: '/prayerRequest', params: { groupId: group.id, groupName: group.name } });
+      router.push({ pathname: shareRoute(), params: { groupId: group.id, groupName: group.name } });
     });
   };
 

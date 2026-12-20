@@ -8,12 +8,15 @@ import { playSound } from '@/lib/sounds';
 import { FONTS } from '@/components/saint/theme';
 import { useAppDisplay } from '@/components/saint/appDisplay';
 import { Colors } from '@/constants/theme';
+import { useFlag } from '@/experiments/flags';
 import { useStoryFull } from '@/lib/storyFull';
 
 export default function AppTabs() {
   const { simple } = useAppDisplay();
   // The story game can be played full screen, on its side: the bar steps out of the way while it is.
   const storyFull = useStoryFull();
+  // Labs (flag islandTab): the island takes the Story tab, and the tab is named for it. Off, nothing changes.
+  const island = useFlag('islandTab');
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
 
@@ -54,8 +57,11 @@ export default function AppTabs() {
       {/* The Long Way Home, the story game. It is a web page that leaves its own room for the tab bar, so on iOS the
           system mustn't add more to the page's scrolling (on Android the tab already ends above the bar). */}
       <NativeTabs.Trigger name="story" disableAutomaticContentInsets={Platform.OS === 'ios'}>
-        <NativeTabs.Trigger.Label>Story</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon src={require('@/assets/images/tabIcons/tab-story.png')} renderingMode="original" />
+        <NativeTabs.Trigger.Label>{island ? 'Island' : 'Story'}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          src={island ? require('@/assets/images/tabIcons/tab-island.png') : require('@/assets/images/tabIcons/tab-story.png')}
+          renderingMode="original"
+        />
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="me">

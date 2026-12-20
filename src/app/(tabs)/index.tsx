@@ -55,12 +55,24 @@ import {
 } from '@/components/saint/theme';
 import { PrayerRoomName, usePrayerRoom } from '@/components/saint/prayerRoom';
 import { useSaintFonts } from '@/components/saint/useFonts';
+import { useFlag } from '@/experiments/flags';
+import { HoursHome } from '@/experiments/home/HoursHome';
+import { IslandHome } from '@/experiments/home/IslandHome';
+import { ExperimentBoundary } from '@/experiments/safety';
 
 export default function HomeScreen() {
   const { simple } = useAppDisplay();
   const { mode } = useAppearanceMode();
+  // Labs: another layout of this page, when its flag is on (src/experiments/flags.ts; only one can be on).
+  // Simple display keeps its own page.
+  const islandHome = useFlag('islandHome');
+  const hoursHome = useFlag('hoursHome');
   if (simple) return <SimpleHome />;
-  return mode === 'theme' ? <ThemeHomeScreen /> : <RoomHomeScreen />;
+  const own = mode === 'theme' ? <ThemeHomeScreen /> : <RoomHomeScreen />;
+  // If a Labs page fails, this tab shows its own page again and the switch goes off.
+  if (hoursHome) return <ExperimentBoundary key="hoursHome" flag="hoursHome" fallback={own}><HoursHome /></ExperimentBoundary>;
+  if (islandHome) return <ExperimentBoundary key="islandHome" flag="islandHome" fallback={own}><IslandHome /></ExperimentBoundary>;
+  return own;
 }
 
 // Theme mode — flat color palette, the same design across every page. No

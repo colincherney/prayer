@@ -41,6 +41,11 @@ import { savePetName, usePetProgress, XP, XP_PER_LEVEL } from '@/lib/pet';
 import { useQuests } from '@/lib/quests';
 import { SKINS } from '@/components/winter/winterUi';
 import { useEvents } from '@/lib/winterEvent';
+import { groupsRoute, othersRoute, questsRoute, shareRoute, useFlag } from '@/experiments/flags';
+import { FeatureWheel } from '@/experiments/pray/FeatureWheel';
+import { PrayDrawer } from '@/experiments/pray/PrayDrawer';
+import { PrayShelves } from '@/experiments/pray/PrayShelves';
+import { ExperimentBoundary } from '@/experiments/safety';
 
 const APath = Animated.createAnimatedComponent(Path);
 const ACircle = Animated.createAnimatedComponent(Circle);
@@ -329,7 +334,15 @@ type Size = { w: number; h: number };
 
 export default function PrayLauncherScreen() {
   const { simple } = useAppDisplay();
-  return simple ? <SimpleHome /> : <PrayLauncherContent />;
+  // Labs: another layout of this page, when its flag is on (src/experiments/flags.ts; only one can be on).
+  // Simple display keeps its own page.
+  const shelves = useFlag('prayShelves');
+  const drawer = useFlag('prayDrawer');
+  if (simple) return <SimpleHome />;
+  // If a Labs page fails, this tab shows its own page again and the switch goes off.
+  if (drawer) return <ExperimentBoundary key="prayDrawer" flag="prayDrawer" fallback={<PrayLauncherContent />}><PrayDrawer /></ExperimentBoundary>;
+  if (shelves) return <ExperimentBoundary key="prayShelves" flag="prayShelves" fallback={<PrayLauncherContent />}><PrayShelves /></ExperimentBoundary>;
+  return <PrayLauncherContent />;
 }
 
 function PrayLauncherContent() {
@@ -563,7 +576,7 @@ function PrayLauncherContent() {
             xp={`+${XP.share} XP`}
             label="Share a prayer request"
             icon={(c, s) => <ShareIcon color={c} size={s} />}
-            onPress={() => router.push('/prayerRequest')}
+            onPress={() => router.push(shareRoute())}
           />
         </View>
         <View style={at(xRight, yTop)}>
@@ -576,7 +589,7 @@ function PrayLauncherContent() {
             xp={`+${XP.prayed} XP`}
             label="Pray for others"
             icon={(c, s) => <FlameIcon color={c} size={s} />}
-            onPress={() => router.push('/explore')}
+            onPress={() => router.push(othersRoute())}
           />
         </View>
         <View style={at(xMid, yBible)}>
@@ -613,7 +626,7 @@ function PrayLauncherContent() {
             xp="+10 XP"
             label="Pray with your group"
             icon={(c, s) => <GroupIcon color={c} size={s} />}
-            onPress={() => router.push('/groups')}
+            onPress={() => router.push(groupsRoute())}
           />
         </View>
         <View style={at(xRight, yBottomCorner)}>
@@ -665,7 +678,7 @@ function PrayLauncherContent() {
           {heroNode}
           {/* Your companion, dressed as a pilgrim, has today's quests waiting. */}
           <Pressable
-            onPress={() => router.push('/quests')}
+            onPress={() => router.push(questsRoute())}
             accessibilityRole="button"
             accessibilityLabel={`Quests, ${questsDone} of 4 done today`}
             style={({ pressed }) => [styles.questBadge, pressed && { transform: [{ scale: 0.95 }] }]}>
@@ -704,6 +717,11 @@ function PrayLauncherContent() {
         <View style={{ flex: 1 }} onLayout={onActions}>
           {gridNode}
         </View>
+        {/* "More", in the corner under Quests: every Labs feature (src/experiments/flags.ts) in one drop-down wheel.
+            Last, so the open menu lies over the companion and the buttons. */}
+        <ExperimentBoundary fallback={null}>
+          <FeatureWheel top={46} bottomSpace={TAB_BAR_SPACE} />
+        </ExperimentBoundary>
       </View>
       {Platform.OS !== 'ios' ? (
         <TextPrompt

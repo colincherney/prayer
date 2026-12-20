@@ -361,6 +361,9 @@ const reanimated = new Proxy({
   default: { createAnimatedComponent: identity, View: 'g' },
   useReducedMotion: () => true,
   useSharedValue: still,
+  // the shared clock the loops read (src/components/pets/anim.ts): it never ticks here
+  makeMutable: still,
+  useFrameCallback: () => ({ setActive() {} }),
   useDerivedValue: make => still(make()),
   useAnimatedProps: make => make(),
   useAnimatedStyle: make => make(),
@@ -381,6 +384,7 @@ const STAND_INS = {
   react,
   'react-native-svg': svgTags,
   'react-native-reanimated': reanimated,
+  'react-native-worklets': { __esModule: true, scheduleOnUI() {} },
   'expo-router': { __esModule: true, useIsFocused: () => false },
 };
 

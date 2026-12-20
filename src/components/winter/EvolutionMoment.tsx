@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 
-import { playSound } from '@/lib/sounds';
+import { hapticsAllowed, playSound } from '@/lib/sounds';
 import React, { useEffect, useMemo } from 'react';
 import { Modal, Platform, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
@@ -41,7 +41,7 @@ function MomentBody({ stage, onDone }: { stage: 1 | 2 | 3; onDone: () => void })
     if (reduce) glow.set(withDelay(150, withTiming(0.8, { duration: 600, easing: EASE_OUT })));
     else glow.set(withDelay(150, withRepeat(withSequence(withTiming(1, { duration: 1600, easing: Easing.inOut(Easing.sin) }), withTiming(0.55, { duration: 1600, easing: Easing.inOut(Easing.sin) })), -1)));
     text.set(withDelay(700, withTiming(1, { duration: 600, easing: EASE_OUT })));
-    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    if (Platform.OS !== 'web' && hapticsAllowed()) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     playSound('reward');
   }, [rise, glow, text, reduce]);
 

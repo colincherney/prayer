@@ -51,6 +51,7 @@ import {
 } from '@/lib/prayerFeed';
 import { refreshPrayerStreakActivity } from '@/lib/prayerStreakActivity';
 import { refreshPrayerStreakWidget } from '@/lib/prayerStreakWidget';
+import { happyMoment } from '@/lib/review';
 import { supabase } from '@/lib/supabase';
 import { refreshAllEvents } from '@/lib/winterEvent';
 import { PageLoader } from '@/components/saint/PageLoader';
@@ -563,6 +564,8 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
       refreshPrayerStreakActivity(session.user.id);
       refreshPrayerStreakWidget(session.user.id);
       refreshAllEvents(true).catch(() => {});
+      // Having prayed for someone is a good moment: the App Store review box may be asked for (src/lib/review.ts).
+      happyMoment();
     }
     if (error) {
       // Roll back on failure, and let them try again

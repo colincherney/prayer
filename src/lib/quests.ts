@@ -1,14 +1,34 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
-import { Quest, QuestCategory, questsIn } from '@/lib/questPool';
+import {
+  ADDED_KEY,
+  ADDED_MAX,
+  type AddedStore,
+  dueOn,
+  type KeptPicks,
+  keptKey,
+  mergeAdded,
+  NO_ADDED,
+  PICKS_KEY,
+  readAdded,
+  readKept,
+  topOf,
+} from '@/lib/questAdditionRules';
+import { addedQuest, Quest, QuestCategory, questsIn } from '@/lib/questPool';
 import { saveToCloud } from '@/lib/cloudProgress';
 import { supabase } from '@/lib/supabase';
 
 // Daily quests from the guide, the week's journey, and the spiritual rhythm rings. Finished quests are saved through
 // public.complete_quest(), which sets the XP and the daily limits; everything else here is picked on the phone.
+//
+// The quests come from two places: the ones built into the app (src/lib/questPool.ts) and the ones the app's AI adds,
+// up to 30 a day (table public.quest_additions; the rules for the phone's copy are in src/lib/questAdditionRules.ts).
+// The added ones are fetched once a day and kept on the phone, so quests still show with no connection. A quest that
+// has been handed out today stays today's quest, whatever arrives later in the day.
 
 export const CATEGORIES: QuestCategory[] = ['prayer', 'scripture', 'service', 'daily'];
 
@@ -62,13 +82,27 @@ export type DailyQuest = Quest & { slot: QuestCategory | 'bonus' };
 /**
  * Today's four quests (one per category) and a bonus challenge. Asking the guide for "another path" bumps that slot's
  * reroll count, which picks a different quest from the same pool.
+ * `added` are the AI's quests that are due (they join the regular pools; with none, the picks are exactly what they
+ * were before there were any). `kept` are the quests already handed out today: a slot that has one keeps it.
  */
-export function pickDaily(seed: string, day: string, rerolls: Partial<Record<QuestCategory | 'bonus', number>>): DailyQuest[] {
+export function pickDaily(
+  seed: string,
+  day: string,
+  rerolls: Partial<Record<QuestCategory | 'bonus', number>>,
+  added: readonly Quest[] = [],
+  kept: KeptPicks = {},
+): DailyQuest[] {
   const regular = CATEGORIES.map(cat => {
-    const pool = questsIn(cat, 'n');
-    const q = pool[hash(`${seed}|${day}|${cat}|${rerolls[cat] ?? 0}`) % pool.length];
+    const swaps = rerolls[cat] ?? 0;
+    const had = kept[keptKey(cat, swaps)];
+    if (had) return { ...had, slot: cat };
+    const extra = added.filter(q => q.category === cat && q.tier === 'n');
+    const pool = extra.length ? [...questsIn(cat, 'n'), ...extra] : questsIn(cat, 'n');
+    const q = pool[hash(`${seed}|${day}|${cat}|${swaps}`) % pool.length];
     return { ...q, slot: cat };
   });
+  const hadBonus = kept[keptKey('bonus', rerolls.bonus ?? 0)];
+  if (hadBonus) return [...regular, { ...hadBonus, slot: 'bonus' }];
   // The bonus rotates through the categories; Sundays bring a special (S) challenge.
   const date = new Date(`${day}T12:00:00`);
   const cat = CATEGORIES[(date.getDay() + hash(seed)) % CATEGORIES.length];
@@ -78,6 +112,72 @@ export function pickDaily(seed: string, day: string, rerolls: Partial<Record<Que
   const from = preferred.length ? preferred : pool;
   const bonus = from[hash(`${seed}|${day}|bonus|${rerolls.bonus ?? 0}`) % from.length];
   return [...regular, { ...bonus, slot: 'bonus' }];
+}
+
+/* ------------------------------ the added quests ------------------------------ */
+
+/** The phone's copy of the added quests. */
+async function loadAdded(): Promise<AddedStore> {
+  try {
+    return readAdded(await AsyncStorage.getItem(ADDED_KEY));
+  } catch {
+    return NO_ADDED;
+  }
+}
+
+/** The day a fetch has been started for, so the several screens that show quests do not each fetch. */
+let fetchedFor = '';
+
+/**
+ * Once a day, fetches the quests added since the last fetch (the first time: the newest thousand) and the numbers of
+ * any that have been switched off, and saves the phone's copy. Nothing on screen changes: it is read the next time
+ * quests are loaded. Quietly does nothing with no connection, or before the table exists.
+ */
+async function refreshAdded(store: AddedStore, day: string): Promise<void> {
+  if (store.day === day || fetchedFor === day) return;
+  fetchedFor = day;
+  try {
+    const top = topOf(store);
+    let fresh = supabase.from('quest_additions').select('n, category, text, live_on').eq('live', true);
+    if (top) fresh = fresh.gt('n', top);
+    const [rows, off] = await Promise.all([
+      fresh.order('n', { ascending: false }).limit(ADDED_MAX),
+      store.list.length
+        ? supabase.from('quest_additions').select('n').eq('live', false).gte('n', store.list[0].n).limit(ADDED_MAX)
+        : Promise.resolve({ data: [] as { n: number }[], error: null }),
+    ]);
+    if (rows.error || off.error) throw rows.error ?? off.error;
+    const next = mergeAdded(store, rows.data ?? [], (off.data ?? []).map(r => r.n), day);
+    await AsyncStorage.setItem(ADDED_KEY, JSON.stringify(next));
+  } catch {
+    // try again the next time quests are opened
+    fetchedFor = '';
+  }
+}
+
+/* ------------------------------ the quests handed out today ------------------------------ */
+
+const NO_PICKS: KeptPicks = {};
+
+/** One at a time: the several screens that show quests all write to the same place. */
+let savingPicks: Promise<unknown> = Promise.resolve();
+
+/**
+ * Writes down the quests a screen has handed out today. A slot that already has a quest written down keeps that
+ * one, so whichever screen got there first decides and the others take its answer: what comes back is what stands.
+ */
+export function keepPicks(day: string, who: string, mine: KeptPicks): Promise<KeptPicks> {
+  const job = savingPicks.then(async () => {
+    const [store, raw] = await Promise.all([loadAdded(), AsyncStorage.getItem(PICKS_KEY).catch(() => null)]);
+    const saved = readKept(raw, day, store.off, who);
+    const all = { ...mine, ...saved };
+    if (Object.keys(all).length > Object.keys(saved).length) {
+      await AsyncStorage.setItem(PICKS_KEY, JSON.stringify({ day, who, picks: all }));
+    }
+    return all;
+  });
+  savingPicks = job.catch(() => {});
+  return job;
 }
 
 /* ------------------------------ weekly journeys ------------------------------ */
@@ -184,35 +284,41 @@ const ERRORS: Record<string, string> = {
 /** Today's quests, what you have finished this week, and the actions to accept, finish or swap a quest. */
 export function useQuests() {
   const { session } = useAuth();
-  const day = localDay();
-  const week = isoWeek();
   const seed = session?.user.id ?? 'guest';
+  // The day and the week as of the last load. They are read again each time the quests are loaded, never while
+  // drawing: a tab stays open for days, and the day it was first drawn on is not today for ever.
+  const [day, setDay] = useState(() => localDay());
+  const [week, setWeek] = useState(() => isoWeek());
 
   const [completions, setCompletions] = useState<Completion[]>([]);
   const [accepted, setAccepted] = useState<string[]>([]);
   const [rerolls, setRerolls] = useState<Partial<Record<QuestCategory | 'bonus', number>>>({});
+  // The AI's quests that are due today, and the quests already handed out today (read from the phone).
+  const [added, setAdded] = useState<Quest[]>([]);
+  // Whose they are and which day they are for is kept with them: another account's or another day's are not used.
+  const [keptFor, setKeptFor] = useState<{ who: string; day: string; picks: KeptPicks }>({ who: '', day: '', picks: NO_PICKS });
+  const settled = keptFor.who === seed && keptFor.day === day;
+  const kept = settled ? keptFor.picks : NO_PICKS;
   const [loaded, setLoaded] = useState(false);
   const loadId = useRef(0);
+  const onScreen = useRef(false);
 
   const load = useCallback(async () => {
-    // Without a session the quests still show; they just can't be saved yet.
-    if (!session) {
-      setLoaded(true);
-      return;
-    }
     const id = ++loadId.current;
-    const since = localDay(weekStart());
-    const [{ data }, acc, rr] = await Promise.all([
-      supabase
-        .from('quest_completions')
-        .select('quest_id, category, tier, xp, day')
-        .eq('user_id', session.user.id)
-        .or(`day.gte.${since},quest_id.eq.j:${week}`),
-      AsyncStorage.getItem(acceptedKey(day)).catch(() => null),
-      AsyncStorage.getItem(rerollKey(day)).catch(() => null),
+    const today = localDay();
+    const thisWeek = isoWeek();
+    const [store, picks, acc, rr] = await Promise.all([
+      loadAdded(),
+      AsyncStorage.getItem(PICKS_KEY).catch(() => null),
+      AsyncStorage.getItem(acceptedKey(today)).catch(() => null),
+      AsyncStorage.getItem(rerollKey(today)).catch(() => null),
     ]);
     if (id !== loadId.current) return;
-    setCompletions((data ?? []) as Completion[]);
+    // Everything that depends on the day changes together, so a new day never shows with yesterday's choices.
+    setDay(today);
+    setWeek(thisWeek);
+    setAdded(dueOn(store, today).map(q => addedQuest(q.n, q.category, q.text)));
+    setKeptFor({ who: seed, day: today, picks: readKept(picks, today, store.off, seed) });
     try {
       setAccepted(acc ? JSON.parse(acc) : []);
       setRerolls(rr ? JSON.parse(rr) : {});
@@ -220,19 +326,69 @@ export function useQuests() {
       setAccepted([]);
       setRerolls({});
     }
+    refreshAdded(store, today);
+    // Without a session the quests still show; they just can't be saved yet.
+    if (!session) {
+      setLoaded(true);
+      return;
+    }
+    const since = localDay(weekStart());
+    const { data, error } = await supabase
+      .from('quest_completions')
+      .select('quest_id, category, tier, xp, day')
+      .eq('user_id', session.user.id)
+      .or(`day.gte.${since},quest_id.eq.j:${thisWeek}`);
+    if (id !== loadId.current) return;
+    // With no connection, what is already shown stays: a finished quest does not go back to "not done".
+    if (!error) setCompletions((data ?? []) as Completion[]);
     setLoaded(true);
-  }, [session, day, week]);
+  }, [session, seed]);
 
   useFocusEffect(
     useCallback(() => {
+      onScreen.current = true;
       load();
       return () => {
+        onScreen.current = false;
         loadId.current += 1;
       };
     }, [load]),
   );
 
-  const quests = useMemo(() => pickDaily(seed, day, rerolls), [seed, day, rerolls]);
+  // Coming back to the app on a later day with this screen still showing: nothing focuses it again, so it is loaded
+  // again here.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'active' && onScreen.current && localDay() !== day) load();
+    });
+    return () => sub.remove();
+  }, [load, day]);
+
+  const quests = useMemo(() => pickDaily(seed, day, rerolls, added, kept), [seed, day, rerolls, added, kept]);
+
+  // What has been handed out today is written down, so it is still today's quest after new ones arrive. The several
+  // screens that show quests agree through what is written: this one takes back whatever now stands.
+  useEffect(() => {
+    if (!loaded || !settled) return;
+    const mine: KeptPicks = { ...kept };
+    let grew = false;
+    for (const { slot, ...quest } of quests) {
+      const key = keptKey(slot, rerolls[slot] ?? 0);
+      if (mine[key]) continue;
+      mine[key] = quest;
+      grew = true;
+    }
+    if (!grew) return;
+    let live = true;
+    keepPicks(day, seed, mine)
+      .then(picks => {
+        if (live) setKeptFor({ who: seed, day, picks });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [loaded, settled, quests, kept, rerolls, day, seed]);
 
   const today = useMemo(() => completions.filter(c => c.day === day), [completions, day]);
   const statusOf = useCallback(

@@ -43,6 +43,8 @@ import {
 import {
   ArrowIcon,
   BellIcon,
+  HeartIcon,
+  PenIcon,
   PrayingIcon,
   ShieldIcon,
   SparkleIcon,
@@ -53,11 +55,12 @@ import { LegalLinks } from '@/components/saint/LegalLinks';
 import { HiddenPeopleRow } from '@/components/saint/HiddenPeopleRow';
 import { PageAmbience } from '@/components/saint/PageAmbience';
 import { authHaptic } from '@/components/saint/authHaptics';
-import { setEffectsOn, setMusicOn, useSoundSettings } from '@/lib/sounds';
+import { setEffectsOn, setHapticsOn, setMusicOn, useSoundSettings } from '@/lib/sounds';
 import { DURATION, EASE_OUT, enterUp } from '@/components/saint/motion';
 import { FONTS, mixColors, Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
+import { openReviewPage } from '@/lib/review';
 import { saveToCloud, useCloudVersion } from '@/lib/cloudProgress';
 import { afterLaunch } from '@/lib/launch';
 import { LOCAL_KEYS, readForUser, readLocal, writeForUser, writeLocal } from '@/lib/localCache';
@@ -68,6 +71,7 @@ import { stripUnowned, useOwned } from '@/lib/store';
 import { useTrinkets } from '@/lib/trinkets';
 import { latestDropDay, patchNotesSeenDay } from '@/lib/drops';
 import { useEvents } from '@/lib/winterEvent';
+import { trinketsRoute, useFlag } from '@/experiments/flags';
 
 const TAB_BAR_SPACE = 92;
 /** Space between the header and the top of the medallion. */
@@ -251,7 +255,9 @@ function MeContent() {
   const { trinkets, currentStreak } = useTrinkets();
   const accountLevel = useAccountLevel();
   const streakUserId = Platform.OS === 'ios' ? session?.user.id : undefined;
-  const StreakChip = streakUserId ? Pressable : View;
+  // Labs: with the streak fire on, the chip opens the fireplace everywhere (it links on to the Live Activity on iOS).
+  const streakFire = useFlag('streakFire');
+  const StreakChip = streakUserId || streakFire ? Pressable : View;
   const pageW = Math.min(screenW, 500);
   const actionSizing = { flexBasis: ACTION_MIN_WIDTH * fontScale };
   const frameW = pageW - ARCH_MARGIN * 2;
@@ -353,13 +359,21 @@ function MeContent() {
       {decorating ? null : <FocusedOnly><PageAmbience name={themeName} /></FocusedOnly>}
       <View style={styles.header}>
         <View style={styles.titleBlock}>
-          <Text accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.title}>
+          {/* Hidden: a long press opens Labs, the overnight experiments (src/experiments/flags.ts). */}
+          <Text accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.title}
+            onLongPress={() => router.push('/labs' as never)}>
             Saint <Text style={styles.titleAccent}>Central</Text>
           </Text>
           <Squiggle color={theme.accent} w={140} waves={11} />
         </View>
         <View style={styles.headerMeta}>
-          <StreakChip style={styles.streak} {...(streakUserId ? {
+          <StreakChip style={styles.streak} {...(streakFire ? {
+            accessibilityRole: 'button',
+            accessibilityLabel: `${currentStreak}-day prayer streak`,
+            accessibilityHint: 'Opens your streak fire',
+            hitSlop: 8,
+            onPress: () => router.push('/labs/fire' as never),
+          } : streakUserId ? {
             accessibilityRole: 'button',
             accessibilityLabel: `${currentStreak}-day prayer streak`,
             accessibilityHint: 'Manage your prayer streak Live Activity',
@@ -368,7 +382,7 @@ function MeContent() {
           } : {})}>
             <StreakFlame />
             <Text style={styles.metaText}>{currentStreak} day streak</Text>
-            {streakUserId ? <ArrowIcon size={9} color={theme.inkSoft} /> : null}
+            {streakUserId || streakFire ? <ArrowIcon size={9} color={theme.inkSoft} /> : null}
           </StreakChip>
           {/* The account's own level: everything earned with every companion, all together. */}
           {accountLevel ? (
@@ -401,7 +415,7 @@ function MeContent() {
           <View style={styles.below}>
             <Animated.View entering={reducedMotion ? undefined : enterUp(1)}
               onLayout={e => setBelowH(e.nativeEvent.layout.height)} style={styles.content}>
-              <KeepsakeShelf trinkets={trinkets} onOpen={() => router.push('/trinkets')} />
+              <KeepsakeShelf trinkets={trinkets} onOpen={() => router.push(trinketsRoute())} />
               <View style={styles.actions}>
                 <NookButton onPress={() => setDecorating(true)} disabled={!ownedLoaded}
                   accessibilityLabel="Decorate your Prayer Nook" style={[styles.action, actionSizing, styles.primaryAction]}>
@@ -478,6 +492,24 @@ function MeContent() {
               </View>
               <ArrowIcon size={15} color={theme.inkSoft} />
             </NookButton>
+            <NookButton onPress={() => go({ pathname: '/labs/postcards', params: { send: '1' } })} accessibilityRole="link" style={styles.settingsRow}>
+              <PenIcon size={18} color={theme.inkSoft} />
+              <View style={styles.linkCopy}>
+                <Text style={styles.rowTitle}>Share the app with a postcard</Text>
+                <Text style={styles.rowNote}>Make a postcard your own and send it to a friend.</Text>
+              </View>
+              <ArrowIcon size={15} color={theme.inkSoft} />
+            </NookButton>
+            {Platform.OS === 'ios' ? (
+              <NookButton onPress={openReviewPage} accessibilityRole="link" style={styles.settingsRow}>
+                <HeartIcon size={18} color={theme.inkSoft} />
+                <View style={styles.linkCopy}>
+                  <Text style={styles.rowTitle}>Rate Saint Central</Text>
+                  <Text style={styles.rowNote}>A review helps other people find the app.</Text>
+                </View>
+                <ArrowIcon size={15} color={theme.inkSoft} />
+              </NookButton>
+            ) : null}
             {isGuest ? (
               <View style={styles.guestNotice}>
                 <Text style={styles.guestNoticeText}>You&apos;re here anonymously. Create an account to keep your prayers and progress safe when you sign out.</Text>
@@ -499,9 +531,17 @@ function MeContent() {
               <StarIcon size={18} color={theme.inkSoft} />
               <View style={styles.linkCopy}>
                 <Text style={styles.rowTitle}>Music</Text>
-                <Text style={styles.rowNote}>Quiet music while the app is open.</Text>
+                <Text style={styles.rowNote}>Quiet music while the app is open. Some prayer screens have their own music button too.</Text>
               </View>
               <Switch accessibilityLabel="Music" value={sound.music} onValueChange={setMusicOn} trackColor={{ true: theme.accent }} />
+            </View>
+            <View style={styles.settingsRow}>
+              <BellIcon size={18} color={theme.inkSoft} />
+              <View style={styles.linkCopy}>
+                <Text style={styles.rowTitle}>Haptics</Text>
+                <Text style={styles.rowNote}>Small taps you can feel when you press, pray and move a bead.</Text>
+              </View>
+              <Switch accessibilityLabel="Haptics" value={sound.haptics} onValueChange={setHapticsOn} trackColor={{ true: theme.accent }} />
             </View>
             {!isGuest && session?.user.email ? (
               <View style={styles.settingsRow}>
