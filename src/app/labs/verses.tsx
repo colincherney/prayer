@@ -2,8 +2,13 @@
 // verse; tap them back in, in order, from the tiles below. Each time you finish a verse, more words go missing next
 // time, until you can write the whole thing from nothing. Your companion hops when you get one right. KJV, kept on
 // this phone.
+//
+// The verses are the short ones in the verse bank (src/experiments/verses/bank.ts, over four hundred). You are offered
+// one new verse at a time: a different one each day, and "A different verse" goes on to the next. The whole bank
+// goes by before a verse is offered twice, and a verse you have started or kept is never offered as new.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -23,22 +28,14 @@ import { useTheme } from '@/components/saint/theme';
 import { hash01 } from '@/experiments/candles/service';
 import { parseSaved, savedCounts } from '@/experiments/saved';
 import { LabPage, LF } from '@/experiments/ui';
+import { readTurn, stepOn, turnToday, type Turn } from '@/experiments/verses/pick';
+// Which verse is offered, and the keys it is kept under, are shared with the Quests page (verses/today.ts).
+import { offered, PROGRESS_KEY as KEY, STAGES, TODAY_KEY, TURN_KEY, VERSES, type Verse } from '@/experiments/verses/today';
+import { router } from '@/lib/nav';
+import { localDay } from '@/lib/quests';
+import { happyMoment } from '@/lib/review';
 
-type Verse = { ref: string; text: string };
-const VERSES: Verse[] = [
-  { ref: 'Psalm 23:1', text: 'The LORD is my shepherd; I shall not want.' },
-  { ref: 'Psalm 46:10', text: 'Be still, and know that I am God.' },
-  { ref: '1 John 4:19', text: 'We love him, because he first loved us.' },
-  { ref: 'Psalm 119:105', text: 'Thy word is a lamp unto my feet, and a light unto my path.' },
-  { ref: 'Psalm 118:24', text: 'This is the day which the LORD hath made; we will rejoice and be glad in it.' },
-  { ref: 'Philippians 4:13', text: 'I can do all things through Christ which strengtheneth me.' },
-  { ref: 'John 14:27', text: 'Peace I leave with you, my peace I give unto you.' },
-  { ref: 'Proverbs 3:5', text: 'Trust in the LORD with all thine heart; and lean not unto thine own understanding.' },
-  { ref: 'Matthew 11:28', text: 'Come unto me, all ye that labour and are heavy laden, and I will give you rest.' },
-  { ref: 'John 3:16', text: 'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.' },
-];
-const STAGES = 3; // after three clean rounds a verse is kept
-const KEY = 'saint.labs.verses';
+const AT = new Map(VERSES.map((v, i) => [v.ref, i]));
 
 const words = (t: string) => t.split(' ');
 const bare = (w: string) => w.replace(/[^A-Za-z']/g, '').toLowerCase();
@@ -86,8 +83,10 @@ function Game({ verse, stage, round, onDone }: { verse: Verse; stage: number; ro
   // The missing words plus two decoys from other verses, shuffled.
   const tiles = useMemo(() => {
     const needed = blanks.map(i => ({ word: bare(ws[i]), key: `n${i}` }));
-    const others = VERSES.filter(v => v !== verse).flatMap(v => words(v.text).map(bare)).filter(w => w.length > 3 && !needed.some(n => n.word === w));
-    const decoys = [0, 1].map(k => ({ word: others[Math.floor(hash01(round * 3 + k * 11 + stage) * others.length)], key: `d${k}` }));
+    const at = AT.get(verse.ref) ?? 0;
+    const near = [1, 2, 3, 4, 5, 6].map(k => VERSES[(at + k * 37) % VERSES.length]).filter(v => v.ref !== verse.ref);
+    const others = near.flatMap(v => words(v.text).map(bare)).filter(w => w.length > 3 && !needed.some(n => n.word === w));
+    const decoys = (others.length ? [0, 1] : []).map(k => ({ word: others[Math.floor(hash01(round * 3 + k * 11 + stage) * others.length)], key: `d${k}` }));
     return [...needed, ...decoys].sort((a, b) => hash01(a.key.length * 13 + a.word.length * 3.1 + round) - hash01(b.key.length * 13 + b.word.length * 3.1 + round));
   }, [blanks, ws, verse, round, stage]);
   const [used, setUsed] = useState<Set<string>>(new Set());
@@ -158,9 +157,37 @@ export default function VerseMemory() {
   const [progress, setProgress] = useState<Record<string, number>>({});
   const [playing, setPlaying] = useState<Verse | null>(null);
   const [round, setRound] = useState(0);
+  const [turn, setTurn] = useState<Turn | null>(null);
+  // Coming from the Quests page's verse of the day, the game opens straight on that verse, once how far you had
+  // got with it has been read.
+  const learn = useLocalSearchParams<{ learn?: string }>()?.learn;
+  useEffect(() => {
+    const asked = learn ? VERSES.find(v => v.ref === learn) : undefined;
+    if (!asked) return;
+    let live = true;
+    AsyncStorage.getItem(KEY)
+      .then(v => {
+        if (!live) return;
+        setProgress(savedCounts(parseSaved(v)));
+        setPlaying(asked);
+      })
+      .catch(() => live && setPlaying(asked));
+    return () => {
+      live = false;
+    };
+  }, [learn]);
 
   useEffect(() => {
     AsyncStorage.getItem(KEY).then(v => setProgress(savedCounts(parseSaved(v)))).catch(() => {});
+    // where this phone has got to in the bank: a new day moves on by one
+    const today = localDay();
+    AsyncStorage.getItem(TURN_KEY)
+      .then(v => {
+        const now = turnToday(readTurn(parseSaved(v)), today);
+        setTurn(now);
+        AsyncStorage.setItem(TURN_KEY, JSON.stringify(now)).catch(() => {});
+      })
+      .catch(() => setTurn(turnToday(null, today)));
   }, []);
 
   const save = (p: Record<string, number>) => {
@@ -168,7 +195,11 @@ export default function VerseMemory() {
     AsyncStorage.setItem(KEY, JSON.stringify(p)).catch(() => {});
   };
 
-  const kept = VERSES.filter(v => (progress[v.ref] ?? 0) >= STAGES).length;
+  const started = VERSES.filter(v => (progress[v.ref] ?? 0) > 0);
+  const learning = started.filter(v => progress[v.ref] < STAGES);
+  const keptList = started.filter(v => progress[v.ref] >= STAGES);
+  const kept = keptList.length;
+  const fresh = turn ? offered(turn, progress) : null;
 
   if (playing) {
     const stage = progress[playing.ref] ?? 0;
@@ -183,8 +214,14 @@ export default function VerseMemory() {
             // A clean round moves the verse on; any round with a slip stays at the same stage.
             const next = clean ? Math.min(STAGES, stage + 1) : stage;
             save({ ...progress, [playing.ref]: next });
+            // for the Quests page: which verse was worked on today, and how far it got
+            AsyncStorage.setItem(TODAY_KEY, JSON.stringify({ day: localDay(), ref: playing.ref, rounds: next })).catch(() => {});
             setRound(r => r + 1);
-            if (next >= STAGES && stage < STAGES) setPlaying(null);
+            if (next >= STAGES && stage < STAGES) {
+              setPlaying(null);
+              // a verse learned is a good moment: the App Store review box may be asked for (src/lib/review.ts)
+              happyMoment();
+            }
           }}
         />
         <View style={{ paddingHorizontal: 22, marginTop: 26 }}>
@@ -197,32 +234,82 @@ export default function VerseMemory() {
   }
 
   return (
-    <LabPage title="Hide it in your heart" subtitle={`Learn a verse in three rounds, a few more words missing each time. ${kept} of ${VERSES.length} kept.`}>
+    <LabPage title="Hide it in your heart" subtitle={`Learn a verse in three rounds, a few more words missing each time. ${kept} kept so far, out of ${VERSES.length}.`}>
       <ScrollView scrollEnabled={false} contentContainerStyle={{ paddingHorizontal: 22, marginTop: 18, gap: 10 }}>
-        {VERSES.map((v, i) => {
-          const s = progress[v.ref] ?? 0;
-          return (
-            <Animated.View key={v.ref} entering={FadeInDown.delay(i * 30).duration(240)}>
+        {fresh ? (
+          <Animated.View key={fresh.ref} entering={FadeIn.duration(240)} style={[styles.fresh, { backgroundColor: theme.surface, borderColor: theme.accent }]}>
+            <Text style={[styles.label, { color: theme.accent }]}>A NEW VERSE</Text>
+            <Text style={[styles.freshText, { color: theme.ink }]}>{fresh.text}</Text>
+            <Text style={[styles.ref, { color: theme.muted, marginTop: 10 }]}>{fresh.ref}</Text>
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
               <PressScale
                 accessibilityRole="button"
-                accessibilityLabel={`${v.ref}, ${s >= STAGES ? 'kept' : `${s} of ${STAGES} rounds`}`}
-                onPress={() => setPlaying(v)}
-                style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.line }]}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.rowRef, { color: theme.ink }]}>{v.ref}</Text>
-                  <Text numberOfLines={1} style={[styles.rowText, { color: theme.inkSoft }]}>
-                    {s >= STAGES ? v.text : `${words(v.text).slice(0, 3).join(' ')} …`}
-                  </Text>
-                </View>
-                <View style={{ flexDirection: 'row', gap: 4 }}>
-                  {Array.from({ length: STAGES }, (_, k) => (
-                    <View key={k} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: k < s ? theme.accent : theme.line }} />
-                  ))}
-                </View>
+                accessibilityLabel={`Learn ${fresh.ref}`}
+                onPress={() => setPlaying(fresh)}
+                style={[styles.primary, { backgroundColor: theme.accent }]}>
+                <Text style={[styles.primaryText, { color: theme.bg }]}>Learn it</Text>
               </PressScale>
-            </Animated.View>
-          );
-        })}
+              <PressScale
+                haptic="select"
+                accessibilityRole="button"
+                accessibilityLabel="A different verse"
+                onPress={() => {
+                  if (!turn) return;
+                  const next = stepOn(turn);
+                  setTurn(next);
+                  AsyncStorage.setItem(TURN_KEY, JSON.stringify(next)).catch(() => {});
+                }}
+                style={[styles.secondary, { borderColor: theme.line, flex: 1 }]}>
+                <Text style={[styles.secondaryText, { color: theme.inkSoft }]}>A different verse</Text>
+              </PressScale>
+            </View>
+          </Animated.View>
+        ) : null}
+        {[
+          { title: 'Still learning', list: learning },
+          { title: 'Kept', list: keptList },
+        ].map(group =>
+          group.list.length ? (
+            <View key={group.title} style={{ gap: 10, marginTop: 12 }}>
+              <Text style={[styles.label, { color: theme.muted }]}>{group.title.toUpperCase()}</Text>
+              {group.list.map((v, i) => {
+                const s = progress[v.ref] ?? 0;
+                return (
+                  <Animated.View key={v.ref} entering={FadeInDown.delay(Math.min(i, 8) * 30).duration(240)}>
+                    <PressScale
+                      accessibilityRole="button"
+                      accessibilityLabel={`${v.ref}, ${s >= STAGES ? 'kept' : `${s} of ${STAGES} rounds`}`}
+                      onPress={() => setPlaying(v)}
+                      style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.rowRef, { color: theme.ink }]}>{v.ref}</Text>
+                        <Text numberOfLines={1} style={[styles.rowText, { color: theme.inkSoft }]}>
+                          {s >= STAGES ? v.text : `${words(v.text).slice(0, 3).join(' ')} …`}
+                        </Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', gap: 4 }}>
+                        {Array.from({ length: STAGES }, (_, k) => (
+                          <View key={k} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: k < s ? theme.accent : theme.line }} />
+                        ))}
+                      </View>
+                    </PressScale>
+                  </Animated.View>
+                );
+              })}
+            </View>
+          ) : null,
+        )}
+        <PressScale
+          haptic="select"
+          accessibilityRole="link"
+          accessibilityLabel="Today’s quests"
+          onPress={() => router.push('/quests')}
+          style={[styles.row, { backgroundColor: 'transparent', borderColor: theme.line, marginTop: 12 }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.rowRef, { color: theme.ink }]}>Today’s quests</Text>
+            <Text style={[styles.rowText, { color: theme.inkSoft }]}>Your verse of the day waits there too.</Text>
+          </View>
+        </PressScale>
       </ScrollView>
     </LabPage>
   );
@@ -242,6 +329,11 @@ const styles = StyleSheet.create({
   rowRef: { fontFamily: LF.semi, fontSize: 16 },
   rowText: { fontFamily: LF.medium, fontSize: 13.5, marginTop: 3 },
   secondary: { borderWidth: 1, borderRadius: 999, paddingVertical: 13, alignItems: 'center' },
+  primary: { borderRadius: 999, paddingVertical: 13, paddingHorizontal: 22, alignItems: 'center' },
+  primaryText: { fontFamily: LF.semi, fontSize: 15 },
+  fresh: { borderRadius: 22, borderWidth: 1.5, padding: 20 },
+  freshText: { fontFamily: LF.medium, fontSize: 18, lineHeight: 26, marginTop: 8 },
+  label: { fontFamily: LF.semi, fontSize: 11.5, letterSpacing: 1.2 },
   secondaryText: { fontFamily: LF.semi, fontSize: 15 },
 });
 

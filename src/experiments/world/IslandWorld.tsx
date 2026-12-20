@@ -4,7 +4,7 @@
 // leaves the bottom of the screen, so it is one tap away from anywhere.
 // Tap a building to see what it is; tap it again, or its card, to go. The names across the top jump to a district
 // and follow you as you scroll. Your companion walks the stepping stones to whatever you are looking at.
-// Places that keep a day (quests, bell, camp, jar, Advent, slow reading, postcards) show a gold mark while they
+// Places that keep a day (quests, bell, jar, slow reading, postcards) show a gold mark while they
 // wait and a tick once done; a district's name has a dot under it while anything in it waits (today.ts).
 // The island slides with the phone's own scrolling (nothing here runs on the animation thread).
 // What stands where, and every size: src/experiments/world/map.ts. The drawing: src/experiments/world/art.tsx.
@@ -27,10 +27,9 @@ import { dayKey, hourAt, type Kept, readKept } from '@/experiments/bells/hours';
 import { EventChip } from '@/experiments/EventChip';
 import { groupsRoute, othersRoute, questsRoute, shareRoute, trinketsRoute } from '@/experiments/flags';
 import { HOME, PlacePicture, PlaceSprite, ScenerySprite, SPRITE } from '@/experiments/home/art';
-import { campFor, type PlaceId } from '@/experiments/home/places';
-import { MORNING_KEY, readMornings } from '@/experiments/morning/offering';
+import { type PlaceId } from '@/experiments/home/places';
 import { KEPT_KEY, readKeptWords, readToday } from '@/experiments/reading/lectio';
-import { parseSaved, savedDays, savedList, savedNumbers } from '@/experiments/saved';
+import { parseSaved, savedDays, savedList } from '@/experiments/saved';
 import { BackButton, LF, useLabFonts } from '@/experiments/ui';
 import { router } from '@/lib/nav';
 import { localDay, useQuests } from '@/lib/quests';
@@ -121,19 +120,16 @@ function Walker({ k, stone }: { k: number; stone: number }) {
 }
 
 /** What this phone has saved about today. Kept by the screens themselves; only read here. */
-type Saved = { mornings: string[]; nights: string[]; bells: Kept; stars: number; doorOpen: boolean; read: boolean; postcard: boolean };
-const NOTHING_SAVED: Saved = { mornings: [], nights: [], bells: {}, stars: 0, doorOpen: false, read: false, postcard: false };
+type Saved = { bells: Kept; stars: number; read: boolean; postcard: boolean };
+const NOTHING_SAVED: Saved = { bells: {}, stars: 0, read: false, postcard: false };
 async function readSaved(at: Date): Promise<Saved> {
-  const rows = await AsyncStorage.multiGet([MORNING_KEY, 'saint.labs.night', 'saint.labs.bells.kept', 'saint.labs.jar', `saint.labs.advent.${at.getFullYear()}`, KEPT_KEY, 'saint.labs.postcards']);
-  const [m, n, b, j, a, r, p] = rows.map(row => parseSaved(row[1]));
+  const rows = await AsyncStorage.multiGet(['saint.labs.bells.kept', 'saint.labs.jar', KEPT_KEY, 'saint.labs.postcards']);
+  const [b, j, r, p] = rows.map(row => parseSaved(row[1]));
   const date = at.toDateString();
   const day = localDay(at);
   return {
-    mornings: readMornings(m).days,
-    nights: savedDays(n),
     bells: readKept(b),
     stars: savedList<{ at: number }>(j, s => typeof s.at === 'number' && Number.isFinite(s.at)).filter(s => new Date(s.at).toDateString() === date).length,
-    doorOpen: savedNumbers(a).includes(at.getDate()),
     read: readToday(readKeptWords(r), day),
     postcard: savedDays(p).includes(day),
   };
@@ -185,17 +181,11 @@ export function IslandWorld({ preview = false, onStory }: { preview?: boolean; o
   const hour = now.getHours();
   const bellHour = hourAt(now);
   const today: Day = {
-    day: localDay(now),
     hour,
-    month: now.getMonth(),
-    date: now.getDate(),
     questsDone,
-    mornings: saved.mornings,
-    nights: saved.nights,
     bellHour,
     bellRung: !!bellHour && saved.bells[dayKey(now)]?.[bellHour] != null,
     stars: saved.stars,
-    doorOpen: saved.doorOpen,
     read: saved.read,
     postcard: saved.postcard,
   };
@@ -206,10 +196,6 @@ export function IslandWorld({ preview = false, onStory }: { preview?: boolean; o
   const about = (id: string): { name: string; line: string; route: string } => {
     const p = PLACE[id];
     const line = waiting(id)?.line;
-    if (id === 'camp') {
-      const camp = campFor(hour, {}, true);
-      return { ...camp, line: line ?? camp.line };
-    }
     if (id === 'quests') return { name: p.name, line: line ?? p.line, route: questsRoute() };
     if (id === 'bell') return { ...p, line: line ?? p.line };
     if (id === 'fire' && currentStreak > 0) return { name: p.name, line: `${currentStreak}-day streak. Keep it lit.`, route: p.route };
@@ -322,7 +308,7 @@ export function IslandWorld({ preview = false, onStory }: { preview?: boolean; o
               <View key={p.id} pointerEvents="none" style={{ position: 'absolute', left: (n.left + n.width / 2) * k - 90, width: 180, top: n.top * k, alignItems: 'center', zIndex: 300 }}>
                 <View style={[styles.name, { height: fs + 9 }, on ? styles.nameOn : null]}>
                   <Text numberOfLines={1} style={[styles.nameText, { fontSize: fs, lineHeight: fs + 5 }, on ? { color: INK } : null]}>
-                    {p.id === 'camp' ? a.name : p.name}
+                    {p.name}
                   </Text>
                   {mark?.waiting ? <View style={styles.mark}>{mark.n ? <Text style={styles.markNum}>{mark.n}</Text> : null}</View> : null}
                   {mark && !mark.waiting ? (

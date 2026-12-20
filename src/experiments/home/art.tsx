@@ -288,20 +288,6 @@ const BUILDINGS: Record<PlaceId, () => React.ReactNode> = {
       <Circle cx={8} cy={-41} r={0.8} fill={CREAM} />
     </>
   ),
-  // Morning offering and night prayer: a tent with a lantern outside.
-  camp: () => (
-    <>
-      <Halo x={13.5} y={0} r={11} />
-      <Sh y={2} rx={18} />
-      <Polygon points="-15,0 0,7.5 0,-20" fill="#e4dccb" />
-      <Polygon points="0,7.5 15,0 0,-20" fill="#c4bba8" />
-      <Polygon points="-8.5,2.2 -3.5,4.7 -5,-9" fill="#2b2420" />
-      <Rect x={-0.7} y={-25} width={1.4} height={6} fill={TRUNK} />
-      <Polygon points="0.7,-25 6.4,-23.2 0.7,-21.4" fill="#b9473c" />
-      <Rect x={11.5} y={-4.4} width={4} height={1.6} fill={DARK} />
-      <Rect x={11} y={-3} width={5} height={7} rx={1.5} fill="#ffd27a" />
-    </>
-  ),
   // Candle wall: candles on a stone.
   candles: () => (
     <>

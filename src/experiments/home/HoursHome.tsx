@@ -1,10 +1,10 @@
 // The day home (flag hoursHome): the Home tab as the day you are in.
 // The top of the page is the sky outside as it is now (dawn, day, dusk or night), with your companion standing on
-// the hill. Under it are only the few things that belong to this part of the day: the morning offering and the
-// morning bell early, the well and the gratitude jar at dusk, night prayer and the stars late. The other three
+// the hill. Under it are only the few things that belong to this part of the day: the morning bell and the day's
+// quests early, the well and the gratitude jar at dusk, the stars and the streak fire late. The other three
 // parts of the day are one tap away, and anything this phone knows you have done today is ticked.
 // "Pray right now" and "Pray for others" stay at the foot of the page whatever the hour.
-// What goes where: src/experiments/home/hours.ts. The sky is the one from the morning offering's window.
+// What goes where: src/experiments/home/hours.ts. The sky: src/experiments/home/sky.tsx.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from 'expo-router';
@@ -26,14 +26,13 @@ import { EXPERIMENTS, groupsRoute, othersRoute, questsRoute, shareRoute, useFlag
 import { HomeHud } from '@/experiments/home/HomeHud';
 import { type BellHour, type DayState, heading, hoursLayout, type Part, PART_NAME, partAt, PARTS, type Row, rowsFor, tally } from '@/experiments/home/hours';
 import { PLACE } from '@/experiments/home/places';
-import { LAND, SKY, Sun, WindowLand, WindowSky } from '@/experiments/morning/art';
-import { MORNING_KEY, readMornings } from '@/experiments/morning/offering';
+import { LAND, SKY, Sun, WindowLand, WindowSky } from '@/experiments/home/sky';
 import { Framed, nightEdge } from '@/experiments/pray/Framed';
-import { parseSaved, savedDays, savedList, savedNumbers } from '@/experiments/saved';
+import { parseSaved, savedList } from '@/experiments/saved';
 import { LF, useLabFonts } from '@/experiments/ui';
 import { router } from '@/lib/nav';
 import { usePetProgress } from '@/lib/pet';
-import { localDay, useQuests } from '@/lib/quests';
+import { useQuests } from '@/lib/quests';
 import { useTrinkets } from '@/lib/trinkets';
 
 const NAVY = '#1F2A44';
@@ -41,21 +40,17 @@ const INK = '#2B2420';
 /** Where the far chapel stands in this page's sky: right of the companion, clear of the trees. */
 const CHAPEL = { x: 0.66, y: 0.695 };
 
-type Saved = { mornings: string[]; nights: string[]; bells: Partial<Record<BellHour, number>>; stars: number; doorOpen: boolean };
-const NOTHING_SAVED: Saved = { mornings: [], nights: [], bells: {}, stars: 0, doorOpen: false };
+type Saved = { bells: Partial<Record<BellHour, number>>; stars: number };
+const NOTHING_SAVED: Saved = { bells: {}, stars: 0 };
 
 /** What this phone has kept about today, read from the screens that keep it. */
 async function readToday(now: Date): Promise<Saved> {
-  const keys = [MORNING_KEY, 'saint.labs.night', 'saint.labs.bells.kept', 'saint.labs.jar', `saint.labs.advent.${now.getFullYear()}`];
-  const rows = await AsyncStorage.multiGet(keys);
-  const [m, n, b, j, a] = rows.map(r => parseSaved(r[1]));
+  const rows = await AsyncStorage.multiGet(['saint.labs.bells.kept', 'saint.labs.jar']);
+  const [b, j] = rows.map(r => parseSaved(r[1]));
   const today = now.toDateString();
   return {
-    mornings: readMornings(m).days,
-    nights: savedDays(n),
     bells: readKept(b)[dayKey(now)] ?? {},
     stars: savedList<{ at: number }>(j, s => typeof s.at === 'number' && Number.isFinite(s.at)).filter(s => new Date(s.at).toDateString() === today).length,
-    doorOpen: savedNumbers(a).includes(now.getDate()),
   };
 }
 
@@ -169,18 +164,11 @@ export function HoursHome({ preview = false }: { preview?: boolean }) {
   const L = hoursLayout({ w: W, h: H, top: insets.top, bottom: insets.bottom, preview });
   const questsDone = quests.quests.filter(q => q.slot !== 'bonus' && quests.statusOf(q) === 'done').length;
   const today: DayState = {
-    day: localDay(now),
-    hour,
-    month: now.getMonth(),
-    date: now.getDate(),
     questsDone,
     streak: currentStreak,
-    mornings: saved.mornings,
-    nights: saved.nights,
     bells: saved.bells,
     bellOpen: hourAt(now),
     stars: saved.stars,
-    doorOpen: saved.doorOpen,
   };
   const routes = { quests: questsRoute(), share: shareRoute(), groups: groupsRoute() };
   const rowsOf = (p: Part): Row[] => rowsFor(p, EXPERIMENTS, flags, preview, today, routes);

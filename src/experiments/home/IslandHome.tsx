@@ -2,9 +2,10 @@
 // The chapel at the back is "Pray right now"; the lantern line is praying for others; the post box takes a request;
 // there is a lectern for the Bible, cottages for groups, a signpost for the day's quests, a desk for the journal, a
 // house for the pals and a hut for the Prayer Nook. Labs features that are switched on get a place of their own
-// (the bell, the well, the fire, the garden, the telescope, the tent, the candles); the rest are behind "More".
+// (the bell, the well, the fire, the garden, the telescope, the candles); the rest are behind "More".
 // Tap a place to see what it is; tap it again, its name, or the card underneath, to go. With nothing picked, the
-// card points at the one thing that suits the hour. Your companion walks the stepping stones.
+// card points at the day's quests, or at someone waiting for prayer once they are done. Your companion walks the
+// stepping stones.
 // The island is drawn larger than the screen and you drag it about to look around (the phone's own scrolling, so
 // nothing here runs on the animation thread); the round button at its foot shows the whole island at once instead.
 // What stands where, and every size: src/experiments/home/places.ts. The drawing: src/experiments/home/art.tsx.
@@ -30,7 +31,6 @@ import { HOME, Land, PlacePicture, PlaceSprite, ScenerySprite, Sea, SEA_PAD, SPR
 import { HomeHud } from '@/experiments/home/HomeHud';
 import {
   BTN_H,
-  campFor,
   CARD_H,
   centreOn,
   depthOf,
@@ -51,12 +51,11 @@ import {
   WALK,
 } from '@/experiments/home/places';
 import { LabPicture } from '@/experiments/labPictures';
-import { MORNING_KEY, readMornings } from '@/experiments/morning/offering';
-import { parseSaved, savedDays } from '@/experiments/saved';
+import { parseSaved } from '@/experiments/saved';
 import { LF, useLabFonts } from '@/experiments/ui';
 import { router } from '@/lib/nav';
 import { usePetProgress } from '@/lib/pet';
-import { localDay, useQuests } from '@/lib/quests';
+import { useQuests } from '@/lib/quests';
 import { useTrinkets } from '@/lib/trinkets';
 
 const CREAM_SOFT = 'rgba(242,233,216,0.72)';
@@ -111,10 +110,10 @@ function Mark({ id, n, k }: { id: PlaceId; n?: number; k: number }) {
   );
 }
 
-/** What this phone has saved about today's offering, night prayer and bell. Kept by those screens; only read here. */
-type Saved = { mornings: string[]; nights: string[]; bells: Kept };
-const NOTHING_SAVED: Saved = { mornings: [], nights: [], bells: {} };
-const KEYS = [MORNING_KEY, 'saint.labs.night', 'saint.labs.bells.kept', VIEW_KEY];
+/** What this phone has saved about today's bell. Kept by the bell's screen; only read here. */
+type Saved = { bells: Kept };
+const NOTHING_SAVED: Saved = { bells: {} };
+const KEYS = ['saint.labs.bells.kept', VIEW_KEY];
 
 type Scroller = React.RefObject<React.ComponentRef<typeof ScrollView> | null>;
 
@@ -213,10 +212,9 @@ export function IslandHome({ preview = false }: { preview?: boolean }) {
       AsyncStorage.multiGet(KEYS)
         .then(rows => {
           if (!live) return;
-          const [m, n, b] = rows.map(r => parseSaved(r[1]));
-          setSaved({ mornings: readMornings(m).days, nights: savedDays(n), bells: readKept(b) });
+          setSaved({ bells: readKept(parseSaved(rows[0]?.[1])) });
           setNow(new Date());
-          const left = rows[3]?.[1];
+          const left = rows[1]?.[1];
           setView(was => was ?? (left === 'close' || left === 'whole' ? left : 'unset'));
         })
         .catch(() => setView(was => was ?? 'unset'));
@@ -232,11 +230,7 @@ export function IslandHome({ preview = false }: { preview?: boolean }) {
   const hour = now.getHours();
   const bellHour = hourAt(now);
   const today = {
-    day: localDay(now),
-    hour,
     questsDone,
-    mornings: saved.mornings,
-    nights: saved.nights,
     bellHour,
     bellRung: !!bellHour && saved.bells[dayKey(now)]?.[bellHour] != null,
   };
@@ -248,10 +242,6 @@ export function IslandHome({ preview = false }: { preview?: boolean }) {
   const about = (id: PlaceId): { name: string; line: string; route: string } => {
     const p = PLACE[id];
     const line = statusOf(id, today, flags, preview)?.line;
-    if (id === 'camp') {
-      const camp = campFor(hour, flags, preview);
-      return { ...camp, line: line ?? camp.line };
-    }
     if (id === 'quests') return { name: p.name, line: line ?? p.line, route: questsRoute() };
     if (id === 'bell') return { ...p, line: line ?? p.line };
     if (id === 'fire' && currentStreak > 0) return { name: p.name, line: `${currentStreak}-day streak. Keep it lit.`, route: p.route };
@@ -290,7 +280,7 @@ export function IslandHome({ preview = false }: { preview?: boolean }) {
     AsyncStorage.setItem(VIEW_KEY, next).catch(() => {});
   };
 
-  const shown = picked ?? suggest(hour, questsDone, flags, preview, today);
+  const shown = picked ?? suggest(questsDone);
   const info = about(shown);
   const tagAt = picked ? tileXY(PLACE[picked].r, PLACE[picked].c) : null;
   // the name over a roof stays inside what the window can reach
@@ -404,7 +394,7 @@ export function IslandHome({ preview = false }: { preview?: boolean }) {
         ) : null}
       </View>
 
-      {/* under the island: the place you picked, or the one that suits the hour, and the two things the app is for */}
+      {/* under the island: the place you picked, or the one to go to next, and the two things the app is for */}
       <View style={{ position: 'absolute', left: 0, right: 0, top: L.viewH, paddingHorizontal: 16, paddingTop: 10, gap: 10 }}>
         <PressScale accessibilityRole="button" accessibilityLabel={`${picked ? '' : 'Right now: '}${info.name}. ${info.line}`} onPress={() => go(shown)} style={styles.card}>
           <PlacePicture id={shown} size={60} />

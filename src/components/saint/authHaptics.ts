@@ -9,7 +9,7 @@ import {
 } from 'expo-haptics';
 import { Platform } from 'react-native';
 
-import { playSound } from '@/lib/sounds';
+import { hapticsAllowed, playSound } from '@/lib/sounds';
 
 const ANDROID_EFFECTS = {
   press: AndroidHaptics.Virtual_Key,
@@ -21,9 +21,11 @@ const ANDROID_EFFECTS = {
 /**
  * A tap the hand can feel, and the sound that goes with it (see lib/sounds.ts): this is how the whole app gets its
  * sound effects. `sound` false is for callers that make a sound of their own (the story game).
+ * The tap is skipped when haptics are switched off on the Me tab; the sound has its own switch and still plays.
  */
 export function authHaptic(effect: keyof typeof ANDROID_EFFECTS, sound = true) {
   if (sound) playSound(effect === 'press' ? 'tap' : effect);
+  if (!hapticsAllowed()) return;
   const feedback = Platform.OS === 'android'
     ? performAndroidHapticsAsync(ANDROID_EFFECTS[effect])
     : effect === 'select'
@@ -42,6 +44,7 @@ function safely(feedback: Promise<unknown>) {
 
 /** The softest touch: a card settling, a thumb crossing a line. */
 export function softHaptic() {
+  if (!hapticsAllowed()) return;
   safely(Platform.OS === 'android'
     ? performAndroidHapticsAsync(AndroidHaptics.Clock_Tick)
     : impactAsync(ImpactFeedbackStyle.Soft));
@@ -53,6 +56,7 @@ export function softHaptic() {
  */
 export function prayerHaptic(sound = true) {
   if (sound) playSound('candle');
+  if (!hapticsAllowed()) return;
   if (Platform.OS === 'android') {
     safely(performAndroidHapticsAsync(AndroidHaptics.Confirm));
     return;
@@ -70,6 +74,7 @@ export function gameHaptic(kind: string) {
   if (kind === 'pray') return prayerHaptic(false);
   if (kind === 'soft') return softHaptic();
   if (kind === 'press') return authHaptic('press', false);
+  if (!hapticsAllowed()) return;
   if (Platform.OS === 'android') {
     const effect =
       kind === 'tick' || kind === 'type' || kind === 'step' ? AndroidHaptics.Clock_Tick

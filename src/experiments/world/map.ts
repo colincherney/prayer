@@ -124,7 +124,7 @@ export const PLACES: WorldPlace[] = [
   place('candles', 8, 0, { name: 'Candle wall', line: 'Light a candle and say why.', route: '/labs/candles', flag: 'candleWall', art: 'home', tall: 40 }),
   place('bible', 11, -3, { name: 'Bible', line: 'Open the Scriptures.', route: '/bible', art: 'home', tall: 40 }),
   place('verses', 11, 3, { name: 'Learn a verse', line: 'Hide it in your heart, a few words at a time.', route: '/labs/verses', flag: 'verseMemory', art: 'world', tall: 44 }),
-  place('beads', 14, 0, { name: 'Prayer beads', line: 'One prayer for each bead.', route: '/labs/beads', flag: 'prayerBeads', art: 'world', tall: 46 }),
+  place('beads', 14, 0, { name: 'Prayer sets', line: 'One prayer for each bead.', route: '/labs/beads', flag: 'prayerBeads', art: 'world', tall: 46 }),
   // the village
   place('nook', 25, -3, { name: 'Prayer Nook', line: 'Your companion\u2019s room, arranged your way.', route: '/customization', art: 'home', tall: 58 }),
   place('groups', 25, 3, { name: 'Groups', line: 'Pray with the circles you belong to.', route: '/groups', art: 'home', tall: 45 }),
@@ -139,16 +139,14 @@ export const PLACES: WorldPlace[] = [
   place('garden', 52, 0, { name: 'Prayer garden', line: 'Your prayers, growing.', route: '/labs/garden', flag: 'prayerGarden', art: 'home', tall: 32 }),
   place('jar', 55, -3, { name: 'Gratitude jar', line: 'One small thing you are thankful for.', route: '/labs/jar', flag: 'gratitudeJar', art: 'world', tall: 44 }),
   place('journal', 55, 3, { name: 'Journal', line: 'Write to God, and look back on what you wrote.', route: '/biography', art: 'home', tall: 38 }),
-  place('pond', 58, 0, { name: 'Breath prayer', line: 'One short line, in and out.', route: '/labs/breath', flag: 'breathPrayer', art: 'world', tall: 24 }),
+  place('pond', 58, 0, { name: 'Meditation', line: 'One short line, in and out.', route: '/labs/breath', flag: 'breathPrayer', art: 'world', tall: 24 }),
   place('reading', 61, 3, { name: 'Slow reading', line: 'One short passage a day, read slowly.', route: '/labs/reading', flag: 'slowReading', art: 'world', tall: 52 }),
   place('hourglass', 61, -3, { name: 'Sit with God', line: 'Turn the glass and stay until the sand runs out.', route: '/labs/hourglass', flag: 'hourglass', art: 'world', tall: 50 }),
   // off the long causeway: the island you build yourself
   place('islet', 68, 4, { name: 'Prayer island', line: 'An island of your own to build.', route: '/labs/island', flag: 'prayerIsland', art: 'world', tall: 44 }),
   // the shore
   place('stars', 75, -3, { name: 'Night sky', line: 'A shape is hidden in tonight\u2019s stars.', route: '/labs/sky', flag: 'nightSky', art: 'home', tall: 50 }),
-  place('advent', 75, 3, { name: 'Advent', line: 'A door for each day of December.', route: '/labs/advent', flag: 'adventCalendar', art: 'world', tall: 62 }),
   place('fire', 78, 0, { name: 'Streak fire', line: 'Each day you pray keeps it lit.', route: '/labs/fire', flag: 'streakFire', art: 'home', tall: 38 }),
-  place('camp', 81, -3, { name: 'Morning offering', line: 'Open the day with God, or close it.', route: '/labs/morning', flag: 'morningOffering', art: 'home', tall: 42 }),
   // at the end of the jetty: the ship to the story
   place('ship', 94, 2, { name: 'The Long Way Home', line: 'The story. Carry on where you left off.', route: STORY_ROUTE, art: 'world', tall: 86, half: 44 }),
 ];
@@ -165,7 +163,6 @@ export const ELSEWHERE: Record<string, string> = {
   hoursHome: 'a layout of the Home tab',
   prayShelves: 'a layout of the Pray tab',
   prayDrawer: 'a layout of the Pray tab',
-  nightPrayer: 'the camp, after dark',
   pilgrimMap: 'where Quests leads',
   lanternLake: 'where Pray for others leads',
   letterShare: 'where Share a request leads',
@@ -240,12 +237,13 @@ export const SCENERY: { piece: string; r: number; c: number }[] = [
   scenery('sunflowers', 55, -1), scenery('lily', 58, -2), scenery('rose', 58, 2), scenery('sunflowers', 61, 1),
   scenery('dove', 63, -1),
   // the shore
-  scenery('lantern', 72, -2), scenery('palm', 73, -3), scenery('palm', 81, 3), scenery('hay', 82, 2), scenery('rose', 84, -2),
+  scenery('lantern', 72, -2), scenery('palm', 73, -3), scenery('bench', 75, 3), scenery('sunflowers', 81, -3), scenery('palm', 81, 3),
+  scenery('hay', 82, 2), scenery('rose', 84, -2),
   scenery('lantern', 85, 1),
 ];
 
 /** The places that keep a day: a mark stands beside their name while something waits there (see today.ts). */
-export const MARKED: string[] = ['quests', 'bell', 'camp', 'jar', 'advent', 'reading', 'postcards'];
+export const MARKED: string[] = ['quests', 'bell', 'jar', 'reading', 'postcards'];
 /** The room the mark takes beside a name, on each side of its middle. */
 const MARK_HALF = 4;
 

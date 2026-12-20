@@ -40,14 +40,14 @@ function drawAll(world) {
     const { IslandHome } = w.load(path.join(root, 'src/experiments/home/IslandHome.tsx'));
     const { PrayShelves } = w.load(path.join(root, 'src/experiments/pray/PrayShelves.tsx'));
     const { PrayDrawer } = w.load(path.join(root, 'src/experiments/pray/PrayDrawer.tsx'));
-    const { PrayDock } = w.load(path.join(root, 'src/experiments/PrayDock.tsx'));
+    const { FeatureWheel } = w.load(path.join(root, 'src/experiments/pray/FeatureWheel.tsx'));
     const { EventChip } = w.load(path.join(root, 'src/experiments/EventChip.tsx'));
     w.render('Home tab: IslandHome', w.React.createElement(IslandHome));
     const { HoursHome } = w.load(path.join(root, 'src/experiments/home/HoursHome.tsx'));
     w.render('Home tab: HoursHome', w.React.createElement(HoursHome));
     w.render('Pray tab: PrayShelves', w.React.createElement(PrayShelves));
     w.render('Pray tab: PrayDrawer', w.React.createElement(PrayDrawer));
-    w.render('Pray tab: PrayDock', w.React.createElement(PrayDock, { top: 46 }));
+    w.render('Pray tab: FeatureWheel', w.React.createElement(FeatureWheel, { top: 46, bottomSpace: 92 }));
     w.render('EventChip', w.React.createElement(EventChip));
     // every experiment's Labs picture
     const { LabPicture } = w.load(path.join(root, 'src/experiments/labPictures.tsx'));
@@ -82,13 +82,13 @@ async function openAll(world, presses = 0) {
     const { IslandHome } = w.load(path.join(root, 'src/experiments/home/IslandHome.tsx'));
     const { PrayShelves } = w.load(path.join(root, 'src/experiments/pray/PrayShelves.tsx'));
     const { PrayDrawer } = w.load(path.join(root, 'src/experiments/pray/PrayDrawer.tsx'));
-    const { PrayDock } = w.load(path.join(root, 'src/experiments/PrayDock.tsx'));
+    const { FeatureWheel } = w.load(path.join(root, 'src/experiments/pray/FeatureWheel.tsx'));
     texts.IslandHome = await w.mount('Home tab: IslandHome', w.React.createElement(IslandHome), { presses });
     const { HoursHome } = w.load(path.join(root, 'src/experiments/home/HoursHome.tsx'));
     texts.HoursHome = await w.mount('Home tab: HoursHome', w.React.createElement(HoursHome), { presses });
     texts.PrayShelves = await w.mount('Pray tab: PrayShelves', w.React.createElement(PrayShelves), { presses });
     texts.PrayDrawer = await w.mount('Pray tab: PrayDrawer', w.React.createElement(PrayDrawer), { presses });
-    texts.PrayDock = await w.mount('Pray tab: PrayDock', w.React.createElement(PrayDock, { top: 46 }), { presses });
+    texts.FeatureWheel = await w.mount('Pray tab: FeatureWheel', w.React.createElement(FeatureWheel, { top: 46, bottomSpace: 92 }), { presses });
   });
   return { problems: w.problems, texts, did };
 }
@@ -117,7 +117,7 @@ for (const world of WORLDS) {
 
 /**
  * The tabs stay open underneath while you are in Labs. So every switch on the Labs list is flipped (and "All on",
- * "All off") while the new Home page, both new Pray pages and the Pray dock are on screen with it: a page that
+ * "All off") while the new Home page, both new Pray pages and the More menu are on screen with it: a page that
  * calls a different number of hooks when its flag changes would break here.
  */
 test('labs render: the island home on Android (one scroll view inside another), close up and whole, every button pressed', async () => {
@@ -146,10 +146,10 @@ test('labs render: flipping every Labs switch while the tab pages are open under
       const { IslandHome } = w.load(path.join(root, 'src/experiments/home/IslandHome.tsx'));
       const { PrayShelves } = w.load(path.join(root, 'src/experiments/pray/PrayShelves.tsx'));
       const { PrayDrawer } = w.load(path.join(root, 'src/experiments/pray/PrayDrawer.tsx'));
-      const { PrayDock } = w.load(path.join(root, 'src/experiments/PrayDock.tsx'));
+      const { FeatureWheel } = w.load(path.join(root, 'src/experiments/pray/FeatureWheel.tsx'));
       const { EventChip } = w.load(path.join(root, 'src/experiments/EventChip.tsx'));
       const { HoursHome } = w.load(path.join(root, 'src/experiments/home/HoursHome.tsx'));
-      const all = h(w.React.Fragment, null, h(Labs, { key: 'labs' }), h(IslandHome, { key: 'home' }), h(HoursHome, { key: 'hours' }), h(PrayShelves, { key: 'shelves' }), h(PrayDrawer, { key: 'drawer' }), h(PrayDock, { key: 'dock', top: 46 }), h(EventChip, { key: 'chip' }));
+      const all = h(w.React.Fragment, null, h(Labs, { key: 'labs' }), h(IslandHome, { key: 'home' }), h(HoursHome, { key: 'hours' }), h(PrayShelves, { key: 'shelves' }), h(PrayDrawer, { key: 'drawer' }), h(FeatureWheel, { key: 'wheel', top: 46, bottomSpace: 92 }), h(EventChip, { key: 'chip' }));
       await w.mount('Labs list with the tab pages open', all, { presses: 400 });
       const switches = w.mount.did.filter(d => /switch |All on|All off/.test(d)).length;
       assert.ok(switches > 50, `only ${switches} switches were flipped`);

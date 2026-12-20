@@ -497,9 +497,38 @@ function makeMocks(env, R) {
     'expo-haptics': { __esModule: true, impactAsync: async () => {}, notificationAsync: async () => {}, selectionAsync: async () => {}, ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy', Soft: 'soft', Rigid: 'rigid' }, NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' } },
     '@/components/saint/GroupKit': { __esModule: true, PressScale: view('PressScale') },
     '@/components/saint/authHaptics': { __esModule: true, authHaptic: () => {}, softHaptic: () => {}, prayerHaptic: () => {} },
+    // Sound and haptic settings (src/lib/sounds.ts): everything on, and a screen's own music button plays.
+    '@/lib/sounds': {
+      __esModule: true,
+      playSound: () => {},
+      setMusicBlocked: () => {},
+      hapticsAllowed: () => true,
+      useSoundSettings: hook(() => ({ effects: true, music: true, haptics: true, quiet: [] })),
+      useScreenMusic: hook(() => ({ playing: env.musicOff !== true, toggle() {} })),
+    },
     '@/components/saint/FocusedOnly': { __esModule: true, FocusedOnly: p => React.createElement(React.Fragment, null, p.children) },
     '@/components/saint/theme': { __esModule: true, useTheme: hook(() => ({ theme, name: env.dark ? 'navy' : 'cream' })), useThemedStyles: make => make(theme), mixColors: a => a, FONTS: record(k => `Font-${k}`) },
     '@/components/pets/ScreenPet': { __esModule: true, ScreenPet: p => ((!Number.isFinite(p.size) || p.size <= 0) && env.problem(`<ScreenPet> size is ${p.size}`), null), petFeetOffset: size => 0.86 * ((size * 260) / 240), petHeight: size => (size * 260) / 240 },
+    // The app's one clock (src/components/pets/anim.ts). Here a loop stands still part-way round, or at its rest when it
+    // is off, so whatever is drawn from it is drawn and checked.
+    '@/components/pets/anim': {
+      __esModule: true,
+      keyframe: (p, stops, vals) => {
+        if (p <= stops[0]) return vals[0];
+        for (let i = 0; i < stops.length - 1; i++) {
+          if (p <= stops[i + 1]) {
+            const t = (p - stops[i]) / (stops[i + 1] - stops[i]);
+            return vals[i] + (vals[i + 1] - vals[i]) * ((1 - Math.cos(Math.PI * t)) / 2);
+          }
+        }
+        return vals[vals.length - 1];
+      },
+      useLoop: (_ms, _delay, on, rest = 0) => R.useState(() => sv(on ? 0.3 : rest))[0],
+      useMotionEnabled: on => !!on && !env.reduced && env.focused !== false,
+      pauseBackgroundMotion: () => {},
+      MotionClock: () => null,
+      SmoothMotion: React.createContext(false),
+    },
     '@/components/pets/LyingPets': { __esModule: true, lyingFeetOffset: size => 0.5 * size, lyingHeight: size => 0.6 * size },
     '@/components/pets/registry': { __esModule: true, Pet: nothing, petStageName: () => 'Fledgling', getPet: () => anything('pet') },
     '@/components/pets/trinketArt': { __esModule: true, TRINKET_ART: record(() => nothing), TRINKET_INFO: record(id => data.trinketInfo(id)) },

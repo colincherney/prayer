@@ -1498,5 +1498,15 @@ export const QUESTS: Quest[] = SOURCES.flatMap(({ category, letter, list }) => l
 const BY_ID = new Map(QUESTS.map(q => [q.id, q]));
 export const questById = (id: string) => BY_ID.get(id);
 
+/**
+ * A quest the app's AI added to the ones above (src/lib/questAdditionRules.ts), as the guide hands it out. Its id is
+ * "g:" and its number in the table. It is always a regular quest: the advanced and special ones are only ever the
+ * built-in ones.
+ */
+export function addedQuest(n: number, category: QuestCategory, text: string): Quest {
+  const ref = findBibleReference(text);
+  return { id: `g:${n}`, category, tier: 'n', text, reading: ref ? [ref] : undefined };
+}
+
 export const questsIn = (category: QuestCategory, tier: 'n' | 'bonus') =>
   QUESTS.filter(q => q.category === category && (tier === 'n' ? q.tier === 'n' : q.tier !== 'n'));

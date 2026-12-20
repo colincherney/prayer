@@ -64,7 +64,6 @@ export function PrayDrawer({ preview = false }: { preview?: boolean }) {
   const reduced = useReducedMotion();
   const { name, progress, petId, leveledUp } = usePetProgress();
   const quests = useQuests();
-  const [hour] = useState(() => new Date().getHours());
   const [open, setOpen] = useState(false);
 
   // A new level: your companion jumps for it.
@@ -121,7 +120,7 @@ export function PrayDrawer({ preview = false }: { preview?: boolean }) {
   const questsDone = quests.quests.filter(
     (q) => q.slot !== "bonus" && quests.statusOf(q) === "done",
   ).length;
-  const shelves = shelvesFor(EXPERIMENTS, flags, preview, hour);
+  const shelves = shelvesFor(EXPERIMENTS, flags, preview);
   const routeOf: Record<MainId, string> = {
     chapel: "/pair",
     others: othersRoute(),

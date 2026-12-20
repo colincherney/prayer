@@ -4,7 +4,7 @@
 import React from 'react';
 import { View } from 'react-native';
 
-import { ADVENT_NIGHT } from '@/experiments/advent/pictures';
+import { NOOK } from '@/experiments/art';
 import { PlacePicture } from '@/experiments/home/art';
 import type { PlaceId } from '@/experiments/home/places';
 import { LabPicture } from '@/experiments/labPictures';
@@ -16,7 +16,7 @@ export function Framed({ picture, size, edge }: { picture: Picture; size: number
     picture.kind === 'lab' ? (
       <LabPicture id={picture.id} size={inner} />
     ) : (
-      <View style={{ width: inner, height: inner, borderRadius: inner * 0.26, backgroundColor: ADVENT_NIGHT, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      <View style={{ width: inner, height: inner, borderRadius: inner * 0.26, backgroundColor: NOOK.sky, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
         <PlacePicture id={picture.id as PlaceId} size={inner * 0.92} fit />
       </View>
     );

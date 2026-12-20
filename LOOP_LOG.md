@@ -87,6 +87,66 @@ references. I'll bring the weakest ones over in the adjustment cycles (the Adven
 Me tab → long-press **Saint Central** → Labs. Every experiment opens from there. The switch on each card also turns
 on its entry point in the real app.
 
+**More menu (18 and 19 Dec, you asked for it).** The Pray tab has a **More** button in the corner under Quests. It
+drops down a wheel you scroll; tap a row to open it. Since the evening of 19 Dec it holds seven things: Prayer sets,
+Meditation, Slow reading, Candle wall, Gratitude jar, Hide it in your heart, Postcards (see "What you kept and what
+you cut" below). The other experiments are still on the Labs page. Where a cycle below says "a button under
+Quests on the Pray tab", read "in More" for those seven and "on the Labs page" for the rest. Not yet seen on a phone.
+Files: `src/experiments/pray/FeatureWheel.tsx`, `src/experiments/pray/wheel.ts` (what is on it, the order, the few
+words under each name), `tests/labs-pray-wheel.test.cjs`; `src/experiments/PrayDock.tsx` is gone.
+
+**Battery and heat (19 Dec).** Every looping pet, trinket and scene animation now reads one shared clock
+(`src/components/pets/anim.ts`, mounted as `<MotionClock />` in `src/app/_layout.tsx`). It ticks 30 times a second,
+60 inside `SmoothMotion` (the Pray tab pet, the quest scene, the full-screen nook), and stops when nothing is
+looping. Before, each loop kept its own time, so a drawing with several loops was redrawn on nearly every frame of
+the screen (up to 120 a second on newer iPhones); now a drawing is redrawn once per tick. The rule is tested
+(`tests/motion-clock.test.cjs`) but the change has not been seen or measured on a phone. To go further: change
+`SMOOTH_TICK_MS` to 30 in anim.ts to put the Pray tab pet on 30 a second too.
+
+**Story island colours (19 Dec).** In the story game, Decorate now starts with a row "Colours": Meadow (as it was),
+Desert, Frost, Autumn, Blossom. It changes the island's ground, its cliffs and the sea round it, and is kept in the
+game's save. Only the island changes: the chapters keep their own ground. It lives in
+`scripts/long-way-home-colours.js`, called from `scripts/build-long-way-home.js`; the game page was rebuilt. Looked at
+in a desktop browser (all five, and a save opening in its colour); not yet seen on a phone. The colour row I first
+put on the Labs "Prayer island" is gone again. Rebuilding also showed the battery change above had broken the game's
+build script (it could not load the new clock); `scripts/nook-island-art.js` has a stand-in for it now.
+
+**Verse bank (19 Dec, you asked for it: "i dont want the same post card or the same verse over and over").**
+`src/experiments/verses/` holds 580 King James verses (`bank.ts`), 95 breath lines (`breath.ts`) and 102 postcards
+(`postcards.ts`). The verse text is not typed by hand: `node scripts/build-verse-bank.js` takes each reference from
+the app's own `KJV` table and writes `bank.ts`, and checks every breath line and postcard verse word for word
+against the same table. One rule hands everything out (`pick.ts`): a list is walked in a fixed mixed-up order, so
+nothing comes a second time until the whole list has gone by. What uses it: Meditation (a new line each day,
+"Another line" goes on to the next; 95 lines, was 6), Hide it in your heart (one new verse offered at a time out of
+424, with "A different verse", then your "Still learning" and "Kept" lists; was 10 fixed verses), Postcards (102, was
+24, and no card twice in 102 days), Slow reading (185 passages, was 48, each checked to exist in both Bibles; since
+the evening of 19 Dec each phone walks them in its own order too).
+"Lord" is written as the app's Bible writes it, not in capitals. A verse that the King James ends on a comma or
+colon, because its sentence runs into the next verse, ends on a full stop here. Tests:
+`tests/labs-verse-bank.test.cjs`. Not yet seen on a phone.
+
+**Prayer beads by tradition (19 Dec).** The button at the top of Prayer beads names the tradition and the strand
+and opens a list grouped by tradition: Catholic (Rosary, Seven Sorrows, prayers by heart), Orthodox (prayer rope of
+33 and of 100, the Trisagion Prayers), Anglican (Anglican beads, six prayers from the 1662 prayer book), Lutheran
+(Luther’s morning and evening order), Coptic Orthodox (Kyrie eleison 41 times) and Any tradition (33 beads, one of
+13 short lines). 46 texts, each showing where its wording comes from, all in wording free of copyright
+(`src/experiments/beads/prayers.ts`, `tests/labs-beads-prayers.test.cjs`). The creed was changed: the old one was
+the 2010 Mass translation, which is not free. Left out for the same reason: the Chaplet of Divine Mercy and the
+Pearls of Life. The texts were written from memory of the old sources and want one read-through by someone who
+prays them. Not yet seen on a phone.
+
+**Prayer beads read aloud (19 Dec).** You chose Chulu and Beth (women), Amir and Rowan (men). All 46 prayers are
+recorded in all four voices (184 clips, one take each, ElevenLabs `eleven_v4`, 16,068 credits) and made small: mono
+speech at 32 kbps, 9.8 MB for everything, about 50 KB a prayer. On the beads screen there is a **Listen** switch and
+the voice's name beside it (tap the name to change voice). With Listen on, each bead's prayer is read as you come to
+it; it starts off every time the screen opens. A phone fetches only the prayers it reads, in the one voice chosen,
+and keeps them. The voice is heard even with the phone on silent, because it only speaks when Listen is pressed.
+Code: `src/experiments/beads/voices.ts`, `speak.ts`, `tests/labs-beads-voice.test.cjs`.
+The files are in Supabase (uploaded 19 Dec, once you had signed in): bucket `app-sounds`, `beads/<voice>/<prayer>.m4a`,
+all 184 checked at the public address. Copies, with the original recordings, are in
+`C:\Users\steve\prayer-master\beads-audio` (outside git). Nobody has listened to the
+clips yet. If a prayer's words change, that prayer has to be recorded again in all four voices.
+
 Checks each cycle: `npx tsc --noEmit` (0 errors in `src/`), `npx eslint` on touched files, `node --test tests/*.cjs`
 (stays at the 13 failures that were already there), and `npx expo export --platform ios` once in a while to prove it bundles.
 
@@ -97,6 +157,128 @@ draw; `svgprev.py` paints those paths with Pillow). They show shapes, colors and
 of plain Views, gradients (drawn flat), text, or animation, so those are still unchecked until you run it.
 
 ---
+
+**What you kept and what you cut (19 Dec, evening).** You went through the More menu yourself.
+- **Gone from the app:** Advent calendar, Morning offering, Night prayer. Their screens, switches, pictures and tests
+  are deleted. The versions from the earlier cycles are still in git history if you ever want them back. Where
+  they stood on the island pages there is now a cypress, a bench and sunflowers. The cycles below that
+  describe them (15, 28, 38 and the night prayer cycle) are history now.
+- **New names:** Prayer beads is **Prayer sets**. Breath prayer is **Meditation** (you said "mediation or something
+  different"; say the word if you want another name: it is one line in `src/experiments/flags.ts`).
+- **Left alone:** Gratitude jar is still on the menu, because you did not mention it.
+
+**Prayer sets, redrawn (19 Dec).** The beads are flat cartoon beads in the style of your Saint Central Pets page, a
+different look for each tradition (olive wood and gold, wool knots with a red bead, sea green, rose, deep red, sage).
+The box with the prayer's words is now a card you pull up: drag it, flick it or tap its handle and it rises to just
+under the top bar; pull down or press Back to lower it. Your companion sits on the card's top edge and hops at each
+large bead and at the Amen. Files: `src/app/labs/beads.tsx`, `src/experiments/beads/art.tsx`. Not yet seen on a phone:
+the pull, the flick and where the pet sits all want a look.
+
+**Candle wall: a candle of the day, and a shuffle (19 Dec).** Each day has one candle of its own, built from a wax
+colour (8), a shape (5: taper, pillar, votive glass, honeycomb, floating), a holder (4 metals) and a small mark on a
+seal (6): 960 candles, so none comes round again for two years and seven months, and tomorrow's never has today's
+wax or shape. Each has a name (today's is "Rose taper in a brass candlestick, with a fish"). It stands unlit in the
+middle of the stand under a small star; tap it and "Light today's candle". Lit once, it is kept on the phone and is
+yours for good; a missed day's candle is simply not there. The candles take new seats every time the wall opens, and
+a **Shuffle** button sends all but today's to new seats in one glide. The flames now read the app's shared clock, so
+the wall costs less battery than before. Up to six kept candles are out at once beside today's; Shuffle brings out
+others. Your own intention candles take a random seat like the rest now. Files: `src/app/labs/candles.tsx`,
+`src/experiments/candles/daily.ts`, `art.tsx`, `service.ts`, `tests/labs-candles-daily.test.cjs`. No server change.
+Not yet seen on a phone: the glide, the flicker, and whether the two new lines at the top clear the top shelf on a
+small iPhone.
+
+**Postcards you can send (19 Dec).** Postcards has a button "Send a postcard to a friend". It opens a maker: choose
+the picture (six), who it is to, your own words (up to 150 letters, or put your companion's words back), who it is
+from, or step to another card. "Share it" turns the card into a picture, with a strip under it that says where to
+get Saint Central, and hands it to the phone's share sheet with a short message and the link (the App Store page on
+iPhone, saintcentral.app on Android). The same maker opens from Me → settings → **Share the app with a postcard**.
+Files: `src/experiments/postcards/` (art, draft rules, share, the maker), `src/app/labs/postcards.tsx`,
+`src/lib/appLinks.ts`. It needs the next build (two new parts: `react-native-view-shot`, `expo-sharing`); in an
+older build the words and link still go out, without the picture. Not yet tried on a phone.
+
+**The verse of the day is on Quests (19 Dec).** Under today's quests there is a card "TODAY'S VERSE": the verse Hide
+it in your heart is offering today, three dots for its three rounds, and "Learn it", which opens the game on that
+verse. The verse is drawn at random for each phone and does not come back until every other verse has been offered.
+It gives no XP: quests are counted by the server, and I did not change that. Hide it in your heart has a row back to
+Quests. Files: `src/experiments/verses/today.ts`, `QuestVerse.tsx`, `src/app/quests.tsx`, `src/app/labs/verses.tsx`.
+
+**Rate the app (19 Dec).** Nothing is needed in App Store Connect. The app now asks through Apple's own review box
+(`expo-store-review`), the one that says "Enjoying Saint Central?" with five stars. Apple does not allow an app to
+show a review pop-up of its own. It is asked for at a good moment only: after praying for someone's request, when
+the day's quests are all done, a prayer set is finished or a verse is kept. Since you asked for it to come up more
+often (19 Dec, late), it asks from the second good moment on, from the day after the first, and again every 30 days
+(it was three moments over three days, once per version, 120 days apart). Apple itself shows the box at most three
+times a year for one person and ignores the extra asks, so this is as often as it can be made to appear. The three
+numbers are at the top of `src/lib/reviewRules.ts`. You cannot see it
+while testing: Apple never shows it in TestFlight, and in Expo Go it would be about Expo Go, so it is skipped there. There is
+also Me → settings → **Rate Saint Central** (iPhone only), which opens the App Store's write-a-review page. Files:
+`src/lib/review.ts`, `reviewRules.ts`, `appLinks.ts`. Needs the next build.
+
+**Checked by AI, once, before the build (19 Dec).** You asked for the app's built-in Haiku bot to make sure the
+verses and postcards make sense and do not repeat. The app has no such bot: its only AI is the OpenAI check that
+screens prayer requests on the server. So the check was done here instead: Haiku read all 606 verses, the 102
+postcards and the 95 breath lines (the cards and lines twice), and a word-for-word rule now refuses two verses that
+share most of their words. Taken out or replaced: 27 verses (the same refrain from four psalms, a verse inside a
+longer entry, the same saying from two Gospels, fragments, one that ended on a printer's note), about twenty
+postcards that told the same story as another or had the wrong picture, and seven breath lines. Nothing calls an AI
+while the app runs, so it costs nothing per use and cannot misquote a verse. (Later the same day you asked for
+OpenAI to do two things on the server: see the next two notes.)
+
+**Quests written by AI, 30 a day (19 Dec, late). LIVE.** You asked for the OpenAI model the app already uses to
+keep adding quests, 30 a day, in the style of the built-in ones, and never anything extreme. The 1,447 built-in
+quests stay in the app; the new ones are added beside them.
+- *How it runs:* every day at 03:20 UTC the database calls a new server function, `generate-quests`. It shows
+  gpt-4o-mini a sample of your own quests and asks for new ones, and saves at most 30 into a new table,
+  `quest_additions`. A quest is first handed out two days after it was written, so there is always time to read it.
+- *What keeps it tame:* four things, and a quest must get past all of them. (1) The writing instructions. (2) Plain
+  rules in code that wording cannot get round: one short sentence; nothing about fasting or going without, money,
+  anything hard on the body, health, pressing on other people, strangers, vows, politics or other religions, one
+  church's practices, fear or shame, posting online, drink, death; no number over ten. These are stricter than your
+  own quests on purpose (they would stop about 7% of the built-in ones). (3) A second reading by the model, which
+  must name the rule a quest breaks or say it breaks none. (4) The two days' wait, with a switch on every quest.
+- *Scripture quests* are written with the Bible open: the function reads a few short passages from the app's own
+  King James table and the model may only use verses it was shown, so the reference is real and what the quest says
+  about it is taken from the words. No passage is used by two quests.
+- *No repeats:* a new quest that says the same as any built-in or earlier one is dropped.
+- *In the app:* the added quests join the four regular pools (never the bonus challenge) and give the usual 10 XP.
+  The phone fetches new ones once a day and keeps the newest 1,000, so quests still show with no signal. The
+  day's quests no longer change during the day when new ones arrive. Phones on the App Store build never see
+  them; nothing changes there.
+- *First run:* 30 written on 19 Dec (8 prayer, 8 scripture, 7 service, 7 daily), going out from 22 Dec. I switched
+  one off by hand (number 22: it described its passage loosely; that run was before the "Bible open" change).
+- *To look at them, pull one, or stop it:* three one-line queries in `supabase/SQL_CHANGES.md` under "AI quests".
+- *Cost:* five requests to gpt-4o-mini a day (four to write, one to check), about 10,000 words in and 2,000 out.
+  At the prices I found on price trackers (OpenAI's own page would not load) that is well under a cent a day.
+- Files: `supabase/functions/generate-quests/index.ts`, `supabase/migrations/20261219_quest_additions.sql`,
+  `src/lib/questAdditionRules.ts`, `src/lib/quests.ts`, `src/lib/questPool.ts`, `scripts/build-app-data.js`,
+  `tests/quest-additions.test.cjs`. The app side needs the next build; it has not been seen on a phone.
+
+**The AI proof-reader (19 Dec, late). LIVE, and it found nothing.** The same OpenAI model now has a second server
+function, `review-content`, that reads the verse bank, the postcards and the breath lines and flags what does not
+stand up. It ran on everything: 580 verses (1 flag), 95 breath lines (9 flags), 102 postcards (21 flags). I read
+every flag against the content and none was a real fault (it called Acts 17:28's "your own poets" a printer's
+note, called two cards "the same place" because both are by the sea, and so on). So nothing was changed, and I
+would not lean on this model as a proof-reader: the word-for-word checks in `scripts/build-verse-bank.js` are what
+actually keep repeats out. Which verse you get on which day is still plain code on the phone, with no AI. To run it
+again after adding content: `node scripts/build-app-data.js`, upload the three `review-*.json` files to the
+`app-data` bucket, and run the query in `SQL_CHANGES.md`.
+
+**More menu, prayer card, beads, haptics and music (19 Dec, late).**
+- *More menu on Pray:* the gap above "Prayer sets" is gone. It is a plain list that starts at the first row and
+  only scrolls when the rows do not fit.
+- *Prayer sets, the card:* drag the prayer card to any height and it stays there; it is remembered next time. Near
+  the top or bottom it snaps home. The beads move up as the card rises, so the bead you are on stays in view.
+  Tapping the handle goes between down and the height you last left it at.
+- *Prayer sets, the beads:* the strand now rests on the bead nearest where you let go (plus a little carry from a
+  flick), instead of pulling back to where it was.
+- *Haptics:* a new **Haptics** switch on the Me tab, under Music. Off stops every tap and buzz in the app; sounds
+  are separate.
+- *Music:* Prayer sets, Meditation and Slow reading each have a small music button that turns the background music
+  off for that screen only, and remembers it.
+- None of this has been felt or heard on a phone yet.
+
+**Version (19 Dec).** `app.json` now says 7.2.0. The App Store has 7.1.0 live, and Apple refuses a build with a
+version it already has. Any higher number will do if you want a different one.
 
 ## Cycle 51: Island tab opens faster (adjustment to cycle 48)
 

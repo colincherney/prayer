@@ -41,8 +41,8 @@ import { savePetName, usePetProgress, XP, XP_PER_LEVEL } from '@/lib/pet';
 import { useQuests } from '@/lib/quests';
 import { SKINS } from '@/components/winter/winterUi';
 import { useEvents } from '@/lib/winterEvent';
-import { PrayDock } from '@/experiments/PrayDock';
 import { groupsRoute, othersRoute, questsRoute, shareRoute, useFlag } from '@/experiments/flags';
+import { FeatureWheel } from '@/experiments/pray/FeatureWheel';
 import { PrayDrawer } from '@/experiments/pray/PrayDrawer';
 import { PrayShelves } from '@/experiments/pray/PrayShelves';
 import { ExperimentBoundary } from '@/experiments/safety';
@@ -689,10 +689,6 @@ function PrayLauncherContent() {
             <Text style={styles.questBadgeText}>Quests</Text>
             <Text style={styles.questBadgeCount}>{questsDone}/4</Text>
           </Pressable>
-          {/* Labs experiments switched on (src/experiments/flags.ts); empty unless a flag is on. */}
-          <ExperimentBoundary fallback={null}>
-            <PrayDock top={46} />
-          </ExperimentBoundary>
           {/* The running event is always reachable from here, even after its home banner is put away for the day. */}
           {liveEvent ? (
             <Pressable
@@ -721,6 +717,11 @@ function PrayLauncherContent() {
         <View style={{ flex: 1 }} onLayout={onActions}>
           {gridNode}
         </View>
+        {/* "More", in the corner under Quests: every Labs feature (src/experiments/flags.ts) in one drop-down wheel.
+            Last, so the open menu lies over the companion and the buttons. */}
+        <ExperimentBoundary fallback={null}>
+          <FeatureWheel top={46} bottomSpace={TAB_BAR_SPACE} />
+        </ExperimentBoundary>
       </View>
       {Platform.OS !== 'ios' ? (
         <TextPrompt

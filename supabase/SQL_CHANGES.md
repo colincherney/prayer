@@ -1323,3 +1323,104 @@ Not yet confirmed: that the scheduler's own calls still get through (no schedule
 written). Check with
 `select status_code, count(*) from net._http_response where created > now() - interval '1 day' group by 1;`
 A run of 401s means the scheduler's stored key does not match and the notify functions should be rolled back.
+
+## Prayer beads voice-overs uploaded to `app-sounds` (2026-12-19)
+
+No SQL. 184 files were uploaded through the dashboard (Storage, bucket `app-sounds`), in four new folders:
+`beads/chulu/`, `beads/beth/`, `beads/amir/`, `beads/rowan/`, each holding 46 files named `<prayer>.m4a` after the
+prayer keys in `src/experiments/beads/prayers.ts` (mono speech, 24 kHz, 32 kbps AAC; 9.8 MB in all). Made with
+ElevenLabs. The app reads them at `beads/<voice>/<prayer>.m4a` (`src/experiments/beads/speak.ts`). Checked after
+the upload: all 184 are served at the public address at the same size as the local copies, and 20 downloaded
+ones matched byte for byte. They are served as `application/octet-stream`, which is fine: the app saves each one
+as an `.m4a` file before playing it. Nothing that was already in the bucket was changed.
+
+**Revert:** in the dashboard, open the bucket `app-sounds` and delete the folder `beads`. The app then shows "The
+voice could not be fetched" when Listen is on; everything else carries on. The local copies are in
+`C:\Users\steve\prayer-master\beads-audio` (outside git).
+
+## AI quests and the content proof-reader (2026-12-19, late)
+
+Asked for: the OpenAI model that screens prayer requests should write 30 new quests a day, in the style of the
+built-in ones and never anything extreme, and should proof-read the verses and postcards.
+
+**SQL run** (dashboard SQL editor): the whole of `supabase/migrations/20261219_quest_additions.sql`.
+- New table `public.quest_additions` (the added quests). Row level security on. The app (`anon`, `authenticated`)
+  can only read, only the columns `n, category, text, live_on, live`, and only rows whose `live_on` is no later
+  than tomorrow. Rows are written by the Edge Function with the service key.
+- `public.complete_quest()`: one line changed. Its quest id check went from `'^[psfl]:[0-9]{1,3}$'` to
+  `'^([psfl]:[0-9]{1,3}|g:[0-9]{1,9})$'`, so a finished added quest (`g:345`) is accepted. Nothing else in it changed.
+- New private Storage bucket `app-data`.
+- New function `private.dispatch_generate_quests()` and cron job `generate_quests_daily` (`20 3 * * *`, 03:20 UTC),
+  which calls the Edge Function with the scheduler's key, the way the notification jobs are called.
+
+**Uploaded to the bucket `app-data`** (dashboard, Storage): `quest-reference.json` (the 1,447 built-in quests),
+`review-verses.json`, `review-postcards.json`, `review-breath.json`. All four are written by
+`node scripts/build-app-data.js` into `supabase/app-data/`. Upload `quest-reference.json` again after changing the
+built-in quests; without that file the function adds nothing.
+
+**Edge Functions deployed** (dashboard editor, one file each, "Verify JWT" on): `generate-quests` and
+`review-content`, from `supabase/functions/`. Both answer 401 to anyone but the scheduler; they use the
+`OPENAI_API_KEY` secret that was already set.
+
+**Also run:** the first real run of `generate-quests` (30 rows, `n` 1 to 30, `live_on` 2026-12-22), and
+`update public.quest_additions set live = false where n = 22;` (its note about the passage was loose).
+
+**Checked afterwards:** the table, policy, column grants, patched id check, private bucket and active job all read
+back as intended. From outside with the app's public key: the function answers 401, the table reads (and is empty
+until a quest is due), a write and the hidden columns are refused, and the bucket's files cannot be fetched. The
+scheduled job's own call (`select private.dispatch_generate_quests();`) came back 200 "today's 30 are already
+written". A scheduled notification call earlier the same day had also come back 200, which settles the open
+question in the 2026-12-08 entry above.
+
+**Day to day:**
+
+```sql
+-- what has been written, newest first (live_on is the first day a quest can be handed out)
+select n, category, text, live_on, live from public.quest_additions order by n desc limit 60;
+
+-- pull one quest (do not delete the row: phones are told about a switched-off quest, not about a missing row)
+update public.quest_additions set live = false where n = 123;
+
+-- stop the daily writing (the quests already written keep going out)
+select cron.unschedule('generate_quests_daily');
+
+-- a trial run that saves nothing: start it, wait a minute, read the answer
+select net.http_post(
+  url := rtrim(supabase_url, '/') || '/functions/v1/generate-quests',
+  headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || service_role_key),
+  body := '{"dry": true}'::jsonb, timeout_milliseconds := 120000) as request_id
+from public.notifications_config where id = 1;
+select status_code, content from net._http_response order by created desc limit 1;
+
+-- the proof-reader: the same call to '/functions/v1/review-content' with one of these bodies, then read the answer
+--   '{"kind":"verses","file":"review-verses.json"}'
+--   '{"kind":"postcards","file":"review-postcards.json"}'
+--   '{"kind":"breath","file":"review-breath.json"}'
+```
+
+**Revert.** The gentle way, which is enough to take every added quest out of the app within a day:
+
+```sql
+select cron.unschedule('generate_quests_daily');
+update public.quest_additions set live = false;
+```
+
+Leave the table and the id check in place after that: a phone that has not fetched since still holds added quests,
+and finishing one would be refused if the id check went back. To remove everything once no build that knows about
+added quests is in use:
+
+```sql
+select cron.unschedule('generate_quests_daily');  -- skip if already unscheduled
+drop function if exists private.dispatch_generate_quests();
+do $$
+declare def text;
+begin
+  select pg_get_functiondef('public.complete_quest(text, text, text, date)'::regprocedure) into def;
+  execute replace(def, '''^([psfl]:[0-9]{1,3}|g:[0-9]{1,9})$''', '''^[psfl]:[0-9]{1,3}$''');
+end$$;
+drop table if exists public.quest_additions;
+-- empty the bucket in the dashboard first
+delete from storage.buckets where id = 'app-data';
+```
+
+and delete the functions `generate-quests` and `review-content` on the dashboard's Edge Functions page.

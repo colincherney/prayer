@@ -8,12 +8,15 @@
 // taps the hand, it now also makes the matching sound, so the whole app is covered from one place.
 //
 // The phone's silent switch mutes all of it, other apps' audio keeps playing over it, and both effects and music can
-// be turned off on the Me tab (kept on the phone).
+// be turned off on the Me tab (kept on the phone). So can the taps the hand feels (haptics): that switch is kept here
+// too, because the haptics helpers are where the effects are played from.
+// The music can also be turned off for one screen only, from a button on that screen (useScreenMusic): the Prayer
+// sets, Meditation and Slow reading screens have one.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { Directory, File, Paths } from 'expo-file-system';
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, AppState, Platform } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
@@ -38,6 +41,9 @@ const MUSIC_VOLUME = 0.22;
 
 const SFX_KEY = 'saint.sound.effects';
 const MUSIC_KEY = 'saint.sound.music';
+const HAPTICS_KEY = 'saint.haptics';
+/** The screens where the music has been turned off from that screen's own button: a JSON list of their names. */
+const QUIET_KEY = 'saint.sound.quiet';
 
 const canPlay = Platform.OS !== 'web';
 
@@ -46,12 +52,15 @@ const canPlay = Platform.OS !== 'web';
 
 let effectsOn = true;
 let musicOn = true;
+let hapticsOn = true;
+const quietScreens = new Set<string>();
+type Settings = { effects: boolean; music: boolean; haptics: boolean; quiet: readonly string[] };
 // What the Me tab's switches read: a new object each time one changes. (The hook must hand back the store's own value:
 // the React Compiler remembers anything built from these plain variables and would never show a switch move.)
-let settings: { effects: boolean; music: boolean } = { effects: true, music: true };
+let settings: Settings = { effects: true, music: true, haptics: true, quiet: [] };
 const listeners = new Set<() => void>();
 function changed() {
-  settings = { effects: effectsOn, music: musicOn };
+  settings = { effects: effectsOn, music: musicOn, haptics: hapticsOn, quiet: [...quietScreens] };
   listeners.forEach(fn => fn());
 }
 const getSettings = () => settings;
@@ -62,12 +71,22 @@ function subscribe(fn: () => void) {
   };
 }
 
-/** Reads the two switches (behind the splash screen) and gets the audio session ready. Never throws. */
+/** Reads the switches (behind the splash screen) and gets the audio session ready. Never throws. */
 export async function preloadSounds(): Promise<void> {
   try {
-    const [sfx, music] = await Promise.all([AsyncStorage.getItem(SFX_KEY), AsyncStorage.getItem(MUSIC_KEY)]);
+    const [sfx, music, haptics, quiet] = await Promise.all([
+      AsyncStorage.getItem(SFX_KEY),
+      AsyncStorage.getItem(MUSIC_KEY),
+      AsyncStorage.getItem(HAPTICS_KEY),
+      AsyncStorage.getItem(QUIET_KEY),
+    ]);
     effectsOn = sfx !== '0';
     musicOn = music !== '0';
+    hapticsOn = haptics !== '0';
+    try {
+      const list: unknown = quiet ? JSON.parse(quiet) : [];
+      if (Array.isArray(list)) for (const name of list) if (typeof name === 'string' && name.length < 40) quietScreens.add(name);
+    } catch {}
     changed();
   } catch {}
   if (!canPlay) return;
@@ -103,9 +122,46 @@ export function setMusicOn(on: boolean) {
   syncMusic();
 }
 
-/** The two switches, for the Me tab. */
-export function useSoundSettings(): { effects: boolean; music: boolean } {
+/** The taps the hand feels. Off, the sounds that go with them still play (they have a switch of their own). */
+export function setHapticsOn(on: boolean) {
+  if (hapticsOn === on) return;
+  hapticsOn = on;
+  AsyncStorage.setItem(HAPTICS_KEY, on ? '1' : '0').catch(() => {});
+  changed();
+}
+
+/** Whether the app may tap the hand at all: every haptic in the app asks this first (components/saint/authHaptics.ts). */
+export const hapticsAllowed = () => hapticsOn;
+
+/** The switches, for the Me tab. */
+export function useSoundSettings(): Settings {
   return useSyncExternalStore(subscribe, getSettings, getSettings);
+}
+
+/**
+ * The music switch a screen carries itself, so the music can be turned off there and nowhere else: `playing` is
+ * whether music is wanted on this screen, and `toggle` turns it off for this screen only, or back on (which also
+ * turns the app's music back on if it was off everywhere). The choice is kept on the phone for each screen.
+ */
+export function useScreenMusic(screen: string): { playing: boolean; toggle: () => void } {
+  const now = useSyncExternalStore(subscribe, getSettings, getSettings);
+  const quiet = now.quiet.includes(screen);
+  // While a quiet screen is open the music is held back, and it returns when the screen shuts.
+  useEffect(() => {
+    if (!quiet) return;
+    const who = `quiet:${screen}`;
+    setMusicBlocked(who, true);
+    return () => setMusicBlocked(who, false);
+  }, [screen, quiet]);
+  const playing = now.music && !quiet;
+  const toggle = () => {
+    if (playing) quietScreens.add(screen);
+    else quietScreens.delete(screen);
+    AsyncStorage.setItem(QUIET_KEY, JSON.stringify([...quietScreens])).catch(() => {});
+    changed();
+    if (!playing && !musicOn) setMusicOn(true);
+  };
+  return { playing, toggle };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

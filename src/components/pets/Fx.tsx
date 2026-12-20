@@ -9,7 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Circle, Defs, G, Line, Path, Polyline, RadialGradient, Stop } from 'react-native-svg';
 
-import { frameSteps, keyframe, stepped, useLoop, useMotionEnabled } from './anim';
+import { SmoothMotion, keyframe, useLoop, useMotionEnabled } from './anim';
 
 const AG = Animated.createAnimatedComponent(G);
 const ACircle = Animated.createAnimatedComponent(Circle);
@@ -20,8 +20,7 @@ export type Preset = { dur: number; stops: number[]; poses: Pose[]; rest: number
 
 /** Lets a pet turn all of its loops off (thumbnails) without threading a prop through every layer. */
 export const PetMotion = createContext(true);
-/** Lifts the 30fps cap on loops inside it, for the page where a pet is the main event. */
-export const SmoothMotion = createContext(false);
+export { SmoothMotion };
 
 function lerpKeyframe(p: number, stops: readonly number[], vals: readonly number[]): number {
   'worklet';
@@ -315,9 +314,8 @@ export function FxLoop({ preset, delay = 0, dur, ox = 0, oy = 0, children }: Omi
   const p = useLoop(duration, delay, enabled, preset.rest);
   const { stops, linear } = preset;
   const tracks = tracksFor(preset);
-  const steps = frameSteps(duration, useContext(SmoothMotion));
   const animatedProps = useAnimatedProps(() => {
-    const at = stepped(p.get(), steps);
+    const at = p.get();
     const out: Record<string, number> = {};
     for (let i = 0; i < tracks.length; i++) {
       out[tracks[i].prop] = linear ? lerpKeyframe(at, stops, tracks[i].vals) : keyframe(at, stops, tracks[i].vals);
@@ -366,10 +364,9 @@ export function TwinkleStar({ x, y, fill, delay = 0 }: { x: number; y: number; f
 /** Marching dashes along a line (the "flow" stroke in the prayer web). */
 export function FlowPath({ d, stroke }: { d: string; stroke: string }) {
   const enabled = useMotionEnabled(true);
-  const p = useLoop(1400, 0, enabled, 0);
-  // Things that travel look choppy at 30fps, so these run at the screen's full rate.
-  const steps = frameSteps(1400, true);
-  const animatedProps = useAnimatedProps(() => ({ strokeDashoffset: -12 * stepped(p.get(), steps) }));
+  // Things that travel look choppy at 30 a second, so these always run at 60.
+  const p = useLoop(1400, 0, enabled, 0, true);
+  const animatedProps = useAnimatedProps(() => ({ strokeDashoffset: -12 * p.get() }));
   return (
     <APath
       d={d}
@@ -411,9 +408,8 @@ export function DashFlow({ kind, ...props }: React.ComponentProps<typeof Path> &
   const flow: DashFlowSpec = DASH_FLOWS[kind];
   const enabled = useMotionEnabled(useContext(PetMotion));
   const p = useLoop(flow.dur, 0, enabled, 0);
-  const steps = frameSteps(flow.dur, useContext(SmoothMotion));
   const animatedProps = useAnimatedProps(() => {
-    const at = stepped(p.get(), steps);
+    const at = p.get();
     const out: Record<string, number> = { strokeDashoffset: lerpKeyframe(at, flow.stops, flow.offset) };
     if (flow.opacity) out.opacity = lerpKeyframe(at, flow.stops, flow.opacity);
     return out;
@@ -436,9 +432,8 @@ export function DashLoop({ shape, preset, delay = 0, ...props }: Record<string, 
 }) {
   const enabled = useMotionEnabled(useContext(PetMotion));
   const p = useLoop(preset.dur, delay, enabled, 0);
-  const steps = frameSteps(preset.dur, useContext(SmoothMotion));
   const animatedProps = useAnimatedProps(() => {
-    const at = stepped(p.get(), steps);
+    const at = p.get();
     const kf = preset.linear ? lerpKeyframe : keyframe;
     const out: Record<string, number> = { strokeDashoffset: kf(at, preset.stops, preset.offset) };
     if (preset.opacity) out.opacity = kf(at, preset.stops, preset.opacity);
@@ -461,11 +456,10 @@ export function TravelDot({
   fill: string;
 }) {
   const enabled = useMotionEnabled(true);
-  const p = useLoop(3000, delay, enabled, 0.5);
-  // A moving dot steps visibly at 30fps, so it runs at the screen's full rate.
-  const steps = frameSteps(3000, true);
+  // A moving dot steps visibly at 30 a second, so it always runs at 60.
+  const p = useLoop(3000, delay, enabled, 0.5, true);
   const animatedProps = useAnimatedProps(() => {
-    const at = stepped(p.get(), steps);
+    const at = p.get();
     return {
       cx: from[0] + (to[0] - from[0]) * at,
       cy: from[1] + (to[1] - from[1]) * at,

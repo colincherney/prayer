@@ -1,7 +1,7 @@
 // Island tab (flag islandTab): what is drawn that the island home does not already have. The land (any shape, not
 // only a square), the jetty, the sea's small waves, and a building for each feature that had none: the chapel
 // window, the verse slate, the keepsake cabinet, the postcard stand, the jar, the pond, the hourglass, the beads,
-// the Advent tree, the islet, and the ship that takes you to the story.
+// the islet, and the ship that takes you to the story.
 // Same manner as the island home (src/experiments/home/art.tsx): flat shapes, a lighter left face and a darker
 // right one, a soft shadow under each thing, a warm glow round every light. Drawn around (0, 0), the middle of the
 // tile a thing stands on.
@@ -206,36 +206,6 @@ const LANDMARKS: Record<string, () => React.ReactNode> = {
       })}
       <Rect x={-0.8} y={-14.4} width={1.6} height={8.6} fill={CREAM} />
       <Rect x={-3} y={-12.2} width={6} height={1.6} fill={CREAM} />
-    </>
-  ),
-  // Advent calendar: a fir tree with lights, a star, and a parcel at its foot.
-  advent: () => (
-    <>
-      <Halo y={-49} r={13} />
-      <Sh y={2} rx={17} />
-      <Rect x={-2} y={-6} width={4} height={8} fill={TRUNK} />
-      <Polygon points="-16,-5 16,-5 0,-25" fill="#35603f" />
-      <Polygon points="0,-5 16,-5 0,-25" fill="#2d5237" />
-      <Polygon points="-12.6,-17 12.6,-17 0,-36" fill="#3f6f49" />
-      <Polygon points="0,-17 12.6,-17 0,-36" fill="#35603f" />
-      <Polygon points="-9,-28.6 9,-28.6 0,-45.6" fill="#4a7d52" />
-      <Polygon points="0,-28.6 9,-28.6 0,-45.6" fill="#3f6f49" />
-      {[
-        [-8, -9, GLOW],
-        [4, -11.4, GLOW],
-        [10, -8, '#d9615a'],
-        [-4, -21, '#d9615a'],
-        [6, -22.4, GLOW],
-        [-6.4, -19.6, GLOW],
-        [-2.4, -32.6, GLOW],
-        [3.4, -34, '#d9615a'],
-        [0, -39.6, GLOW],
-      ].map(([x, y, c]) => (
-        <Circle key={`${x},${y}`} cx={Number(x)} cy={Number(y)} r={1.5} fill={String(c)} />
-      ))}
-      <Path d="M0 -55 L1.7 -50.7 L6 -49 L1.7 -47.3 L0 -43 L-1.7 -47.3 L-6 -49 L-1.7 -50.7 Z" fill="#ffe08a" />
-      <Box x={13} y={3} a={5} b={2.5} h={6} l="#c8503f" r="#a23f33" top="#d9615a" />
-      <Polygon points="12.2,5.1 13.8,5.9 13.8,-0.1 12.2,-0.9" fill="#e3c26a" />
     </>
   ),
   // Prayer island: a little island of your own just off the coast, with a plank across to it.

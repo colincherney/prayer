@@ -41,7 +41,6 @@ export type PlaceId =
   | 'fire'
   | 'garden'
   | 'stars'
-  | 'camp'
   | 'candles';
 
 export type Place = {
@@ -64,7 +63,6 @@ export type Place = {
 export const PLACES: Place[] = [
   // The chapel is the tallest building, so it stands at the back corner where it hides nothing.
   { id: 'chapel', r: 0, c: 0, name: 'Pray right now', line: 'Be paired with someone and pray together. No names.', route: '/pair', tall: 88, lot: '' },
-  { id: 'camp', r: 2, c: 0, name: 'Morning offering', line: 'Open the day with God, or close it.', route: '/labs/morning', flags: ['morningOffering', 'nightPrayer'], tall: 42, lot: 'cypress' },
   { id: 'bell', r: 0, c: 2, name: 'Hill bell', line: 'Ring it morning, noon and evening.', route: '/labs/bells', flags: ['hillBell'], tall: 78, lot: 'tallolive' },
   { id: 'garden', r: 4, c: 0, name: 'Prayer garden', line: 'Your prayers, growing.', route: '/labs/garden', flags: ['prayerGarden'], tall: 32, lot: 'rose' },
   { id: 'candles', r: 2, c: 2, name: 'Candle wall', line: 'Light a candle and say why.', route: '/labs/candles', flags: ['candleWall'], tall: 40, lot: 'rose' },
@@ -99,9 +97,10 @@ export const WALK: { r: number; c: number }[] = [
   { r: 1, c: 1 },
 ];
 
-/** Small things on the odd tiles that are always there: lamps along the path, flowers, a bench. Never on a walking tile. */
+/** Small things that are always there, on the tiles no place stands on: lamps along the path, flowers, a bench. Never on a walking tile. */
 export const SCENERY: { r: number; c: number; piece: string }[] = [
   { r: 1, c: 0, piece: 'treeR' },
+  { r: 2, c: 0, piece: 'cypress' },
   { r: 0, c: 5, piece: 'cypress' },
   { r: 3, c: 0, piece: 'tallolive' },
   { r: 1, c: 5, piece: 'bench' },
@@ -216,23 +215,9 @@ export function greeting(hour: number): string {
   return 'Good evening';
 }
 
-/** The camp is the morning offering by day and night prayer after dark, whichever of the two is switched on. */
-export function campFor(hour: number, flags: Record<string, boolean>, showAll: boolean): { name: string; line: string; route: string } {
-  const morning = showAll || !!flags.morningOffering;
-  const night = showAll || !!flags.nightPrayer;
-  const dark = hour >= 17 || hour < 4;
-  if ((dark && night) || !morning) return { name: 'Night prayer', line: 'Five quiet minutes before sleep.', route: '/labs/night' };
-  return { name: 'Morning offering', line: 'Open the shutters and give God the day.', route: '/labs/morning' };
-}
-
-/** What has been done today, as far as this phone knows. Days are written 'YYYY-MM-DD'. */
+/** What has been done today, as far as this phone knows. */
 export type Today = {
-  day: string;
-  hour: number;
   questsDone: number;
-  /** The days the morning offering was given, and the days night prayer was said. */
-  mornings: string[];
-  nights: string[];
   /** The bell's hour that is open now ('morning', 'midday' or 'evening'; none before five), and whether it has been rung. */
   bellHour: string | null;
   bellRung: boolean;
@@ -251,14 +236,6 @@ export function statusOf(id: PlaceId, t: Today, flags: Record<string, boolean>, 
     const left = Math.max(0, 4 - t.questsDone);
     return left ? { waiting: true, n: left, line: `${t.questsDone} of 4 done today.` } : { waiting: false, line: 'All four done today.' };
   }
-  if (id === 'camp') {
-    if (campFor(t.hour, flags, showAll).route === '/labs/night') {
-      if (t.nights.includes(t.day)) return { waiting: false, line: 'Said tonight. Rest well.' };
-      return t.hour >= 19 || t.hour < 4 ? { waiting: true, line: 'Five quiet minutes before sleep.' } : null;
-    }
-    if (t.mornings.includes(t.day)) return { waiting: false, line: 'You gave today to God this morning.' };
-    return t.hour >= 4 && t.hour < 17 ? { waiting: true, line: 'Today has not been given yet.' } : null;
-  }
   if (id === 'bell') {
     if (!t.bellHour) return null;
     return t.bellRung ? { waiting: false, line: `The ${t.bellHour} bell is rung.` } : { waiting: true, line: `The ${t.bellHour} bell has not been rung yet.` };
@@ -266,18 +243,7 @@ export function statusOf(id: PlaceId, t: Today, flags: Record<string, boolean>, 
   return null;
 }
 
-/**
- * The one place the island points you to right now: the morning offering early, night prayer late (unless today's
- * is already done), the quests while any are left, and otherwise someone waiting for prayer.
- */
-export function suggest(hour: number, questsDone: number, flags: Record<string, boolean>, showAll: boolean, today?: Today): PlaceId {
-  const has = (id: PlaceId) => standing(PLACE[id], flags, showAll);
-  if (has('camp') && (!today || statusOf('camp', today, flags, showAll)?.waiting !== false)) {
-    const morning = showAll || !!flags.morningOffering;
-    const night = showAll || !!flags.nightPrayer;
-    if (hour >= 4 && hour < 10 && morning) return 'camp';
-    if ((hour >= 21 || hour < 4) && night) return 'camp';
-  }
-  if (questsDone < 4) return 'quests';
-  return 'others';
+/** The one place the island points you to right now: the quests while any are left, and otherwise someone waiting for prayer. */
+export function suggest(questsDone: number): PlaceId {
+  return questsDone < 4 ? 'quests' : 'others';
 }

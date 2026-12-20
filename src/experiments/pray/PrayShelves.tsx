@@ -16,7 +16,6 @@ import { authHaptic } from '@/components/saint/authHaptics';
 import { FocusedOnly } from '@/components/saint/FocusedOnly';
 import { PressScale } from '@/components/saint/GroupKit';
 import { useTheme } from '@/components/saint/theme';
-import { ADVENT_NIGHT } from '@/experiments/advent/pictures';
 import { NOOK, Stars } from '@/experiments/art';
 import { EventChip } from '@/experiments/EventChip';
 import { EXPERIMENTS, groupsRoute, othersRoute, questsRoute, shareRoute, useFlags } from '@/experiments/flags';
@@ -42,7 +41,6 @@ export function PrayShelves({ preview = false }: { preview?: boolean }) {
   const { name, progress, petId, leveledUp } = usePetProgress();
   const quests = useQuests();
   const { liveId } = useEvents();
-  const [hour] = useState(() => new Date().getHours());
   // A new level: your companion jumps for it.
   const [hops, setHops] = useState(0);
   const [wasUp, setWasUp] = useState(false);
@@ -57,7 +55,7 @@ export function PrayShelves({ preview = false }: { preview?: boolean }) {
   if (!fonts) return <View style={{ flex: 1, backgroundColor: T.bg }} />;
 
   const questsDone = quests.quests.filter(q => q.slot !== 'bonus' && quests.statusOf(q) === 'done').length;
-  const shelves = shelvesFor(EXPERIMENTS, flags, preview, hour);
+  const shelves = shelvesFor(EXPERIMENTS, flags, preview);
   const routeOf: Record<MainId, string> = { chapel: '/pair', others: othersRoute(), share: shareRoute(), groups: groupsRoute() };
   const go = (route: string) => router.push(route as never);
   const [first, ...rest] = MAIN;
@@ -185,7 +183,7 @@ const styles = StyleSheet.create({
   questsName: { fontFamily: LF.semi, fontSize: 15.5, lineHeight: 20 },
   questsLine: { fontFamily: LF.medium, fontSize: 13.5, lineHeight: 18 },
   event: { flex: 1.15, borderRadius: 20, minHeight: 62 },
-  banner: { flexDirection: 'row', alignItems: 'center', height: 132, borderRadius: 24, backgroundColor: ADVENT_NIGHT, overflow: 'hidden' },
+  banner: { flexDirection: 'row', alignItems: 'center', height: 132, borderRadius: 24, backgroundColor: NOOK.sky, overflow: 'hidden' },
   bannerName: { fontFamily: LF.semi, fontSize: 21, lineHeight: 27, color: NOOK.cream },
   bannerLine: { fontFamily: LF.medium, fontSize: 13.5, lineHeight: 18.5, color: CREAM_SOFT, marginTop: 2, paddingRight: 34 },
   arrow: { position: 'absolute', right: 12, bottom: 12, width: 36, height: 36, borderRadius: 18, backgroundColor: NOOK.gold, alignItems: 'center', justifyContent: 'center' },

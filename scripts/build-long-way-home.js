@@ -15,6 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const { islandKit } = require('./long-way-home-island');
+const { islandColours } = require('./long-way-home-colours');
 
 const root = path.join(__dirname, '..');
 const SRC = path.join(root, 'design', 'the-long-way-home.html');
@@ -169,6 +170,8 @@ swap(
   "b.onclick=()=>{DECO.sel=id;SFX.select();a.querySelectorAll('.deco.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');say('Decorate',id=='remove'?'Tap a decoration to put it away.':`Tap any open tile to place: ${ISLE[id].n}.`)};",
   'tray pick',
 );
+// The island's colours (Meadow, Desert, Frost, Autumn, Blossom), picked at the head of the same tray.
+islandColours(swap);
 
 // ---------------------------------------------------------------- options live in a sheet, not under the game
 // The sheet itself is built at the end of the page (see `tail`). Two things in the game have to know about it.

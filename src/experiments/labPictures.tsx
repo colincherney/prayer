@@ -1,34 +1,140 @@
-// A small picture for each experiment, shown in the Labs list. Drawn like the Advent pictures and the app's own art
-// (see src/experiments/art.tsx): flat shapes on a night tile. Ten of them are Advent pictures that already fit.
+// A small picture for each experiment, shown in the Labs list. Drawn like the app's own art
+// (see src/experiments/art.tsx): flat shapes on a night tile, each in a 48 x 48 box.
 
 import React from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Ellipse, Path, Polygon, Rect } from 'react-native-svg';
+import Svg, { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
 
-import { ADVENT_NIGHT, AdventPicture } from '@/experiments/advent/pictures';
-import { Moon, NOOK, Sparkle } from '@/experiments/art';
-
-/** Experiments whose picture is one of the Advent calendar's, by day. */
-const FROM_ADVENT: Record<string, number> = {
-  hillBell: 16,
-  streakFire: 17,
-  pilgrimMap: 5,
-  adventCalendar: 25,
-  prayerGarden: 6,
-  verseMemory: 18,
-  lanternLake: 15,
-  nightPrayer: 10,
-  groupVillage: 4,
-  candleWall: 3,
-};
+import { GroundShadow, Moon, NOOK, Sparkle } from '@/experiments/art';
 
 const GLASS = '#BCD3DC';
+const WALL = '#D6CAB3';
+const WALL_SHADE = '#B3A690';
+const DARK = '#3B2F2A';
 const eye = { stroke: NOOK.ink, strokeWidth: 0.9, fill: 'none', strokeLinecap: 'round' as const };
+const dot = { fill: NOOK.ink };
+
+const Hills = ({ y = 38 }: { y?: number }) => (
+  <>
+    <Path d={`M0 ${y} C10 ${y - 7} 20 ${y - 2} 28 ${y - 4} C36 ${y - 6} 42 ${y - 1} 48 ${y - 3} V48 H0 Z`} fill={NOOK.hillFar} />
+    <Path d={`M0 ${y + 5} C12 ${y + 1} 30 ${y + 4} 48 ${y + 1} V48 H0 Z`} fill={NOOK.hillNear} />
+  </>
+);
+
+const Glow = ({ cx, cy, r, o = 0.16 }: { cx: number; cy: number; r: number; o?: number }) => <Circle cx={cx} cy={cy} r={r} fill={NOOK.glow} opacity={o} />;
 
 const OWN: Record<string, () => React.ReactNode> = {
+  // a bell
+  hillBell: () => (
+    <>
+      <Rect x={21.5} y={5} width={5} height={5.5} rx={1.5} fill={NOOK.woodDark} />
+      <Circle cx={24} cy={42.3} r={2.7} fill={NOOK.woodDark} />
+      <Path d="M24 9 C17 9 14 16 13.5 25 C13 31 11 35 8 38 H40 C37 35 35 31 34.5 25 C34 16 31 9 24 9 Z" fill={NOOK.gold} />
+      <Path d="M24 9 C31 9 34 16 34.5 25 C35 31 37 35 40 38 H28 C30 30 30 17 24 9 Z" fill={NOOK.goldDeep} />
+      <Rect x={6} y={36.5} width={36} height={4} rx={2} fill={NOOK.goldDeep} />
+      <Rect x={6} y={36.5} width={19} height={4} rx={2} fill={NOOK.gold} />
+      <Ellipse cx={18.5} cy={22} rx={1.8} ry={6} fill={NOOK.goldSoft} opacity={0.85} transform="rotate(12 18.5 22)" />
+      <Path d="M7 19 L3.5 17 M7.5 25.5 L3.5 26.5 M41 19 L44.5 17 M40.5 25.5 L44.5 26.5" stroke={NOOK.gold} strokeWidth={1.6} strokeLinecap="round" />
+    </>
+  ),
+  // a small brave flame
+  streakFire: () => (
+    <>
+      <Glow cx={24} cy={24} r={20} o={0.09} />
+      <Glow cx={24} cy={25} r={13} o={0.16} />
+      <Rect x={20.5} y={36} width={7} height={8} rx={1.6} fill={NOOK.wool} />
+      <Path d="M24 9 C29.5 16.5 32.5 21 32.5 27 A8.5 8.5 0 0 1 15.5 27 C15.5 21 18.5 16.5 24 9 Z" fill={NOOK.flame} />
+      <Path d="M24 18 C26.8 22 28.5 24.5 28.5 28.5 A4.5 4.5 0 0 1 19.5 28.5 C19.5 24.5 21.2 22 24 18 Z" fill={NOOK.goldSoft} />
+      <Circle cx={22.4} cy={27.6} r={0.85} {...dot} />
+      <Circle cx={25.6} cy={27.6} r={0.85} {...dot} />
+      <Path d="M23 29.7 q1 0.9 2 0" {...eye} />
+    </>
+  ),
+  // a road over the hills
+  pilgrimMap: () => (
+    <>
+      <Hills y={30} />
+      <Path d="M18 48 C26 43 36 43 31 36 C27 31 19 32 26 25" stroke="#3A3866" strokeWidth={6} fill="none" strokeLinecap="round" />
+      <Path d="M18 48 C26 43 36 43 31 36 C27 31 19 32 26 25" stroke={NOOK.goldSoft} strokeOpacity={0.6} strokeWidth={1} strokeDasharray="2 3" fill="none" strokeLinecap="round" />
+      <Glow cx={27} cy={13} r={8} />
+      <Sparkle x={27} y={13} size={12} />
+    </>
+  ),
+  // a shoot growing from a stump
+  prayerGarden: () => (
+    <>
+      <GroundShadow cx={24} cy={42} rx={15} />
+      <Rect x={15} y={31} width={18} height={11} rx={2} fill={NOOK.wood} />
+      <Ellipse cx={24} cy={31} rx={9} ry={3} fill={NOOK.woodLight} />
+      <Ellipse cx={24} cy={31} rx={4.6} ry={1.5} fill={NOOK.wood} opacity={0.5} />
+      <Path d="M24 31 C24 25 25 20 24 14" stroke={NOOK.leaf} strokeWidth={2.2} fill="none" strokeLinecap="round" />
+      <Ellipse cx={20} cy={21} rx={4.4} ry={2.1} fill={NOOK.leaf} transform="rotate(-30 20 21)" />
+      <Ellipse cx={28.5} cy={17.5} rx={4.4} ry={2.1} fill="#8FB37A" transform="rotate(30 28.5 17.5)" />
+      <Ellipse cx={24} cy={11.5} rx={2.3} ry={3.8} fill="#8FB37A" />
+      <Sparkle x={36} y={10} size={7} color={NOOK.goldSoft} />
+    </>
+  ),
+  // an open book
+  verseMemory: () => (
+    <>
+      <Glow cx={24} cy={9} r={8} />
+      <Sparkle x={24} y={9} size={11} />
+      <Rect x={5.5} y={19} width={37} height={23} rx={2} fill={NOOK.roof} />
+      <Path d="M8 18 C13 15 19 15 24 18 V40 C19 37 13 37 8 40 Z" fill={NOOK.wool} />
+      <Path d="M40 18 C35 15 29 15 24 18 V40 C29 37 35 37 40 40 Z" fill={NOOK.plaster} />
+      <Rect x={11} y={22.5} width={9.5} height={1.4} rx={0.7} fill={NOOK.creamSoft} />
+      <Rect x={11} y={26.5} width={9.5} height={1.4} rx={0.7} fill={NOOK.creamSoft} />
+      <Rect x={11} y={30.5} width={7} height={1.4} rx={0.7} fill={NOOK.creamSoft} />
+      <Rect x={27.5} y={22.5} width={9.5} height={1.4} rx={0.7} fill={WALL_SHADE} />
+      <Rect x={27.5} y={26.5} width={9.5} height={1.4} rx={0.7} fill={WALL_SHADE} />
+      <Rect x={27.5} y={30.5} width={6} height={1.4} rx={0.7} fill={WALL_SHADE} />
+    </>
+  ),
+  // a lantern
+  lanternLake: () => (
+    <>
+      <Glow cx={24} cy={26} r={17} o={0.2} />
+      <Path d="M20 11 A4 4 0 0 1 28 11" stroke={DARK} strokeWidth={1.8} fill="none" strokeLinecap="round" />
+      <Polygon points="14.5,17 33.5,17 24,10" fill={DARK} />
+      <Rect x={16} y={17} width={16} height={20} rx={2} fill={NOOK.bulb} />
+      <Rect x={23.2} y={17} width={1.6} height={20} fill={DARK} />
+      <Ellipse cx={24} cy={28.5} rx={2.6} ry={4} fill="#FFF1C9" />
+      <Rect x={14} y={36.5} width={20} height={4} rx={1.5} fill={DARK} />
+    </>
+  ),
+  // a little town at night
+  groupVillage: () => (
+    <>
+      <Sparkle x={37} y={9} size={10} />
+      <Circle cx={10} cy={8} r={0.9} fill={NOOK.cream} />
+      <Circle cx={22} cy={13} r={0.7} fill={NOOK.cream} />
+      <Rect x={5} y={29} width={12} height={12} fill={WALL} />
+      <Polygon points="4,29 11,21.5 18,29" fill={NOOK.roof} />
+      <Rect x={9.5} y={33} width={3} height={4.5} rx={1} fill={NOOK.glow} />
+      <Rect x={18} y={25} width={13} height={16} fill={WALL_SHADE} />
+      <Path d="M18 25 A6.5 6.5 0 0 1 31 25 Z" fill={NOOK.roofShade} />
+      <Rect x={23} y={30} width={3} height={5.5} rx={1.5} fill={NOOK.glow} />
+      <Rect x={32} y={31} width={11} height={10} fill={WALL} />
+      <Rect x={31} y={29} width={13} height={2.6} rx={1} fill={NOOK.roof} />
+      <Rect x={36} y={34} width={3} height={4} rx={1} fill={NOOK.glow} />
+      <Rect x={0} y={41} width={48} height={7} fill={NOOK.hillNear} />
+    </>
+  ),
+  // a candle in a window
+  candleWall: () => (
+    <>
+      <Path d="M9 43 V20 A15 15 0 0 1 39 20 V43 Z" fill={NOOK.woodLight} />
+      <Path d="M12.5 43 V20 A11.5 11.5 0 0 1 35.5 20 V43 Z" fill={NOOK.skyMid} />
+      <Glow cx={24} cy={26} r={10} o={0.24} />
+      <Rect x={21.5} y={29} width={5} height={13} rx={1.2} fill={NOOK.cream} />
+      <Ellipse cx={24} cy={25} rx={2.4} ry={4} fill={NOOK.flame} />
+      <Ellipse cx={24} cy={26} rx={1.1} ry={2} fill={NOOK.goldSoft} />
+      <Rect x={6.5} y={41.5} width={35} height={4} rx={2} fill={NOOK.wood} />
+    </>
+  ),
   prayerIsland: () => (
     <>
-      <Moon cx={39} cy={9} r={4} sky={ADVENT_NIGHT} />
+      <Moon cx={39} cy={9} r={4} sky={NOOK.sky} />
       <Ellipse cx={24} cy={34} rx={22} ry={9.5} fill="#1b2c45" />
       <Ellipse cx={24} cy={34} rx={19} ry={7.6} fill="none" stroke="#5b7ea6" strokeWidth={0.6} opacity={0.6} />
       <Polygon points="6,27 24,36 24,41 6,32" fill="#6b4a34" />
@@ -275,38 +381,9 @@ const OWN: Record<string, () => React.ReactNode> = {
       <Rect x={39.8} y={38} width={2.4} height={3.4} rx={0.8} fill="#ffd27a" />
     </>
   ),
-  morningOffering: () => (
-    <>
-      <Rect x={0} y={0} width={48} height={36} fill="#2B2A50" />
-      <Rect x={0} y={36} width={48} height={12} fill="#4A3340" />
-      <Rect x={0} y={34} width={48} height={2} fill="#1F1E42" />
-      <Rect x={15} y={8} width={18} height={22} fill="#4B4A8F" />
-      <Rect x={15} y={15} width={18} height={15} fill="#E48C9A" />
-      <Rect x={15} y={20} width={18} height={10} fill="#F6B47B" />
-      <Circle cx={25} cy={22} r={6.4} fill={NOOK.glow} opacity={0.35} />
-      <Circle cx={25} cy={22} r={3.6} fill="#FFE9A8" />
-      <Path d="M15 25 C20 22 27 23 33 25.4 V30 H15 Z" fill="#6B5E9C" />
-      <Path d="M15 28 C21 26 28 27.4 33 27 V30 H15 Z" fill="#3F4A78" />
-      <Rect x={14} y={7} width={20} height={1.6} fill={NOOK.woodLight} />
-      <Rect x={14} y={7} width={1.6} height={24} fill={NOOK.woodLight} />
-      <Rect x={32.4} y={7} width={1.6} height={24} fill={NOOK.wood} />
-      <Rect x={23.5} y={8} width={1} height={22} fill={NOOK.woodLight} />
-      <Rect x={15} y={17.6} width={18} height={1} fill={NOOK.woodLight} />
-      <Rect x={12} y={30} width={24} height={2.2} rx={1} fill={NOOK.woodLight} />
-      <Rect x={5} y={7.4} width={8.6} height={23} rx={1} fill="#4F7A6A" />
-      <Rect x={34.4} y={7.4} width={8.6} height={23} rx={1} fill="#4F7A6A" />
-      {[10, 13.4, 16.8, 20.2, 23.6, 27].map(y => (
-        <React.Fragment key={y}>
-          <Rect x={6.2} y={y} width={6.2} height={2} rx={0.6} fill="#63907E" />
-          <Rect x={35.6} y={y} width={6.2} height={2} rx={0.6} fill="#63907E" />
-        </React.Fragment>
-      ))}
-      <Path d="M17 36.5 L31 36.5 L35 46 L13 46 Z" fill="#FFD27A" opacity={0.22} />
-    </>
-  ),
   theWell: () => (
     <>
-      <Moon cx={40} cy={8} r={3.6} sky={ADVENT_NIGHT} />
+      <Moon cx={40} cy={8} r={3.6} sky={NOOK.sky} />
       <Path d="M0 39 C12 35 30 38 48 36 V48 H0 Z" fill={NOOK.hillFar} />
       <Ellipse cx={24} cy={42.5} rx={16} ry={2.6} fill="#000000" opacity={0.28} />
       <Rect x={13.4} y={15} width={2.6} height={16} fill={NOOK.wood} />
@@ -374,14 +451,11 @@ const OWN: Record<string, () => React.ReactNode> = {
 
 /** The experiment's picture on a rounded night tile. */
 export function LabPicture({ id, size }: { id: string; size: number }) {
-  const day = FROM_ADVENT[id];
   const draw = OWN[id];
   const art = size * 0.84;
   return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.26, backgroundColor: ADVENT_NIGHT, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-      {day ? (
-        <AdventPicture day={day} size={art} />
-      ) : draw ? (
+    <View style={{ width: size, height: size, borderRadius: size * 0.26, backgroundColor: NOOK.sky, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      {draw ? (
         <Svg width={art} height={art} viewBox="0 0 48 48">
           {draw()}
         </Svg>

@@ -6,6 +6,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { parseSaved, savedList, savedMarks } from '@/experiments/saved';
 
+import { addDay, readDays } from './daily';
+
 export const BURN_MS = 24 * 60 * 60 * 1000;
 export const MAX_MINE = 3;
 
@@ -120,6 +122,30 @@ export const localCandles: CandleService = {
       own.prayers += 1;
       await AsyncStorage.setItem(MINE_KEY, JSON.stringify(mine));
     }
+  },
+};
+
+/* ------------------------------ the candle of the day ------------------------------ */
+
+const DAYS_KEY = 'saint.labs.candles.days';
+
+/**
+ * The days whose candles you lit, kept on this phone and never taken away. Only the days are kept: what each day's
+ * candle looks like is worked out from the day (src/experiments/candles/daily.ts).
+ */
+export const dayCandles = {
+  async list(): Promise<string[]> {
+    try {
+      return readDays(parseSaved(await AsyncStorage.getItem(DAYS_KEY)));
+    } catch {
+      return [];
+    }
+  },
+  /** Lights the candle of `day` ('YYYY-MM-DD') and hands back every day you have. */
+  async light(day: string): Promise<string[]> {
+    const next = addDay(await dayCandles.list(), day);
+    await AsyncStorage.setItem(DAYS_KEY, JSON.stringify(next));
+    return next;
   },
 };
 

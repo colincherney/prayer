@@ -33,11 +33,11 @@ export const SHELF_ORDER: ShelfId[] = ['today', 'quiet', 'tend', 'hand'];
 /** Which shelf a Labs feature sits on, in the order it sits there. */
 export const ON_SHELF: Record<Exclude<ShelfId, 'hand'>, string[]> = {
   // things with a day in them: you do them once today
-  today: ['morningOffering', 'nightPrayer', 'streakFire', 'adventCalendar', 'gratitudeJar'],
+  today: ['slowReading', 'postcards', 'gratitudeJar', 'streakFire'],
   // somewhere to be still for a few minutes
-  quiet: ['slowReading', 'theWell', 'candleWall', 'stainedGlass', 'hourglass', 'breathPrayer', 'prayerBeads', 'hillBell'],
+  quiet: ['theWell', 'candleWall', 'stainedGlass', 'hourglass', 'breathPrayer', 'prayerBeads', 'hillBell'],
   // things that fill up or grow the more you pray
-  tend: ['prayerIsland', 'prayerGarden', 'nightSky', 'verseMemory', 'postcards'],
+  tend: ['prayerIsland', 'prayerGarden', 'nightSky', 'verseMemory'],
 };
 
 /** Labs features that are not a tile here, and why: each changes where something else leads, or is a page layout. */
@@ -62,24 +62,18 @@ export const AT_HAND: Tile[] = [
   { key: 'nook', name: 'Prayer Nook', route: '/customization', picture: { kind: 'place', id: 'nook' } },
 ];
 
-/** After dark the night prayer goes to the front of Today; the rest of the day the morning offering does. */
-export function afterDark(hour: number): boolean {
-  return hour >= 17 || hour < 4;
-}
-
 /**
  * The shelves to show, top to bottom. A Labs feature is on its shelf when its flag is on (or always, in the Labs
  * preview). A shelf with nothing on it is left out, so with no flags on there is only "Close at hand".
  */
-export function shelvesFor(features: Feature[], flags: Flags, showAll: boolean, hour: number): Shelf[] {
+export function shelvesFor(features: Feature[], flags: Flags, showAll: boolean): Shelf[] {
   const byId = new Map(features.map(f => [f.id, f]));
   const out: Shelf[] = [];
   for (const id of SHELF_ORDER) {
     let tiles: Tile[];
     if (id === 'hand') tiles = AT_HAND;
     else {
-      let ids = ON_SHELF[id].filter(x => byId.has(x) && (showAll || !!flags[x]));
-      if (id === 'today' && afterDark(hour) && ids.includes('nightPrayer')) ids = ['nightPrayer', ...ids.filter(x => x !== 'nightPrayer')];
+      const ids = ON_SHELF[id].filter(x => byId.has(x) && (showAll || !!flags[x]));
       tiles = ids.map(x => {
         const f = byId.get(x) as Feature;
         return { key: f.id, name: f.name, route: f.route, picture: { kind: 'lab', id: f.id } };

@@ -1,6 +1,6 @@
 // The day home (src/experiments/home/hours.ts): what belongs to each part of the day, and what is done.
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
+const { existsSync, readFileSync } = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
 const ts = require('typescript');
@@ -9,11 +9,11 @@ const read = rel => readFileSync(path.join(__dirname, '..', rel), 'utf8');
 const loadPure = rel => {
   const compiled = ts.transpileModule(read(rel), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const mod = { exports: {} };
+  // these files import nothing, so they are run as they are
   new Function('module', 'exports', compiled)(mod, mod.exports);
   return mod.exports;
 };
 const h = loadPure('src/experiments/home/hours.ts');
-const offering = loadPure('src/experiments/morning/offering.ts');
 const shelves = loadPure('src/experiments/pray/shelves.ts');
 const places = loadPure('src/experiments/home/places.ts');
 
@@ -21,11 +21,12 @@ const places = loadPure('src/experiments/home/places.ts');
 const flagsSrc = read('src/experiments/flags.ts');
 const FEATURES = [...flagsSrc.matchAll(/id: '([^']+)',\s*\n\s*kind: '([^']+)',\s*\n\s*name: '([^']+)'[\s\S]*?route: '([^']+)'/g)].map(m => ({ id: m[1], kind: m[2], name: m[3], route: m[4] }));
 const ROUTES = { quests: '/quests', share: '/prayerRequest', groups: '/groups' };
-const day = (over = {}) => ({ day: '2026-12-14', hour: 9, month: 11, date: 14, questsDone: 0, streak: 0, mornings: [], nights: [], bells: {}, bellOpen: 'morning', stars: 0, doorOpen: false, ...over });
+const day = (over = {}) => ({ questsDone: 0, streak: 0, bells: {}, bellOpen: 'morning', stars: 0, ...over });
 const rows = (part, t = day(), flags = {}, showAll = true) => h.rowsFor(part, FEATURES, flags, showAll, t, ROUTES);
 
-test('day home: the parts of the day keep the same hours as the morning offering\'s window', () => {
-  for (let hour = 0; hour < 24; hour++) assert.equal(h.partAt(hour), offering.dayPart(hour), `hour ${hour}`);
+test('day home: morning from four, midday from eleven, evening from five, night from nine', () => {
+  const part = hour => (hour >= 4 && hour < 11 ? 'dawn' : hour >= 11 && hour < 17 ? 'day' : hour >= 17 && hour < 21 ? 'dusk' : 'night');
+  for (let hour = 0; hour < 24; hour++) assert.equal(h.partAt(hour), part(hour), `hour ${hour}`);
   assert.deepEqual(h.PARTS, ['dawn', 'day', 'dusk', 'night']);
 });
 
@@ -46,7 +47,7 @@ test('day home: earlier, now and later, with the small hours counted as night', 
 });
 
 test('day home: every experiment is a row in some part of the day, or is listed as being elsewhere', () => {
-  assert.ok(FEATURES.length >= 26, `read ${FEATURES.length} experiments from flags.ts`);
+  assert.ok(FEATURES.length >= 24, `read ${FEATURES.length} experiments from flags.ts`);
   const planned = new Set(Object.values(h.PLAN).flat());
   for (const f of FEATURES) {
     const inDay = planned.has(f.id) || (f.id === 'hillBell' && planned.has('bell'));
@@ -92,34 +93,40 @@ test('day home: only what is switched on is shown, and the bell appears at each 
 
 test('day home: what has been done today shows as done', () => {
   const rung = new Date(2026, 11, 14, 7, 5).getTime();
-  const t = day({ hour: 13, bellOpen: 'midday', questsDone: 4, mornings: ['2026-12-13', '2026-12-14'], nights: ['2026-12-13'], bells: { morning: rung }, stars: 2, doorOpen: true, streak: 6 });
+  const t = day({ bellOpen: 'midday', questsDone: 4, bells: { morning: rung }, stars: 2, streak: 6 });
   const by = part => Object.fromEntries(rows(part, t).map(r => [r.key, r]));
   const dawn = by('dawn');
-  assert.equal(dawn.morningOffering.done, true);
   assert.equal(dawn['bell-morning'].done, true);
   assert.equal(dawn['bell-morning'].line, 'Rung at 7:05 am.');
   assert.equal(dawn.quests.done, true);
-  assert.equal(dawn.adventCalendar.line, 'Door 14 is open.');
   assert.equal(dawn.bible.done, null);
-  assert.deepEqual(h.tally(rows('dawn', t)), { done: 4, of: 4 });
+  assert.deepEqual(h.tally(rows('dawn', t)), { done: 2, of: 2 });
   assert.equal(by('day')['bell-midday'].line, 'Ring it three times, then pray.');
   assert.equal(by('dusk')['bell-evening'].line, 'It rings later today.');
   assert.equal(by('dusk').gratitudeJar.line, '2 stars folded today.');
-  assert.equal(by('night').nightPrayer.done, false, 'last night\'s prayer does not count for tonight');
   assert.equal(by('night').streakFire.line, '6-day fire. Keep it lit.');
   // a bell whose hour has gone by
-  assert.equal(Object.fromEntries(rows('dawn', day({ hour: 18, bellOpen: 'evening' })).map(r => [r.key, r]))['bell-morning'].line, 'Not rung today.');
+  assert.equal(Object.fromEntries(rows('dawn', day({ bellOpen: 'evening' })).map(r => [r.key, r]))['bell-morning'].line, 'Not rung today.');
   // before five nothing can be rung yet
-  assert.equal(Object.fromEntries(rows('dawn', day({ hour: 3, bellOpen: null })).map(r => [r.key, r]))['bell-morning'].line, 'It rings later today.');
+  assert.equal(Object.fromEntries(rows('dawn', day({ bellOpen: null })).map(r => [r.key, r]))['bell-morning'].line, 'It rings later today.');
 });
 
-test('day home: the Advent door is only there from the first of December to Christmas Day', () => {
-  const has = t => rows('dawn', t).some(r => r.key === 'adventCalendar');
-  assert.ok(has(day({ month: 11, date: 1 })));
-  assert.ok(has(day({ month: 11, date: 25 })));
-  assert.ok(!has(day({ month: 11, date: 26 })));
-  assert.ok(!has(day({ month: 10, date: 30 })));
-  assert.ok(!has(day({ month: 0, date: 6 })));
+test('day home: the morning offering, night prayer and the Advent door are in no part of the day', () => {
+  const gone = ['morningOffering', 'nightPrayer', 'adventCalendar'];
+  for (const id of gone) {
+    assert.ok(!FEATURES.some(f => f.id === id), `${id} is an experiment again`);
+    assert.ok(!Object.values(h.PLAN).flat().includes(id) && !(id in h.ELSEWHERE), `${id} is still named in hours.ts`);
+  }
+  // a switch left on from before, or a row offered by mistake, shows nothing
+  const old = [...FEATURES, { id: 'nightPrayer', kind: 'new', name: 'Night prayer', route: '/labs/night' }];
+  for (const part of h.PARTS) {
+    const list = h.rowsFor(part, old, { nightPrayer: true, morningOffering: true, adventCalendar: true }, true, day(), ROUTES);
+    for (const r of list) {
+      assert.ok(!gone.includes(r.key), `${part} shows ${r.key}`);
+      assert.ok(existsSync(path.join(__dirname, '../src/app', `${r.route}.tsx`)), `${part}/${r.key} leads to ${r.route}, which has no screen`);
+    }
+  }
+  assert.deepEqual(rows('night').map(r => r.key), ['candleWall', 'nightSky', 'streakFire', 'prayerIsland', 'nook']);
 });
 
 test('day home: clock times read as they are said', () => {

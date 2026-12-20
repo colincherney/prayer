@@ -23,6 +23,9 @@ import { QuestCategory } from '@/lib/questPool';
 import { CATEGORIES, CATEGORY_INFO, DailyQuest, MAX_REROLLS, QUEST_XP, QuestStatus, useQuests } from '@/lib/quests';
 import { BONUS_TRINKETS, QUEST_TRINKETS, useTrinkets } from '@/lib/trinkets';
 import { PageLoader } from '@/components/saint/PageLoader';
+import { ExperimentBoundary } from '@/experiments/safety';
+import { happyMoment } from '@/lib/review';
+import { QuestVerse } from '@/experiments/verses/QuestVerse';
 
 const ACircle = Animated.createAnimatedComponent(Circle);
 const RING_R = 23;
@@ -189,6 +192,8 @@ export default function QuestsScreen() {
           ? 'Every quest is complete. Rest now, faithful one; tomorrow brings a new road.'
           : CHEERS[cheer.current++ % CHEERS.length];
     await afterGain(res.xp, msg);
+    // The day's quests all done is a good moment: the App Store review box may be asked for (src/lib/review.ts).
+    if (quest.slot !== 'bonus' && left === 0) happyMoment();
   };
 
   const onSwap = async (quest: DailyQuest) => {
@@ -317,6 +322,11 @@ export default function QuestsScreen() {
             ) : null}
           </View>
         )}
+
+        {/* The verse "Hide it in your heart" is offering today (src/experiments/verses/QuestVerse.tsx). */}
+        <ExperimentBoundary fallback={null}>
+          <QuestVerse />
+        </ExperimentBoundary>
 
         {closest.length ? (
           <>

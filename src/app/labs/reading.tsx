@@ -16,9 +16,10 @@ import { prayerHaptic, softHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
 import { useTheme } from '@/components/saint/theme';
 import { ReadingDesk, RestCandle } from '@/experiments/reading/art';
-import { dayLabel, keep, type Kept, KEPT_KEY, type Line, linesOf, passageAt, readKeptWords, REST_SECONDS, SAID_MAX, STEPS, type Verse, wordsKept } from '@/experiments/reading/lectio';
+import { dayLabel, keep, type Kept, KEPT_KEY, type Line, linesOf, passageAt, PASSAGES, readKeptWords, REST_SECONDS, SAID_MAX, STEPS, type Verse, wordsKept } from '@/experiments/reading/lectio';
+import { readTurn, stepOn, turnIndex, turnToday, type Turn } from '@/experiments/verses/pick';
 import { parseSaved } from '@/experiments/saved';
-import { BackButton, LF, useLabFonts } from '@/experiments/ui';
+import { BackButton, LF, MusicButton, useLabFonts } from '@/experiments/ui';
 import { fetchBiblePassages } from '@/lib/biblePassages';
 import { bibleVersionName, useBibleVersion } from '@/lib/bibleVersion';
 import { router } from '@/lib/nav';
@@ -48,6 +49,9 @@ function Plain({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
+/** Where this phone has got to in the passages (src/experiments/verses/pick.ts). */
+const TURN_KEY = 'saint.labs.reading.turn';
+
 export default function SlowReading() {
   const fonts = useLabFonts();
   const { theme } = useTheme();
@@ -57,6 +61,8 @@ export default function SlowReading() {
   const [day] = useState(() => localDay(new Date()));
   const [kept, setKept] = useState<Kept[] | null>(null);
   const [skip, setSkip] = useState(0);
+  // Where this phone is in the passages: an order of its own, one step a day, none twice until all have come.
+  const [turn, setTurn] = useState<Turn | null>(null);
   // -1 is the page you arrive on; 0 to 3 are the four steps; 4 is the end.
   const [step, setStep] = useState(-1);
   // What came back for one request. Anything asked for since then counts as still loading.
@@ -68,7 +74,8 @@ export default function SlowReading() {
   const [left, setLeft] = useState(REST_SECONDS);
   const page = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
-  const passage = passageAt(day, skip);
+  const passage = turn ? PASSAGES[turnIndex(turn, PASSAGES.length)] : passageAt(day);
+  const ready = !!turn;
   const request = `${passage.ref}|${version}|${attempt}`;
   const verses = loaded && loaded.key === request ? loaded.verses : null;
   const failed = !!loaded && loaded.key === request && !loaded.verses;
@@ -79,8 +86,24 @@ export default function SlowReading() {
       .catch(() => setKept([]));
   }, []);
 
+  useEffect(() => {
+    let live = true;
+    AsyncStorage.getItem(TURN_KEY)
+      .then(v => {
+        if (!live) return;
+        const now = turnToday(readTurn(parseSaved(v)), day);
+        setTurn(now);
+        AsyncStorage.setItem(TURN_KEY, JSON.stringify(now)).catch(() => {});
+      })
+      .catch(() => live && setTurn(turnToday(null, day)));
+    return () => {
+      live = false;
+    };
+  }, [day]);
+
   // The words of the passage, from the app's Bible.
   useEffect(() => {
+    if (!ready) return;
     const stop = new AbortController();
     let live = true;
     fetchBiblePassages([passage.ref], stop.signal, { version })
@@ -96,7 +119,7 @@ export default function SlowReading() {
       live = false;
       stop.abort();
     };
-  }, [passage.ref, version, request]);
+  }, [ready, passage.ref, version, request]);
 
   // The minute of rest: the screen stays on, and the ring closes a second at a time.
   useEffect(() => {
@@ -113,7 +136,7 @@ export default function SlowReading() {
     if (rested) prayerHaptic();
   }, [rested]);
 
-  if (!fonts) return <View style={{ flex: 1, backgroundColor: theme.bg }} />;
+  if (!fonts || !turn) return <View style={{ flex: 1, backgroundColor: theme.bg }} />;
 
   const lines: Line[] = verses ? linesOf(verses) : [];
   const words = verses ? wordsKept(lines, picked) : own.trim();
@@ -137,6 +160,10 @@ export default function SlowReading() {
   const another = () => {
     softHaptic();
     setSkip(n => n + 1);
+    // the next one in this phone's order, and it stays moved on: tomorrow brings the one after
+    const next = stepOn(turn);
+    setTurn(next);
+    AsyncStorage.setItem(TURN_KEY, JSON.stringify(next)).catch(() => {});
   };
   const pick = (key: string) => {
     softHaptic();
@@ -324,6 +351,7 @@ export default function SlowReading() {
       <ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 22, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 40 }}>
         <View style={styles.topRow}>
           <BackButton onPress={back} />
+          <MusicButton screen="reading" />
         </View>
         {step === -1 ? (
           <>
@@ -338,7 +366,7 @@ export default function SlowReading() {
 }
 
 const styles = StyleSheet.create({
-  topRow: { height: 44, flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  topRow: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   title: { fontFamily: LF.semi, fontSize: 30, lineHeight: 38, letterSpacing: -0.4 },
   small: { fontFamily: LF.medium, fontSize: 13.5, lineHeight: 19 },
   ref: { fontFamily: LF.semi, fontSize: 26, lineHeight: 33, letterSpacing: -0.3, marginTop: 2 },

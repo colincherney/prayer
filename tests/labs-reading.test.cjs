@@ -13,6 +13,8 @@ const load = rel => {
   return mod.exports;
 };
 const L = load('src/experiments/reading/lectio.ts');
+// Each phone walks the passages in an order of its own (the no-repeat picker the verses and postcards use).
+const P = load('src/experiments/verses/pick.ts');
 const { parseBibleReference } = load('src/lib/bibleReferences.ts');
 
 test('slow reading: every passage is a reference the app\'s Bible can open, short, and listed once', () => {
@@ -164,13 +166,15 @@ test('slow reading: the page goes through all four steps and keeps the words, wi
 });
 
 test('slow reading: coming back the same day shows what you kept, and the list of kept words', async () => {
-  const today = L.passageAt('2026-12-14');
+  // this phone's place in the passages, as the screen keeps it
+  const turn = { seed: 5, step: 3, day: '2026-12-14' };
+  const today = L.PASSAGES[P.turnIndex(turn, L.PASSAGES.length)];
   const saved = [
     { day: '2026-12-14', ref: today.ref, words: 'Abide in me', said: 'Help me stay close today.' },
     { day: '2026-12-13', ref: 'Luke 10:38-42', words: 'one thing is needful', said: '' },
     { day: '2025-03-02', ref: 'John 14:1-6', words: 'Let not your heart be troubled', said: '' },
   ];
-  const env = { ...PHONES[0], tiny: true, storage: { [L.KEPT_KEY]: JSON.stringify(saved) } };
+  const env = { ...PHONES[0], tiny: true, storage: { [L.KEPT_KEY]: JSON.stringify(saved), 'saint.labs.reading.turn': JSON.stringify(turn) } };
   const w = makeWorld(env);
   await atHour(8, async () => {
     const text = await w.mount('slow reading, read already', w.React.createElement(w.load(screen).default));

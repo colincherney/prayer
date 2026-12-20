@@ -1,12 +1,10 @@
 // The day home (flag hoursHome): what belongs to each part of the day, and what has been done today.
 // The Home tab shows the sky as it is now and only the few things that suit the hour; the other parts of the day
 // are one tap away. The screen: src/experiments/home/HoursHome.tsx.
-// No imports that run: the tests load this file on its own.
+// No imports: the tests load this file on its own.
 
-import type { DayPart } from '@/experiments/morning/offering';
-
-/** The four parts of the day, with the same hours as the window in the morning offering. */
-export type Part = DayPart;
+/** The four parts of the day. */
+export type Part = 'dawn' | 'day' | 'dusk' | 'night';
 export const PARTS: Part[] = ['dawn', 'day', 'dusk', 'night'];
 export const PART_NAME: Record<Part, string> = { dawn: 'Morning', day: 'Midday', dusk: 'Evening', night: 'Night' };
 
@@ -46,24 +44,16 @@ export type Row = { key: string; name: string; line: string; route: string; pict
 
 export type BellHour = 'morning' | 'midday' | 'evening';
 
-/** What this phone knows about today. Days are written 'YYYY-MM-DD'; `month` is 0 to 11 and `date` 1 to 31. */
+/** What this phone knows about today. */
 export type DayState = {
-  day: string;
-  hour: number;
-  month: number;
-  date: number;
   questsDone: number;
   streak: number;
-  mornings: string[];
-  nights: string[];
   /** When each of today's bells was rung. */
   bells: Partial<Record<BellHour, number>>;
   /** The bell that can be rung now; none before five in the morning. */
   bellOpen: BellHour | null;
   /** Gratitude stars folded today. */
   stars: number;
-  /** Whether today's Advent door has been opened. */
-  doorOpen: boolean;
 };
 
 /** Where the app's own pages lead (they change when a Labs redesign is switched on). */
@@ -75,10 +65,10 @@ export type Routes = { quests: string; share: string; groups: string };
  * they are the two buttons at the foot of the page, whatever the hour.
  */
 export const PLAN: Record<Part, string[]> = {
-  dawn: ['morningOffering', 'bell', 'quests', 'adventCalendar', 'slowReading', 'bible', 'verseMemory', 'postcards'],
+  dawn: ['bell', 'quests', 'slowReading', 'bible', 'verseMemory', 'postcards'],
   day: ['bell', 'share', 'breathPrayer', 'hourglass', 'prayerBeads', 'groups'],
-  dusk: ['bell', 'gratitudeJar', 'candleWall', 'theWell', 'prayerGarden', 'stainedGlass', 'journal'],
-  night: ['nightPrayer', 'nightSky', 'streakFire', 'prayerIsland', 'nook'],
+  dusk: ['bell', 'gratitudeJar', 'theWell', 'prayerGarden', 'stainedGlass', 'journal'],
+  night: ['candleWall', 'nightSky', 'streakFire', 'prayerIsland', 'nook'],
 };
 
 /** Labs experiments that are not a row in the day, and where each one is found instead. */
@@ -135,7 +125,6 @@ export function clock(at: number): string {
 export function rowsFor(part: Part, features: Feature[], flags: Flags, showAll: boolean, t: DayState, routes: Routes): Row[] {
   const on = (id: string) => showAll || !!flags[id];
   const feature = (id: string) => features.find(f => f.id === id);
-  const w = when(part, t.hour);
   const rows: Row[] = [];
   for (const key of PLAN[part]) {
     if (key in OWN) {
@@ -171,20 +160,9 @@ export function rowsFor(part: Part, features: Feature[], flags: Flags, showAll: 
     if (!f || !on(key)) continue;
     let line = LINES[key] ?? '';
     let done: boolean | null = null;
-    if (key === 'morningOffering') {
-      done = t.mornings.includes(t.day);
-      line = done ? 'Given this morning.' : w === 'past' ? 'Not given yet. It still can be.' : 'Give God the day before it starts.';
-    } else if (key === 'nightPrayer') {
-      done = t.nights.includes(t.day);
-      line = done ? 'Said tonight. Rest well.' : 'Five quiet minutes before sleep.';
-    } else if (key === 'gratitudeJar') {
+    if (key === 'gratitudeJar') {
       done = t.stars > 0;
       line = t.stars > 1 ? `${t.stars} stars folded today.` : t.stars === 1 ? 'One star folded today.' : 'One small thing from today.';
-    } else if (key === 'adventCalendar') {
-      // The doors run from the first of December to Christmas Day.
-      if (t.month !== 11 || t.date > 25) continue;
-      done = t.doorOpen;
-      line = done ? `Door ${t.date} is open.` : `Door ${t.date} is waiting.`;
     } else if (key === 'streakFire') {
       line = t.streak > 0 ? `${t.streak}-day fire. Keep it lit.` : 'Pray for someone and it catches.';
     }

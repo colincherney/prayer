@@ -24,6 +24,7 @@ import { preloadPet } from '@/lib/pet';
 import { refreshPrayerStreakActivity, setPrayerStreakActivityUser } from '@/lib/prayerStreakActivity';
 import { refreshPrayerStreakWidget, setPrayerStreakWidgetUser, setPrayerWidgetTheme } from '@/lib/prayerStreakWidget';
 import { localDay } from '@/lib/quests';
+import { MotionClock } from '@/components/pets/anim';
 import { PETS } from '@/components/pets/registry';
 import { preloadReleases, ReleasesProvider } from '@/lib/releases';
 import { preloadSounds } from '@/lib/sounds';
@@ -221,6 +222,8 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      {/* The one clock every looping pet and scene animation reads (components/pets/anim.ts). */}
+      <MotionClock />
       <AppDisplayProvider>
         <ReleasesProvider>
         <SaintThemeProvider>

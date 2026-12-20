@@ -1,7 +1,7 @@
 // A broken experiment must not take the app down with it.
 // - ExperimentBoundary goes round a Labs page that has replaced one of the app's own (the new Home and Pray pages,
-//   the Pray dock). If the page fails while drawing, the app's own page is shown instead, the experiment's switch is
-//   turned off, and what went wrong is kept for the Labs list.
+//   the More menu on the Pray tab). If the page fails while drawing, the app's own page is shown instead, the
+//   experiment's switch is turned off, and what went wrong is kept for the Labs list.
 // - LabsError is what a Labs screen shows instead of itself if it fails: every file in src/app/labs exports it as
 //   its ErrorBoundary, the way the Story tab does. The rest of the app carries on.
 // Neither can catch a crash on the animation thread; tests/labs-worklets.test.cjs is the guard for that.

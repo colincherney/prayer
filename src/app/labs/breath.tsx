@@ -1,6 +1,9 @@
-// Experiment: Breath prayer (flag breathPrayer). An old way of praying: one short line, half on the breath in and half
+// Experiment: Meditation (flag breathPrayer; called Breath prayer until 19 Dec 2026, and the files still are). An old way of praying: one short line, half on the breath in and half
 // on the breath out, repeated. A ring of candlelight swells and settles, your companion breathes with you, and a soft
 // tap marks each turn so you can pray it with your eyes closed.
+//
+// The lines come from src/experiments/verses/breath.ts (about a hundred of them). Each day opens on a new one, and
+// "Another line" goes on to the next: the whole list goes by before any line comes back.
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -21,20 +24,13 @@ import { ScreenPet } from '@/components/pets/ScreenPet';
 import { prayerHaptic, softHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
 import { mixColors, useTheme } from '@/components/saint/theme';
-import { BackButton, LF, useLabFonts } from '@/experiments/ui';
+import { parseSaved } from '@/experiments/saved';
+import { BackButton, LF, MusicButton, useLabFonts } from '@/experiments/ui';
+import { BREATH_LINES } from '@/experiments/verses/breath';
+import { readTurn, stepOn, turnIndex, turnToday, type Turn } from '@/experiments/verses/pick';
+import { localDay } from '@/lib/quests';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-type BreathLine = { id: string; inhale: string; exhale: string; source: string };
-
-const LINES: BreathLine[] = [
-  { id: 'still', inhale: 'Be still,', exhale: 'and know that I am God.', source: 'Psalm 46:10' },
-  { id: 'jesus', inhale: 'Lord Jesus Christ,', exhale: 'have mercy on me.', source: 'The Jesus Prayer' },
-  { id: 'shepherd', inhale: 'The Lord is my shepherd,', exhale: 'I shall not want.', source: 'Psalm 23:1' },
-  { id: 'peace', inhale: 'Peace I leave with you,', exhale: 'my peace I give to you.', source: 'John 14:27' },
-  { id: 'here', inhale: 'Here I am, Lord.', exhale: 'Speak, for I am listening.', source: '1 Samuel 3:10' },
-  { id: 'rest', inhale: 'Come to me,', exhale: 'and I will give you rest.', source: 'Matthew 11:28' },
-];
 
 const PACES = [
   { id: 'slow', label: 'Slow', inhale: 5000, hold: 1200, exhale: 6500 },
@@ -45,6 +41,7 @@ type PaceId = (typeof PACES)[number]['id'];
 
 const ROUNDS = [5, 10, 20] as const;
 const TOTAL_KEY = 'saint.labs.breath.total';
+const TURN_KEY = 'saint.labs.breath.turn';
 
 type Phase = 'ready' | 'in' | 'hold' | 'out' | 'done';
 
@@ -55,7 +52,7 @@ export default function BreathPrayer() {
   const { width: W } = useWindowDimensions();
   const reduced = useReducedMotion();
 
-  const [lineIx, setLineIx] = useState(0);
+  const [turn, setTurn] = useState<Turn | null>(null);
   const [pace, setPace] = useState<PaceId>('gentle');
   const [rounds, setRounds] = useState<number>(10);
   const [phase, setPhase] = useState<Phase>('ready');
@@ -65,11 +62,20 @@ export default function BreathPrayer() {
 
   const breath = useSharedValue(0); // 0 = empty, 1 = full
 
-  const line = LINES[lineIx];
+  const line = BREATH_LINES[turn ? turnIndex(turn, BREATH_LINES.length) : 0];
   const p = PACES.find(x => x.id === pace)!;
 
   useEffect(() => {
     AsyncStorage.getItem(TOTAL_KEY).then(v => setLifetime(v ? Number(v) || 0 : 0)).catch(() => setLifetime(0));
+    // where this phone has got to in the lines: a new day moves on by one
+    const today = localDay();
+    AsyncStorage.getItem(TURN_KEY)
+      .then(v => {
+        const now = turnToday(readTurn(parseSaved(v)), today);
+        setTurn(now);
+        AsyncStorage.setItem(TURN_KEY, JSON.stringify(now)).catch(() => {});
+      })
+      .catch(() => setTurn(turnToday(null, today)));
   }, []);
 
   const clearTimers = useCallback(() => {
@@ -146,7 +152,7 @@ export default function BreathPrayer() {
   const cue = phase === 'in' ? line.inhale : phase === 'out' ? line.exhale : phase === 'hold' ? line.inhale : null;
   const cueKind = phase === 'in' ? 'Breathe in' : phase === 'out' ? 'Breathe out' : phase === 'hold' ? 'Rest' : '';
 
-  if (!fonts) return <View style={{ flex: 1, backgroundColor: bg }} />;
+  if (!fonts || !turn) return <View style={{ flex: 1, backgroundColor: bg }} />;
 
   return (
     <View style={{ flex: 1, backgroundColor: bg, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 }}>
@@ -158,11 +164,12 @@ export default function BreathPrayer() {
             {round} of {rounds}
           </Text>
         ) : null}
+        <MusicButton screen="breath" />
       </View>
 
       {!running ? (
         <Animated.View entering={FadeIn.duration(240)} style={{ paddingHorizontal: 22 }}>
-          <Text accessibilityRole="header" style={[styles.title, { color: theme.ink }]}>Breath prayer</Text>
+          <Text accessibilityRole="header" style={[styles.title, { color: theme.ink }]}>Meditation</Text>
           <Text style={[styles.sub, { color: theme.inkSoft }]}>
             One line, prayed slowly on the breath. Half as you breathe in, half as you breathe out.
           </Text>
@@ -228,7 +235,9 @@ export default function BreathPrayer() {
               accessibilityLabel="Another line"
               onPress={() => {
                 setPhase('ready');
-                setLineIx(i => (i + 1) % LINES.length);
+                const next = stepOn(turn);
+                setTurn(next);
+                AsyncStorage.setItem(TURN_KEY, JSON.stringify(next)).catch(() => {});
               }}
               style={[styles.choice, { borderColor: theme.line, flex: 1 }]}>
               <Text style={[styles.choiceText, { color: theme.ink }]}>Another line</Text>

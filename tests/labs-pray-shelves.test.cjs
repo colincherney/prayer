@@ -36,18 +36,18 @@ test('pray shelves: every experiment is on exactly one shelf, or is named as liv
 });
 
 test('pray shelves: with nothing switched on, only the app\'s own things show', () => {
-  const shelves = s.shelvesFor(features, {}, false, 10);
+  const shelves = s.shelvesFor(features, {}, false);
   assert.deepEqual(shelves.map(x => x.id), ['hand']);
   assert.deepEqual(shelves[0].tiles.map(t => t.key), ['bible', 'journal', 'pals', 'nook']);
 });
 
 test('pray shelves: a switched-on feature appears on its own shelf, and the Labs preview shows them all', () => {
-  const some = s.shelvesFor(features, { theWell: true, nightSky: true, hillBell: true }, false, 10);
+  const some = s.shelvesFor(features, { theWell: true, nightSky: true, hillBell: true }, false);
   assert.deepEqual(some.map(x => x.id), ['quiet', 'tend', 'hand']);
   assert.deepEqual(some[0].tiles.map(t => t.key), ['theWell', 'hillBell']);
   assert.equal(some[0].title, 'Quiet places');
   assert.deepEqual(some[1].tiles.map(t => t.key), ['nightSky']);
-  const all = s.shelvesFor(features, {}, true, 10);
+  const all = s.shelvesFor(features, {}, true);
   assert.deepEqual(all.map(x => x.id), ['today', 'quiet', 'tend', 'hand']);
   const shown = all.flatMap(x => x.tiles).filter(t => t.picture.kind === 'lab').length;
   assert.equal(shown, Object.values(s.ON_SHELF).flat().length);
@@ -55,7 +55,7 @@ test('pray shelves: a switched-on feature appears on its own shelf, and the Labs
 });
 
 test('pray shelves: every tile leads to a screen that exists and has a picture to show', () => {
-  for (const shelf of s.shelvesFor(features, {}, true, 10)) {
+  for (const shelf of s.shelvesFor(features, {}, true)) {
     for (const t of shelf.tiles) {
       assert.ok(existsSync(path.join(root, 'src/app', `${t.route}.tsx`)), `${t.key} leads to ${t.route}, which has no screen`);
       assert.ok(t.name.length > 2 && t.name.length <= 24, `${t.key} has a name that fits under a picture`);
@@ -67,14 +67,14 @@ test('pray shelves: every tile leads to a screen that exists and has a picture t
   assert.deepEqual(s.MAIN.map(m => m.id), ['chapel', 'others', 'share', 'groups']);
 });
 
-test('pray shelves: Today leads with the prayer that suits the hour', () => {
-  const on = { morningOffering: true, nightPrayer: true, streakFire: true };
-  const order = hour => s.shelvesFor(features, on, false, hour)[0].tiles.map(t => t.key);
-  assert.deepEqual(order(8), ['morningOffering', 'nightPrayer', 'streakFire']);
-  assert.deepEqual(order(14), ['morningOffering', 'nightPrayer', 'streakFire']);
-  assert.deepEqual(order(21), ['nightPrayer', 'morningOffering', 'streakFire']);
-  assert.deepEqual(order(2), ['nightPrayer', 'morningOffering', 'streakFire']);
-  assert.deepEqual(s.shelvesFor(features, { morningOffering: true }, false, 22)[0].tiles.map(t => t.key), ['morningOffering']);
+test('pray shelves: Today holds what has a day in it, in the same order at every hour', () => {
+  assert.deepEqual(s.ON_SHELF.today, ['slowReading', 'postcards', 'gratitudeJar', 'streakFire']);
+  const on = { streakFire: true, postcards: true, morningOffering: true, nightPrayer: true, adventCalendar: true };
+  // the morning offering, night prayer and the Advent calendar are gone: a switch left on from before shows nothing
+  assert.deepEqual(s.shelvesFor(features, on, false)[0].tiles.map(t => t.key), ['postcards', 'streakFire']);
+  for (const id of ['morningOffering', 'nightPrayer', 'adventCalendar']) {
+    assert.ok(!Object.values(s.ON_SHELF).flat().includes(id) && !(id in s.ELSEWHERE), `${id} is still named in shelves.ts`);
+  }
   assert.equal(s.questsLine(0), '0 of 4 today');
   assert.equal(s.questsLine(3), '3 of 4 today');
   assert.equal(s.questsLine(4), 'All four done');

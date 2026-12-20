@@ -50,7 +50,10 @@ test('island tab: every Labs feature is a place on the island, or is listed with
   for (const f of placed) assert.ok(experiments.some(x => x.id === f), `a place names the flag ${f}, which is not an experiment`);
   // the parts of the app that were already there are all here too
   for (const id of ['chapel', 'others', 'share', 'groups', 'quests', 'bible', 'journal', 'pals', 'nook', 'keepsakes']) assert.ok(m.PLACE[id] && !m.PLACE[id].flag, `${id} is on the island as part of the app`);
-  assert.ok(m.PLACES.length >= 27, `${m.PLACES.length} places`);
+  assert.ok(m.PLACES.length >= 26, `${m.PLACES.length} places`);
+  // the Advent tree and the camp (morning offering, night prayer) went with their screens
+  for (const id of ['advent', 'camp']) assert.equal(m.PLACE[id], undefined, `${id} is still a place`);
+  for (const id of ['adventCalendar', 'morningOffering', 'nightPrayer']) assert.ok(!placed.has(id) && !(id in m.ELSEWHERE), `${id} is still named on the island`);
 });
 
 test('island tab: every place leads to a screen that exists, has a name and one short line', () => {
@@ -125,7 +128,7 @@ test('island tab: four districts cover the island top to bottom, and every one h
   for (let s = -5; s <= 70; s++) assert.ok(m.districtAt(s), `row ${s} is in a district`);
   for (const d of m.DISTRICTS) {
     const n = m.PLACES.filter(p => m.districtAt(m.rowOf(p)).id === d.id).length;
-    assert.ok(n >= 5 && n <= 9, `${d.name} has ${n} places`);
+    assert.ok(n >= 4 && n <= 9, `${d.name} has ${n} places`);
   }
   assert.equal(m.districtAt(m.rowOf(m.PLACE.chapel)).id, 'hill');
   assert.equal(m.districtAt(m.rowOf(m.PLACE.ship)).id, 'shore');
@@ -267,8 +270,8 @@ test('island tab: the page shows every place by name, and the story is always on
       assert.match(text, /Play the story/);
       assert.match(text, /The Long Way Home/);
       for (const d of m.DISTRICTS) assert.ok(text.includes(d.name), `${world.name}: the district ${d.name} is named across the top`);
-      for (const p of m.PLACES) if (p.id !== 'camp') assert.ok(text.includes(p.name), `${world.name}: ${p.name} is written under its building`);
-      assert.match(text, world.hour >= 17 || world.hour < 4 ? /Night prayer/ : /Morning offering/, `${world.name}: the camp is named for the hour`);
+      for (const p of m.PLACES) assert.ok(text.includes(p.name), `${world.name}: ${p.name} is written under its building`);
+      for (const gone of ['Night prayer', 'Morning offering', 'Advent']) assert.ok(!text.includes(gone), `${world.name}: ${gone} is still on the island`);
       const did = w.mount.did.join(' | ');
       assert.ok(did.includes('Play the story, The Long Way Home'), `${world.name}: the story's button was pressed`);
       for (const d of m.DISTRICTS) assert.ok(did.includes(`press "${d.name}"`), `${world.name}: the district ${d.name} was pressed`);
@@ -331,13 +334,13 @@ test('island tab: your companion only stands where it covers no building and no 
 // What is waiting on the island today (src/experiments/world/today.ts).
 const today = makeWorld({ width: 390, height: 844 }).load(path.join(root, 'src/experiments/world/today.ts'));
 const DEC14 = '2026-12-14';
-const done = hour => ({ ...today.emptyDay(DEC14, hour), questsDone: 4, mornings: [DEC14], nights: [DEC14], bellHour: hour >= 5 ? 'midday' : null, bellRung: true, stars: 2, doorOpen: true, read: true, postcard: true });
+const done = hour => ({ ...today.emptyDay(hour), questsDone: 4, bellHour: hour >= 5 ? 'midday' : null, bellRung: true, stars: 2, read: true, postcard: true });
 
-test('island tab: seven places keep a day, each waits until it is done, and no other place carries a mark', () => {
-  assert.deepEqual([...m.MARKED].sort(), ['advent', 'bell', 'camp', 'jar', 'postcards', 'quests', 'reading']);
+test('island tab: five places keep a day, each waits until it is done, and no other place carries a mark', () => {
+  assert.deepEqual([...m.MARKED].sort(), ['bell', 'jar', 'postcards', 'quests', 'reading']);
   for (const id of m.MARKED) assert.ok(m.PLACE[id], `${id} is a place on the island`);
   for (const hour of [0, 3, 4, 8, 13, 18, 22]) {
-    const empty = { ...today.emptyDay(DEC14, hour), bellHour: hour >= 5 ? 'midday' : null };
+    const empty = { ...today.emptyDay(hour), bellHour: hour >= 5 ? 'midday' : null };
     for (const p of m.PLACES) {
       const mark = today.markOf(p.id, empty);
       if (!m.MARKED.includes(p.id)) assert.equal(mark, null, `${p.id} keeps no day`);
@@ -350,50 +353,48 @@ test('island tab: seven places keep a day, each waits until it is done, and no o
       if (after) assert.equal(after.waiting, false, `${p.id} at ${hour}: done is not waiting`);
     }
   }
-  // in the middle of an ordinary December day, all seven have something to say, and all seven wait
-  const noon = { ...today.emptyDay(DEC14, 13), bellHour: 'midday' };
+  // in the middle of an ordinary day, all five have something to say, and all five wait
+  const noon = { ...today.emptyDay(13), bellHour: 'midday' };
   for (const id of m.MARKED) assert.equal(today.markOf(id, noon)?.waiting, true, `${id} waits at one in the afternoon`);
-  assert.deepEqual(today.tally(noon), { done: 0, of: 7 });
-  assert.deepEqual(today.tally(done(13)), { done: 7, of: 7 });
+  assert.deepEqual(today.tally(noon), { done: 0, of: 5 });
+  assert.deepEqual(today.tally(done(13)), { done: 5, of: 5 });
   assert.equal(today.markOf('quests', { ...noon, questsDone: 1 }).n, 3);
   // each flips by itself
   assert.equal(today.markOf('reading', { ...noon, read: true }).waiting, false);
   assert.equal(today.markOf('postcards', { ...noon, postcard: true }).waiting, false);
   assert.equal(today.markOf('jar', { ...noon, stars: 1 }).line, 'One star folded today.');
   assert.equal(today.markOf('jar', { ...noon, stars: 3 }).line, '3 stars folded today.');
-  assert.equal(today.markOf('advent', { ...noon, doorOpen: true }).line, 'Door 14 is open.');
-  assert.equal(today.markOf('advent', noon).line, 'Door 14 is waiting.');
+  // a place that is gone keeps no day, whatever is asked of it
+  for (const id of ['advent', 'camp']) assert.equal(today.markOf(id, noon), null);
 });
 
-test('island tab: the day begins at four, the jar waits from midday, and Advent is only the days to Christmas', () => {
+test('island tab: the day begins at four, and the jar waits from midday', () => {
   for (const hour of [0, 1, 3]) {
-    const small = today.emptyDay(DEC14, hour);
-    for (const id of ['reading', 'postcards', 'advent', 'jar']) assert.equal(today.markOf(id, small), null, `${id} does not wait at ${hour} in the morning`);
+    const small = today.emptyDay(hour);
+    for (const id of ['reading', 'postcards', 'jar']) assert.equal(today.markOf(id, small), null, `${id} does not wait at ${hour} in the morning`);
     // but what was done before midnight ended is not asked for again until four, and what is done still says so
     assert.equal(today.markOf('reading', { ...small, read: true }).waiting, false);
   }
-  assert.equal(today.markOf('jar', today.emptyDay(DEC14, 9)), null, 'the jar says nothing in the morning');
-  assert.equal(today.markOf('jar', today.emptyDay(DEC14, 12)).waiting, true);
-  assert.equal(today.markOf('advent', today.emptyDay('2026-12-25', 9)).line, 'Door 25 is waiting.');
-  assert.equal(today.markOf('advent', today.emptyDay('2026-12-26', 9)), null);
-  assert.equal(today.markOf('advent', today.emptyDay('2026-11-30', 9)), null);
-  assert.equal(today.markOf('advent', today.emptyDay('2027-01-05', 9)), null);
-  assert.deepEqual(today.emptyDay('2027-01-05', 9).month, 0);
+  assert.equal(today.markOf('jar', today.emptyDay(9)), null, 'the jar says nothing in the morning');
+  assert.equal(today.markOf('jar', today.emptyDay(12)).waiting, true);
+  assert.equal(today.markOf('reading', today.emptyDay(4)).waiting, true);
+  assert.deepEqual(today.emptyDay(9), { hour: 9, questsDone: 0, bellHour: null, bellRung: false, stars: 0, read: false, postcard: false });
 });
 
 test('island tab: a district knows what is waiting in it, and your companion stands beside the first of them', () => {
-  const noon = { ...today.emptyDay(DEC14, 13), bellHour: 'midday' };
+  const noon = { ...today.emptyDay(13), bellHour: 'midday' };
   const all = m.DISTRICTS.flatMap(d => today.waitingIn(d.id, noon));
   assert.deepEqual([...all].sort(), [...m.MARKED].sort(), 'each waiting place is in one district');
   assert.deepEqual(today.waitingIn('hill', noon), ['bell']);
   assert.deepEqual(today.waitingIn('village', noon), ['postcards', 'quests']);
   assert.deepEqual(today.waitingIn('garden', noon), ['jar', 'reading']);
-  assert.deepEqual(today.waitingIn('shore', noon), ['advent', 'camp']);
+  assert.deepEqual(today.waitingIn('shore', noon), [], 'nothing on the shore keeps a day');
   for (const d of m.DISTRICTS) {
     const first = today.waitingIn(d.id, noon)[0];
     const i = today.standFor(d.id, noon);
     assert.ok(m.STANDS.includes(i), `${d.name}: a stone it may stand on`);
-    assert.equal(i, m.nearestStand(m.PLACE[first]), `${d.name}: beside ${first}`);
+    if (first) assert.equal(i, m.nearestStand(m.PLACE[first]), `${d.name}: beside ${first}`);
+    else assert.equal(i, m.districtStand(d.id), `${d.name}: nothing waits there, so it is at its usual spot`);
     const row = m.rowOf(m.PATH[i]);
     assert.ok(row >= d.from - 2 && row <= d.to + 2, `${d.name}: it stays in or beside the district (row ${row})`);
     assert.deepEqual(today.waitingIn(d.id, done(13)), []);
@@ -407,22 +408,22 @@ test('island tab: the page reads what was done today from the phone, and says so
     {
       name: 'nothing done yet',
       storage: {},
-      says: ['Slow reading. Today’s passage is waiting.', 'Postcards. Something came for you today.', 'Gratitude jar. One small thing from today.', 'Advent. Door 14 is waiting.'],
+      says: ['Slow reading. Today’s passage is waiting.', 'Postcards. Something came for you today.', 'Gratitude jar. One small thing from today.'],
     },
     {
       name: 'everything done',
       storage: {
         'saint.labs.jar': JSON.stringify([{ at, text: 'the frost on the window' }]),
-        'saint.labs.advent.2026': JSON.stringify([1, 2, 14]),
         'saint.labs.reading': JSON.stringify([{ day: DEC14, ref: 'John 15:4-9', words: 'Abide in me', said: '' }]),
         'saint.labs.postcards': JSON.stringify([DEC14, '2026-12-13']),
       },
-      says: ['Slow reading. Read today. Carry your line with you.', 'Postcards. Today’s card has come.', 'Gratitude jar. One star folded today.', 'Advent. Door 14 is open.'],
+      says: ['Slow reading. Read today. Carry your line with you.', 'Postcards. Today’s card has come.', 'Gratitude jar. One star folded today.'],
     },
     {
-      name: 'what was saved is broken',
-      storage: { 'saint.labs.jar': '{"a":', 'saint.labs.advent.2026': '"x"', 'saint.labs.reading': '[{"day":7}]', 'saint.labs.postcards': '{}' },
-      says: ['Slow reading. Today’s passage is waiting.', 'Advent. Door 14 is waiting.'],
+      // what the removed screens saved may still be on the phone: it is not read, and nothing is said about it
+      name: 'what was saved is broken, and the removed screens left theirs behind',
+      storage: { 'saint.labs.jar': '{"a":', 'saint.labs.reading': '[{"day":7}]', 'saint.labs.postcards': '{}', 'saint.labs.advent.2026': '[1,2,14]', 'saint.labs.night': '["2026-12-14"]', 'saint.labs.morning': '{"days":["2026-12-14"]}' },
+      says: ['Slow reading. Today’s passage is waiting.'],
     },
   ];
   for (const c of cases) {

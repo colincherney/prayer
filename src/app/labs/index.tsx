@@ -2,7 +2,7 @@
 // A few to start with across the top, then every new idea and every redesign, each with its own small picture, what
 // is still rough about it, and the switch that puts it in the real app.
 
-import React, { useState } from 'react';
+import React from 'react';
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { PressScale } from '@/components/saint/GroupKit';
@@ -13,8 +13,8 @@ import { LabPicture } from '@/experiments/labPictures';
 import { LabPage, LF } from '@/experiments/ui';
 import { router } from '@/lib/nav';
 
-/** The ones to open first, with a few words on why. The Advent calendar only belongs here in December. */
-const FIRST: { id: string; why: string; december?: boolean }[] = [
+/** The ones to open first, with a few words on why. */
+const FIRST: { id: string; why: string }[] = [
   { id: 'islandTab', why: 'Everything on one island' },
   { id: 'hoursHome', why: 'A new Home tab' },
   { id: 'islandHome', why: 'Or this Home tab' },
@@ -22,7 +22,6 @@ const FIRST: { id: string; why: string; december?: boolean }[] = [
   { id: 'prayDrawer', why: 'Or this Pray tab' },
   { id: 'theWell', why: 'Set a worry down' },
   { id: 'nightSky', why: 'Tonight\u2019s shape in the stars' },
-  { id: 'adventCalendar', why: 'Today has a door to open', december: true },
   { id: 'pilgrimMap', why: 'Quests as a road at night' },
   { id: 'letterShare', why: 'Watch the letter fold' },
   { id: 'prayerIsland', why: 'Your island design, built' },
@@ -38,11 +37,9 @@ export default function Labs() {
   const { theme } = useTheme();
   const flags = useFlags();
   const broken = useBroken();
-  const [december] = useState(() => new Date().getMonth() === 11);
   const anyOn = EXPERIMENTS.some(x => flags[x.id]);
   const onCount = EXPERIMENTS.filter(x => x.whenOn && flags[x.id]).length;
-  const first = FIRST.filter(f => !f.december || december)
-    .map(f => ({ ...f, x: EXPERIMENTS.find(e => e.id === f.id) }))
+  const first = FIRST.map(f => ({ ...f, x: EXPERIMENTS.find(e => e.id === f.id) }))
     .filter((f): f is typeof f & { x: Experiment } => !!f.x)
     .slice(0, 6);
   const open = (x: Experiment) => router.push(x.route as never);

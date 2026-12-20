@@ -1,14 +1,15 @@
 import { useIsFocused } from 'expo-router';
-import { useEffect, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
 import {
-  Easing,
-  cancelAnimation,
+  makeMutable,
+  useDerivedValue,
+  useFrameCallback,
   useReducedMotion,
   useSharedValue,
-  withDelay,
-  withRepeat,
-  withTiming,
+  type FrameInfo,
+  type SharedValue,
 } from 'react-native-reanimated';
+import { scheduleOnUI } from 'react-native-worklets';
 
 /**
  * Piecewise-linear keyframes with an ease-in-out curve between stops, the way the
@@ -56,38 +57,97 @@ export function pauseBackgroundMotion(paused: boolean) {
   pauseListeners.forEach(fn => fn());
 }
 
-/** How many steps a loop of `durationMs` gets at 30 frames a second, or enough to run at the screen's full rate if `smooth`. */
-export function frameSteps(durationMs: number, smooth = false): number {
-  return Math.max(1, Math.round(durationMs / (smooth ? 1 : 33)));
+/* ------------------------------ the one clock every loop reads ------------------------------ */
+
+/** Loops inside it move 60 times a second instead of 30, for the page where a pet is the main event. */
+export const SmoothMotion = createContext(false);
+
+// Every change to an SVG redraws its whole drawing. When each loop kept its own time, a drawing with several loops
+// was redrawn nearly every frame of the screen (up to 120 a second on newer iPhones), because each loop changed at
+// its own moment. That was most of the heat. Now every loop reads one clock, and the clock only moves on a tick, so
+// everything in a drawing changes on the same frame and the drawing is redrawn once per tick.
+//
+// The gaps sit a little under 1000/30 and 1000/60 so a frame that lands a hair early still counts as a tick.
+const TICK_MS = 30;
+const SMOOTH_TICK_MS = 14;
+const clock = makeMutable(0);
+const smoothClock = makeMutable(0);
+// A loop's start is taken from performance.now(); a frame brings its own, evenly spaced, timestamp. The two only
+// ever differ by a fixed amount, measured on the first frame.
+const offset = makeMutable(0);
+
+function onFrame(frame: FrameInfo) {
+  'worklet';
+  if (offset.get() === 0) offset.set(performance.now() - frame.timestamp);
+  const now = frame.timestamp + offset.get();
+  if (now - smoothClock.get() >= SMOOTH_TICK_MS) smoothClock.set(now);
+  if (now - clock.get() >= TICK_MS) clock.set(now);
+}
+
+function markStart(start: SharedValue<number>) {
+  'worklet';
+  start.set(performance.now());
+}
+
+let loopsRunning = 0;
+let clockMounted = false;
+const runListeners = new Set<() => void>();
+function subscribeRunning(fn: () => void) {
+  runListeners.add(fn);
+  return () => {
+    runListeners.delete(fn);
+  };
+}
+function countLoop(by: 1 | -1) {
+  const was = loopsRunning > 0;
+  loopsRunning += by;
+  if (was !== loopsRunning > 0) runListeners.forEach(fn => fn());
+  if (__DEV__ && by === 1 && !clockMounted) console.warn('A pet loop started but <MotionClock /> is not mounted, so it will not move.');
 }
 
 /**
- * Rounds loop progress to one of `steps` values. Every change to an SVG redraws its whole canvas, and Reanimated skips
- * the update when nothing changed, so this halves those redraws.
+ * Mounted once at the root. Runs the clock only while something on screen is looping, so a screen with nothing
+ * moving does no work per frame at all.
  */
-export function stepped(p: number, steps: number): number {
-  'worklet';
-  return Math.round(p * steps) / steps;
+export function MotionClock() {
+  const wanted = useSyncExternalStore(subscribeRunning, () => loopsRunning > 0);
+  const frame = useFrameCallback(onFrame, false);
+  useEffect(() => {
+    clockMounted = true;
+    return () => {
+      clockMounted = false;
+    };
+  }, []);
+  useEffect(() => {
+    frame.setActive(wanted);
+  }, [frame, wanted]);
+  return null;
 }
 
 /**
  * A looping 0..1 progress value (like one CSS animation with `infinite`).
  * When disabled it parks at `rest`, the progress whose pose looks right when still.
+ * It moves 30 times a second, or 60 inside <SmoothMotion> (or with `smooth`, for things that travel across the screen).
  */
-export function useLoop(durationMs: number, delayMs: number, enabled: boolean, rest = 0) {
-  const p = useSharedValue(rest);
+export function useLoop(durationMs: number, delayMs: number, enabled: boolean, rest = 0, smooth?: boolean): SharedValue<number> {
+  const around = useContext(SmoothMotion);
+  const time = smooth ?? around ? smoothClock : clock;
+  // When this loop began, on the clock's own time. -1 until that is known.
+  const start = useSharedValue(-1);
   useEffect(() => {
-    if (!enabled) {
-      cancelAnimation(p);
-      p.set(rest);
-      return;
-    }
-    p.set(0);
-    p.set(withDelay(
-      delayMs,
-      withRepeat(withTiming(1, { duration: durationMs, easing: Easing.linear }), -1, false),
-    ));
-    return () => cancelAnimation(p);
-  }, [p, durationMs, delayMs, enabled, rest]);
-  return p;
+    if (!enabled) return;
+    scheduleOnUI(markStart, start);
+    countLoop(1);
+    return () => {
+      countLoop(-1);
+      start.set(-1);
+    };
+  }, [start, enabled]);
+  return useDerivedValue(() => {
+    if (!enabled) return rest;
+    const from = start.get();
+    if (from < 0) return 0;
+    const at = time.get() - from - delayMs;
+    return at <= 0 ? 0 : (at % durationMs) / durationMs;
+  });
 }

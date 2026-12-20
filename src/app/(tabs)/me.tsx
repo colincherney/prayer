@@ -43,6 +43,8 @@ import {
 import {
   ArrowIcon,
   BellIcon,
+  HeartIcon,
+  PenIcon,
   PrayingIcon,
   ShieldIcon,
   SparkleIcon,
@@ -53,11 +55,12 @@ import { LegalLinks } from '@/components/saint/LegalLinks';
 import { HiddenPeopleRow } from '@/components/saint/HiddenPeopleRow';
 import { PageAmbience } from '@/components/saint/PageAmbience';
 import { authHaptic } from '@/components/saint/authHaptics';
-import { setEffectsOn, setMusicOn, useSoundSettings } from '@/lib/sounds';
+import { setEffectsOn, setHapticsOn, setMusicOn, useSoundSettings } from '@/lib/sounds';
 import { DURATION, EASE_OUT, enterUp } from '@/components/saint/motion';
 import { FONTS, mixColors, Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
+import { openReviewPage } from '@/lib/review';
 import { saveToCloud, useCloudVersion } from '@/lib/cloudProgress';
 import { afterLaunch } from '@/lib/launch';
 import { LOCAL_KEYS, readForUser, readLocal, writeForUser, writeLocal } from '@/lib/localCache';
@@ -489,6 +492,24 @@ function MeContent() {
               </View>
               <ArrowIcon size={15} color={theme.inkSoft} />
             </NookButton>
+            <NookButton onPress={() => go({ pathname: '/labs/postcards', params: { send: '1' } })} accessibilityRole="link" style={styles.settingsRow}>
+              <PenIcon size={18} color={theme.inkSoft} />
+              <View style={styles.linkCopy}>
+                <Text style={styles.rowTitle}>Share the app with a postcard</Text>
+                <Text style={styles.rowNote}>Make a postcard your own and send it to a friend.</Text>
+              </View>
+              <ArrowIcon size={15} color={theme.inkSoft} />
+            </NookButton>
+            {Platform.OS === 'ios' ? (
+              <NookButton onPress={openReviewPage} accessibilityRole="link" style={styles.settingsRow}>
+                <HeartIcon size={18} color={theme.inkSoft} />
+                <View style={styles.linkCopy}>
+                  <Text style={styles.rowTitle}>Rate Saint Central</Text>
+                  <Text style={styles.rowNote}>A review helps other people find the app.</Text>
+                </View>
+                <ArrowIcon size={15} color={theme.inkSoft} />
+              </NookButton>
+            ) : null}
             {isGuest ? (
               <View style={styles.guestNotice}>
                 <Text style={styles.guestNoticeText}>You&apos;re here anonymously. Create an account to keep your prayers and progress safe when you sign out.</Text>
@@ -510,9 +531,17 @@ function MeContent() {
               <StarIcon size={18} color={theme.inkSoft} />
               <View style={styles.linkCopy}>
                 <Text style={styles.rowTitle}>Music</Text>
-                <Text style={styles.rowNote}>Quiet music while the app is open.</Text>
+                <Text style={styles.rowNote}>Quiet music while the app is open. Some prayer screens have their own music button too.</Text>
               </View>
               <Switch accessibilityLabel="Music" value={sound.music} onValueChange={setMusicOn} trackColor={{ true: theme.accent }} />
+            </View>
+            <View style={styles.settingsRow}>
+              <BellIcon size={18} color={theme.inkSoft} />
+              <View style={styles.linkCopy}>
+                <Text style={styles.rowTitle}>Haptics</Text>
+                <Text style={styles.rowNote}>Small taps you can feel when you press, pray and move a bead.</Text>
+              </View>
+              <Switch accessibilityLabel="Haptics" value={sound.haptics} onValueChange={setHapticsOn} trackColor={{ true: theme.accent }} />
             </View>
             {!isGuest && session?.user.email ? (
               <View style={styles.settingsRow}>

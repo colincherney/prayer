@@ -30,7 +30,8 @@ function Broken() {
 test('safety: every Labs screen shows its own error page if it fails', () => {
   const dir = path.join(root, 'src/app/labs');
   const files = fs.readdirSync(dir).filter(f => f.endsWith('.tsx'));
-  assert.ok(files.length >= 27, `found ${files.length} Labs screens`);
+  assert.ok(files.length >= 24, `found ${files.length} Labs screens`);
+  for (const gone of ['advent.tsx', 'morning.tsx', 'night.tsx']) assert.ok(!files.includes(gone), `${gone} was removed and is back`);
   for (const f of files) assert.match(fs.readFileSync(path.join(dir, f), 'utf8'), /export \{ LabsError as ErrorBoundary \} from '@\/experiments\/safety';/, `${f} does not export the Labs error page`);
 });
 

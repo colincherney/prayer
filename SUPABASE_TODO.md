@@ -76,23 +76,9 @@ island is one more key inside it.
   through.
 - Ownership is checked on the phone the same way the nook does it (`user_cosmetics`, read only). Nothing new to grant.
 
-## Morning offering (cycle 38, flag `morningOffering`), optional
-
-Works fully on the phone today (AsyncStorage key `saint.labs.morning`). Only needed if mornings should follow an
-account to another phone.
-
-- Table `morning_offerings`: `user_id uuid references auth.users not null`, `day date not null`,
-  `intent text check (char_length(intent) <= 60)`, `created_at timestamptz default now()`,
-  primary key `(user_id, day)`.
-- RLS on. Policies: select, insert and update where `auth.uid() = user_id`. No one else can read a row; the
-  line is private and never shown to other people, so it does not go through moderation.
-- Client change: `src/app/labs/morning.tsx` reads the month's rows in place of the local list, and upserts on
-  "Give the day".
-
 ## Island home: requests waiting (cycle 41, optional)
 
-The island marks what is waiting today from state saved on the phone (quests, the morning offering, night prayer,
-the bell). "Pray for others" has no mark, because knowing how many requests are waiting means asking the server.
+The island marks what is waiting today from state saved on the phone (quests, the bell). "Pray for others" has no mark, because knowing how many requests are waiting means asking the server.
 Nothing was added for it. If you want the mark:
 
 - No new table. One read-only RPC, for example `requests_waiting_count()` returning an integer: the number of open

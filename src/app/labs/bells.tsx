@@ -30,7 +30,7 @@ import { countKept, dayKey, Hour, hourAt, HOUR_INFO, HOURS, keep, Kept, lastWeek
 import { parseSaved } from '@/experiments/saved';
 import { readyBell, releaseBell, ringBell } from '@/experiments/bells/sound';
 import { BackButton, LF, useLabFonts } from '@/experiments/ui';
-import { useSoundSettings } from '@/lib/sounds';
+import { hapticsAllowed, useSoundSettings } from '@/lib/sounds';
 
 const KEY = 'saint.labs.bells.kept';
 const MAX_PULL = 70;
@@ -139,6 +139,7 @@ function ClapperArt({ w }: { w: number }) {
 }
 
 function strike() {
+  if (!hapticsAllowed()) return;
   impactAsync(ImpactFeedbackStyle.Heavy).catch(() => {});
   setTimeout(() => impactAsync(ImpactFeedbackStyle.Medium).catch(() => {}), 680);
   setTimeout(() => impactAsync(ImpactFeedbackStyle.Light).catch(() => {}), 1100);
