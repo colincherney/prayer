@@ -10,6 +10,8 @@
 // grouped by tradition so it is always clear whose prayer is whose (src/experiments/beads/prayers.ts).
 // Your place on each strand is kept for the day, and the strand you chose is remembered.
 // Listen reads each bead's prayer aloud as you come to it, in one of four voices (src/experiments/beads/speak.ts).
+// The screen is in English or Spanish (src/experiments/beads/spanish.ts): Spanish the first time on a phone set to
+// Spanish, and after that whichever was chosen on the voice sheet. Two of the voices read Spanish.
 // Music turns the app's quiet background music off on this screen only, or back on (src/lib/sounds.ts).
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -47,10 +49,10 @@ import { authHaptic, prayerHaptic, softHaptic } from '@/components/saint/authHap
 import { PressScale } from '@/components/saint/GroupKit';
 import { useTheme } from '@/components/saint/theme';
 import { BEAD_LOOKS, BeadArt, beadSize, STAR, type BeadLook } from '@/experiments/beads/art';
+import { phoneLang } from '@/experiments/beads/lang';
 import {
   Bead,
   isSimplePrayer,
-  PRAYERS,
   PrayerKey,
   SIMPLE_PRAYERS,
   strandFor,
@@ -58,8 +60,9 @@ import {
   TRADITION_ORDER,
   TRADITIONS,
 } from '@/experiments/beads/prayers';
+import { countIn, prayerIn, saidIn, strandIn, STRANDS_ES, traditionIn, TRADITIONS_ES, UI } from '@/experiments/beads/spanish';
 import { hush, setListening, speak, useSpeech, warm } from '@/experiments/beads/speak';
-import { isVoice, VOICE_KEY, voiceOf, VOICES, type VoiceId } from '@/experiments/beads/voices';
+import { isLang, LANG_KEY, LANGS, VOICE_KEY, voiceOf, voicesFor, type Lang, type VoiceId } from '@/experiments/beads/voices';
 import { BackButton, LF, MusicNote, useLabFonts } from '@/experiments/ui';
 import { localDay } from '@/lib/quests';
 import { happyMoment } from '@/lib/review';
@@ -220,6 +223,9 @@ export default function PrayerBeads() {
   // Reading aloud: off every time the screen opens, so the app never speaks unasked. The voice is remembered.
   const [listening, setListen] = useState(false);
   const [voiceId, setVoiceId] = useState<VoiceId>(voiceOf(null).id);
+  // English or Spanish: the phone's own language the first time, then whichever was chosen on the voice sheet.
+  const [lang, setLang] = useState<Lang>(phoneLang);
+  const ui = UI[lang];
   const speech = useSpeech();
   // The background music, for this screen only.
   const music = useScreenMusic('beads');
@@ -229,7 +235,12 @@ export default function PrayerBeads() {
   const hour = opened.getHours();
 
   const strand = strandFor(strandId);
-  const tradition = TRADITIONS[strand.tradition];
+  // The names in the language on screen. Looked up here, not through traditionIn and strandIn, which the lists
+  // below use: handing the strand to a function makes React's compiler give up on this whole screen (it cannot tell
+  // the strand is left as it was).
+  const spanish = lang === 'es';
+  const tradition = (spanish ? TRADITIONS_ES[strand.tradition] : undefined) ?? TRADITIONS[strand.tradition];
+  const named = (spanish ? STRANDS_ES[strand.id] : undefined) ?? strand;
   const look = BEAD_LOOKS[strand.tradition];
   const beads = useMemo(() => strand.beads({ day, hour, simple: simplePrayer }), [strand, day, hour, simplePrayer]);
   const [rawIndex, setIndex] = useState(0);
@@ -264,8 +275,14 @@ export default function PrayerBeads() {
   // The strand and the line chosen last time.
   useEffect(() => {
     let live = true;
-    Promise.all([AsyncStorage.getItem(STRAND_KEY), AsyncStorage.getItem(PRAYER_KEY), AsyncStorage.getItem(VOICE_KEY), AsyncStorage.getItem(CARD_KEY)])
-      .then(([savedStrand, savedPrayer, savedVoice, savedCard]) => {
+    Promise.all([
+      AsyncStorage.getItem(STRAND_KEY),
+      AsyncStorage.getItem(PRAYER_KEY),
+      AsyncStorage.getItem(VOICE_KEY),
+      AsyncStorage.getItem(CARD_KEY),
+      AsyncStorage.getItem(LANG_KEY),
+    ])
+      .then(([savedStrand, savedPrayer, savedVoice, savedCard, savedLang]) => {
         if (!live) return;
         // The card opens at the height it was left at.
         try {
@@ -278,7 +295,9 @@ export default function PrayerBeads() {
             setRest(at);
           }
         } catch {}
-        if (isVoice(savedVoice)) setVoiceId(savedVoice);
+        // (a voice that has since been taken away comes back as the one that reads in its place)
+        if (savedVoice) setVoiceId(voiceOf(savedVoice).id);
+        if (isLang(savedLang)) setLang(savedLang);
         if (savedStrand && STRANDS.some(s => s.id === savedStrand)) setStrandId(savedStrand);
         if (isSimplePrayer(savedPrayer)) setSimplePrayer(savedPrayer);
       })
@@ -479,8 +498,10 @@ export default function PrayerBeads() {
   };
 
   const bead = beads[index];
-  const prayer = PRAYERS[bead.prayer];
-  const voice = voiceOf(voiceId);
+  const prayer = prayerIn(lang, bead.prayer);
+  // The voice that reads: the one chosen, or in Spanish the voice of its kind that reads Spanish.
+  const voice = voiceOf(voiceId, lang);
+  const speaker = voice.id;
   const nextPrayer = beads[Math.min(last, index + 1)].prayer;
 
   // While Listen is on, the bead you are on is read aloud: when it is switched on, and each time a new bead arrives.
@@ -492,14 +513,14 @@ export default function PrayerBeads() {
   useEffect(() => {
     hush();
     if (!reading) return;
-    const soon = setTimeout(() => speak(voiceId, prayerHere), LISTEN_AFTER_MS);
+    const soon = setTimeout(() => speak(speaker, prayerHere, lang), LISTEN_AFTER_MS);
     return () => clearTimeout(soon);
-  }, [reading, voiceId, strand.id, index, prayerHere]);
+  }, [reading, speaker, lang, strand.id, index, prayerHere]);
 
   // The next bead's recording is fetched meanwhile, so it starts at once.
   useEffect(() => {
-    if (reading) warm(voiceId, nextPrayer);
-  }, [reading, voiceId, nextPrayer]);
+    if (reading) warm(speaker, nextPrayer, lang);
+  }, [reading, speaker, lang, nextPrayer]);
 
   // The audio session is the voice's only while Listen is on, and is handed back when it goes off or the screen shuts.
   useEffect(() => {
@@ -517,6 +538,12 @@ export default function PrayerBeads() {
     setPicking(null);
     setVoiceId(id);
     AsyncStorage.setItem(VOICE_KEY, id).catch(() => {});
+  };
+
+  // The list stays open when a language is chosen: the voices under it change, and one of them may be wanted next.
+  const chooseLang = (next: Lang) => {
+    setLang(next);
+    AsyncStorage.setItem(LANG_KEY, next).catch(() => {});
   };
 
   const measure = (set: React.Dispatch<React.SetStateAction<number>>) => (e: LayoutChangeEvent) => {
@@ -546,12 +573,12 @@ export default function PrayerBeads() {
           <PressScale
             haptic="select"
             accessibilityRole="button"
-            accessibilityLabel={`${tradition.name}: ${strand.name}. Choose another prayer set`}
+            accessibilityLabel={ui.chooseSet(tradition.name, named.name)}
             onPress={() => setPicking('strand')}
             style={[styles.strandBtn, { borderColor: theme.line, backgroundColor: theme.surface }]}>
             <View style={{ flexShrink: 1 }}>
               <Text numberOfLines={1} style={[styles.tradition, { color: theme.accent }]}>{tradition.name}</Text>
-              <Text numberOfLines={1} style={[styles.strandName, { color: theme.ink }]}>{strand.name}</Text>
+              <Text numberOfLines={1} style={[styles.strandName, { color: theme.ink }]}>{named.name}</Text>
             </View>
             <Chevron color={theme.inkSoft} />
           </PressScale>
@@ -559,7 +586,7 @@ export default function PrayerBeads() {
       </View>
 
       <GestureDetector gesture={pan}>
-        <View style={{ height: chainH, overflow: 'hidden' }} accessibilityLabel="Swipe up for the next bead">
+        <View style={{ height: chainH, overflow: 'hidden' }} accessibilityLabel={ui.swipe}>
           {/* a warm halo where your fingers hold the strand */}
           {/* everything on the strand moves as one piece when the card is raised: nothing is laid out again */}
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, strandStyle]}>
@@ -575,7 +602,7 @@ export default function PrayerBeads() {
             <Sparkle offset={offset} x={cx - 52} y={cy + 22} size={11} color={glow} />
           </Animated.View>
           <Animated.Text style={[styles.mysteryTag, { color: theme.muted, top: 10 }, tagStyle]}>
-            {strand.tag({ day, hour, simple: simplePrayer })}
+            {saidIn(lang, strand.tag({ day, hour, simple: simplePrayer }))}
           </Animated.Text>
         </View>
       </GestureDetector>
@@ -594,8 +621,8 @@ export default function PrayerBeads() {
               <PressScale
                 haptic={null}
                 accessibilityRole="button"
-                accessibilityLabel={raised ? 'Lower the prayer to show the beads' : 'Lift the prayer up to read more of it'}
-                accessibilityHint="Drag it to any height and it stays there"
+                accessibilityLabel={raised ? ui.lower : ui.lift}
+                accessibilityHint={ui.dragHint}
                 hitSlop={{ top: 8, bottom: 8 }}
                 onPress={() => moveSheet(raised ? 0 : upAt)}
                 style={styles.grab}>
@@ -603,17 +630,17 @@ export default function PrayerBeads() {
               </PressScale>
               {finished ? (
                 <Animated.View entering={FadeIn.duration(400)} style={{ alignItems: 'center', gap: 6, paddingTop: 10 }}>
-                  <Text style={[styles.amen, { color: theme.ink }]}>Amen.</Text>
-                  <Text style={[styles.place, { color: theme.inkSoft, textAlign: 'center' }]}>{strand.done}</Text>
+                  <Text style={[styles.amen, { color: theme.ink }]}>{ui.amenDone}</Text>
+                  <Text style={[styles.place, { color: theme.inkSoft, textAlign: 'center' }]}>{named.done}</Text>
                 </Animated.View>
               ) : (
                 <>
                   <Animated.View key={`${strand.id}${index}`} entering={FadeIn.duration(220)}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
                       <Text style={[styles.prayerName, { color: theme.ink }]}>{prayer.name}</Text>
-                      {bead.count ? <Text style={[styles.count, { color: theme.accent }]}>{bead.count}</Text> : null}
+                      {bead.count ? <Text style={[styles.count, { color: theme.accent }]}>{countIn(lang, bead.count)}</Text> : null}
                     </View>
-                    <Text style={[styles.place, { color: theme.inkSoft }]}>{bead.place}</Text>
+                    <Text style={[styles.place, { color: theme.inkSoft }]}>{saidIn(lang, bead.place)}</Text>
                   </Animated.View>
                   <View style={styles.voiceRow}>
                     <PressScale
@@ -621,22 +648,24 @@ export default function PrayerBeads() {
                       hitSlop={{ top: 4, bottom: 4 }}
                       accessibilityRole="switch"
                       accessibilityState={{ checked: listening }}
-                      accessibilityLabel={`Read the prayers aloud in ${voice.name}’s voice`}
+                      accessibilityLabel={ui.readAloud(voice.name)}
                       onPress={() => setListen(on => !on)}
                       style={[styles.pill, { borderColor: listening ? theme.accent : theme.line, backgroundColor: listening ? theme.accent : 'transparent' }]}>
                       <Speaker color={listening ? theme.accentInk : theme.ink} on={listening} />
                       <Text style={[styles.pillText, { color: listening ? theme.accentInk : theme.ink }]}>
-                        {!listening ? 'Listen' : speech.state === 'loading' ? 'Getting the voice' : 'Listening'}
+                        {!listening ? ui.listen : speech.state === 'loading' ? ui.gettingVoice : ui.listening}
                       </Text>
                     </PressScale>
                     <PressScale
                       haptic="select"
                       accessibilityRole="button"
                       hitSlop={{ top: 4, bottom: 4 }}
-                      accessibilityLabel={`Voice: ${voice.name}. Choose another voice`}
+                      accessibilityLabel={ui.voiceLabel(voice.name)}
                       onPress={() => setPicking('voice')}
                       style={[styles.pill, { borderColor: theme.line }]}>
-                      <Text style={[styles.pillText, { color: theme.inkSoft }]}>{voice.name}</Text>
+                      <Text style={[styles.pillText, { color: theme.inkSoft }]}>
+                        {voice.name} · {lang.toUpperCase()}
+                      </Text>
                       <Chevron color={theme.inkSoft} />
                     </PressScale>
                     <PressScale
@@ -644,16 +673,16 @@ export default function PrayerBeads() {
                       hitSlop={{ top: 4, bottom: 4 }}
                       accessibilityRole="switch"
                       accessibilityState={{ checked: music.playing }}
-                      accessibilityLabel="Background music on this screen"
+                      accessibilityLabel={ui.musicLabel}
                       onPress={music.toggle}
                       style={[styles.pill, { borderColor: theme.line }]}>
                       <MusicNote color={music.playing ? theme.ink : theme.muted} on={music.playing} size={16} />
-                      <Text style={[styles.pillText, { color: music.playing ? theme.ink : theme.muted }]}>Music</Text>
+                      <Text style={[styles.pillText, { color: music.playing ? theme.ink : theme.muted }]}>{ui.music}</Text>
                     </PressScale>
                   </View>
                   {listening && speech.state === 'missing' ? (
                     <Text style={[styles.place, { color: theme.muted }]}>
-                      The voice could not be fetched. It needs a connection the first time a prayer is read.
+                      {ui.voiceMissing}
                     </Text>
                   ) : null}
                 </>
@@ -675,7 +704,7 @@ export default function PrayerBeads() {
                     <Text style={[styles.text, { color: theme.ink }]}>{prayer.text}</Text>
                     <Text style={[styles.from, { color: theme.muted }]}>{prayer.from}</Text>
                     {simple && index === 0 ? (
-                      <Text style={[styles.place, { color: theme.muted, marginTop: 10 }]}>On each bead: {PRAYERS[simplePrayer].text}</Text>
+                      <Text style={[styles.place, { color: theme.muted, marginTop: 10 }]}>{ui.onEachBead} {prayerIn(lang, simplePrayer).text}</Text>
                     ) : null}
                   </Animated.View>
                 </ScrollView>
@@ -695,31 +724,31 @@ export default function PrayerBeads() {
         style={[styles.foot, { backgroundColor: theme.surface, borderColor: theme.line, paddingBottom: insets.bottom + 12 }]}>
         {finished ? (
           <PressScale accessibilityRole="button" onPress={restart} style={[styles.btn, { flex: 1, borderColor: theme.line }]}>
-            <Text style={[styles.btnText, { color: theme.ink }]}>Begin again</Text>
+            <Text style={[styles.btnText, { color: theme.ink }]}>{ui.beginAgain}</Text>
           </PressScale>
         ) : (
           <>
-            <PressScale accessibilityRole="button" accessibilityLabel="Previous bead" disabled={index === 0} onPress={() => step(-1)}
+            <PressScale accessibilityRole="button" accessibilityLabel={ui.previous} disabled={index === 0} onPress={() => step(-1)}
               style={[styles.btn, { borderColor: theme.line, opacity: index === 0 ? 0.4 : 1 }]}>
-              <Text style={[styles.btnText, { color: theme.inkSoft }]}>Back</Text>
+              <Text style={[styles.btnText, { color: theme.inkSoft }]}>{ui.back}</Text>
             </PressScale>
             {index === last ? (
               <PressScale accessibilityRole="button" onPress={finish} style={[styles.btn, { flex: 1, backgroundColor: theme.accent, borderColor: theme.accent }]}>
-                <Text style={[styles.btnText, { color: theme.accentInk }]}>Amen</Text>
+                <Text style={[styles.btnText, { color: theme.accentInk }]}>{ui.amen}</Text>
               </PressScale>
             ) : (
-              <PressScale accessibilityRole="button" accessibilityLabel="Next bead" onPress={() => step(1)}
+              <PressScale accessibilityRole="button" accessibilityLabel={ui.next} onPress={() => step(1)}
                 style={[styles.btn, { flex: 1, borderColor: theme.line }]}>
-                <Text style={[styles.btnText, { color: theme.ink }]}>Next bead</Text>
+                <Text style={[styles.btnText, { color: theme.ink }]}>{ui.next}</Text>
               </PressScale>
             )}
             {simple && index === 0 ? (
               <PressScale
                 accessibilityRole="button"
-                accessibilityLabel="Change the line on each bead"
+                accessibilityLabel={ui.changeLine}
                 onPress={() => setPicking('prayer')}
                 style={[styles.btn, { borderColor: theme.line }]}>
-                <Text style={[styles.btnText, { color: theme.inkSoft }]}>Change</Text>
+                <Text style={[styles.btnText, { color: theme.inkSoft }]}>{ui.change}</Text>
               </PressScale>
             ) : null}
           </>
@@ -730,14 +759,14 @@ export default function PrayerBeads() {
         <Animated.View entering={FadeIn.duration(180)} style={[StyleSheet.absoluteFill, { backgroundColor: theme.bg, paddingTop: insets.top + 8 }]}>
           <View style={styles.listHead}>
             <Text accessibilityRole="header" style={[styles.listTitle, { color: theme.ink }]}>
-              {picking === 'strand' ? 'Prayer sets' : picking === 'voice' ? 'A voice to pray with' : 'One line for each bead'}
+              {picking === 'strand' ? ui.setsTitle : picking === 'voice' ? ui.voiceTitle : ui.lineTitle}
             </Text>
             <PressScale
               accessibilityRole="button"
-              accessibilityLabel="Close the list"
+              accessibilityLabel={ui.closeList}
               onPress={() => setPicking(null)}
               style={[styles.btn, { borderColor: theme.line, paddingVertical: 9 }]}>
-              <Text style={[styles.btnText, { color: theme.ink }]}>Done</Text>
+              <Text style={[styles.btnText, { color: theme.ink }]}>{ui.done}</Text>
             </PressScale>
           </View>
           <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 28 }} showsVerticalScrollIndicator={false}>
@@ -746,23 +775,24 @@ export default function PrayerBeads() {
                 <View key={id} style={{ marginTop: 22 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6 }}>
                     <BeadArt kind="small" look={BEAD_LOOKS[id]} />
-                    <Text accessibilityRole="header" style={[styles.groupName, { color: theme.accent }]}>{TRADITIONS[id].name}</Text>
+                    <Text accessibilityRole="header" style={[styles.groupName, { color: theme.accent }]}>{traditionIn(lang, id, TRADITIONS[id]).name}</Text>
                   </View>
-                  <Text style={[styles.place, { color: theme.inkSoft, paddingHorizontal: 6 }]}>{TRADITIONS[id].about}</Text>
+                  <Text style={[styles.place, { color: theme.inkSoft, paddingHorizontal: 6 }]}>{traditionIn(lang, id, TRADITIONS[id]).about}</Text>
                   {STRANDS.filter(s => s.tradition === id).map(s => {
                     const on = s.id === strand.id;
+                    const row = strandIn(lang, s);
                     return (
                       <PressScale
                         key={s.id}
                         haptic="select"
                         accessibilityRole="button"
                         accessibilityState={{ selected: on }}
-                        accessibilityLabel={`${TRADITIONS[id].name}: ${s.name}. ${s.about}`}
+                        accessibilityLabel={`${traditionIn(lang, id, TRADITIONS[id]).name}: ${row.name}. ${row.about}`}
                         onPress={() => chooseStrand(s.id)}
                         style={[styles.row, { backgroundColor: theme.surface, borderColor: on ? theme.accent : theme.line }]}>
                         <View style={{ flex: 1 }}>
-                          <Text style={[styles.rowName, { color: theme.ink }]}>{s.name}</Text>
-                          <Text style={[styles.place, { color: theme.inkSoft }]}>{s.about}</Text>
+                          <Text style={[styles.rowName, { color: theme.ink }]}>{row.name}</Text>
+                          <Text style={[styles.place, { color: theme.inkSoft }]}>{row.about}</Text>
                         </View>
                         {on ? <Tick color={theme.accent} /> : null}
                       </PressScale>
@@ -771,40 +801,65 @@ export default function PrayerBeads() {
                 </View>
               ))
             ) : picking === 'voice' ? (
-              VOICES.map(v => {
-                const on = v.id === voiceId;
-                return (
-                  <PressScale
-                    key={v.id}
-                    haptic="select"
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
-                    accessibilityLabel={`${v.name}. ${v.about}`}
-                    onPress={() => chooseVoice(v.id)}
-                    style={[styles.row, { backgroundColor: theme.surface, borderColor: on ? theme.accent : theme.line }]}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.rowName, { color: theme.ink }]}>{v.name}</Text>
-                      <Text style={[styles.place, { color: theme.inkSoft }]}>{v.about}</Text>
-                    </View>
-                    {on ? <Tick color={theme.accent} /> : null}
-                  </PressScale>
-                );
-              })
+              <>
+                <Text accessibilityRole="header" style={[styles.groupName, styles.listGroup, { color: theme.accent }]}>{ui.language}</Text>
+                {LANGS.map(l => {
+                  const on = l.id === lang;
+                  return (
+                    <PressScale
+                      key={l.id}
+                      haptic="select"
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={l.name}
+                      onPress={() => chooseLang(l.id)}
+                      style={[styles.row, { backgroundColor: theme.surface, borderColor: on ? theme.accent : theme.line }]}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.rowName, { color: theme.ink }]}>{l.name}</Text>
+                      </View>
+                      {on ? <Tick color={theme.accent} /> : null}
+                    </PressScale>
+                  );
+                })}
+                <Text accessibilityRole="header" style={[styles.groupName, styles.listGroup, { color: theme.accent }]}>{ui.voices}</Text>
+                {ui.spanishVoices ? <Text style={[styles.place, { color: theme.inkSoft, paddingHorizontal: 6 }]}>{ui.spanishVoices}</Text> : null}
+                {voicesFor(lang).map(v => {
+                  const on = v.id === voice.id;
+                  const about = lang === 'es' ? v.aboutEs : v.about;
+                  return (
+                    <PressScale
+                      key={v.id}
+                      haptic="select"
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={`${v.name}. ${about}`}
+                      onPress={() => chooseVoice(v.id)}
+                      style={[styles.row, { backgroundColor: theme.surface, borderColor: on ? theme.accent : theme.line }]}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.rowName, { color: theme.ink }]}>{v.name}</Text>
+                        <Text style={[styles.place, { color: theme.inkSoft }]}>{about}</Text>
+                      </View>
+                      {on ? <Tick color={theme.accent} /> : null}
+                    </PressScale>
+                  );
+                })}
+              </>
             ) : (
               SIMPLE_PRAYERS.map(key => {
                 const on = key === simplePrayer;
+                const line = prayerIn(lang, key);
                 return (
                   <PressScale
                     key={key}
                     haptic="select"
                     accessibilityRole="button"
                     accessibilityState={{ selected: on }}
-                    accessibilityLabel={`${PRAYERS[key].name}: ${PRAYERS[key].text}`}
+                    accessibilityLabel={`${line.name}: ${line.text}`}
                     onPress={() => choosePrayer(key)}
                     style={[styles.row, { backgroundColor: theme.surface, borderColor: on ? theme.accent : theme.line }]}>
                     <View style={{ flex: 1 }}>
-                      <Text style={[styles.rowName, { color: theme.ink }]}>{PRAYERS[key].text}</Text>
-                      <Text style={[styles.place, { color: theme.inkSoft }]}>{PRAYERS[key].from}</Text>
+                      <Text style={[styles.rowName, { color: theme.ink }]}>{line.text}</Text>
+                      <Text style={[styles.place, { color: theme.inkSoft }]}>{line.from}</Text>
                     </View>
                     {on ? <Tick color={theme.accent} /> : null}
                   </PressScale>
@@ -812,9 +867,7 @@ export default function PrayerBeads() {
               })
             )}
             <Text style={[styles.from, { color: theme.muted, paddingHorizontal: 6, marginTop: 22 }]}>
-              {picking === 'voice'
-                ? 'Press Listen and each bead’s prayer is read aloud as you come to it. A prayer is fetched the first time it is read, then kept on your phone.'
-                : 'Every prayer here is in wording old enough to be free for anyone to use. Where it comes from is written under each one.'}
+              {picking === 'voice' ? ui.voiceNote : ui.freeNote}
             </Text>
           </ScrollView>
         </Animated.View>
@@ -851,6 +904,8 @@ const styles = StyleSheet.create({
   listHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 22 },
   listTitle: { fontFamily: LF.semi, fontSize: 26, flexShrink: 1 },
   groupName: { fontFamily: LF.semi, fontSize: 13, letterSpacing: 0.6, textTransform: 'uppercase' },
+  // a heading over a group of rows on the voice sheet
+  listGroup: { paddingHorizontal: 6, marginTop: 22 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, paddingVertical: 13, paddingHorizontal: 16, marginTop: 10 },
   rowName: { fontFamily: LF.semi, fontSize: 17, lineHeight: 23 },
 });

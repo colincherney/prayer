@@ -1,8 +1,8 @@
 // Reads a prayer aloud (the Listen button on the prayer beads).
 //
-// The recordings are not in the app: they are fetched one prayer at a time, in the one voice chosen, from the public
-// bucket `app-sounds` (see voices.ts), and kept in the phone's cache folder, so a prayer that is said fifty times on a
-// strand is fetched once. One recording plays at a time, and its player is let go the moment it ends or another
+// The recordings are not in the app: they are fetched one prayer at a time, in the one voice and language chosen, from
+// the public bucket `app-sounds` (see voices.ts), and kept in the phone's cache folder, so a prayer that is said fifty
+// times on a strand is fetched once. One recording plays at a time, and its player is let go the moment it ends or another
 // starts, so nothing is held while nothing is being read.
 //
 // While listening is on, the app's own music steps back, other apps' audio is turned down rather than stopped, and the
@@ -16,7 +16,7 @@ import { Platform } from 'react-native';
 import { setMusicBlocked } from '@/lib/sounds';
 import { supabase } from '@/lib/supabase';
 
-import { voiceFile, type VoiceId } from './voices';
+import { voiceFile, voiceFolder, type Lang, type VoiceId } from './voices';
 
 const BUCKET = 'app-sounds';
 const canPlay = Platform.OS !== 'web';
@@ -45,13 +45,13 @@ export function useSpeech(): Speech {
 const fetching = new Map<string, Promise<string | null>>();
 
 /** Where a recording is on the phone, fetching it the first time. Null when it can't be had right now. */
-function localClip(voice: VoiceId, prayer: string): Promise<string | null> {
-  const file = voiceFile(voice, prayer);
+function localClip(voice: VoiceId, prayer: string, lang: Lang): Promise<string | null> {
+  const file = voiceFile(voice, prayer, lang);
   let job = fetching.get(file);
   if (!job) {
     job = (async () => {
       try {
-        const dir = new Directory(Paths.cache, 'app-sounds', 'beads', voice);
+        const dir = new Directory(Paths.cache, 'app-sounds', 'beads', voiceFolder(voice, lang));
         if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
         const target = new File(dir, `${prayer}.m4a`);
         if (target.exists && (target.size ?? 0) > 0) return target.uri;
@@ -86,12 +86,12 @@ function drop() {
 }
 
 /** Reads one prayer aloud. Whatever was being read stops. */
-export function speak(voice: VoiceId, prayer: string) {
+export function speak(voice: VoiceId, prayer: string, lang: Lang = 'en') {
   if (!canPlay) return;
   const mine = ++turn;
   drop();
   set({ state: 'loading', prayer });
-  localClip(voice, prayer)
+  localClip(voice, prayer, lang)
     .then(uri => {
       if (mine !== turn) return;
       if (!uri) {
@@ -114,8 +114,8 @@ export function speak(voice: VoiceId, prayer: string) {
 }
 
 /** Has a recording on the phone before it is needed (the next bead's), so there is no wait when it comes. */
-export function warm(voice: VoiceId, prayer: string) {
-  if (canPlay) localClip(voice, prayer).catch(() => {});
+export function warm(voice: VoiceId, prayer: string, lang: Lang = 'en') {
+  if (canPlay) localClip(voice, prayer, lang).catch(() => {});
 }
 
 /** Stops reading. */

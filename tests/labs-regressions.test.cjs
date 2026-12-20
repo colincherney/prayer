@@ -33,7 +33,7 @@ test('prayer sets: praying through midnight does not send you back to the first 
 test('prayer sets: Listen waits for your place, and does not start over when only the next prayer changes', () => {
   const screen = read('src/app/labs/beads.tsx');
   assert.match(screen, /const reading = listening && !finished && placed;/, 'nothing is read aloud until the saved place is back');
-  const speaks = /useEffect\(\(\) => \{\s+hush\(\);\s+if \(!reading\) return;\s+const soon = setTimeout\(\(\) => speak\(voiceId, prayerHere\), LISTEN_AFTER_MS\);\s+return \(\) => clearTimeout\(soon\);\s+\}, \[([^\]]+)\]\);/.exec(screen);
+  const speaks = /useEffect\(\(\) => \{\s+hush\(\);\s+if \(!reading\) return;\s+const soon = setTimeout\(\(\) => speak\(speaker, prayerHere, lang\), LISTEN_AFTER_MS\);\s+return \(\) => clearTimeout\(soon\);\s+\}, \[([^\]]+)\]\);/.exec(screen);
   assert.ok(speaks, 'the voice starts a moment after a bead arrives, and a bead that only passes by is never started');
   assert.ok(!speaks[1].includes('nextPrayer'), 'choosing a different line for the beads ahead does not restart the prayer being read');
 });
