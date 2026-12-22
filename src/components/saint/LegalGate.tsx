@@ -1,6 +1,6 @@
 import * as WebBrowser from 'expo-web-browser';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Pressable } from '@/components/saint/HapticPressable';
 import { CheckIcon } from '@/components/saint/Icons';
@@ -33,11 +33,15 @@ const open = (url: string) => WebBrowser.openBrowserAsync(url).catch(() => {});
 type Step = 'checking' | 'age' | 'consent';
 
 /**
- * How long the spinner waits on the OS for an age range before the gate asks the person itself. The OS isn't cut off:
- * it may be showing its own sheet, and its answer is still used whenever it comes while this gate is open. But a
- * request that never answers must not leave someone on a spinner with no way into the app.
+ * How long the spinner waits on the OS for an age range before offering another way on. The OS isn't cut off: it may
+ * be showing its own sheet, and its answer is still used whenever it comes while this gate is open. But a request that
+ * never answers must not leave someone on a spinner with no way into the app.
+ *
+ * On iOS the birthday question never opens by itself behind Apple's sheet: it comes only once Apple's check has ended
+ * with no usable answer, or when the person taps the button that shows up after this wait. Elsewhere it opens by
+ * itself after the wait.
  */
-const OS_AGE_WAIT_MS = 3000;
+const OS_AGE_WAIT_MS = Platform.OS === 'ios' ? 8000 : 3000;
 
 /**
  * Shown over everything until this phone has an age band and the current Terms + health-data consent, and forever
@@ -66,6 +70,7 @@ function GateFlow() {
   const [step, setStep] = useState<Step>('checking');
   const [band, setBand] = useState<AgeBand | null>(null);
   const [source, setSource] = useState<AgeSource>('self');
+  const [slow, setSlow] = useState(false);
   const asked = useRef(false);
   const mounted = useRef(true);
 
@@ -84,7 +89,10 @@ function GateFlow() {
     const askPerson = () => {
       if (mounted.current) setStep(current => (current === 'checking' ? 'age' : current));
     };
-    setTimeout(askPerson, OS_AGE_WAIT_MS);
+    setTimeout(() => {
+      if (Platform.OS !== 'ios') askPerson();
+      else if (mounted.current) setSlow(true);
+    }, OS_AGE_WAIT_MS);
     requestOsAgeRange()
       .catch(() => null)
       .then(result => {
@@ -108,7 +116,14 @@ function GateFlow() {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       {step === 'checking' ? (
-        <View style={styles.center}><ActivityIndicator /></View>
+        <View style={styles.center}>
+          <ActivityIndicator />
+          {slow ? (
+            <Pressable accessibilityRole="button" onPress={() => setStep('age')} style={styles.skip}>
+              <Text style={styles.link}>Continue without sharing</Text>
+            </Pressable>
+          ) : null}
+        </View>
       ) : step === 'age' ? (
         <AgeStep onDone={b => { setBand(b); setSource('self'); setStep('consent'); }} />
       ) : (
@@ -294,6 +309,7 @@ function TooYoung() {
 const makeStyles = (theme: Theme) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  skip: { marginTop: 20, paddingHorizontal: 20, paddingVertical: 14 },
   page: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 40, paddingBottom: 32, gap: 14 },
   title: { fontFamily: FONTS.displaySemi, fontSize: 30, lineHeight: 36, color: theme.ink },
   body: { fontFamily: FONTS.body, fontSize: 15, lineHeight: 22, color: theme.inkSoft },
