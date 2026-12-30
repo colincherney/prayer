@@ -1015,6 +1015,8 @@ function CalendarView({
 }
 
 // ── Main screen ───────────────────────────────────────────────────────────────
+const ENTRIES_AT_A_TIME = 30;
+
 export default function BiographyScreen() {
   const fontsLoaded = useSaintFonts();
   const { simple } = useAppDisplay();
@@ -1077,6 +1079,9 @@ export default function BiographyScreen() {
     if (activeTheme === 'all') return allEntries;
     return allEntries.filter(e => e.theme === activeTheme);
   }, [activeTheme, allEntries, selectedDate]);
+
+  /** How many entries are drawn so far. More are added well before you scroll to them, so a long journal opens quickly. */
+  const [drawn, setDrawn] = useState(ENTRIES_AT_A_TIME);
 
   const handleSave = async (
     data: { title: string; body: string; theme: string; verseRef: string },
@@ -1170,6 +1175,11 @@ export default function BiographyScreen() {
 
       <ScrollView
         style={{ flex: 1 }}
+        scrollEventThrottle={100}
+        onScroll={e => {
+          const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+          if (drawn < filtered.length && contentOffset.y + layoutMeasurement.height > contentSize.height - 1500) setDrawn(drawn + ENTRIES_AT_A_TIME);
+        }}
         contentContainerStyle={[{ paddingTop: insets.top + 8, paddingBottom: simple ? insets.bottom + 28 : 110 }, simple && styles.simpleColumn]}
         showsVerticalScrollIndicator={false}>
 
@@ -1267,7 +1277,7 @@ export default function BiographyScreen() {
             </View>
           ) : (
             <>
-              {filtered.map((e, i) => (
+              {filtered.slice(0, drawn).map((e, i) => (
                 <EntryCard key={e.id} entry={e} index={i}
                   onOpen={entry => { setOpenEntry(entry); setView('detail'); }} />
               ))}

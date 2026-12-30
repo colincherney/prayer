@@ -18,6 +18,7 @@ import { fetchOfferedPrayerHistory } from '@/lib/prayerHistory';
 import { getPrayerStreak, prayerDay } from '@/lib/prayerStreak';
 import type { QuestCategory } from '@/lib/questPool';
 import { useReleases } from '@/lib/releases';
+import { isFresh, startLoad, type Load } from '@/lib/freshness';
 import { afterLaunch } from '@/lib/launch';
 import { supabase } from '@/lib/supabase';
 
@@ -214,6 +215,8 @@ export function useTrinkets() {
   const [earned, setEarned] = useState<Set<TrinketId>>(() => new Set(cached?.earned));
   const [stats, setStats] = useState<Stats | null>(cached?.stats ?? null);
   const loadId = useRef(0);
+  /** This screen's own last load (each screen keeps its own list). A keepsake coming out makes it stale. */
+  const lastLoad = useRef<Load | null>(null);
 
   const released = useMemo(() => TRINKET_ORDER.filter(id => isReleased(`trinket:${id}`)), [isReleased]);
 
@@ -222,6 +225,7 @@ export function useTrinkets() {
     if (!session) return [];
     const id = ++loadId.current;
     const awarded: TrinketId[] = [];
+    const load = startLoad(`${session.user.id}:${released.length}`);
     try {
       const [own, s] = await Promise.all([
         supabase.from('user_trinkets').select('trinket_id'),
@@ -238,6 +242,7 @@ export function useTrinkets() {
       }
       setEarned(have);
       setStats(s);
+      if (!own.error) lastLoad.current = load;
     } catch (e) {
       console.warn('Trinkets failed', e);
     }
@@ -248,13 +253,13 @@ export function useTrinkets() {
     useCallback(() => {
       // Saved copies cover the first moments after launch, so the refresh waits until the app has settled.
       const cancel = afterLaunch(() => {
-        reload();
+        if (!session || !isFresh(lastLoad.current, `${session.user.id}:${released.length}`)) reload();
       });
       return () => {
         cancel();
         loadId.current += 1;
       };
-    }, [reload]),
+    }, [reload, session, released.length]),
   );
 
   // Saved for the next launch, so the shelf and streak draw straight away.

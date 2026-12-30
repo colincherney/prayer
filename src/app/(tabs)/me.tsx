@@ -62,6 +62,7 @@ import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
 import { openReviewPage } from '@/lib/review';
 import { saveToCloud, useCloudVersion } from '@/lib/cloudProgress';
+import { isFresh, startLoad, type Load } from '@/lib/freshness';
 import { afterLaunch } from '@/lib/launch';
 import { LOCAL_KEYS, readForUser, readLocal, writeForUser, writeLocal } from '@/lib/localCache';
 import { showPrayerStreakActivityControls } from '@/lib/prayerStreakActivity';
@@ -203,6 +204,7 @@ function MeContent() {
     () => readForUser<Stats>(LOCAL_KEYS.nookStats, session?.user.id) ?? { offered: 0, shared: 0, sent: 0, received: 0 },
   );
 
+  const lastLoad = useRef<Load | null>(null);
   useFocusEffect(
     useCallback(() => {
       if (!session) return;
@@ -211,6 +213,8 @@ function MeContent() {
       const cancel = afterLaunch(async () => {
         try {
           const userId = session.user.id;
+          if (isFresh(lastLoad.current, userId)) return;
+          const load = startLoad(userId);
           const [offered, shared, sent, received] = await Promise.all([
             supabase
               .from('prayer_interactions')
@@ -238,6 +242,7 @@ function MeContent() {
             received: received.count ?? 0,
           };
           setStats(next);
+          if (![offered, shared, sent, received].some(r => r.error)) lastLoad.current = load;
           writeForUser(LOCAL_KEYS.nookStats, userId, next);
         } catch (e) {
           console.warn('Me stats failed', e);

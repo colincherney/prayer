@@ -292,7 +292,9 @@ function syncMusic() {
   localFile(MUSIC_FILE)
     .then(uri => {
       if (!uri) return;
-      const player = createAudioPlayer({ uri });
+      // A player reports its position to the app twice a second unless told otherwise, for as long as it plays.
+      // Nothing here reads the music's position, so it hardly ever needs to.
+      const player = createAudioPlayer({ uri }, { updateInterval: 60_000 });
       player.loop = true;
       player.volume = MUSIC_VOLUME;
       music = player;
