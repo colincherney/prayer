@@ -415,7 +415,7 @@ export default function LanternLake() {
       {open ? (
         <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)} style={StyleSheet.absoluteFill}>
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[StyleSheet.absoluteFill, styles.scrim]}>
-          <PressScale accessibilityLabel={lookingUp ? 'Let it go back up' : 'Put it back on the water'} haptic={null} onPress={closeCard} style={StyleSheet.absoluteFill}>
+          <PressScale accessibilityRole="button" accessibilityLabel={lookingUp ? 'Let it go back up' : 'Put it back on the water'} haptic={null} onPress={closeCard} style={StyleSheet.absoluteFill}>
             <View />
           </PressScale>
           <View style={[styles.card, { marginBottom: insets.bottom + 16 }]}>
@@ -444,7 +444,8 @@ export default function LanternLake() {
                   multiline
                   autoFocus
                   keyboardAppearance="dark"
-                  placeholder="A few kind words. No names."
+                  accessibilityLabel="A few kind words. No names."
+                    placeholder="A few kind words. No names."
                   placeholderTextColor="rgba(244,233,212,0.35)"
                   style={styles.note}
                 />

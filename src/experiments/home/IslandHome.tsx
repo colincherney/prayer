@@ -424,7 +424,7 @@ export function IslandHome({ preview = false }: { preview?: boolean }) {
 
       {/* the Labs features that have no building yet */}
       <Modal visible={more} transparent animationType="slide" onRequestClose={() => setMore(false)}>
-        <Pressable accessibilityLabel="Close" style={styles.scrim} onPress={() => setMore(false)} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" style={styles.scrim} onPress={() => setMore(false)} />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 16, maxHeight: H * 0.7 }]}>
           <Text accessibilityRole="header" style={styles.sheetTitle}>More to do</Text>
           <ScrollView contentContainerStyle={styles.grid} showsVerticalScrollIndicator={false}>

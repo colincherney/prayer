@@ -6,6 +6,7 @@ import { authHaptic } from '@/components/saint/authHaptics';
 import { Pressable } from '@/components/saint/HapticPressable';
 import { FONTS, type Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
 import { REPORT_REASONS, reportContent, type ReportReason, type ReportTarget } from '@/lib/safety';
+import { say, useSay } from '@/lib/say';
 
 const NOUN: Record<ReportTarget['type'], string> = {
   prayer: 'prayer',
@@ -39,6 +40,7 @@ function ReportBody({ target, onClose, onDone }: Props) {
   const [hide, setHide] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useSay(error);
   const [sent, setSent] = useState(false);
 
   const noun = target ? NOUN[target.type] : 'post';
@@ -57,6 +59,7 @@ function ReportBody({ target, onClose, onDone }: Props) {
     }
     authHaptic('success');
     setSent(true);
+    say('Sent. Thank you.');
     onDone?.({ hidden: onlyHide || hide });
   };
 

@@ -512,7 +512,7 @@ function PrayLauncherContent() {
         ) : null}
 
         <View style={[styles.nameBlock, { top: nameTop }]}>
-          <Pressable onPress={rename} style={styles.nameRow} accessibilityLabel="Rename your companion">
+          <Pressable accessibilityRole="button" onPress={rename} style={styles.nameRow} accessibilityLabel={`${name}. Rename your companion`}>
             <Text style={[styles.petName, { fontSize: D * 0.095 }]} numberOfLines={1}>
               {name}
             </Text>
@@ -662,13 +662,14 @@ function PrayLauncherContent() {
       <StatusBar barStyle="dark-content" />
       <View style={styles.header}>
         <Text
+          accessibilityRole="header"
           style={[styles.title, needsContrastBoost && { fontFamily: FONTS.displaySemi }]}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.7}>
           How will you pray?
         </Text>
-        <Text style={styles.subtitle} numberOfLines={1}>
+        <Text style={styles.subtitle}>
           Choose where your heart is right now.
         </Text>
       </View>

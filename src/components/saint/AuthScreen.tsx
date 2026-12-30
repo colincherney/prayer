@@ -27,6 +27,7 @@ import { AuthAppearance, AuthImmersive, useAuthTheme } from './authAppearance';
 import { authHaptic } from './authHaptics';
 import { FONTS, mixColors, useTheme, type Theme } from './theme';
 import { useSaintFonts } from './useFonts';
+import { useSay } from '@/lib/say';
 
 const OLIVE_LEAF = require('../../../assets/images/auth-edge-leaf.webp');
 const ENTER_STEP = FadeIn.duration(165);
@@ -288,6 +289,7 @@ export function AuthPrivacy({ children }: { children: string }) {
 
 export function AuthMessage({ children, error = false }: { children: ReactNode; error?: boolean }) {
   const theme = useAuthTheme();
+  useSay(typeof children === 'string' && children);
   const color = error ? (theme.isDark ? '#FFBEAB' : '#922F27') : theme.inkSoft;
 
   return (

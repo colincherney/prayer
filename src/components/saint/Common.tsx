@@ -131,7 +131,12 @@ export const ScriptureTicker: React.FC<{
   }));
 
   return (
-    <View style={{ width: '100%', overflow: 'hidden', height: 22, justifyContent: 'center' }}>
+    // scenery: a screen reader would be given the same verses three times over
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      aria-hidden
+      style={{ width: '100%', overflow: 'hidden', height: 22, justifyContent: 'center' }}>
       {/* Drawn once into an image the graphics chip slides, so the text doesn't re-render or shimmer as it moves. */}
       <Animated.View
         shouldRasterizeIOS
@@ -214,6 +219,7 @@ export const ScreenHeader: React.FC<{
       </View>
     )}
     <Text
+      accessibilityRole="header"
       style={{
         fontFamily: titleFont ?? FONTS.display,
         fontSize: 36,
@@ -246,6 +252,7 @@ export const SectionLabel: React.FC<{
 }> = ({ children, theme = THEME, style }) => (
   <View style={[{ marginTop: 24, marginBottom: 12 }, style]}>
     <Text
+      accessibilityRole="header"
       style={{
         fontFamily: FONTS.bodySemi,
         fontSize: 11.5,
@@ -271,8 +278,9 @@ export const PrimaryButton: React.FC<{
   <PressScale
     haptic={null}
     accessibilityRole="button"
-    accessibilityLabel={label}
-    accessibilityState={{ disabled: !!disabled }}
+    // while it works, the words make way for a spinner: it still has to say something
+    accessibilityLabel={label || 'One moment'}
+    accessibilityState={{ disabled: !!disabled, busy: !label }}
     onPress={disabled ? undefined : onPress}
     style={[
       {

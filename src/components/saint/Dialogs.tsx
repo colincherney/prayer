@@ -14,7 +14,7 @@ function Dialog({ visible, onClose, children, label }: DialogProps) {
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <View style={styles.backdrop}>
-        <Pressable haptic={null} accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable haptic={null} accessibilityRole="button" accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose} />
         <View accessibilityViewIsModal accessibilityLabel={label} style={styles.card}>
           {children}
         </View>
@@ -61,6 +61,7 @@ function TextPromptBody({ title, initialValue = '', maxLength, confirmLabel = 'S
     <>
       <Text accessibilityRole="header" style={styles.title}>{title}</Text>
       <TextInput
+        accessibilityLabel={title}
         value={value}
         onChangeText={setValue}
         autoFocus

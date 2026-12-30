@@ -38,6 +38,7 @@ import { supabase } from '@/lib/supabase';
 import { PageLoader } from '@/components/saint/PageLoader';
 import { ReportSheet } from '@/components/saint/ReportSheet';
 import { isReportedContentHidden, type ReportTarget } from '@/lib/safety';
+import { say, useSay } from '@/lib/say';
 
 const KIND_LABEL: Record<UpdateKind, string> = {
   progress: 'Progress', answered: 'Answered', setback: 'Setback', note: 'Reflection',
@@ -455,7 +456,7 @@ export default function MyPrayersScreen() {
               <Text accessibilityLiveRegion="polite" style={styles.smallText}>
                 {historyLoading ? 'Finding your prayers…' : total === null ? 'Your prayer history' : `${total.toLocaleString()} ${total === 1 ? 'prayer' : 'prayers'}${debouncedSearch ? ' found' : ''}`}
               </Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Sort by ${oldestFirst ? 'newest' : 'oldest'} first`}
+              <Pressable accessibilityRole="button" accessibilityLabel={oldestFirst ? 'Oldest first' : 'Newest first'} accessibilityHint="Turns the order around"
                 onPress={() => setOldestFirst(value => !value)} style={styles.sortButton}>
                 <Text style={styles.sortText}>{oldestFirst ? 'Oldest first ↑' : 'Newest first ↓'}</Text>
               </Pressable>
@@ -566,6 +567,7 @@ function GivenSheet({ prayer, onClose, onSent }: {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useSay(error);
   const [sent, setSent] = useState(false);
   // the sheet keeps showing the prayer while it slides away
   const [shown, setShown] = useState(prayer);
@@ -594,6 +596,7 @@ function GivenSheet({ prayer, onClose, onSent }: {
       } else {
         setNote('');
         setSent(true);
+        say('Your encouragement was delivered.');
         onSent(prayer.id, content);
       }
     } catch {
@@ -605,7 +608,7 @@ function GivenSheet({ prayer, onClose, onSent }: {
 
   return (
     <Modal visible={!!prayer} animationType="slide" transparent statusBarTranslucent onRequestClose={onClose}>
-      <Pressable haptic={null} accessibilityLabel="Close" style={styles.sheetBackdrop} onPress={onClose} />
+      <Pressable haptic={null} accessibilityRole="button" accessibilityLabel="Close" style={styles.sheetBackdrop} onPress={onClose} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.sheetWrap} pointerEvents="box-none">
         <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 18) }]}>
           <View style={styles.sheetHandle} />
@@ -674,6 +677,7 @@ const ReflectSheet: React.FC<{
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useSay(error);
   const [mounted, setMounted] = useState(false);
   const [editing, setEditing] = useState(false);
   const insets = useSafeAreaInsets();

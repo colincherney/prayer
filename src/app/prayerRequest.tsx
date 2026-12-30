@@ -32,6 +32,7 @@ import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
 import { usePetChoice } from '@/lib/pet';
 import { supabase } from '@/lib/supabase';
+import { useSay } from '@/lib/say';
 
 const CATEGORIES = [
   { id: 'health', label: 'Health' },
@@ -64,6 +65,8 @@ export default function SubmitPrayerScreen() {
   const [share, setShare] = useState<'public' | 'private'>('public');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useSay(error);
+  useSay(step === 'confirm' && (share === 'private' ? 'Your prayer is offered.' : 'Your prayer was shared.'));
   const [sensitive, setSensitive] = useState<string | null>(null);
   // The companion on the prayer box: hops when you lift a prayer, pops a heart when you pick a category.
   const { name: petName } = usePetChoice();
@@ -131,7 +134,7 @@ export default function SubmitPrayerScreen() {
               <PrayingIcon size={40} color={THEME.pillInk} />
             </View>
             {!simple && <Squiggle color={THEME.accent} w={56} />}
-            <Text style={styles.confirmTitle}>
+            <Text accessibilityRole="header" style={styles.confirmTitle}>
               {simple ? (share === 'private' ? 'Prayer offered' : 'Request shared') : (
                 <>Your prayer is <Text style={styles.confirmTitleItalic}>held</Text>.</>
               )}
@@ -155,13 +158,14 @@ export default function SubmitPrayerScreen() {
 
             {sensitive === 'self-harm' && (
               <View style={styles.crisisPanel}>
-                <Text style={styles.crisisHeading}>You are not alone.</Text>
+                <Text accessibilityRole="header" style={styles.crisisHeading}>You are not alone.</Text>
                 <Text style={styles.crisisBody}>
                   What you shared sounds heavy. If you&apos;d like to speak with
                   someone right now, you don&apos;t have to wait.
                 </Text>
                 <View style={{ gap: 8, marginTop: 14 }}>
                   <Pressable
+                    accessibilityRole="button"
                     onPress={() => Linking.openURL('tel:988')}
                     style={({ pressed }) => [
                       styles.crisisBtn,
@@ -173,6 +177,7 @@ export default function SubmitPrayerScreen() {
                     </Text>
                   </Pressable>
                   <Pressable
+                    accessibilityRole="button"
                     onPress={() => Linking.openURL('sms:741741?body=HOME')}
                     style={({ pressed }) => [
                       styles.crisisBtn,

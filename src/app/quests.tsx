@@ -26,6 +26,7 @@ import { PageLoader } from '@/components/saint/PageLoader';
 import { ExperimentBoundary } from '@/experiments/safety';
 import { happyMoment } from '@/lib/review';
 import { QuestVerse } from '@/experiments/verses/QuestVerse';
+import { useSay } from '@/lib/say';
 
 const ACircle = Animated.createAnimatedComponent(Circle);
 const RING_R = 23;
@@ -118,6 +119,7 @@ export default function QuestsScreen() {
   const [line, setLine] = useState(() => greeting(new Date().getHours()));
   const [celebrate, setCelebrate] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
+  useSay(toast);
   const [busy, setBusy] = useState<string | null>(null);
   const [reading, setReading] = useState<readonly string[] | null>(null);
   const cheer = useRef(0);
@@ -232,7 +234,7 @@ export default function QuestsScreen() {
       <StatusBar barStyle={THEME.isDark ? 'light-content' : 'dark-content'} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 80 }} showsVerticalScrollIndicator={false}>
         <View style={styles.topRow}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Back">
+          <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Back">
             <BackIcon size={16} color={THEME.ink} />
           </Pressable>
           <View style={styles.countPill}>
@@ -242,7 +244,7 @@ export default function QuestsScreen() {
             <Text style={styles.countText}>{doneCount} OF 4 TODAY</Text>
           </View>
         </View>
-        <Text style={styles.title}>Quests</Text>
+        <Text accessibilityRole="header" style={styles.title}>Quests</Text>
         <Text style={styles.subtitle}>Your guide has a path for you today.</Text>
 
         <View style={{ marginTop: 20 }}>
@@ -271,7 +273,7 @@ export default function QuestsScreen() {
         <Text style={styles.stageNote}>{petStageName(petId, progress.stage)}</Text>
 
         <View style={styles.sectionRow}>
-          <Text style={styles.section}>SPIRITUAL RHYTHMS</Text>
+          <Text accessibilityRole="header" style={styles.section}>SPIRITUAL RHYTHMS</Text>
           <Text style={styles.sectionMeta}>This week</Text>
         </View>
         <View style={styles.ringsCard}>
@@ -284,7 +286,7 @@ export default function QuestsScreen() {
         </View>
         <Text style={styles.ringNote}>Rhythms only grow. Missing a day never takes anything away.</Text>
 
-        <Text style={[styles.section, { marginTop: 28 }]}>TODAY&apos;S QUESTS</Text>
+        <Text accessibilityRole="header" style={[styles.section, { marginTop: 28 }]}>TODAY&apos;S QUESTS</Text>
         {!q.loaded ? (
           <PageLoader color={THEME.accent} style={{ marginTop: 20 }} />
         ) : (
@@ -304,7 +306,7 @@ export default function QuestsScreen() {
             ))}
             {bonus ? (
               <>
-                <Text style={[styles.section, { marginTop: 16 }]}>
+                <Text accessibilityRole="header" style={[styles.section, { marginTop: 16 }]}>
                   {bonus.tier === 'S' ? "SABBATH CHALLENGE" : 'BONUS CHALLENGE'}
                 </Text>
                 <QuestCard
@@ -331,7 +333,7 @@ export default function QuestsScreen() {
         {closest.length ? (
           <>
             <View style={styles.sectionRow}>
-              <Text style={styles.section}>KEEPSAKES TO EARN</Text>
+              <Text accessibilityRole="header" style={styles.section}>KEEPSAKES TO EARN</Text>
               <Pressable onPress={() => router.push('/trinkets')} hitSlop={8} accessibilityRole="link" accessibilityLabel="See all keepsakes">
                 <Text style={styles.seeAll}>See all →</Text>
               </Pressable>
@@ -362,7 +364,7 @@ export default function QuestsScreen() {
           </>
         ) : null}
 
-        <Text style={[styles.section, { marginTop: 28 }]}>THIS WEEK&apos;S JOURNEY</Text>
+        <Text accessibilityRole="header" style={[styles.section, { marginTop: 28 }]}>THIS WEEK&apos;S JOURNEY</Text>
         <View style={styles.journey}>
           <View style={styles.journeyHead}>
             <View style={{ flex: 1, gap: 4 }}>
@@ -398,7 +400,8 @@ export default function QuestsScreen() {
               </Text>
             </View>
             <Pressable
-              onPress={onReflect}
+              accessibilityRole="button"
+                onPress={onReflect}
               disabled={q.reflectedToday || q.journeySteps >= 5 || busy === 'journey'}
               style={({ pressed }) => [
                 styles.btn,
@@ -415,7 +418,7 @@ export default function QuestsScreen() {
             </Pressable>
           </View>
           {stillToEarn('arkInABottle') ? <Text style={styles.reward}>Finishing it also earns the {TRINKET_INFO.arkInABottle.name}</Text> : null}
-          <Pressable onPress={() => router.push('/biography')} hitSlop={6}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/biography')} hitSlop={6}>
             <Text style={styles.journalLink}>Write your reflection in your journal →</Text>
           </Pressable>
         </View>
@@ -508,7 +511,7 @@ function QuestCard({
           </Pressable>
         ) : null}
         {status === 'new' && canSwap ? (
-          <Pressable onPress={() => onSwap(quest)} hitSlop={6} style={{ alignSelf: 'flex-start' }}>
+          <Pressable accessibilityRole="button" onPress={() => onSwap(quest)} hitSlop={6} style={{ alignSelf: 'flex-start' }}>
             <Text style={styles.swap}>Ask for another path</Text>
           </Pressable>
         ) : null}

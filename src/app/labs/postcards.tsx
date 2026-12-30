@@ -142,7 +142,7 @@ export default function Postcards() {
             </View>
             {older.length ? (
               <View style={{ marginTop: 26 }}>
-                <Text style={[styles.section, { color: theme.ink }]}>The corkboard</Text>
+                <Text accessibilityRole="header" style={[styles.section, { color: theme.ink }]}>The corkboard</Text>
                 <View style={styles.cork}>
                   {older.map((d, i) => (
                     <Animated.View key={d} entering={FadeIn.delay(i * 40)} style={{ transform: [{ rotate: `${(hash01(i * 2.3) - 0.5) * 6}deg` }] }}>

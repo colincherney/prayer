@@ -265,6 +265,7 @@ export function PrayDrawer({ preview = false }: { preview?: boolean }) {
         ]}
       >
         <Pressable
+          accessibilityRole="button"
           accessibilityLabel="Close the drawer"
           style={StyleSheet.absoluteFill}
           onPress={() => settle(false)}

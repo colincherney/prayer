@@ -204,11 +204,11 @@ export default function GratitudeJar() {
       <LabPage title="Gratitude jar" subtitle="One small thing you're thankful for. Up to three a day.">
         <View style={{ alignItems: 'center', marginTop: 18 }}>
           <View style={styles.monthRow}>
-            <PressScale haptic="select" accessibilityLabel="Previous month" disabled={mIx <= 0} onPress={() => { setMonth(months[mIx - 1]); setShaken(null); }} style={{ opacity: mIx <= 0 ? 0.25 : 1, padding: 8 }}>
+            <PressScale haptic="select" accessibilityRole="button" accessibilityLabel="Previous month" disabled={mIx <= 0} onPress={() => { setMonth(months[mIx - 1]); setShaken(null); }} style={{ opacity: mIx <= 0 ? 0.25 : 1, padding: 8 }}>
               <Text style={[styles.arrow, { color: theme.ink }]}>{'‹'}</Text>
             </PressScale>
             <Text style={[styles.month, { color: theme.ink }]}>{monthName(month)}</Text>
-            <PressScale haptic="select" accessibilityLabel="Next month" disabled={mIx >= months.length - 1} onPress={() => { setMonth(months[mIx + 1]); setShaken(null); }} style={{ opacity: mIx >= months.length - 1 ? 0.25 : 1, padding: 8 }}>
+            <PressScale haptic="select" accessibilityRole="button" accessibilityLabel="Next month" disabled={mIx >= months.length - 1} onPress={() => { setMonth(months[mIx + 1]); setShaken(null); }} style={{ opacity: mIx >= months.length - 1 ? 0.25 : 1, padding: 8 }}>
               <Text style={[styles.arrow, { color: theme.ink }]}>{'›'}</Text>
             </PressScale>
           </View>
@@ -244,7 +244,8 @@ export default function GratitudeJar() {
                   value={text}
                   onChangeText={setText}
                   maxLength={90}
-                  placeholder="Today I'm thankful for…"
+                  accessibilityLabel="Today I'm thankful for"
+                    placeholder="Today I'm thankful for…"
                   placeholderTextColor={theme.muted}
                   returnKeyType="done"
                   onSubmitEditing={add}

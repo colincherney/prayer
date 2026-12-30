@@ -51,6 +51,7 @@ import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { ReportSheet } from '@/components/saint/ReportSheet';
+import { useSay } from '@/lib/say';
 
 type Phase = 'intent' | 'searching' | 'paired' | 'praying' | 'blessing';
 
@@ -67,6 +68,7 @@ export default function PairingScreen() {
   const [timer, setTimer] = useState(120);
   const [partner, setPartner] = useState<Partner | null>(null);
   const [intentError, setIntentError] = useState<string | null>(null);
+  useSay(intentError);
   const [submitting, setSubmitting] = useState(false);
 
   // Searching: smooth progress fill (0 → 100 over ~2.5s) running alongside the
@@ -240,6 +242,7 @@ const IntentPhase: React.FC<{
         <SectionLabel>What should they pray for?</SectionLabel>
         <View style={styles.intentCard}>
           <TextInput
+            accessibilityLabel="What should they pray for?"
             value={intent}
             onChangeText={setIntent}
             placeholder="One or two sentences. They'll see only this — never your name."
@@ -257,7 +260,7 @@ const IntentPhase: React.FC<{
           </View>
         </View>
 
-        {error ? <Text style={styles.intentError}>{error}</Text> : null}
+        {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.intentError}>{error}</Text> : null}
         {/* Your companion dozes on the button, wakes when you start typing, and watches while a partner is found. */}
         <View style={{ marginTop: 76 }}>
           <PrimaryButton
@@ -337,7 +340,7 @@ const SearchingPhase: React.FC<{ progress: number }> = ({ progress }) => {
             <PrayingIcon size={36} color={THEME.cardDarkInk} />
           </View>
         </View>
-        <Text style={styles.searchTitle}>
+        <Text accessibilityRole="header" style={styles.searchTitle}>
           Finding your <Text style={styles.searchTitleItalic}>partner</Text>…
         </Text>
         <Text style={styles.searchBody}>
@@ -375,7 +378,7 @@ const PairedPhase: React.FC<{ intent: string; partner: Partner; onBegin: () => v
     <ScrollView contentContainerStyle={{ paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
       <View style={{ paddingTop: 20, paddingHorizontal: 22, alignItems: 'center' }}>
         <Pill icon={<SparkleIcon size={11} color={THEME.pillInk} />}>Paired anonymously</Pill>
-        <Text style={styles.pairedTitle}>You're holding{'\n'}each other up.</Text>
+        <Text accessibilityRole="header" style={styles.pairedTitle}>You're holding{'\n'}each other up.</Text>
         <Text style={styles.pairedSubtitle}>Read their heart. Then pray together.</Text>
       </View>
 
@@ -486,7 +489,7 @@ const PrayingPhase: React.FC<{ timer: number; partner: Partner; onEnd: () => voi
           </Text>
         </View>
 
-        <Pressable onPress={onEnd} style={styles.endEarly}>
+        <Pressable accessibilityRole="button" onPress={onEnd} style={styles.endEarly}>
           <Text style={styles.endEarlyText}>End early — say amen</Text>
         </Pressable>
       </View>
@@ -507,7 +510,7 @@ const BlessingPhase: React.FC<{ onAgain: () => void; onDone: () => void }> = ({ 
           <HeartIcon size={38} color={THEME.pillInk} filled />
         </View>
         <Squiggle color={THEME.accent} w={56} />
-        <Text style={styles.blessTitle}>
+        <Text accessibilityRole="header" style={styles.blessTitle}>
           <Text style={styles.confirmTitleItalic}>Amen</Text>.
         </Text>
         <Text style={styles.blessBody}>
@@ -519,12 +522,12 @@ const BlessingPhase: React.FC<{ onAgain: () => void; onDone: () => void }> = ({ 
         <Text style={[styles.blessVerse, { fontSize: 11.5, marginTop: 4 }]}>— Philippians 4:7</Text>
       </View>
       <View style={styles.blessActions}>
-        <Pressable onPress={onAgain} style={styles.blessSecondary}>
+        <Pressable accessibilityRole="button" onPress={onAgain} style={styles.blessSecondary}>
           <Text style={{ fontFamily: FONTS.bodySemi, fontSize: 14, color: THEME.ink }}>
             Pray with another
           </Text>
         </Pressable>
-        <Pressable onPress={onDone} style={styles.blessPrimary}>
+        <Pressable accessibilityRole="button" onPress={onDone} style={styles.blessPrimary}>
           <Text style={{ fontFamily: FONTS.bodySemi, fontSize: 14, color: THEME.cardDarkInk }}>
             Return home
           </Text>

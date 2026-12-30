@@ -15,6 +15,7 @@ import React, {
 
 import { useAppearanceMode } from './appearanceMode';
 import { useAppDisplay } from './appDisplay';
+import { contrast, readable } from './contrast';
 import {
   PRAYER_ROOM_LABELS,
   PrayerRoomName,
@@ -154,12 +155,32 @@ const SIMPLE_THEMES = {
   },
 } satisfies Record<'light' | 'dark', Theme>;
 
+/**
+ * The painted colors, with any words that would be too faint to read nudged toward the ink (contrast.ts): small gray
+ * words, links in the accent color, a pill's label, and the words on an accent button.
+ */
+export function legible(t: Theme): Theme {
+  const accent = readable(t.accent, t.ink, [t.bg, t.bgSoft, t.surface]);
+  // on a button: the palette's own choice, unless the darkest or lightest color it has reads better and is needed
+  const accentInk = contrast(t.accentInk, accent) >= 4.5
+    ? t.accentInk
+    : [t.accentInk, t.bg, t.ink, t.surface].reduce((best, c) => (contrast(c, accent) > contrast(best, accent) ? c : best));
+  return {
+    ...t,
+    inkSoft: readable(t.inkSoft, t.ink, [t.bg, t.bgSoft, t.surface]),
+    muted: readable(t.muted, t.ink, [t.bg, t.bgSoft, t.surface]),
+    accent,
+    accentInk,
+    pillInk: readable(t.pillInk, t.ink, [t.pillBg.startsWith('#') ? t.pillBg : t.bg]),
+  };
+}
+
 export const THEMES = {
-  cream: CREAM,
-  navy: NAVY,
-  forest: FOREST,
-  pink: PINK,
-} as const;
+  cream: legible(CREAM),
+  navy: legible(NAVY),
+  forest: legible(FOREST),
+  pink: legible(PINK),
+};
 
 export type ThemeName = keyof typeof THEMES;
 export const THEME_ORDER: ThemeName[] = ['cream', 'navy', 'forest', 'pink'];
@@ -168,7 +189,7 @@ export const THEME_ORDER: ThemeName[] = ['cream', 'navy', 'forest', 'pink'];
 // reads `THEME.x` at render time picks up the active theme on re-render. Module-
 // level StyleSheet.create snapshots are stale once switched — those screens use
 // `useThemedStyles` to recompute on theme change.
-export const THEME: Theme = { ...CREAM };
+export const THEME: Theme = { ...THEMES.cream };
 
 const STORAGE_KEY = 'saint.theme';
 
@@ -180,7 +201,7 @@ type ThemeCtx = {
 
 const ThemeContext = createContext<ThemeCtx>({
   name: 'cream',
-  theme: CREAM,
+  theme: THEMES.cream,
   setTheme: () => {},
 });
 
@@ -241,7 +262,7 @@ function boostAlpha(rgba: string, alpha: number): string {
 // Maps a prayer-room's scene palette into the same shape as a Theme, so the
 // whole app (not just the home screen) can render in room colors.
 function roomToTheme(name: PrayerRoomName, p: PrayerRoomPalette): Theme {
-  return {
+  return legible({
     name: PRAYER_ROOM_LABELS[name],
     isDark: p.statusBar === 'light-content',
     bg: p.bg,
@@ -261,7 +282,7 @@ function roomToTheme(name: PrayerRoomName, p: PrayerRoomPalette): Theme {
     accentSoft: p.accentSoft,
     pillBg: p.pillBg,
     pillInk: p.pillInk,
-  };
+  });
 }
 
 export const useTheme = (): { name: string; theme: Theme; setTheme: (name: ThemeName) => void } => {

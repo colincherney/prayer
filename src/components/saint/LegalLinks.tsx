@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ExternalLink } from '@/components/external-link';
 import { useAuthTheme } from './authAppearance';
@@ -14,6 +14,15 @@ const LEGAL_LINKS = [
     ? [{ label: 'Apple EULA', href: 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/' } as const]
     : []),
 ] as const;
+
+const SUPPORT_EMAIL = 'saintcentral59@gmail.com';
+
+/** Opens an email about something that is hard to use; with no mail app set up, shows the address instead. */
+const reportBarrier = () => {
+  Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=Accessibility`).catch(() => {
+    Alert.alert('Accessibility help', `Is something in the app hard to use? Email ${SUPPORT_EMAIL} and say which screen it was.`);
+  });
+};
 
 export function LegalLinks() {
   const theme = useAuthTheme();
@@ -30,6 +39,13 @@ export function LegalLinks() {
           </Pressable>
         </ExternalLink>
       ))}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="Starts an email to us"
+        onPress={reportBarrier}
+        style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
+        <Text style={[styles.label, { color: theme.inkSoft }]}>Accessibility help</Text>
+      </Pressable>
     </View>
   );
 }

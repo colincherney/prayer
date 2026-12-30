@@ -1,6 +1,6 @@
 import { router } from '@/lib/nav';
 import React from 'react';
-import { StatusBar, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Pressable } from '@/components/saint/HapticPressable';
 import { SafeAreaView } from '@/components/saint/SafeArea';
 
@@ -60,6 +60,32 @@ import { HoursHome } from '@/experiments/home/HoursHome';
 import { IslandHome } from '@/experiments/home/IslandHome';
 import { ExperimentBoundary } from '@/experiments/safety';
 
+/** Text this much bigger than usual (the phone's text-size setting) no longer fits the page, so the page scrolls. */
+const BIG_TEXT = 1.15;
+/** Bigger still, a half-width card can't hold a word like "anonymously": the two cards go one under the other. */
+const HUGE_TEXT = 1.6;
+
+/** The page as designed, which fits one screen; with bigger text, the same page in a scroll view. */
+function FitPage({ children }: { children: React.ReactNode }) {
+  const { fontScale } = useWindowDimensions();
+  if (fontScale <= BIG_TEXT) return <>{children}</>;
+  return (
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
+      {children}
+    </ScrollView>
+  );
+}
+
+/** How the two cards are sized: they fill the page, or with bigger text are as tall as their words need. */
+function useCardFit() {
+  const { fontScale } = useWindowDimensions();
+  if (fontScale <= BIG_TEXT) return { row: null, card: null };
+  const asTallAsNeeded = { flexGrow: 1, flexShrink: 0, flexBasis: 'auto' } as const;
+  return fontScale <= HUGE_TEXT
+    ? { row: asTallAsNeeded, card: { gap: 14 } }
+    : { row: { ...asTallAsNeeded, flexDirection: 'column' } as const, card: { ...asTallAsNeeded, gap: 14 } };
+}
+
 export default function HomeScreen() {
   const { simple } = useAppDisplay();
   const { mode } = useAppearanceMode();
@@ -81,6 +107,7 @@ function ThemeHomeScreen() {
   const fontsLoaded = useSaintFonts();
   const { theme: THEME } = useTheme();
   const styles = useThemedStyles(makeThemeStyles);
+  const fit = useCardFit();
 
   if (!fontsLoaded) {
     return <View style={{ flex: 1, backgroundColor: THEME.bg }} />;
@@ -89,6 +116,7 @@ function ThemeHomeScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <StatusBar barStyle="dark-content" />
+      <FitPage>
 
       {/* Top scripture ticker */}
       <View style={{ marginTop: 8, marginBottom: 14 }}>
@@ -109,7 +137,7 @@ function ThemeHomeScreen() {
       {/* Hero — title + illustration. flex:1 absorbs remaining vertical space */}
       <View style={styles.hero}>
         <View style={styles.heroLeft}>
-          <Text style={styles.heroTitle}>Saint{'\n'}Central</Text>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} style={styles.heroTitle}>Saint{'\n'}Central</Text>
           <View style={{ marginTop: 12 }}>
             <Squiggle color={THEME.accent} w={68} />
           </View>
@@ -133,10 +161,11 @@ function ThemeHomeScreen() {
       </View>
 
       {/* Two cards */}
-      <View style={styles.cardsRow}>
+      <View style={[styles.cardsRow, fit.row]}>
         <Pressable
+          accessibilityRole="button"
           onPress={() => router.push('/explore')}
-          style={[styles.card, styles.cardDark]}>
+          style={[styles.card, styles.cardDark, fit.card]}>
           <View style={styles.cardLightChip}>
             <PrayingIcon size={22} color={THEME.cardDark} />
           </View>
@@ -147,7 +176,7 @@ function ThemeHomeScreen() {
             <Text style={[styles.cardBody, { color: THEME.cardDarkInk, opacity: 0.85 }]}>
               Lift someone up today
             </Text>
-            <Text style={[styles.cardVerse, { color: THEME.cardDarkInk, opacity: 0.5 }]}>
+            <Text style={[styles.cardVerse, { color: THEME.cardDarkInk, opacity: 0.7 }]}>
               Gal 6:2 · Bear one another{"'"}s burdens
             </Text>
           </View>
@@ -163,8 +192,9 @@ function ThemeHomeScreen() {
         </Pressable>
 
         <Pressable
+          accessibilityRole="button"
           onPress={() => router.push('/pair')}
-          style={[styles.card, styles.cardLight]}>
+          style={[styles.card, styles.cardLight, fit.card]}>
           <View style={styles.cardTopRow}>
             <View style={styles.cardSoftChip}>
               <PenIcon size={18} color={THEME.ink} />
@@ -200,6 +230,7 @@ function ThemeHomeScreen() {
       <View style={{ marginTop: 14 }}>
         <ScriptureTicker verses={VERSES.slice(2, 5)} speed={24} />
       </View>
+      </FitPage>
     </SafeAreaView>
   );
 }
@@ -328,6 +359,7 @@ const makeThemeStyles = (THEME: Theme) => StyleSheet.create({
 function RoomHomeScreen() {
   const fontsLoaded = useSaintFonts();
   const { name: roomName, palette: ROOM } = usePrayerRoom();
+  const fit = useCardFit();
 
   if (!fontsLoaded) {
     return <View style={{ flex: 1, backgroundColor: ROOM.bg }} />;
@@ -374,6 +406,7 @@ function RoomHomeScreen() {
 
       <SafeAreaView style={styles.safe} edges={['top']}>
         <StatusBar barStyle={ROOM.statusBar} />
+        <FitPage>
 
         {/* Top scripture ticker */}
         <View style={{ marginTop: 8, marginBottom: 14 }}>
@@ -401,6 +434,8 @@ function RoomHomeScreen() {
         {/* Hero — title + tagline. The room IS the illustration. */}
         <View style={styles.hero}>
           <Text
+            accessibilityRole="header"
+            maxFontSizeMultiplier={1.2}
             style={[
               styles.heroTitle,
               {
@@ -439,10 +474,11 @@ function RoomHomeScreen() {
         <WinterBanner style={{ marginHorizontal: 22, marginTop: 12 }} />
 
         {/* Two cards */}
-        <View style={styles.cardsRow}>
+        <View style={[styles.cardsRow, fit.row]}>
           <Pressable
+            accessibilityRole="button"
             onPress={() => router.push('/explore')}
-            style={[styles.card, styles.cardDark, { backgroundColor: ROOM.cardDark }]}>
+            style={[styles.card, styles.cardDark, { backgroundColor: ROOM.cardDark }, fit.card]}>
             <View style={styles.cardLightChip}>
               <PrayingIcon size={22} color="#1f2a3a" />
             </View>
@@ -454,7 +490,7 @@ function RoomHomeScreen() {
                 Lift someone up today
               </Text>
               <Text
-                style={[styles.cardVerse, { color: ROOM.cardDarkInk, opacity: 0.5 }]}>
+                style={[styles.cardVerse, { color: ROOM.cardDarkInk, opacity: 0.7 }]}>
                 Gal 6:2 · Bear one another{"'"}s burdens
               </Text>
             </View>
@@ -470,8 +506,9 @@ function RoomHomeScreen() {
           </Pressable>
 
           <Pressable
+            accessibilityRole="button"
             onPress={() => router.push('/pair')}
-            style={[styles.card, styles.cardLight, { backgroundColor: ROOM.cardLight }]}>
+            style={[styles.card, styles.cardLight, { backgroundColor: ROOM.cardLight }, fit.card]}>
             <View style={styles.cardTopRow}>
               <View style={styles.cardSoftChip}>
                 <PenIcon size={18} color={ROOM.cardLightInk} />
@@ -511,6 +548,7 @@ function RoomHomeScreen() {
             theme={{ ...EMPTY_THEME, muted: ROOM.lowMuted ?? ROOM.muted }}
           />
         </View>
+        </FitPage>
       </SafeAreaView>
     </View>
   );

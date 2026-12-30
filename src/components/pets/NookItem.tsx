@@ -132,10 +132,11 @@ export function NookItem({ id, placement, targets, scale, editable, art, sceneLa
       {editable && freeMove && selected ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#F2C462', borderRadius: 6 }]} /> : null}
       {editable ? (
         <GestureDetector gesture={Gesture.Race(pan, tap)}>
-          <View accessibilityRole="button" accessibilityLabel={`${tapLabel}.${freeMove ? ' Hold and drag to move anywhere.' : canMove ? ' Hold and drag to switch sides.' : ' Tap to select.'}`} style={StyleSheet.absoluteFill} />
+          <View accessible accessibilityRole="button" accessibilityActions={[{ name: 'activate' }]} onAccessibilityAction={() => onTap?.()}
+            accessibilityLabel={`${tapLabel}.${freeMove ? ' Hold and drag to move anywhere.' : canMove ? ' Hold and drag to switch sides.' : ' Tap to select.'}`} style={StyleSheet.absoluteFill} />
         </GestureDetector>
       ) : onTap ? (
-        <Pressable accessibilityLabel={tapLabel} onPress={onTap} style={StyleSheet.absoluteFill} />
+        <Pressable accessibilityRole="button" accessibilityLabel={tapLabel} onPress={onTap} style={StyleSheet.absoluteFill} />
       ) : null}
     </Animated.View>
   );

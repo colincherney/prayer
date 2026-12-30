@@ -18,6 +18,7 @@ import { GlobeIcon, LockIcon, UsersIcon } from '@/components/saint/Icons';
 import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { supabase } from '@/lib/supabase';
+import { useSay } from '@/lib/say';
 
 export default function CreateGroupScreen() {
   const fontsLoaded = useSaintFonts();
@@ -29,6 +30,7 @@ export default function CreateGroupScreen() {
   const [isPublic, setIsPublic] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useSay(error);
   const [created, setCreated] = useState<{ id: string; code: string | null } | null>(null);
 
   if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: THEME.bg }} />;
@@ -78,7 +80,7 @@ export default function CreateGroupScreen() {
               <UsersIcon size={36} color={THEME.pillInk} />
             </View>
             <Squiggle color={THEME.accent} w={56} />
-            <Text style={styles.doneTitle}>
+            <Text accessibilityRole="header" style={styles.doneTitle}>
               Your circle is <Text style={styles.doneTitleItalic}>open</Text>.
             </Text>
             {created.code ? (
@@ -90,7 +92,7 @@ export default function CreateGroupScreen() {
                 <View style={styles.codeBox}>
                   <Text style={styles.codeText}>{created.code}</Text>
                 </View>
-                <Pressable onPress={onShareCode} style={styles.shareBtn}>
+                <Pressable accessibilityRole="button" onPress={onShareCode} style={styles.shareBtn}>
                   <Text style={styles.shareBtnText}>Share the code</Text>
                 </Pressable>
               </>
@@ -134,6 +136,7 @@ export default function CreateGroupScreen() {
             Group name
           </SectionLabel>
           <TextInput
+            accessibilityLabel="Group name"
             value={name}
             onChangeText={setName}
             placeholder="e.g. St. Mary's Youth Group"
@@ -146,6 +149,7 @@ export default function CreateGroupScreen() {
             Description <Text style={{ fontFamily: FONTS.body }}>(optional)</Text>
           </SectionLabel>
           <TextInput
+            accessibilityLabel="Description, optional"
             value={description}
             onChangeText={setDescription}
             placeholder="A short line so members know they're in the right place."
@@ -177,6 +181,8 @@ export default function CreateGroupScreen() {
               return (
                 <Pressable
                   key={String(opt.pub)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: active }}
                   onPress={() => setIsPublic(opt.pub)}
                   style={[
                     styles.accessCard,
@@ -205,7 +211,7 @@ export default function CreateGroupScreen() {
             })}
           </View>
 
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.errorText}>{error}</Text> : null}
 
           <PrimaryButton
             label={busy ? '' : 'Create group'}

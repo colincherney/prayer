@@ -21,6 +21,7 @@ import {
   useLegalRecord,
 } from '@/lib/legal';
 import { supabase } from '@/lib/supabase';
+import { useSay } from '@/lib/say';
 
 export const LEGAL_URLS = {
   terms: 'https://saintcentral.app/terms',
@@ -139,6 +140,7 @@ function AgeStep({ onDone }: { onDone: (band: AgeBand) => void }) {
   const [month, setMonth] = useState('');
   const [year, setYear] = useState('');
   const [error, setError] = useState<string | null>(null);
+  useSay(error);
 
   const submit = () => {
     const m = parseInt(month, 10);
