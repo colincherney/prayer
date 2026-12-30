@@ -1,9 +1,12 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
 import { Fx } from './Fx';
 import { PetFrame, PetProps } from './PetFrame';
 import { EmberExtras, EmberRays } from './PetExtras';
+import { markArt } from './svgSplit';
 
 const LABELS = {
   1: 'Ember as a tiny tealight spark',
@@ -122,3 +125,5 @@ export function EmberFlame({ stage, size = 220, animated = true }: PetProps) {
     </PetFrame>
   );
 }
+
+markArt(Spark, Pillar, VigilFlame);

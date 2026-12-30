@@ -1,3 +1,5 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
 
@@ -6,6 +8,7 @@ import { PetFrame } from './PetFrame';
 import { PipStage } from './PipLamb';
 import { getLook, Look, LookEars, LOOKS, LookSnout, LookTail } from './petLooks';
 import type { PetId } from './registry';
+import { markArt } from './svgSplit';
 
 // The quest guide: your companion dressed as a hooded pilgrim (an original costume) with a satchel and a shepherd's
 // crook with a swinging lantern. From design/Quests.dc.html, drawn for every pet on the shared 240x260 artboard.
@@ -45,12 +48,14 @@ function Eyes({ iris }: { iris?: string }) {
   );
 }
 
-const Cheeks = ({ y = 154, o = 0.6 }: { y?: number; o?: number }) => (
-  <>
-    <Circle cx={100} cy={y} r={4.5} fill={CHEEK} opacity={o} />
-    <Circle cx={140} cy={y} r={4.5} fill={CHEEK} opacity={o} />
-  </>
-);
+function Cheeks({ y = 154, o = 0.6 }: { y?: number; o?: number }) {
+  return (
+    <>
+      <Circle cx={100} cy={y} r={4.5} fill={CHEEK} opacity={o} />
+      <Circle cx={140} cy={y} r={4.5} fill={CHEEK} opacity={o} />
+    </>
+  );
+}
 
 type Parts = {
   /** Behind the body: tails, fins. */
@@ -575,3 +580,5 @@ export function PilgrimPet({ id, stage, size = 220, animated = true }: { id: Pet
     </PetFrame>
   );
 }
+
+markArt(Eyes, Cheeks, Pilgrim);

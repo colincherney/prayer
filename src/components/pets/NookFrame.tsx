@@ -1,6 +1,7 @@
 import React from 'react';
-import Svg, { Circle, Ellipse, G } from 'react-native-svg';
+import { Circle, Ellipse, G } from 'react-native-svg';
 
+import { LayeredSvg } from './LayeredSvg';
 import { Fx } from './Fx';
 
 export type FrameKind = 'clouds' | 'wreath';
@@ -168,17 +169,17 @@ function cloudsFront(g: Geometry): CloudSpec[] {
 export function NookFrameBack({ kind, ...g }: Geometry & { kind: FrameKind }) {
   if (kind !== 'clouds') return null;
   return (
-    <Svg width={g.width} height={g.height} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+    <LayeredSvg width={g.width} height={g.height} viewBox={`0 0 ${g.width} ${g.height}`} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
       <Clouds list={cloudsBack(g)} tone="back" />
-    </Svg>
+    </LayeredSvg>
   );
 }
 
 /** Decoration drawn over the nook's edge: clouds across its corners, or a wreath around it. */
 export function NookFrameFront({ kind, ...g }: Geometry & { kind: FrameKind }) {
   return (
-    <Svg width={g.width} height={g.height} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+    <LayeredSvg width={g.width} height={g.height} viewBox={`0 0 ${g.width} ${g.height}`} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
       {kind === 'clouds' ? <Clouds list={cloudsFront(g)} tone="front" /> : <Wreath g={g} />}
-    </Svg>
+    </LayeredSvg>
   );
 }

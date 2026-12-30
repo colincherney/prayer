@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect } from 'react';
+import React, { useContext, useEffect } from 'react';
 import Animated, {
   Easing,
   SharedValue,
@@ -9,7 +9,9 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Circle, Defs, G, Line, Path, Polyline, RadialGradient, Stop } from 'react-native-svg';
 
-import { SmoothMotion, keyframe, useLoop, useMotionEnabled } from './anim';
+import { SmoothMotion, keyframe, linearKeyframe, useLoop, useMotionEnabled } from './anim';
+import { PetMotion } from './petMotion';
+import { markArt, markLive, markMover } from './svgSplit';
 
 const AG = Animated.createAnimatedComponent(G);
 const ACircle = Animated.createAnimatedComponent(Circle);
@@ -18,26 +20,18 @@ const APath = Animated.createAnimatedComponent(Path);
 export type Pose = { o?: number; tx?: number; ty?: number; rot?: number; s?: number; sx?: number; sy?: number };
 export type Preset = { dur: number; stops: number[]; poses: Pose[]; rest: number; linear?: boolean };
 
-/** Lets a pet turn all of its loops off (thumbnails) without threading a prop through every layer. */
-export const PetMotion = createContext(true);
-export { SmoothMotion };
-
-function lerpKeyframe(p: number, stops: readonly number[], vals: readonly number[]): number {
-  'worklet';
-  if (p <= stops[0]) return vals[0];
-  for (let i = 0; i < stops.length - 1; i++) {
-    if (p <= stops[i + 1]) {
-      const t = (p - stops[i]) / (stops[i + 1] - stops[i]);
-      return vals[i] + (vals[i + 1] - vals[i]) * t;
-    }
-  }
-  return vals[vals.length - 1];
-}
+export { PetMotion, SmoothMotion };
 
 const THREE = [0, 0.5, 1];
 
 /** Loops from design/Me.dc.html, as keyframe poses. `rest` is the progress used when motion is off. */
 const PRESETS = {
+  // ---- Pip the lamb (PipLamb.tsx) ----
+  pipEar: { dur: 2800, stops: [0, 0.78, 0.86, 1], poses: [{ rot: 0 }, { rot: 0 }, { rot: -16 }, { rot: 0 }], rest: 0 },
+  pipEarR: { dur: 2800, stops: [0, 0.78, 0.86, 1], poses: [{ rot: 0 }, { rot: 0 }, { rot: 16 }, { rot: 0 }], rest: 0 },
+  pipFlap: { dur: 1100, stops: THREE, poses: [{ rot: 0 }, { rot: -16 }, { rot: 0 }], rest: 0 },
+  pipGlow: { dur: 3000, stops: THREE, poses: [{ o: 0.08 }, { o: 0.22 }, { o: 0.08 }], rest: 0.5 },
+  pipTwinkle: { dur: 1800, stops: THREE, poses: [{ o: 0.2, s: 0.6 }, { o: 1, s: 1.1 }, { o: 0.2, s: 0.6 }], rest: 0.5 },
   // ---- The redesigned nook art ----
   artFlicker: { dur: 1300, stops: [0, 0.3, 0.6, 1], poses: [{ sx: 1, sy: 1 }, { sx: 0.88, sy: 1.1 }, { sx: 1.06, sy: 0.94 }, { sx: 1, sy: 1 }], rest: 0 },
   artSway: { dur: 4000, stops: THREE, poses: [{ rot: -1.5 }, { rot: 1.5 }, { rot: -1.5 }], rest: 0.25 },
@@ -318,7 +312,7 @@ export function FxLoop({ preset, delay = 0, dur, ox = 0, oy = 0, children }: Omi
     const at = p.get();
     const out: Record<string, number> = {};
     for (let i = 0; i < tracks.length; i++) {
-      out[tracks[i].prop] = linear ? lerpKeyframe(at, stops, tracks[i].vals) : keyframe(at, stops, tracks[i].vals);
+      out[tracks[i].prop] = linear ? linearKeyframe(at, stops, tracks[i].vals) : keyframe(at, stops, tracks[i].vals);
     }
     return out;
   });
@@ -341,6 +335,7 @@ export function TwinkleDot({
   r: number;
   delay?: number;
 }) {
+  'use no memo';
   return (
     <Fx kind="twinkle" delay={delay} ox={cx} oy={cy}>
       <Circle cx={cx} cy={cy} r={r} />
@@ -352,6 +347,7 @@ const STAR_PATH = 'M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z';
 
 /** A four-point sparkle star at (x, y), 20 units wide, twinkling. */
 export function TwinkleStar({ x, y, fill, delay = 0 }: { x: number; y: number; fill: string; delay?: number }) {
+  'use no memo';
   return (
     <G transform={`translate(${x} ${y})`}>
       <Fx kind="twinkle" delay={delay} ox={10} oy={10}>
@@ -410,8 +406,8 @@ export function DashFlow({ kind, ...props }: React.ComponentProps<typeof Path> &
   const p = useLoop(flow.dur, 0, enabled, 0);
   const animatedProps = useAnimatedProps(() => {
     const at = p.get();
-    const out: Record<string, number> = { strokeDashoffset: lerpKeyframe(at, flow.stops, flow.offset) };
-    if (flow.opacity) out.opacity = lerpKeyframe(at, flow.stops, flow.opacity);
+    const out: Record<string, number> = { strokeDashoffset: linearKeyframe(at, flow.stops, flow.offset) };
+    if (flow.opacity) out.opacity = linearKeyframe(at, flow.stops, flow.opacity);
     return out;
   });
   return <APath strokeDasharray={flow.dash} {...props} animatedProps={animatedProps} />;
@@ -434,7 +430,7 @@ export function DashLoop({ shape, preset, delay = 0, ...props }: Record<string, 
   const p = useLoop(preset.dur, delay, enabled, 0);
   const animatedProps = useAnimatedProps(() => {
     const at = p.get();
-    const kf = preset.linear ? lerpKeyframe : keyframe;
+    const kf = preset.linear ? linearKeyframe : keyframe;
     const out: Record<string, number> = { strokeDashoffset: kf(at, preset.stops, preset.offset) };
     if (preset.opacity) out.opacity = kf(at, preset.stops, preset.opacity);
     return out;
@@ -486,6 +482,7 @@ export function FadeInG({ delay = 0, duration = 2600, children }: { delay?: numb
 
 /** A soft halo of light that fades out at the edge (a flat circle reads as a disk on the dark screens). */
 export function SoftGlow({ cx, cy, r, color, kind = 'glowb' }: { cx: number; cy: number; r: number; color: string; kind?: FxKind }) {
+  'use no memo';
   const id = `lieglow${color.slice(1)}`;
   return (
     <>
@@ -502,3 +499,19 @@ export function SoftGlow({ cx, cy, r, color, kind = 'glowb' }: { cx: number; cy:
     </>
   );
 }
+
+// What LayeredSvg may do with each of these: look inside the plain ones, move the loops as views, and keep the ones
+// whose dashes march in a small drawing of their own, about this big.
+type Loop = { delay?: number; dur?: number; ox?: number; oy?: number };
+const readLoop = (preset: Preset, { delay = 0, dur, ox = 0, oy = 0 }: Loop) => ({ preset, delay, dur, ox, oy });
+markMover(Fx, p => (STILL_KINDS.has(p.kind as FxKind) ? 'still' : readLoop(PRESETS[p.kind as FxKind], p as Loop)));
+markMover(FxLoop, p => readLoop(p.preset as Preset, p as Loop));
+markArt(TwinkleDot, TwinkleStar, SoftGlow);
+markLive(FlowPath, p => <Path d={p.d} stroke={p.stroke} strokeWidth={1.5} />);
+markLive(DashFlow, ({ kind: _kind, ...p }) => <Path {...p} />);
+markLive(DashLoop, ({ shape, preset: _preset, delay: _delay, ...p }) => {
+  const Still = { path: Path, line: Line, circle: Circle, polyline: Polyline }[shape as keyof typeof DASH_SHAPES] as React.ComponentType<Record<string, unknown>>;
+  return <Still {...p} />;
+});
+markLive(TravelDot, p => <Line x1={p.from[0]} y1={p.from[1]} x2={p.to[0]} y2={p.to[1]} stroke={p.fill} strokeWidth={8} />);
+markLive(FadeInG, p => p.children);

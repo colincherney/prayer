@@ -1,8 +1,11 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { Circle, Ellipse, G, Path } from 'react-native-svg';
 
 import { Fx } from './Fx';
 import { PetFrame, PetProps } from './PetFrame';
+import { markArt } from './svgSplit';
 
 const LABELS = {
   1: 'Seedling Gourd, a small golden gourd under a big leaf',
@@ -204,3 +207,5 @@ export function GourdyPumpkin({ stage, size = 220, animated = true }: PetProps) 
     </PetFrame>
   );
 }
+
+markArt(Seedling, Gourdy, Sheaf, HarvestLantern);

@@ -1,8 +1,12 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Circle, Defs, Ellipse, G, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { LayeredSvg } from '@/components/pets/LayeredSvg';
 import { Fx } from '@/components/pets/Fx';
+import { markArt } from '@/components/pets/svgSplit';
 
 // Give Thanks — a golden harvest evening: a low sun over rolling fields and a distant chapel, wheat swaying, birds
 // heading south and leaves drifting down. Ported from the "Home · Thanksgiving" design (390x844 artboard), without
@@ -26,7 +30,7 @@ function Wheat({ stalks, heads, delay }: { stalks: string; heads: [number, numbe
 
 export const ThanksgivingScene: React.FC = () => (
   <View style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} pointerEvents="none">
-    <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+    <LayeredSvg width="100%" height="100%" viewBox="0 0 390 844" slice>
       <Defs>
         <LinearGradient id="tsky" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#F3DDB2" />
@@ -124,6 +128,8 @@ export const ThanksgivingScene: React.FC = () => (
           <Ellipse cx={370} cy={-10} rx={5} ry={3} fill="#C9433A" />
         </Fx>
       </G>
-    </Svg>
+    </LayeredSvg>
   </View>
 );
+
+markArt(Wheat);

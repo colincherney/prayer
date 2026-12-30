@@ -1,7 +1,10 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
 import { Fx } from './Fx';
+import { markArt } from './svgSplit';
 
 // The Sword of the Spirit's keepsakes (the June event): the armour of God from Ephesians 6. All four come with
 // finishing the event's six challenges, straight onto the keepsake shelf (public.user_trinkets). Drawn on the shared
@@ -113,3 +116,5 @@ export const SWORD_KEEPSAKE_INFO: Record<SwordKeepsakeId, { name: string; rarity
 };
 
 export const SWORD_KEEPSAKE_IDS = Object.keys(SWORD_KEEPSAKE_ART) as SwordKeepsakeId[];
+
+markArt(Shadow, BeltOfTruth, Breastplate, ShieldOfFaith, HelmetOfSalvation);

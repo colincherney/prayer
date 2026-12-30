@@ -1,7 +1,7 @@
 import React from 'react';
-import Svg from 'react-native-svg';
 
-import { PetMotion } from './Fx';
+import { LayeredSvg } from './LayeredSvg';
+import { PetMotion } from './petMotion';
 import { PipStage } from './PipLamb';
 
 export type PetProps = {
@@ -26,14 +26,14 @@ export function PetFrame({
 }) {
   return (
     <PetMotion.Provider value={animated}>
-      <Svg
+      <LayeredSvg
         viewBox="0 0 240 260"
         width={size}
         height={(size * 260) / 240}
         accessibilityRole="image"
         accessibilityLabel={label}>
         {children}
-      </Svg>
+      </LayeredSvg>
     </PetMotion.Provider>
   );
 }

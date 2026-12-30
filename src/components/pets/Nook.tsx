@@ -16,8 +16,9 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
+import { Circle, Ellipse, G, Path } from 'react-native-svg';
 
+import { LayeredSvg } from './LayeredSvg';
 import { FONTS } from '@/components/saint/theme';
 
 import { Fx, PetMotion, SmoothMotion } from './Fx';
@@ -206,7 +207,7 @@ const ITEM_LABEL: Record<string, string> = {
 function SleepingPet({ awake, eyesUp, warm, size }: { awake: boolean; eyesUp: boolean; warm: boolean; size: number }) {
   return (
     <View style={{ width: size, height: size }}>
-      <Svg viewBox="0 0 200 200" width={size} height={size}>
+      <LayeredSvg viewBox="0 0 200 200" width={size} height={size}>
         <Ellipse cx={100} cy={174} rx={62} ry={8} fill="#000" opacity={0.3} />
         <Fx kind="breathe" ox={100} oy={174}>
           <G fill="#F7F2E8">
@@ -254,7 +255,7 @@ function SleepingPet({ awake, eyesUp, warm, size }: { awake: boolean; eyesUp: bo
             <Ellipse cx={100} cy={124} rx={2.6} ry={3} fill="#2B2420" />
           </>
         )}
-      </Svg>
+      </LayeredSvg>
     </View>
   );
 }

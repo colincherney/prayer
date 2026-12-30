@@ -14,6 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 
+import { LayeredSvg } from './LayeredSvg';
 import { usePetProgress } from '@/lib/pet';
 
 import { keyframe, useLoop, useMotionEnabled, useOnShow } from './anim';
@@ -79,7 +80,7 @@ function Zed({ delay, size, x, y }: { delay: number; size: number; x: number; y:
 function Motes({ size }: { size: number }) {
   const s = size / 240;
   return (
-    <Svg
+    <LayeredSvg
       pointerEvents="none"
       width={size}
       height={petHeight(size)}
@@ -92,7 +93,7 @@ function Motes({ size }: { size: number }) {
           </Fx>
         </G>
       ))}
-    </Svg>
+    </LayeredSvg>
   );
 }
 

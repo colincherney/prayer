@@ -1,7 +1,8 @@
 import React from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
+import { LayeredSvg } from '@/components/pets/LayeredSvg';
 import { DashFlow, Fx } from '@/components/pets/Fx';
 
 // The 2027 monthly home scenes, converted from design/saint-central-home-2027 (Home2027Jan…Dec.dc.html, 390x844).
@@ -11,7 +12,7 @@ import { DashFlow, Fx } from '@/components/pets/Fx';
 /** January 2027: NEW YEAR · NEW MERCIES */
 export const Jan2027Scene: React.FC = () => (
   <View style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} pointerEvents="none">
-    <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+    <LayeredSvg width="100%" height="100%" viewBox="0 0 390 844" slice>
       <Defs>
         <LinearGradient id="hs1" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#0B1630" />
@@ -312,14 +313,14 @@ export const Jan2027Scene: React.FC = () => (
           </Fx>
         </G>
       </G>
-    </Svg>
+    </LayeredSvg>
   </View>
 );
 
 /** February 2027: LOVE IS PATIENT */
 export const Feb2027Scene: React.FC = () => (
   <View style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} pointerEvents="none">
-    <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+    <LayeredSvg width="100%" height="100%" viewBox="0 0 390 844" slice>
       <Defs>
         <LinearGradient id="hs2" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#2A1A3A" />
@@ -435,14 +436,14 @@ export const Feb2027Scene: React.FC = () => (
           </Fx>
         </G>
       </G>
-    </Svg>
+    </LayeredSvg>
   </View>
 );
 
 /** March 2027: BE STRONG & COURAGEOUS */
 export const Mar2027Scene: React.FC = () => (
   <View style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} pointerEvents="none">
-    <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+    <LayeredSvg width="100%" height="100%" viewBox="0 0 390 844" slice>
       <Defs>
         <LinearGradient id="hs3" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#5AA8D6" />
@@ -481,14 +482,14 @@ export const Mar2027Scene: React.FC = () => (
           <DashFlow kind="streakH" d="M30 250 L80 246" />
         </G>
       </G>
-    </Svg>
+    </LayeredSvg>
   </View>
 );
 
 /** April 2027: HE IS RISEN · EASTERTIDE */
 export const Apr2027Scene: React.FC = () => (
   <View style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} pointerEvents="none">
-    <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+    <LayeredSvg width="100%" height="100%" viewBox="0 0 390 844" slice>
       <Defs>
         <LinearGradient id="hs4" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#3A3A66" />
@@ -811,14 +812,14 @@ export const Apr2027Scene: React.FC = () => (
           </Fx>
         </G>
       </G>
-    </Svg>
+    </LayeredSvg>
   </View>
 );
 
 /** May 2027: CONSIDER THE LILIES */
 export const May2027Scene: React.FC = () => (
   <View style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} pointerEvents="none">
-    <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+    <LayeredSvg width="100%" height="100%" viewBox="0 0 390 844" slice>
       <Defs>
         <LinearGradient id="hs5" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#F2B66A" />
@@ -896,14 +897,14 @@ export const May2027Scene: React.FC = () => (
           </Fx>
         </G>
       </G>
-    </Svg>
+    </LayeredSvg>
   </View>
 );
 
 /** June 2027: BE STILL */
 export const Jun2027Scene: React.FC = () => (
   <View style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} pointerEvents="none">
-    <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+    <LayeredSvg width="100%" height="100%" viewBox="0 0 390 844" slice>
       <Defs>
         <LinearGradient id="hs6" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#0E2A30" />
@@ -1010,14 +1011,14 @@ export const Jun2027Scene: React.FC = () => (
           <Circle cx={188} cy={289} r={2} fill="#F7F2A0" />
         </Fx>
       </G>
-    </Svg>
+    </LayeredSvg>
   </View>
 );
 
 /** July 2027: WINGS LIKE EAGLES */
 export const Jul2027Scene: React.FC = () => (
   <View style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} pointerEvents="none">
-    <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+    <LayeredSvg width="100%" height="100%" viewBox="0 0 390 844" slice>
       <Defs>
         <LinearGradient id="hs7" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#070D24" />
@@ -1195,14 +1196,14 @@ export const Jul2027Scene: React.FC = () => (
           <Circle cx={58} cy={448} r={1.6} fill="#F7F2A0" />
         </Fx>
       </G>
-    </Svg>
+    </LayeredSvg>
   </View>
 );
 
 /** August 2027: THE LORD IS MY SHEPHERD */
 export const Aug2027Scene: React.FC = () => (
   <View style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} pointerEvents="none">
-    <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+    <LayeredSvg width="100%" height="100%" viewBox="0 0 390 844" slice>
       <Defs>
         <LinearGradient id="hs8" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#3A2A5A" />
@@ -1241,14 +1242,14 @@ export const Aug2027Scene: React.FC = () => (
           </G>
         </Fx>
       </G>
-    </Svg>
+    </LayeredSvg>
   </View>
 );
 
 /** September 2027: TASTE AND SEE */
 export const Sep2027Scene: React.FC = () => (
   <View style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} pointerEvents="none">
-    <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+    <LayeredSvg width="100%" height="100%" viewBox="0 0 390 844" slice>
       <Defs>
         <LinearGradient id="hs9" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#6AA8B8" />
@@ -1336,14 +1337,14 @@ export const Sep2027Scene: React.FC = () => (
           </Fx>
         </G>
       </G>
-    </Svg>
+    </LayeredSvg>
   </View>
 );
 
 /** October 2027: NEW EVERY MORNING */
 export const Oct2027Scene: React.FC = () => (
   <View style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} pointerEvents="none">
-    <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+    <LayeredSvg width="100%" height="100%" viewBox="0 0 390 844" slice>
       <Defs>
         <LinearGradient id="hs10" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#2A2050" />
@@ -1455,14 +1456,14 @@ export const Oct2027Scene: React.FC = () => (
           </Fx>
         </G>
       </G>
-    </Svg>
+    </LayeredSvg>
   </View>
 );
 
 /** November 2027: GIVE THANKS */
 export const Nov2027Scene: React.FC = () => (
   <View style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} pointerEvents="none">
-    <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+    <LayeredSvg width="100%" height="100%" viewBox="0 0 390 844" slice>
       <Defs>
         <LinearGradient id="hs11" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#1A1A30" />
@@ -1602,14 +1603,14 @@ export const Nov2027Scene: React.FC = () => (
           </Fx>
         </G>
       </G>
-    </Svg>
+    </LayeredSvg>
   </View>
 );
 
 /** December 2027: ADVENT · COME, EMMANUEL */
 export const Dec2027Scene: React.FC = () => (
   <View style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} pointerEvents="none">
-    <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+    <LayeredSvg width="100%" height="100%" viewBox="0 0 390 844" slice>
       <Defs>
         <LinearGradient id="hs12" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#070B1E" />
@@ -1906,7 +1907,7 @@ export const Dec2027Scene: React.FC = () => (
           </Fx>
         </G>
       </G>
-    </Svg>
+    </LayeredSvg>
   </View>
 );
 

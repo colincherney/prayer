@@ -1,7 +1,10 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
 
 import { Fx } from './Fx';
+import { markArt } from './svgSplit';
 
 // The Swamp King's keepsakes. All five come with finishing the event's ten challenges, straight onto the keepsake
 // shelf (public.user_trinkets). Drawn on the shared 120x120 trinket artboard.
@@ -134,3 +137,5 @@ export const SWAMP_KEEPSAKE_INFO: Record<SwampKeepsakeId, { name: string; rarity
 };
 
 export const SWAMP_KEEPSAKE_IDS = Object.keys(SWAMP_KEEPSAKE_ART) as SwampKeepsakeId[];
+
+markArt(Shadow, FenLantern, LentenCross, PalmBranches, EasterLilies, OldKingsCrown);

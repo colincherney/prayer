@@ -1,8 +1,11 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { G } from 'react-native-svg';
 
 import { COLLECTION_DECOR, CollectionDecor } from './collectionData';
 import { COLLECTION_DECOR_ART } from './collectionDecorArt';
+import { markArt } from './svgSplit';
 
 const BY_ID = new Map<string, CollectionDecor>(COLLECTION_DECOR.map(d => [d.id, d]));
 /** Ambience is a 120x120 tile of drifting particles, repeated across the whole nook. */
@@ -49,3 +52,5 @@ export function CollectionDecorThumb({ id }: { id: string }) {
     </G>
   );
 }
+
+markArt(CollectionDecorPiece, CollectionDecorThumb);

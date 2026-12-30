@@ -1,6 +1,8 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { View } from 'react-native';
-import Svg, {
+import {
   Circle,
   Defs,
   Ellipse,
@@ -13,7 +15,9 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 
+import { LayeredSvg } from '@/components/pets/LayeredSvg';
 import { Fx } from '@/components/pets/Fx';
+import { markArt } from '@/components/pets/svgSplit';
 
 // All Hallows' Eve — a moonlit autumn hillside with a chapel, jack-o'-lanterns, drifting mist, fireflies and
 // falling leaves. Ported from the "Home · Halloween" design (390x844 artboard), without its mascot: the player's
@@ -52,7 +56,7 @@ function Pumpkin({ s, lit }: { s: number; lit?: boolean }) {
 
 export const HalloweenScene: React.FC = () => (
   <View style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} pointerEvents="none">
-    <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+    <LayeredSvg width="100%" height="100%" viewBox="0 0 390 844" slice>
       <Defs>
         <LinearGradient id="hsky" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#140F2A" />
@@ -195,7 +199,8 @@ export const HalloweenScene: React.FC = () => (
           <Ellipse cx={370} cy={-10} rx={5} ry={3} fill="#D9762E" />
         </Fx>
       </G>
-    </Svg>
+    </LayeredSvg>
   </View>
 );
 
+markArt(Pumpkin);

@@ -29,6 +29,19 @@ export function keyframe(p: number, stops: readonly number[], vals: readonly num
   return vals[vals.length - 1];
 }
 
+/** The same without the easing: straight lines between stops. */
+export function linearKeyframe(p: number, stops: readonly number[], vals: readonly number[]): number {
+  'worklet';
+  if (p <= stops[0]) return vals[0];
+  for (let i = 0; i < stops.length - 1; i++) {
+    if (p <= stops[i + 1]) {
+      const t = (p - stops[i]) / (stops[i + 1] - stops[i]);
+      return vals[i] + (vals[i + 1] - vals[i]) * t;
+    }
+  }
+  return vals[vals.length - 1];
+}
+
 /**
  * The one question every endless animation in the app asks before it moves: is this worth animating right now? Yes
  * only while the caller wants it, the OS reduce-motion setting is off, its screen is the one showing, the app itself

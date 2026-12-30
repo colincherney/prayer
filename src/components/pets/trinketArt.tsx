@@ -1,3 +1,5 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { Circle, ClipPath, Defs, Ellipse, G, Path, Rect } from 'react-native-svg';
 
@@ -9,6 +11,7 @@ import { BELOVED_KEEPSAKE_ART, BELOVED_KEEPSAKE_INFO } from './belovedKeepsakes'
 import { SWAMP_KEEPSAKE_ART, SWAMP_KEEPSAKE_INFO } from './swampKeepsakes';
 import { SWORD_KEEPSAKE_ART, SWORD_KEEPSAKE_INFO } from './swordKeepsakes';
 import { WINTER_KEEPSAKE_ART, WINTER_KEEPSAKE_INFO } from './winterKeepsakes';
+import { markArt } from './svgSplit';
 
 // The 24 prayer nook trinkets' artwork, converted from design/Trinkets.dc.html (Prayer nook trinkets). Each piece
 // is drawn on a 120x120 artboard; Trinket.tsx frames them and trinkets.ts says when each unlocks and how it's earned.
@@ -959,3 +962,5 @@ export const TRINKET_INFO: Record<TrinketId, { name: string; rarity: 'common' | 
   ...SWAMP_KEEPSAKE_INFO,
   ...SWORD_KEEPSAKE_INFO,
 };
+
+markArt(FirstLightCandle, OlivewoodRosary, MustardSeedJar, OliveBranchVase, LoavesFishesBasket, ShepherdLambPlush, QuillPrayerJournal, SevenbellChime, LilyOfTheField, HourglassOfStillness, DoveMusicBox, NightWatchLantern, PsalmHarp, GoldenPotOfManna, HarborLighthouse, FishersNet, ChapelSnowGlobe, RoseWindowSuncatcher, ArkInABottle, GalaxyPromiseJar, CovenantPrism, UnburntBushBonsai, JacobsLadderMobile, PearlOfGreatPrice);

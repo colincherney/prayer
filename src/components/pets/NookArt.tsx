@@ -1,11 +1,15 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 // The nook art from the Me redesign, converted from SVG for react-native-svg. It is drawn for a 390x844 portrait
 // nook; ArtSpace maps those coordinates into the 342x440 nook, so saved piece positions keep working.
 
 import React, { memo } from 'react';
-import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
+import { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
+import { LayeredSvg } from './LayeredSvg';
 import { COLLECTION_SCENE_ART } from './collectionSceneArt';
 import { Fx } from './Fx';
+import { markArt } from './svgSplit';
 
 const ART_SCALE = 342 / 390;
 /** The top of the 390x844 art that the nook shows. Above this is cut off. */
@@ -581,10 +585,12 @@ export const ArtFullScene = memo(function ArtFullScene({ id, web, webOffset, wid
 }) {
   const Scene = SCENES[id];
   return (
-    <Svg width={width} height={height} viewBox={`0 0 ${ART_W} ${ART_H}`} preserveAspectRatio="xMidYMid slice"
+    <LayeredSvg width={width} height={height} viewBox={`0 0 ${ART_W} ${ART_H}`} slice
       style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
       {Scene ? <Scene /> : null}
       {web ? <G opacity={0.25} transform={`translate(${webOffset.x / ART_SCALE} ${webOffset.y / ART_SCALE})`}><PiecePrayerweb /></G> : null}
-    </Svg>
+    </LayeredSvg>
   );
 });
+
+markArt(ArtSpace, SceneNight, SceneChapel, SceneGrove, SceneDesert, PieceLantern, PieceTreeL, PieceTreeR, PieceBench, PieceCross, PieceRose, PieceLights, PieceDove, PiecePrayerweb, ThumbLantern, ThumbTreeL, ThumbTreeR, ThumbBench, ThumbCross, ThumbRose, ThumbLights, ThumbDove, ThumbPrayerweb, ArtScene, ArtPiece, ArtThumb);

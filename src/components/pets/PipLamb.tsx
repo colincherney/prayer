@@ -1,14 +1,15 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
-import Animated, {
-  SharedValue,
-  useAnimatedProps,
-  useAnimatedStyle,
-} from 'react-native-reanimated';
-import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import { keyframe, useLoop, useMotionEnabled } from './anim';
-import { PetMotion } from './Fx';
+import { Fx } from './Fx';
+import { LayeredSvg } from './LayeredSvg';
 import { LambExtras } from './PetExtras';
+import { PetMotion } from './petMotion';
+import { markArt } from './svgSplit';
 
 /** Pip the Lamb, ported from design/Lamb.dc.html. Stages: 1 = Lambkin, 2 = Little Lamb, 3 = Lamb of Light. */
 export type PipStage = 1 | 2 | 3;
@@ -20,8 +21,6 @@ export function pipStageForLevel(level: number): PipStage {
   return 1;
 }
 
-const AG = Animated.createAnimatedComponent(G);
-const ACircle = Animated.createAnimatedComponent(Circle);
 
 const COLORS = {
   mint: '#8FC6A9',
@@ -52,26 +51,15 @@ const PIP_SCALE = 1.3;
 
 const HOP = { stops: [0, 0.7, 0.78, 0.86, 0.92, 1], vals: [0, 0, -14, 0, -5, 0] };
 const BOB = { stops: [0, 0.5, 1], vals: [0, -7, 0] };
-const WIGGLE = { stops: [0, 0.78, 0.86, 1], vals: [0, 0, 16, 0] };
-const BLINK = { stops: [0, 0.91, 0.94, 1], vals: [1, 1, 0.1, 1] };
-const FLAP = { stops: [0, 0.5, 1], vals: [0, -16, 0] };
-const HALO = { stops: [0, 0.5, 1], vals: [0, -4, 0] };
-const GLOW = { stops: [0, 0.5, 1], vals: [0.08, 0.22, 0.08] };
-const TWINKLE_OPACITY = { stops: [0, 0.5, 1], vals: [0.2, 1, 0.2] };
-const TWINKLE_SCALE = { stops: [0, 0.5, 1], vals: [0.6, 1.1, 0.6] };
 
 const WING_PATH =
   'M66 112 C36 96 18 108 8 84 C26 88 30 74 46 84 C40 66 56 60 74 98 Z';
 const STAR_PATH = 'M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z';
 
-function Ear({ side, p }: { side: 'l' | 'r'; p: SharedValue<number> }) {
-  const sign = side === 'l' ? -1 : 1;
-  const animatedProps = useAnimatedProps(() => ({
-    rotation: sign * keyframe(p.get(), WIGGLE.stops, WIGGLE.vals),
-  }));
+function Ear({ side }: { side: 'l' | 'r' }) {
   const left = side === 'l';
   return (
-    <AG animatedProps={animatedProps} originX={left ? 83 : 117} originY={76}>
+    <Fx kind={left ? 'pipEar' : 'pipEarR'} ox={left ? 83 : 117} oy={76}>
       <Ellipse
         cx={left ? 72 : 128}
         cy={80}
@@ -80,16 +68,13 @@ function Ear({ side, p }: { side: 'l' | 'r'; p: SharedValue<number> }) {
         fill={COLORS.ear}
         transform={`rotate(${left ? -22 : 22} ${left ? 72 : 128} 80)`}
       />
-    </AG>
+    </Fx>
   );
 }
 
-function Wing({ p, mirror }: { p: SharedValue<number>; mirror?: boolean }) {
-  const animatedProps = useAnimatedProps(() => ({
-    rotation: keyframe(p.get(), FLAP.stops, FLAP.vals),
-  }));
+function Wing({ mirror }: { mirror?: boolean }) {
   const wing = (
-    <AG animatedProps={animatedProps} originX={67} originY={107}>
+    <Fx kind="pipFlap" ox={67} oy={107}>
       <Path
         d={WING_PATH}
         fill="#FFF6DE"
@@ -97,31 +82,17 @@ function Wing({ p, mirror }: { p: SharedValue<number>; mirror?: boolean }) {
         strokeWidth={2}
         strokeLinejoin="round"
       />
-    </AG>
+    </Fx>
   );
   return mirror ? <G transform="translate(200 0) scale(-1 1)">{wing}</G> : wing;
 }
 
-function Sparkle({
-  x,
-  y,
-  fill,
-  p,
-}: {
-  x: number;
-  y: number;
-  fill: string;
-  p: SharedValue<number>;
-}) {
-  const animatedProps = useAnimatedProps(() => ({
-    opacity: keyframe(p.get(), TWINKLE_OPACITY.stops, TWINKLE_OPACITY.vals),
-    scale: keyframe(p.get(), TWINKLE_SCALE.stops, TWINKLE_SCALE.vals),
-  }));
+function Sparkle({ x, y, fill, delay }: { x: number; y: number; fill: string; delay: number }) {
   return (
     <G transform={`translate(${x} ${y})`}>
-      <AG animatedProps={animatedProps} originX={10} originY={10}>
+      <Fx kind="pipTwinkle" delay={delay} ox={10} oy={10}>
         <Path d={STAR_PATH} fill={fill} />
-      </AG>
+      </Fx>
     </G>
   );
 }
@@ -140,35 +111,17 @@ export function PipLamb({ stage, size = 220, animated = true }: PipLambProps) {
 
   // Stage 1 hops; the others bob, staggered so side-by-side pets don't move in unison.
   const move = useLoop(stage === 1 ? 2600 : 3200, stage === 3 ? 1200 : stage === 2 ? 600 : 0, enabled);
-  const ear = useLoop(2800, 0, enabled);
-  const blink = useLoop(4200, 0, enabled);
-  const halo = useLoop(2400, 0, enabled);
-  const wing = useLoop(1100, 0, enabled && stage === 3);
-  const glow = useLoop(3000, 0, enabled && stage === 3, 0.5);
-  const tw1 = useLoop(1800, 0, enabled && stage === 3, 0.5);
-  const tw2 = useLoop(1800, 600, enabled && stage === 3, 0.5);
-  const tw3 = useLoop(1800, 1200, enabled && stage === 3, 0.5);
 
   const moveStyle = useAnimatedStyle(() => {
     const k = stage === 1 ? HOP : BOB;
     return { transform: [{ translateY: keyframe(move.get(), k.stops, k.vals) }] };
   });
-  const blinkProps = useAnimatedProps(() => ({
-    scaleY: keyframe(blink.get(), BLINK.stops, BLINK.vals),
-  }));
-  const haloProps = useAnimatedProps(() => ({
-    y: keyframe(halo.get(), HALO.stops, HALO.vals),
-  }));
-  const glowProps = useAnimatedProps(() => ({
-    opacity: keyframe(glow.get(), GLOW.stops, GLOW.vals),
-  }));
-
   const art = (
     <>
       {stage === 3 && (
         <>
-          <Wing p={wing} />
-          <Wing p={wing} mirror />
+          <Wing />
+          <Wing mirror />
         </>
       )}
       <Ellipse cx={100} cy={184} rx={52} ry={8} fill="#000" opacity={0.35} />
@@ -202,18 +155,18 @@ export function PipLamb({ stage, size = 220, animated = true }: PipLambProps) {
           <Circle cx={100} cy={115} r={5.5} fill={COLORS.gold} />
         </>
       )}
-      <Ear side="l" p={ear} />
-      <Ear side="r" p={ear} />
+      <Ear side="l" />
+      <Ear side="r" />
       <Ellipse cx={100} cy={88} rx={25} ry={23} fill={COLORS.face} />
       <G fill={s.fleece}>
         <Circle cx={90} cy={66} r={9} />
         <Circle cx={100} cy={62} r={10} />
         <Circle cx={110} cy={66} r={9} />
       </G>
-      <AG animatedProps={blinkProps} originX={100} originY={88}>
+      <Fx kind="blink" ox={100} oy={88}>
         <Circle cx={91} cy={88} r={s.eyeR} fill={COLORS.ink} />
         <Circle cx={109} cy={88} r={s.eyeR} fill={COLORS.ink} />
-      </AG>
+      </Fx>
       <Circle cx={85} cy={s.cheekY} r={s.cheekR} fill={COLORS.cheek} opacity={0.6} />
       <Circle cx={115} cy={s.cheekY} r={s.cheekR} fill={COLORS.cheek} opacity={0.6} />
       <Path
@@ -224,7 +177,7 @@ export function PipLamb({ stage, size = 220, animated = true }: PipLambProps) {
         strokeLinecap="round"
       />
       {stage !== 1 && (
-        <AG animatedProps={haloProps}>
+        <Fx kind="haloFloat">
           <Ellipse
             cx={100}
             cy={stage === 3 ? 44 : 46}
@@ -234,7 +187,7 @@ export function PipLamb({ stage, size = 220, animated = true }: PipLambProps) {
             stroke={COLORS.gold}
             strokeWidth={4}
           />
-        </AG>
+        </Fx>
       )}
     </>
   );
@@ -246,8 +199,8 @@ export function PipLamb({ stage, size = 220, animated = true }: PipLambProps) {
       accessibilityLabel={LABELS[stage]}
       style={[{ width: size, height: (size * 260) / 240 }, moveStyle]}>
       <PetMotion.Provider value={animated}>
-      <Svg viewBox="0 0 240 260" width="100%" height="100%">
-        {stage === 3 && <ACircle animatedProps={glowProps} cx={120} cy={150} r={104} fill={COLORS.gold} />}
+      <LayeredSvg viewBox="0 0 240 260" width={size} height={(size * 260) / 240}>
+        {stage === 3 && <Fx kind="pipGlow"><Circle cx={120} cy={150} r={104} fill={COLORS.gold} /></Fx>}
         {/* Enlarged about its feet so Pip stands about as tall as the other companions. */}
         <G transform={`translate(${120 * (1 - PIP_SCALE)} ${240 * (1 - PIP_SCALE)}) scale(${PIP_SCALE})`}>
           {stage === 1 ? (
@@ -258,14 +211,16 @@ export function PipLamb({ stage, size = 220, animated = true }: PipLambProps) {
         </G>
         {stage === 3 && (
           <>
-            <Sparkle x={26} y={70} fill={COLORS.gold} p={tw1} />
-            <Sparkle x={196} y={92} fill="#F7E3B5" p={tw2} />
-            <Sparkle x={176} y={40} fill={COLORS.gold} p={tw3} />
+            <Sparkle x={26} y={70} fill={COLORS.gold} delay={0} />
+            <Sparkle x={196} y={92} fill="#F7E3B5" delay={600} />
+            <Sparkle x={176} y={40} fill={COLORS.gold} delay={1200} />
           </>
         )}
         <LambExtras stage={stage} />
-      </Svg>
+      </LayeredSvg>
       </PetMotion.Provider>
     </Animated.View>
   );
 }
+
+markArt(Ear, Wing, Sparkle);

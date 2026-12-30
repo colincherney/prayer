@@ -1,3 +1,5 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React, { useContext } from 'react';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { Circle, Ellipse, G, Path, Polygon, Polyline } from 'react-native-svg';
@@ -7,6 +9,7 @@ import { Fx, PetMotion } from './Fx';
 import { PetFrame, PetProps } from './PetFrame';
 import { DragonExtras } from './PetExtras';
 import type { PipStage } from './PipLamb';
+import { markArt } from './svgSplit';
 
 const LABELS = {
   1: 'Selah as a hatchling peeking out of an egg',
@@ -188,3 +191,5 @@ export function SelahDragon({ stage, size = 220, animated = true }: PetProps) {
     </BodyMotion>
   );
 }
+
+markArt(Hatchling, Coil, YoungSelah, Guardian);

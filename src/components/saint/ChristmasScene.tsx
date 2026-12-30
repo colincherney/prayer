@@ -1,8 +1,12 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Circle, Defs, Ellipse, G, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { LayeredSvg } from '@/components/pets/LayeredSvg';
 import { Fx } from '@/components/pets/Fx';
+import { markArt } from '@/components/pets/svgSplit';
 
 // God With Us — a snowy Christmas night: the star over a little chapel, its beam falling on the hill, snow-dusted
 // pines and snow falling. Ported from the "Home · Christmas" design (390x844 artboard), without its mascot: the
@@ -53,7 +57,7 @@ function Pine({ x, top, color, big }: { x: number; top: number; color: string; b
 
 export const ChristmasScene: React.FC = () => (
   <View style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} pointerEvents="none">
-    <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+    <LayeredSvg width="100%" height="100%" viewBox="0 0 390 844" slice>
       <Defs>
         <LinearGradient id="csky" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#0B1530" />
@@ -137,6 +141,8 @@ export const ChristmasScene: React.FC = () => (
           </Fx>
         ))}
       </G>
-    </Svg>
+    </LayeredSvg>
   </View>
 );
+
+markArt(Pine);

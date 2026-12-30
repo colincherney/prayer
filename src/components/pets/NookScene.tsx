@@ -1,6 +1,6 @@
 import React, { createContext, useContext } from 'react';
 import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, {
+import {
   Circle,
   Defs,
   Ellipse,
@@ -13,10 +13,12 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 
+import { LayeredSvg } from './LayeredSvg';
 import { ArtPiece, ArtScene, ArtSpace, hasArtPiece, hasArtScene } from './NookArt';
 import { CollectionDecorPiece, isCollectionDecor } from './collectionDecor';
 import { FadeInG, FlowPath, Fx, SoftGlow, TravelDot, TwinkleDot, TwinkleStar } from './Fx';
 import { SceneId } from './nookData';
+import { markArt } from './svgSplit';
 
 export const NOOK_W = 342;
 export const NOOK_H = 440;
@@ -31,7 +33,7 @@ export const NookScale = createContext(1);
 export function SceneBackdrop({ scene, bg }: { scene: SceneId; bg: string }) {
   const px = useContext(NookScale);
   return (
-    <Svg width={NOOK_W * px} height={NOOK_H * px} viewBox={`0 0 ${NOOK_W} ${NOOK_H}`} style={{ position: 'absolute', left: 0, top: 0 }}>
+    <LayeredSvg width={NOOK_W * px} height={NOOK_H * px} viewBox={`0 0 ${NOOK_W} ${NOOK_H}`} style={{ position: 'absolute', left: 0, top: 0 }}>
       {hasArtScene(scene) && <ArtScene id={scene} />}
       {scene === 'meadow' && (
         <>
@@ -169,7 +171,7 @@ export function SceneBackdrop({ scene, bg }: { scene: SceneId; bg: string }) {
           <Path d="M50 328 L50 346 M45 333 L55 333 M64 324 L64 344 M59 329 L69 329 M78 328 L78 344 M73 333 L83 333" stroke="#1E1830" strokeWidth={2} />
         </>
       )}
-    </Svg>
+    </LayeredSvg>
   );
 }
 
@@ -195,7 +197,7 @@ export function PrayerWeb({ level, web = true, lights = true }: { level: 1 | 2 |
   const opacity = level === 1 ? 0.2 : level === 2 ? 0.28 : 0.36;
   const width = level >= 3 ? 1.3 : 1;
   return (
-    <Svg width={NOOK_W * px} height={NOOK_H * px} viewBox={`0 0 ${NOOK_W} ${NOOK_H}`} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+    <LayeredSvg width={NOOK_W * px} height={NOOK_H * px} viewBox={`0 0 ${NOOK_W} ${NOOK_H}`} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
       <Defs>
         <RadialGradient id="webglow">
           <Stop offset="0" stopColor="#F2C462" stopOpacity={0.45} />
@@ -258,7 +260,7 @@ export function PrayerWeb({ level, web = true, lights = true }: { level: 1 | 2 |
           )}
         </>
       ) : null}
-    </Svg>
+    </LayeredSvg>
   );
 }
 
@@ -292,6 +294,7 @@ type ItemArtProps = {
 
 /** One piece of decor, drawn at its original spot in the 342x440 nook. The caller moves it with a transform. */
 export function ItemArt({ id, lanternBright, leafOn, hangFast }: ItemArtProps) {
+  'use no memo';
   if (isCollectionDecor(id)) return <CollectionDecorPiece id={id} />;
   const swing = hangFast ? 'swingFast' : 'swing';
   if (id === 'lantern') {
@@ -580,7 +583,7 @@ type EffectsProps = { warmLight: boolean; easterSet: boolean; sanctuarySet: bool
 export function NookEffects({ warmLight, easterSet, sanctuarySet }: EffectsProps) {
   const px = useContext(NookScale);
   return (
-    <Svg width={NOOK_W * px} height={NOOK_H * px} viewBox={`0 0 ${NOOK_W} ${NOOK_H}`} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+    <LayeredSvg width={NOOK_W * px} height={NOOK_H * px} viewBox={`0 0 ${NOOK_W} ${NOOK_H}`} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
       {warmLight && (
         <G fill="#FFE08A">
           <Fx kind="mote"><Circle cx={132} cy={262} r={2} /></Fx>
@@ -605,7 +608,7 @@ export function NookEffects({ warmLight, easterSet, sanctuarySet }: EffectsProps
           <Fx kind="spark" delay={2000}><Circle cx={11} cy={160} r={1.6} /></Fx>
         </G>
       )}
-    </Svg>
+    </LayeredSvg>
   );
 }
 
@@ -616,14 +619,15 @@ export function ItemLayer({ bleed, children }: { bleed: number; children: React.
   const width = NOOK_W + bleed * 2;
   const height = NOOK_H + bleed * 2;
   return (
-    <Svg width={width * px} height={height * px} viewBox={`${-bleed} ${-bleed} ${width} ${height}`} style={{ position: 'absolute', left: -bleed * px, top: -bleed * px }} pointerEvents="none">
+    <LayeredSvg width={width * px} height={height * px} viewBox={`${-bleed} ${-bleed} ${width} ${height}`} style={{ position: 'absolute', left: -bleed * px, top: -bleed * px }} pointerEvents="none">
       {children}
-    </Svg>
+    </LayeredSvg>
   );
 }
 
 /** The leaf that drops from the fig plant when tapped: one-shot fall, spin and fade. */
 function FallingLeaf() {
+  'use no memo';
   return (
     <FallOnce>
       <Ellipse cx={296} cy={286} rx={4} ry={8} fill="#8DAA62" />
@@ -650,3 +654,6 @@ function FallOnce({ children }: { children: React.ReactNode }) {
     </AnimG>
   );
 }
+
+// LayeredSvg may look inside these (they have no hooks).
+markArt(ItemArt, FallingLeaf);

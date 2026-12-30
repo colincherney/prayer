@@ -1,7 +1,10 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import { Fx } from './Fx';
+import { markArt } from './svgSplit';
 
 // The Beloved's keepsakes (the Valentine event). All four come with finishing the event's six challenges, straight
 // onto the keepsake shelf (public.user_trinkets). Drawn on the shared 120x120 trinket artboard, in the event's colours:
@@ -115,3 +118,5 @@ export const BELOVED_KEEPSAKE_INFO: Record<BelovedKeepsakeId, { name: string; ra
 };
 
 export const BELOVED_KEEPSAKE_IDS = Object.keys(BELOVED_KEEPSAKE_ART) as BelovedKeepsakeId[];
+
+markArt(Shadow, LoveLetter, RoseBouquet, GoldenLyre, MarbleHeart);

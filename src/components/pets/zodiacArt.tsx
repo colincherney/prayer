@@ -1,7 +1,10 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
 
 import { DashFlow, Fx } from './Fx';
+import { markArt } from './svgSplit';
 
 // The twelve monthly companions' artwork, converted from design/ZodiacEvo.dc.html (Monthly companion evolutions).
 // Each animal has its companion art (drawn on a 200x200 artboard and reused by every stage), the props of its baby
@@ -1443,3 +1446,5 @@ export const ZODIAC_ART = {
   dog: { Art: DogArt, BabyBack: DogBabyBack, BabyFront: DogBabyFront, RadiantBack: DogRadiantBack, RadiantFront: DogRadiantFront },
   pig: { Art: PigArt, BabyBack: PigBabyBack, BabyFront: PigBabyFront, RadiantBack: PigRadiantBack, RadiantFront: PigRadiantFront },
 } as const;
+
+markArt(OxBabyBack, TigerBabyBack, DragonBabyBack, HorseBabyBack, GoatBabyBack, MonkeyBabyBack, RoosterBabyBack, DogBabyBack, PigBabyBack, RatArt, RatBabyBack, RatBabyFront, RatRadiantBack, RatRadiantFront, OxArt, OxBabyFront, OxRadiantBack, OxRadiantFront, TigerArt, TigerBabyFront, TigerRadiantBack, TigerRadiantFront, RabbitArt, RabbitBabyBack, RabbitBabyFront, RabbitRadiantBack, RabbitRadiantFront, DragonArt, DragonBabyFront, DragonRadiantBack, DragonRadiantFront, SnakeArt, SnakeBabyBack, SnakeBabyFront, SnakeRadiantBack, SnakeRadiantFront, HorseArt, HorseBabyFront, HorseRadiantBack, HorseRadiantFront, GoatArt, GoatBabyFront, GoatRadiantBack, GoatRadiantFront, MonkeyArt, MonkeyBabyFront, MonkeyRadiantBack, MonkeyRadiantFront, RoosterArt, RoosterBabyFront, RoosterRadiantBack, RoosterRadiantFront, DogArt, DogBabyFront, DogRadiantBack, DogRadiantFront, PigArt, PigBabyFront, PigRadiantBack, PigRadiantFront);
