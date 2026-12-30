@@ -37,7 +37,7 @@ and new builds. Low is good.
 | App told it was put away | not traced | not traced | 76.5 | 0 | 251 | 4.5 | 82 | 0.5 |
 
 **Read the last two columns before trusting the rest.** Putting the pictures together on screen went UP, and by more
-than the page total went down, so in this browser the whole came out higher on Home, Pray and Me (Home 322 to 396,
+than the page total went down, so in this browser the whole came out higher on Home, Pray and Me (Home 322 to 396, Long Winter Home 292 to 330,
 Pray 256 to 301, Me 343 to 361). This machine has no graphics chip, so the processor does that job here. An iPhone has
 one, built for exactly this, and the painting that went to zero is the part an iPhone's processor does. That is why this
 should be a win on a phone. It is a reason, not a measurement, and only a phone can settle it.
@@ -52,7 +52,7 @@ and all the other changes stay.
 | Start-up code (web) | 5.85 MB (1.42 MB zipped) | 5.70 MB (1.39 MB zipped) |
 
 Script memory did not change. Picture memory was not measured: a cut-up drawing holds more pictures (most come to
-0.3 to 2.7 times the area of the whole drawing, the starry nook 4.2), and still decor now holds far less.
+0.3 to 2.7 times the area of the whole drawing, the starry nook 4.2), and still decor should now need far less.
 
 "Put away" was made by telling the page it was hidden. A real iPhone freezes an app soon after it is put away, so expect
 that row to matter much less there.
@@ -61,7 +61,7 @@ that row to matter much less there.
 
 - Home, Pray, Story and Me, with two companions, Reduce Motion on: every pixel identical to the old build.
 - 403 pieces of art (every pet and stage, wallpaper, nook scene, decor piece and keepsake), each at two frozen moments:
-  the only differences are the soft edge pixels of shapes. The largest was 96 pixels in a 390 by 844 picture.
+  the only differences are the soft edge pixels of shapes. At most 96 pixels in a 390 by 844 picture were clearly different.
 - Moving tabs were compared by eye. The timing of a loop differs from run to run, so pixels can't be compared there.
 
 ## How it was measured
