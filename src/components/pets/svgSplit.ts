@@ -443,7 +443,7 @@ function cut(node: React.ReactNode, around: Around, key: string, out: Layer[]) {
 
 /**
  * Cuts a drawing up. `m` turns the drawing's units into dp in its frame of w x h. Returns null when nothing in it
- * moves, or when cutting wouldn't save any painting, so the caller draws it whole.
+ * moves and it fills its frame, or when cutting wouldn't save any painting, so the caller draws it whole.
  */
 export function splitDrawing(children: React.ReactNode, m: Matrix, w: number, h: number): { layers: Layer[]; defs: React.ReactElement[] } | null {
   const opened = open(children);
@@ -457,8 +457,11 @@ export function splitDrawing(children: React.ReactNode, m: Matrix, w: number, h:
   });
   const layers: Layer[] = [];
   cut(opened, { m, paint: { stroked: false, width: 1 }, wraps: [], free: false, defs: byId }, '0', layers);
-  const moving = layers.some(l => l.kind !== 'still');
-  return moving && repainted(layers, w, h) < 1 ? { layers, defs } : null;
+  if (layers.some(l => l.kind !== 'still')) return repainted(layers, w, h) < 1 ? { layers, defs } : null;
+  // Nothing moves. A picture takes memory for its whole frame, drawn on or not, and a piece of decor is drawn on a
+  // frame the size of the nook: worth cutting down to the piece itself.
+  const covers = layers.reduce((sum, l) => sum + (l.kind === 'still' && l.box ? (l.box.w * l.box.h) / (w * h) : 1), 0);
+  return covers < 0.7 ? { layers, defs } : null;
 }
 
 /**

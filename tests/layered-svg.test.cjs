@@ -90,9 +90,13 @@ test('still parts, moving parts and still parts again come out in drawing order'
   assert.deepStrictEqual(cut.layers[2].box, { x: 60, y: 60, w: 10, h: 10 });
 });
 
-test('a drawing with nothing moving in it is left alone', () => {
-  assert.strictEqual(S.splitDrawing(h(svg.G, null, h(svg.Circle, { r: 2 })), ONE, 100, 100), null);
-  assert.strictEqual(S.splitDrawing(h(Fx, { kind: 'zBabyHop' }, h(svg.Circle, { r: 2 })), ONE, 100, 100), null, 'a loop that is switched off counts as still');
+test('a drawing with nothing moving in it is left alone, unless it is small in its frame', () => {
+  assert.strictEqual(S.splitDrawing(h(svg.Rect, { width: 100, height: 80 }), ONE, 100, 100), null);
+  assert.strictEqual(S.splitDrawing(h(Fx, { kind: 'zBabyHop' }, h(svg.Rect, { width: 100, height: 80 })), ONE, 100, 100), null, 'a loop that is switched off counts as still');
+  assert.strictEqual(S.splitDrawing(h(svg.Text, { x: 5, y: 5 }, 'hi'), ONE, 100, 100), null, 'words cannot be measured, so nothing is cut off');
+  const small = S.splitDrawing(h(svg.Circle, { cx: 50, cy: 50, r: 10 }), ONE, 100, 100);
+  assert.deepStrictEqual(small.layers.map(l => [l.kind, l.box]), [['still', { x: 40, y: 40, w: 20, h: 20 }]]);
+  assert.deepStrictEqual(S.splitDrawing(null, ONE, 100, 100).layers, [], 'and an empty one takes no picture at all');
 });
 
 test('a view moved over the picture ends up where the SVG would have drawn it', () => {
