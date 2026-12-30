@@ -16,7 +16,7 @@ import Svg, { Circle, G, Path } from 'react-native-svg';
 
 import { usePetProgress } from '@/lib/pet';
 
-import { keyframe, useLoop, useMotionEnabled } from './anim';
+import { keyframe, useLoop, useMotionEnabled, useOnShow } from './anim';
 import { Fx } from './Fx';
 import { LieEyes, LyingPet, lyingFeetOffset, lyingHeight } from './LyingPets';
 import { OverlayKind, PetOverlay } from './petActing';
@@ -109,6 +109,7 @@ export function ScreenPet({ size, lean, sleepy, watching, warm, hop, interactive
   const look = useSharedValue(0);
   const hopY = useSharedValue(0);
   const perk = useSharedValue(0);
+  const looking = useMotionEnabled(!!watching);
 
   useEffect(() => {
     sink.set(withTiming(sleepy ? 1 : 0, { duration: reduce ? 0 : 500 }));
@@ -124,7 +125,7 @@ export function ScreenPet({ size, lean, sleepy, watching, warm, hop, interactive
 
   useEffect(() => {
     cancelAnimation(look);
-    if (watching && !reduce) {
+    if (looking) {
       // Looks up and back down, repeating on the UI thread until it stops watching.
       look.set(0);
       look.set(
@@ -139,7 +140,7 @@ export function ScreenPet({ size, lean, sleepy, watching, warm, hop, interactive
       return () => cancelAnimation(look);
     }
     look.set(withTiming(0, { duration: 200 }));
-  }, [watching, reduce, look]);
+  }, [looking, look]);
 
   useEffect(() => {
     if (!hops || reduce) return;
@@ -254,6 +255,7 @@ const PEEK_PHASES: [PeekPhase, number][] = [
 
 export function PeekingPet({ size = 120 }: { size?: number }) {
   const reduce = useReducedMotion();
+  const showing = useOnShow();
   const { petId, progress } = usePetProgress();
   const f = lyingFeetOffset(size);
   const [phase, setPhase] = useState<PeekPhase>('awake');
@@ -264,7 +266,7 @@ export function PeekingPet({ size = 120 }: { size?: number }) {
 
   // Step through the phases on a timer (it simply lies there when reduce motion is on).
   useEffect(() => {
-    if (reduce) return;
+    if (reduce || !showing) return;
     let i = 0;
     let t: ReturnType<typeof setTimeout>;
     const step = () => {
@@ -275,7 +277,7 @@ export function PeekingPet({ size = 120 }: { size?: number }) {
     };
     t = setTimeout(step, 0);
     return () => clearTimeout(t);
-  }, [reduce]);
+  }, [reduce, showing]);
 
   useEffect(() => {
     if (reduce) {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   GestureResponderEvent,
   StyleProp,
@@ -9,18 +9,10 @@ import {
   ViewStyle,
 } from 'react-native';
 import { Pressable } from '@/components/saint/HapticPressable';
-import Animated, {
-  cancelAnimation,
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-  withSequence,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { FONTS, THEME, Theme } from './theme';
-import { useMotionEnabled } from '@/components/pets/anim';
+import { useMotionEnabled, useMotionTime } from '@/components/pets/anim';
 
 import { PressScale } from './GroupKit';
 import { BackIcon } from './Icons';
@@ -131,31 +123,11 @@ export const ScriptureTicker: React.FC<{
   speed?: number; // pixels per second
 }> = ({ verses, theme = THEME, speed = 28 }) => {
   const text = verses.map(v => `${v.text}  •  ${v.ref}`).join('   •   ');
-  const translateX = useSharedValue(0);
   const [textWidth, setTextWidth] = useState(0);
-  // Paused off-screen; under Reduce Motion the verses stand still rather than scroll.
-  const focused = useMotionEnabled(true);
-
-  useEffect(() => {
-    if (textWidth <= 0 || !focused) return;
-    const duration = (textWidth / speed) * 1000;
-    const easing = Easing.linear;
-    // Carries on from where it paused when its screen lost focus.
-    const from = Math.max(translateX.get(), -textWidth);
-    translateX.set(
-      withSequence(
-        withTiming(-textWidth, { duration: duration * (1 + from / textWidth), easing }),
-        withRepeat(
-          withSequence(withTiming(0, { duration: 0 }), withTiming(-textWidth, { duration, easing })),
-          -1,
-        ),
-      ),
-    );
-    return () => cancelAnimation(translateX);
-  }, [textWidth, speed, translateX, focused]);
-
+  // Paused off-screen, and carries on from where it stopped; under Reduce Motion the verses stand still.
+  const time = useMotionTime(useMotionEnabled(textWidth > 0));
   const tickerStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.get() }],
+    transform: [{ translateX: textWidth > 0 ? -((time.get() * speed) / 1000) % textWidth : 0 }],
   }));
 
   return (

@@ -9,7 +9,6 @@ import Animated, {
   cancelAnimation,
   Easing,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withRepeat,
   withTiming,
@@ -17,6 +16,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { useMotionEnabled } from '@/components/pets/anim';
 import { ScreenPet, petFeetOffset } from '@/components/pets/ScreenPet';
 import { PressScale } from '@/components/saint/GroupKit';
 import { hash01 } from '@/experiments/candles/service';
@@ -45,13 +45,14 @@ function longest(days: Set<number>) {
 }
 
 function Flame({ x, h, w, i, color, core }: { x: number; h: number; w: number; i: number; color: string; core: string }) {
-  const reduced = useReducedMotion();
+  const moving = useMotionEnabled(true);
   const p = useSharedValue(0.5);
   useEffect(() => {
-    if (reduced) return;
+    if (!moving) return;
+    p.set(0.5);
     p.set(withRepeat(withTiming(1, { duration: 700 + hash01(i * 3.1) * 600, easing: Easing.inOut(Easing.sin) }), -1, true));
     return () => cancelAnimation(p);
-  }, [reduced, i, p]);
+  }, [moving, i, p]);
   const style = useAnimatedStyle(() => ({
     transform: [
       { translateY: h / 2 },

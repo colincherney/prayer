@@ -1,18 +1,8 @@
-import { useIsFocused } from 'expo-router';
-import React, { useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { View } from 'react-native';
-import Animated, {
-  cancelAnimation,
-  Easing,
-  interpolate,
-  useReducedMotion,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { interpolate, SharedValue, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
+
+import { useMotionEnabled, useMotionTime } from '@/components/pets/anim';
 
 type DustMote = {
   startX: number;
@@ -43,34 +33,10 @@ function seededMotes(count: number, seed: number): DustMote[] {
   }));
 }
 
-const Mote: React.FC<{ mote: DustMote; running: boolean }> = ({ mote, running }) => {
-  const progress = useSharedValue(0);
-
-  useEffect(() => {
-    if (!running) return;
-    const easing = Easing.linear;
-    const from = progress.get();
-    // Carries on from where it paused. Only a fresh mote waits out its delay.
-    progress.set(
-      withSequence(
-        withDelay(
-          from > 0 ? 0 : mote.delay,
-          withTiming(1, { duration: mote.duration * (1 - from), easing }),
-        ),
-        withRepeat(
-          withSequence(
-            withTiming(0, { duration: 0 }),
-            withDelay(mote.delay, withTiming(1, { duration: mote.duration, easing })),
-          ),
-          -1,
-        ),
-      ),
-    );
-    return () => cancelAnimation(progress);
-  }, [progress, mote.delay, mote.duration, running]);
-
+const Mote: React.FC<{ mote: DustMote; time: SharedValue<number> }> = ({ mote, time }) => {
   const animatedStyle = useAnimatedStyle(() => {
-    const p = progress.get();
+    // Each round is a wait, then the drift.
+    const p = Math.max(0, (time.get() % (mote.delay + mote.duration)) - mote.delay) / mote.duration;
     return {
       opacity: interpolate(p, [0, 0.1, 0.9, 1], [0, mote.peakOpacity, mote.peakOpacity, 0]),
       transform: [
@@ -112,14 +78,15 @@ export const DustMotes: React.FC<{ count?: number; seed?: number }> = ({
 }) => {
   const motes = useMemo(() => seededMotes(count, seed), [count, seed]);
   const reducedMotion = useReducedMotion();
-  const focused = useIsFocused();
+  // One clock for all of them. It carries on from where it paused when the screen comes back.
+  const time = useMotionTime(useMotionEnabled(true));
   if (reducedMotion) return null;
   return (
     <View
       pointerEvents="none"
       style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
       {motes.map((m, i) => (
-        <Mote key={i} mote={m} running={focused} />
+        <Mote key={i} mote={m} time={time} />
       ))}
     </View>
   );

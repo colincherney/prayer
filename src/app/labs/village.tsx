@@ -31,6 +31,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
+import { useMotionEnabled } from '@/components/pets/anim';
 import { authHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
 import { hash01 } from '@/experiments/candles/service';
@@ -93,23 +94,25 @@ function useGroupLists() {
 
 function Smoke({ x, y, seed }: { x: number; y: number; seed: number }) {
   const reduced = useReducedMotion();
+  const moving = useMotionEnabled(true);
   const puffs = [0, 1, 2];
   return (
     <>
       {puffs.map(i => (
-        <Puff key={i} x={x} y={y} delay={i * 1300 + seed * 900} reduced={reduced} />
+        <Puff key={i} x={x} y={y} delay={i * 1300 + seed * 900} reduced={reduced} moving={moving} />
       ))}
     </>
   );
 }
 
-function Puff({ x, y, delay, reduced }: { x: number; y: number; delay: number; reduced: boolean }) {
+function Puff({ x, y, delay, reduced, moving }: { x: number; y: number; delay: number; reduced: boolean; moving: boolean }) {
   const p = useSharedValue(0);
   useEffect(() => {
-    if (reduced) return;
+    if (!moving) return;
+    p.set(0);
     p.set(withDelay(delay, withRepeat(withTiming(1, { duration: 3900, easing: Easing.out(Easing.quad) }), -1, false)));
     return () => cancelAnimation(p);
-  }, [reduced, delay, p]);
+  }, [moving, delay, p]);
   const style = useAnimatedStyle(() => ({
     opacity: (1 - p.get()) * 0.35,
     transform: [{ translateX: x - 6 + p.get() * 16 }, { translateY: y - p.get() * 46 }, { scale: 0.6 + p.get() * 1.4 }],

@@ -15,10 +15,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from 'expo-router';
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
+import { useMotionEnabled } from '@/components/pets/anim';
 import { petFeetOffset, ScreenPet } from '@/components/pets/ScreenPet';
 import { softHaptic } from '@/components/saint/authHaptics';
 import { FocusedOnly } from '@/components/saint/FocusedOnly';
@@ -94,12 +95,14 @@ const Scenery = memo(function Scenery({ piece, r, c, k }: { piece: string; r: nu
 
 /** The mark over a roof when something is waiting there today: how many, for the quests; otherwise a small light. */
 function Mark({ id, n, k }: { id: PlaceId; n?: number; k: number }) {
-  const reduced = useReducedMotion();
+  const moving = useMotionEnabled(true);
   const bob = useSharedValue(0);
   useEffect(() => {
-    if (reduced) return;
+    if (!moving) return;
+    bob.set(0);
     bob.set(withRepeat(withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.quad) }), -1, true));
-  }, [reduced, bob]);
+    return () => cancelAnimation(bob);
+  }, [moving, bob]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: -3 * bob.get() }] }));
   const place = PLACE[id];
   const { x, y } = tileXY(place.r, place.c);
@@ -153,7 +156,7 @@ function IslandWindow({ L, w, at, v, h, children }: { L: IslandView; w: number; 
 
 /** Your companion, walking from one stepping stone to the next every few seconds. */
 function Walker({ k }: { k: number }) {
-  const reduced = useReducedMotion();
+  const walking = useMotionEnabled(true);
   const size = 42 * k;
   const [at, setAt] = useState(0);
   const start = tileXY(WALK[0].r, WALK[0].c);
@@ -161,7 +164,7 @@ function Walker({ k }: { k: number }) {
   const y = useSharedValue(start.y);
 
   useEffect(() => {
-    if (reduced) return;
+    if (!walking) return;
     const timer = setInterval(() => {
       setAt(now => {
         let next = Math.floor(Math.random() * WALK.length);
@@ -170,7 +173,7 @@ function Walker({ k }: { k: number }) {
       });
     }, 7000);
     return () => clearInterval(timer);
-  }, [reduced]);
+  }, [walking]);
 
   useEffect(() => {
     const to = tileXY(WALK[at].r, WALK[at].c);

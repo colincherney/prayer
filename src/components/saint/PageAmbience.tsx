@@ -1,17 +1,10 @@
-import { useFocusEffect } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useIsFocused } from 'expo-router';
+import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, {
-  cancelAnimation,
-  Easing,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
+
+import { useMotionEnabled, useMotionTime } from '@/components/pets/anim';
 
 import type { PrayerRoomName } from './prayerRoom';
 import type { ThemeName } from './theme';
@@ -248,23 +241,10 @@ function pieces(name: string, layers: Layer[]): Piece[] {
   }));
 }
 
-function Particle({ piece, width, height }: { piece: Piece; width: number; height: number }) {
-  const reducedMotion = useReducedMotion();
-  const progress = useSharedValue(piece.phase);
-
-  useEffect(() => {
-    if (reducedMotion) return;
-    const linear = Easing.linear;
-    progress.set(withSequence(
-      withTiming(1, { duration: piece.duration * (1 - piece.phase), easing: linear }),
-      withRepeat(withSequence(withTiming(0, { duration: 0 }), withTiming(1, { duration: piece.duration, easing: linear })), -1),
-    ));
-    return () => cancelAnimation(progress);
-  }, [progress, piece.duration, piece.phase, reducedMotion]);
-
+function Particle({ piece, time, width, height }: { piece: Piece; time: SharedValue<number>; width: number; height: number }) {
   const motionStyle = useAnimatedStyle(() => {
-    const p = progress.get();
     const { motion, size, peak, reach, turns, spin, direction, x, y } = piece;
+    const p = (piece.phase + time.get() / piece.duration) % 1;
     const wave = Math.sin(p * Math.PI * 2 * turns);
     const edges = Math.min(1, p / 0.1, (1 - p) / 0.1);
     const startX = x * width - size / 2;
@@ -333,12 +313,10 @@ function Particle({ piece, width, height }: { piece: Piece; width: number; heigh
 
 /** Small moving touches for the page background, picked by the active theme or prayer room. Fills its parent. */
 export function PageAmbience({ name }: { name: string }) {
-  const [focused, setFocused] = useState(false);
+  const focused = useIsFocused();
+  // One clock moves every piece. Under Reduce Motion it never starts, and each piece rests where it begins.
+  const time = useMotionTime(useMotionEnabled(true));
   const [box, setBox] = useState({ width: 0, height: 0 });
-  useFocusEffect(useCallback(() => {
-    setFocused(true);
-    return () => setFocused(false);
-  }, []));
   const shown = useMemo(() => pieces(name, AMBIENCE[name as keyof typeof AMBIENCE] ?? []), [name]);
 
   return (
@@ -349,7 +327,7 @@ export function PageAmbience({ name }: { name: string }) {
       onLayout={e => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
       style={styles.fill}>
       {focused && box.width > 0
-        ? shown.map(piece => <Particle key={`${name}-${piece.id}`} piece={piece} width={box.width} height={box.height} />)
+        ? shown.map(piece => <Particle key={`${name}-${piece.id}`} piece={piece} time={time} width={box.width} height={box.height} />)
         : null}
     </View>
   );

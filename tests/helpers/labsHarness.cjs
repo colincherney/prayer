@@ -525,6 +525,8 @@ function makeMocks(env, R) {
       },
       useLoop: (_ms, _delay, on, rest = 0) => R.useState(() => sv(on ? 0.3 : rest))[0],
       useMotionEnabled: on => !!on && !env.reduced && env.focused !== false,
+      useOnShow: () => env.focused !== false,
+      useMotionTime: on => R.useState(() => sv(on ? 300 : 0))[0],
       pauseBackgroundMotion: () => {},
       MotionClock: () => null,
       SmoothMotion: React.createContext(false),

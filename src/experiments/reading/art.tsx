@@ -4,7 +4,8 @@
 
 import React, { useEffect } from 'react';
 import { View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { useMotionEnabled } from '@/components/pets/anim';
 import Svg, { Circle, Ellipse, Path, Polygon, Rect } from 'react-native-svg';
 
 const GLOW = '#ffcf6e';
@@ -54,12 +55,14 @@ export function ReadingDesk({ width, gold = false }: { width: number; gold?: boo
 
 /** The candle for the minute of rest, in a ring that closes as the minute runs out. `pct` runs from 0 to 1. */
 export function RestCandle({ size, pct, ring, track }: { size: number; pct: number; ring: string; track: string }) {
-  const reduced = useReducedMotion();
+  const moving = useMotionEnabled(true);
   const breath = useSharedValue(0);
   useEffect(() => {
-    if (reduced) return;
+    if (!moving) return;
+    breath.set(0);
     breath.set(withRepeat(withTiming(1, { duration: 2600, easing: Easing.inOut(Easing.quad) }), -1, true));
-  }, [reduced, breath]);
+    return () => cancelAnimation(breath);
+  }, [moving, breath]);
   const glow = useAnimatedStyle(() => ({ opacity: 0.55 + 0.45 * breath.get(), transform: [{ scale: 0.94 + 0.08 * breath.get() }] }));
   const r = 54;
   const round = 2 * Math.PI * r;
