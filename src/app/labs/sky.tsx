@@ -23,6 +23,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { useMotionEnabled } from '@/components/pets/anim';
 import { petFeetOffset, ScreenPet } from '@/components/pets/ScreenPet';
 import { authHaptic, softHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
@@ -131,12 +132,13 @@ function MiniShape({ c, found, size }: { c: Constellation; found: boolean; size:
 /** The ring that breathes round the star to touch next. */
 function Pulse({ x, y, still }: { x: number; y: number; still: boolean }) {
   const p = useSharedValue(0);
+  const moving = useMotionEnabled(!still);
   useEffect(() => {
-    if (still) return;
+    if (!moving) return;
     p.set(0);
     p.set(withRepeat(withTiming(1, { duration: 1500, easing: Easing.out(Easing.quad) }), -1, false));
     return () => cancelAnimation(p);
-  }, [still, p]);
+  }, [moving, p]);
   const style = useAnimatedStyle(() => ({ opacity: still ? 0.6 : 0.75 * (1 - p.get()), transform: [{ scale: still ? 1 : 0.55 + 0.9 * p.get() }] }));
   return <Animated.View pointerEvents="none" style={[styles.pulse, { left: x - 22, top: y - 22 }, style]} />;
 }

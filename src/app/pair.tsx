@@ -28,6 +28,7 @@ import Animated, {
 import { EASE_OUT } from '@/components/saint/motion';
 import { SafeAreaView } from '@/components/saint/SafeArea';
 
+import { useOnShow } from '@/components/pets/anim';
 import { lyingFeetOffset } from '@/components/pets/LyingPets';
 import { ScreenPet } from '@/components/pets/ScreenPet';
 import {
@@ -297,8 +298,11 @@ const IntentPhase: React.FC<{
 const SearchRipple: React.FC<{ index: number; style: StyleProp<ViewStyle> }> = ({ index, style }) => {
   const reduce = useReducedMotion();
   const v = useSharedValue(0);
+  const showing = useOnShow();
 
   useEffect(() => {
+    if (!showing) return;
+    v.set(0);
     v.set(
       withDelay(
         index * 800,
@@ -306,7 +310,7 @@ const SearchRipple: React.FC<{ index: number; style: StyleProp<ViewStyle> }> = (
       ),
     );
     return () => cancelAnimation(v);
-  }, [v, index]);
+  }, [v, index, showing]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: interpolate(v.get(), [0, 1], [0.6, 0]),
@@ -435,13 +439,16 @@ const PrayingPhase: React.FC<{ timer: number; partner: Partner; onEnd: () => voi
   const styles = useThemedStyles(makeStyles);
   const reduce = useReducedMotion();
   const breathe = useSharedValue(0);
+  const showing = useOnShow();
 
   useEffect(() => {
+    if (!showing) return;
+    breathe.set(0);
     breathe.set(
       withRepeat(withTiming(1, { duration: 4000, easing: Easing.inOut(Easing.ease) }), -1, true),
     );
     return () => cancelAnimation(breathe);
-  }, [breathe]);
+  }, [breathe, showing]);
 
   const breatheStyle = useAnimatedStyle(() => ({
     opacity: interpolate(breathe.get(), [0, 1], [0.6, 1]),

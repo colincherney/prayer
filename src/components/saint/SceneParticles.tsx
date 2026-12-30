@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, SharedValue, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
-import { useMotionEnabled } from '@/components/pets/anim';
+import { useLoop, useMotionEnabled } from '@/components/pets/anim';
 
 // Cheap scene motion. Anything that moves inside an SVG makes the whole SVG redraw, every frame, so a scene with a
 // dozen falling flakes repaints the entire illustration 30-60 times a second. These pieces are plain views moved by
@@ -11,19 +11,8 @@ import { useMotionEnabled } from '@/components/pets/anim';
 
 /** One looping 0..1 clock for a whole layer. Parks at `rest` when motion is off or the screen isn't showing. */
 function useClock(durationMs: number, animated: boolean, rest = 0): SharedValue<number> {
-  const enabled = useMotionEnabled(animated);
-  const clock = useSharedValue(rest);
-  useEffect(() => {
-    if (!enabled) {
-      cancelAnimation(clock);
-      clock.set(rest);
-      return;
-    }
-    clock.set(0);
-    clock.set(withRepeat(withTiming(1, { duration: durationMs, easing: Easing.linear }), -1, false));
-    return () => cancelAnimation(clock);
-  }, [clock, durationMs, enabled, rest]);
-  return clock;
+  // Things that travel, so the 60-a-second clock.
+  return useLoop(durationMs, 0, useMotionEnabled(animated), rest, true);
 }
 
 function useBox() {

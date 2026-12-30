@@ -1,7 +1,10 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
 
 import { Fx } from './Fx';
+import { markArt } from './svgSplit';
 
 // The Long Winter's weekly keepsakes (src/lib/winterEvent.ts). They're earned only in the event, claimed from the
 // winter screen, and then sit on the keepsake shelf like any other. Drawn on the shared 120x120 trinket artboard.
@@ -142,3 +145,5 @@ export const WINTER_KEEPSAKE_INFO: Record<WinterKeepsakeId, { name: string; rari
 };
 
 export const WINTER_KEEPSAKE_IDS = Object.keys(WINTER_KEEPSAKE_ART) as WinterKeepsakeId[];
+
+markArt(Shadow, Flame, AdventWreath, ChristmasStar, WinterSnowGlobe, ThreeKingsCrown, CandlemasCandles);

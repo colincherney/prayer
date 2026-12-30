@@ -20,6 +20,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useMotionEnabled, useOnShow } from '@/components/pets/anim';
 import { DEFAULT_NOOK, migrateNook, ROWS, SCENES } from '@/components/pets/nookData';
 import { petFeetOffset, ScreenPet } from '@/components/pets/ScreenPet';
 import { authHaptic, softHaptic } from '@/components/saint/authHaptics';
@@ -87,6 +88,7 @@ const Twinkles = memo(function Twinkles({ n, on, k, still }: { n: number; on: st
   const t = useSharedValue(0.5);
   useEffect(() => {
     if (still) return;
+    t.set(0.5);
     t.set(withRepeat(withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.sin) }), -1, true));
     return () => cancelAnimation(t);
   }, [still, t]);
@@ -133,6 +135,7 @@ const Water = memo(function Water({ n, k, still }: { n: number; k: number; still
   const t = useSharedValue(0.6);
   useEffect(() => {
     if (still) return;
+    t.set(0.6);
     t.set(withRepeat(withTiming(1, { duration: 2600, easing: Easing.inOut(Easing.sin) }), -1, true));
     return () => cancelAnimation(t);
   }, [still, t]);
@@ -172,6 +175,8 @@ export default function PrayerIsland() {
   const insets = useSafeAreaInsets();
   const { width: screenW } = useWindowDimensions();
   const reduced = useReducedMotion();
+  const showing = useOnShow();
+  const moving = useMotionEnabled(true);
   const { owned } = useOwned();
   const { isAvailable, isDev } = useReleases();
   const { trinkets, info } = useTrinkets();
@@ -243,6 +248,7 @@ export default function PrayerIsland() {
     latest.current = { island, n };
   }, [island, n]);
   useEffect(() => {
+    if (!showing) return;
     const t = setInterval(() => {
       const cur = latest.current;
       if (!cur.island) return;
@@ -252,7 +258,7 @@ export default function PrayerIsland() {
       setPetAt(step.pet);
     }, 2800);
     return () => clearInterval(t);
-  }, []);
+  }, [showing]);
 
   const petSize = 36 * k;
   const px = useSharedValue(0);
@@ -342,7 +348,7 @@ export default function PrayerIsland() {
   const scenes = SKIES.filter(s => hasScene(s.id) || isAvailable(sceneProductId(s.id)));
   const keepsakes = trinkets.filter(t => t.earned);
   const fall: FallKind[] = [...(sky.rain ? (['rain'] as const) : []), ...(on.includes('snowfall') ? (['snow'] as const) : []), ...(on.includes('petals') ? (['petals'] as const) : [])];
-  const still = !!reduced;
+  const still = !moving;
   const count = stood.length + flat.length;
 
   return (

@@ -1,9 +1,12 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { Circle, Ellipse, G, Path, Polygon } from 'react-native-svg';
 
 import { Fx } from './Fx';
 import { PetFrame, PetProps } from './PetFrame';
 import { DoveExtras } from './PetExtras';
+import { markArt } from './svgSplit';
 
 const LABELS = {
   1: 'Olive as a fledgling in a nest',
@@ -142,3 +145,5 @@ export function OliveDove({ stage, size = 220, animated = true }: PetProps) {
     </PetFrame>
   );
 }
+
+markArt(Fledgling, Olive, Peace);

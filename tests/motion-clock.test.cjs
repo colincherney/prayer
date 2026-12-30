@@ -34,6 +34,9 @@ function load() {
         return { setActive: on => { world.active = on; } };
       },
     },
+    'react-native': {
+      AppState: { currentState: 'active', addEventListener: (_event, fn) => { world.appState = fn; return { remove() {} }; } },
+    },
     'react-native-worklets': { scheduleOnUI: (fn, ...args) => fn(...args) },
   };
   const js = ts.transpileModule(fs.readFileSync(FILE, 'utf8'), {

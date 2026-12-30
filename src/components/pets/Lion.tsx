@@ -1,9 +1,12 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { Circle, Ellipse, G, Path, Polygon } from 'react-native-svg';
 
 import { Fx, TwinkleStar } from './Fx';
 import { PetFrame, PetProps } from './PetFrame';
 import { LionExtras } from './PetExtras';
+import { markArt } from './svgSplit';
 
 const LABELS = {
   1: 'Judah as a fuzzy lion cub',
@@ -186,3 +189,5 @@ export function JudahLion({ stage, size = 220, animated = true }: PetProps) {
     </PetFrame>
   );
 }
+
+markArt(LionFace, Cub, YoungJudah, LionOfJudah);

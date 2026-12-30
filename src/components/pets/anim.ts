@@ -1,5 +1,6 @@
 import { useIsFocused } from 'expo-router';
 import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 import {
   makeMutable,
   useDerivedValue,
@@ -28,22 +29,62 @@ export function keyframe(p: number, stops: readonly number[], vals: readonly num
   return vals[vals.length - 1];
 }
 
+/** The same without the easing: straight lines between stops. */
+export function linearKeyframe(p: number, stops: readonly number[], vals: readonly number[]): number {
+  'worklet';
+  if (p <= stops[0]) return vals[0];
+  for (let i = 0; i < stops.length - 1; i++) {
+    if (p <= stops[i + 1]) {
+      const t = (p - stops[i]) / (stops[i + 1] - stops[i]);
+      return vals[i] + (vals[i + 1] - vals[i]) * t;
+    }
+  }
+  return vals[vals.length - 1];
+}
+
 /**
- * Whether pet animation should run: the caller wants it, the OS reduce-motion setting is off, and its screen is the
- * one showing. Tabs stay mounted, so without that last check every tab would keep animating out of sight.
+ * The one question every endless animation in the app asks before it moves: is this worth animating right now? Yes
+ * only while the caller wants it, the OS reduce-motion setting is off, its screen is the one showing, the app itself
+ * is on screen, and nothing full-screen is covering it. Tabs stay mounted, and so do screens under a pushed one, so
+ * without this they would all keep animating (and using the battery) out of sight.
+ *
+ * Anything that repeats for ever (withRepeat, setInterval that only moves something) must wait for this, and cancel
+ * when it turns false. tests/motion-gate.test.cjs checks that every file with an endless loop uses it.
+ *
+ * (Low Power Mode isn't part of it: nothing the app already has can read it, and adding a package needs a decision.)
  */
 export function useMotionEnabled(animated: boolean): boolean {
   const reduce = useReducedMotion();
+  const showing = useOnShow();
+  return animated && !reduce && showing;
+}
+
+/** Just the "is anyone looking" half: for a timer, or a gentle fade that is allowed under Reduce Motion. */
+export function useOnShow(): boolean {
   const focused = useIsFocused();
-  const paused = useSyncExternalStore(subscribePause, () => backgroundPaused);
-  return animated && !reduce && focused && !paused;
+  const resting = useSyncExternalStore(subscribePause, isResting, isResting);
+  return focused && !resting;
 }
 
 // A full-screen moment (the winter intro clip) covers the screen underneath, which would otherwise keep animating
 // behind it and compete with the video. While one is up, every loop that uses useMotionEnabled rests.
 let backgroundPaused = false;
+// The app put away. Only a real 'background' counts: 'inactive' is a system sheet or Control Center half over the app,
+// with the app still in view behind it.
+let appAway = AppState.currentState === 'background';
+let watchingApp = false;
+const isResting = () => backgroundPaused || appAway;
 const pauseListeners = new Set<() => void>();
 function subscribePause(fn: () => void) {
+  if (!watchingApp) {
+    watchingApp = true;
+    AppState.addEventListener('change', state => {
+      const away = state === 'background';
+      if (away === appAway) return;
+      appAway = away;
+      pauseListeners.forEach(l => l());
+    });
+  }
   pauseListeners.add(fn);
   return () => {
     pauseListeners.delete(fn);
@@ -154,5 +195,37 @@ export function useLoop(durationMs: number, delayMs: number, enabled: boolean, r
     if (from < 0) return 0;
     const at = time.get() - from - delayMs;
     return at <= 0 ? 0 : (at % durationMs) / durationMs;
+  });
+}
+
+function bankTime(start: SharedValue<number>, banked: SharedValue<number>) {
+  'worklet';
+  const from = start.get();
+  if (from >= 0) banked.set(banked.get() + Math.max(0, performance.now() - from));
+  start.set(-1);
+}
+
+/**
+ * Milliseconds this layer has been moving, for a whole layer of drifting things (dust, leaves, a line of scrolling
+ * text) that each work out their own place from it: one clock for the lot, instead of one animation per piece. It
+ * stops when `enabled` is false and carries on from the same moment afterwards, so nothing jumps.
+ * It moves 60 times a second at most. A run of withTiming moves once per screen frame, 120 times a second on newer
+ * iPhones, which nobody can see in something drifting this slowly but which keeps the whole screen being redrawn.
+ */
+export function useMotionTime(enabled: boolean): SharedValue<number> {
+  const start = useSharedValue(-1);
+  const banked = useSharedValue(0);
+  useEffect(() => {
+    if (!enabled) return;
+    scheduleOnUI(markStart, start);
+    countLoop(1);
+    return () => {
+      countLoop(-1);
+      scheduleOnUI(bankTime, start, banked);
+    };
+  }, [start, banked, enabled]);
+  return useDerivedValue(() => {
+    const from = start.get();
+    return banked.get() + (from < 0 ? 0 : Math.max(0, smoothClock.get() - from));
   });
 }

@@ -1,15 +1,24 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
-import Svg, { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
+import { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
+
+import { useBelovedForm } from '@/lib/belovedForm';
 
 import { Fx, PetMotion, SoftGlow as Glow, TwinkleStar } from './Fx';
+import { LayeredSvg } from './LayeredSvg';
+import { BelovedLying, DonkeyLying, FrostLying, GladiLying, TurkeyLying, VesperLying } from './lyingEvent';
+import { DogLying, GoatLying, HorseLying, LoongLying, MonkeyLying, OxLying, PigLying, RabbitLying, RatLying, RoosterLying, SnakeLying, TigerLying } from './lyingMonthly';
+import { CHEEK, Eyes, INK, LieEyes, LieProps, Pillow } from './lyingParts';
 import { getLook, LookEars, LookSnout, LookTail } from './petLooks';
 import { PipStage } from './PipLamb';
 import type { PetId } from './registry';
+import { markArt } from './svgSplit';
 
 // Every companion lying down: on the Pray Now button, along the top of the "Your groups" card, on the hearth rug.
 // Drawn on a 170x100 artboard, head on the left and tail on the right, resting on y=96 (from design/PrayNow.dc.html).
 
-export type LieEyes = 'sleep' | 'open' | 'up';
+export type { LieEyes } from './lyingParts';
 
 const VB_W = 170;
 const VB_H = 100;
@@ -18,62 +27,6 @@ const PAD = 6; // room for glows, halos and the candle's rays outside the artboa
 export const lyingHeight = (size: number) => (size * (VB_H + 2 * PAD)) / (VB_W + 2 * PAD);
 /** How far down the resting line is from the top, so a screen can set the pet on an edge. */
 export const lyingFeetOffset = (size: number) => (size * (96 + PAD)) / (VB_W + 2 * PAD);
-
-const INK = '#2B2420';
-const CHEEK = '#E8998A';
-
-/** A pair of eyes: closed and smiling while asleep, blinking while awake, glancing up while waiting. */
-function Eyes({ l, r, y, mode, rad = 3.6, iris, pupil = INK }: { l: number; r: number; y: number; mode: LieEyes; rad?: number; iris?: string; pupil?: string }) {
-  if (mode === 'sleep') {
-    return (
-      <Path
-        d={`M${l - 4} ${y} Q${l} ${y + 3.4} ${l + 4} ${y} M${r - 4} ${y} Q${r} ${y + 3.4} ${r + 4} ${y}`}
-        stroke={pupil}
-        strokeWidth={2}
-        fill="none"
-        strokeLinecap="round"
-      />
-    );
-  }
-  const dy = mode === 'up' ? -2.6 : 0;
-  return (
-    <Fx kind="blink" ox={(l + r) / 2} oy={y}>
-      {iris ? (
-        <>
-          <Circle cx={l} cy={y} r={rad + 1.6} fill={iris} />
-          <Circle cx={r} cy={y} r={rad + 1.6} fill={iris} />
-        </>
-      ) : null}
-      <Circle cx={l} cy={y + dy} r={iris ? rad * 0.62 : rad} fill={pupil} />
-      <Circle cx={r} cy={y + dy} r={iris ? rad * 0.62 : rad} fill={pupil} />
-      <Circle cx={l + 1.2} cy={y + dy - 1.3} r={1.2} fill="#FFFFFF" />
-      <Circle cx={r + 1.2} cy={y + dy - 1.3} r={1.2} fill="#FFFFFF" />
-    </Fx>
-  );
-}
-
-
-const PILLOW: Partial<Record<PetId, [string, string]>> = {
-  lamb: ['#7FA4D8', '#B5CDEE'],
-  dove: ['#F2D98B', '#FBEFC4'],
-  lion: ['#B8433A', '#E08A7E'],
-  ember: ['#8A93A6', '#C3CAD8'],
-  dragon: ['#2F8F93', '#8FD3D3'],
-  pumpkin: ['#7A55A8', '#B79BD8'],
-};
-
-/** A little pillow under the head while it sleeps. */
-function Pillow({ id, x = 46 }: { id: PetId; x?: number }) {
-  const [a, b] = PILLOW[id] ?? getLook(id)?.bed ?? ['#7FA4D8', '#B5CDEE'];
-  return (
-    <>
-      <Path d={`M${x - 30} 90 Q${x - 32} 80 ${x - 22} 80 L${x + 22} 80 Q${x + 32} 80 ${x + 30} 90 Q${x + 32} 98 ${x + 22} 98 L${x - 22} 98 Q${x - 32} 98 ${x - 30} 90 Z`} fill={a} />
-      <Path d={`M${x - 22} 84 L${x + 22} 84`} stroke={b} strokeWidth={2} strokeDasharray="3 4" strokeLinecap="round" />
-      <Circle cx={x - 28} cy={89} r={2} fill={b} />
-      <Circle cx={x + 28} cy={89} r={2} fill={b} />
-    </>
-  );
-}
 
 /* ------------------------------------------------------------------ lion */
 
@@ -370,12 +323,68 @@ const ICE = '#86E6D9';
 const PALE = '#D7F4EF';
 const GOLD = '#E8B93A';
 
-function DragonLying({ stage, eyes }: { stage: PipStage; eyes: LieEyes }) {
+/** The scalloped blue cap Selah wears at every age, sized for the two younger ones. */
+function SelahCap() {
+  return <Path d="M30 46 Q22 30 34 32 Q38 22 48 30 Q56 20 62 32 Q72 28 68 44 Z" fill={ICE} />;
+}
+
+const GUARDIAN_BODY = 'M56 76 C62 40 92 36 100 64 C106 92 130 95 138 74 C144 57 160 60 160 78';
+
+/** Selah, Guardian: the sharp-faced, gold-banded grown dragon of the standing art (Dragon.tsx), coiled down to rest. */
+function GuardianLying({ eyes }: { eyes: LieEyes }) {
+  const up = eyes === 'up' ? -3 : 0;
   return (
     <>
-      {stage === 3 ? (
-        <Glow cx={90} cy={58} r={64} color="#7FE3D6" />
-      ) : null}
+      <Glow cx={92} cy={58} r={60} color="#7FE3D6" />
+      <Fx kind="flick" ox={160} oy={80}>
+        <Polygon points="156,78 172,67 165,80 173,91 158,88" fill={GOLD} />
+      </Fx>
+      <Fx kind="undulate" ox={100} oy={94}>
+        <Polygon points="66,54 62,36 77,46" fill={PALE} />
+        <Polygon points="78,44 82,27 91,44" fill={PALE} />
+        <Polygon points="92,48 104,36 101,56" fill={PALE} />
+        <Polygon points="136,66 138,49 148,60" fill={PALE} />
+        <Path d={GUARDIAN_BODY} stroke={DEEP} strokeWidth={21} fill="none" strokeLinecap="round" />
+        <Path d={GUARDIAN_BODY} stroke={TEAL} strokeWidth={16} fill="none" strokeLinecap="round" transform="translate(-1 -1.5)" />
+        <Path d={GUARDIAN_BODY} stroke={GOLD} strokeWidth={21} fill="none" strokeDasharray="4 21" strokeDashoffset={-16} />
+        <Path d={GUARDIAN_BODY} stroke={ICE} strokeWidth={3.4} fill="none" strokeDasharray="10 7" strokeLinecap="round" opacity={0.75} transform="translate(-3 -4)" />
+      </Fx>
+      {eyes === 'sleep' ? <Pillow id="dragon" x={40} /> : null}
+      <Fx kind="swayDragon" ox={58} oy={80}>
+        <G transform="translate(-40 24) scale(0.7)">
+          <Polygon points="138,44 174,28 154,54" fill={PALE} />
+          <Polygon points="146,58 178,62 150,70" fill={PALE} />
+          <G transform="translate(121 38) rotate(-6) scale(1.6) translate(-48 -45)">
+            <SelahCap />
+          </G>
+          <Polygon points="116,38 130,6 132,36" fill={GOLD} />
+          <Polygon points="130,36 160,14 146,42" fill="#F2C462" />
+          <Polygon points="94,42 130,30 152,50 144,74 108,78 88,60" fill={TEAL} />
+          <Polygon points="108,78 144,74 152,50 134,58" fill={DEEP} />
+          <Polygon points="94,42 130,30 120,46" fill={ICE} opacity={0.7} />
+          <Polygon points="88,60 108,78 80,84 62,70" fill={TEAL} />
+          <Polygon points="62,70 88,60 84,68" fill={ICE} opacity={0.7} />
+          <Circle cx={71} cy={71} r={2.6} fill="#0A3B3D" />
+          <Polygon points="80,84 108,78 114,90 86,94" fill={DEEP} />
+          <Path d="M84 84 L87 90 L90 83 Z M93 82 L96 89 L99 81 Z M102 80 L105 87 L108 79 Z" fill="#F7F2E8" />
+          {eyes === 'sleep' ? (
+            <Path d="M104 54 Q114 62 124 52" stroke="#0A3B3D" strokeWidth={3.4} fill="none" strokeLinecap="round" />
+          ) : (
+            <Fx kind="blink" ox={115} oy={52}>
+              <Polygon points="104,49 126,44 123,60 104,62" fill="#F2C462" />
+              <Path d={`M112 ${49 + up} L118 ${47.5 + up} L117 ${58 + up} L111 ${59.5 + up} Z`} fill="#0A3B3D" />
+            </Fx>
+          )}
+        </G>
+      </Fx>
+    </>
+  );
+}
+
+function DragonLying({ stage, eyes }: { stage: PipStage; eyes: LieEyes }) {
+  if (stage === 3) return <GuardianLying eyes={eyes} />;
+  return (
+    <>
       <Fx kind="tailFlick" ox={156} oy={72}>
         <Path d="M154 72 C164 60 170 58 170 48 C178 60 178 78 168 86 C168 80 162 76 154 72 Z" fill={ICE} />
         <Path d="M160 70 L170 56 M162 74 L172 70 M160 76 L168 82" stroke={TEAL} strokeWidth={1.2} strokeLinecap="round" />
@@ -393,8 +402,8 @@ function DragonLying({ stage, eyes }: { stage: PipStage; eyes: LieEyes }) {
       </Fx>
       {eyes === 'sleep' ? <Pillow id="dragon" /> : null}
       <Fx kind="swayDragon" ox={50} oy={84}>
-        <Path d="M30 46 Q22 30 34 32 Q38 22 48 30 Q56 20 62 32 Q72 28 68 44 Z" fill={ICE} />
-        {stage >= 2 ? (
+        <SelahCap />
+        {stage === 2 ? (
           <Path d="M38 38 Q34 26 40 22 M60 38 Q64 26 58 22" stroke={GOLD} strokeWidth={3.4} fill="none" strokeLinecap="round" />
         ) : null}
         <Ellipse cx={48} cy={58} rx={22} ry={19} fill="#2BB3AD" />
@@ -412,7 +421,6 @@ function DragonLying({ stage, eyes }: { stage: PipStage; eyes: LieEyes }) {
             <Circle cx={58} cy={41} r={1.6} fill="#E3D6BE" />
           </>
         ) : null}
-        {stage === 3 ? <TwinkleStar x={30} y={10} fill="#F7E3B5" /> : null}
       </Fx>
       <Ellipse cx={66} cy={94} rx={13} ry={5} fill={TEAL} rotation={-10} originX={66} originY={94} />
       <Ellipse cx={34} cy={95} rx={11} ry={4.5} fill={TEAL} rotation={10} originX={34} originY={95} />
@@ -480,8 +488,8 @@ function PumpkinLying({ stage, eyes }: { stage: PipStage; eyes: LieEyes }) {
 }
 
 /**
- * The seasonal and monthly companions lying down, drawn from their look (petLooks.tsx): curled up with the head on
- * the left, ears or horns, tail curling behind. Asleep, the head rests on a pillow in its own colors.
+ * Safety net only: a companion with no drawing of its own yet, put together from its look (petLooks.tsx). Every
+ * companion in the registry has its own drawing (LYING_ART), so nobody should ever see this.
  */
 function LookLying({ id, stage, eyes }: { id: PetId; stage: PipStage; eyes: LieEyes }) {
   const look = getLook(id);
@@ -601,7 +609,7 @@ function Friend({ id, eyes }: { id: PetId; eyes: LieEyes }) {
           <Fx kind="bubbleUp" delay={2600}><Circle cx={34} cy={66} r={2} fill="none" stroke="#F7DFA0" strokeWidth={1.2} /></Fx>
         </>
       );
-    default:
+    case 'pumpkin':
       // fireflies drifting around the pumpkin
       return (
         <>
@@ -610,33 +618,61 @@ function Friend({ id, eyes }: { id: PetId; eyes: LieEyes }) {
           <Fx kind="firefly" delay={2600}><Circle cx={156} cy={52} r={1.6} fill="#E9F59A" /></Fx>
         </>
       );
+    default:
+      // the others bring their own company (a dove, a peach, a ball of yarn) in their drawings
+      return null;
   }
 }
 
 /* ------------------------------------------------------------------ */
 
-const ART: Partial<Record<PetId, React.ComponentType<{ stage: PipStage; eyes: LieEyes }>>> = {
+/**
+ * Every companion's own drawing. The type makes TypeScript complain when a new companion is added to the registry
+ * without one, and tests/lying-pets.test.cjs fails too. LookLying, above, is only a safety net.
+ */
+export const LYING_ART: Record<PetId, React.ComponentType<LieProps>> = {
   lion: LionLying,
   lamb: LambLying,
   dove: DoveLying,
   ember: EmberLying,
   dragon: DragonLying,
   pumpkin: PumpkinLying,
+  turkey: TurkeyLying,
+  donkey: DonkeyLying,
+  rat: RatLying,
+  ox: OxLying,
+  tiger: TigerLying,
+  rabbit: RabbitLying,
+  loong: LoongLying,
+  snake: SnakeLying,
+  horse: HorseLying,
+  goat: GoatLying,
+  monkey: MonkeyLying,
+  rooster: RoosterLying,
+  dog: DogLying,
+  pig: PigLying,
+  frostLord: FrostLying,
+  beloved: BelovedLying,
+  vesper: VesperLying,
+  gladi: GladiLying,
 };
 
 const LABELS: Record<LieEyes, string> = { sleep: 'asleep', open: 'lying down', up: 'looking up hopefully' };
 
 /** A companion lying down. `size` is the width in dp. Stage 1 is drawn a little smaller. */
-export function LyingPet({ id, stage, size = 136, eyes = 'open', animated = true }: { id: PetId; stage: PipStage; size?: number; eyes?: LieEyes; animated?: boolean }) {
-  const Own = ART[id];
-  const art = Own ? <Own stage={stage} eyes={eyes} /> : <LookLying id={id} stage={stage} eyes={eyes} />;
+export const LyingPet = React.memo(function LyingPet({ id, stage, size = 136, eyes = 'open', animated = true }: { id: PetId; stage: PipStage; size?: number; eyes?: LieEyes; animated?: boolean }) {
+  const form = useBelovedForm();
+  const Own: React.ComponentType<LieProps> | undefined = LYING_ART[id];
+  const art = Own ? <Own stage={stage} eyes={eyes} form={form} /> : <LookLying id={id} stage={stage} eyes={eyes} />;
   return (
     <PetMotion.Provider value={animated}>
-      <Svg viewBox={`${-PAD} ${-PAD} ${VB_W + 2 * PAD} ${VB_H + 2 * PAD}`} width={size} height={lyingHeight(size)} accessibilityRole="image" accessibilityLabel={`Your companion ${LABELS[eyes]}`}>
+      <LayeredSvg viewBox={`${-PAD} ${-PAD} ${VB_W + 2 * PAD} ${VB_H + 2 * PAD}`} width={size} height={lyingHeight(size)} accessibilityRole="image" accessibilityLabel={`Your companion ${LABELS[eyes]}`}>
         <Ellipse cx={92} cy={98} rx={72} ry={4} fill="#000" opacity={0.25} />
         {stage === 1 ? <G transform="translate(8.5 9.6) scale(0.9)">{art}</G> : art}
         <Friend id={id} eyes={eyes} />
-      </Svg>
+      </LayeredSvg>
     </PetMotion.Provider>
   );
-}
+});
+
+markArt(LionLying, LambLying, DoveLying, EmberLying, SelahCap, GuardianLying, DragonLying, PumpkinLying, LookLying, Friend);

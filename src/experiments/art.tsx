@@ -8,6 +8,7 @@
 import React, { useEffect } from 'react';
 import { ViewStyle } from 'react-native';
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useReducedMotion,
@@ -16,6 +17,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
+import { useMotionEnabled } from '@/components/pets/anim';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 
 /** The reference palette. Names say what the color is used for in the references. */
@@ -136,13 +138,16 @@ export function GrassTuft({ x, y, flower, color = NOOK.leaf }: { x: number; y: n
 export function Twinkle({ size = 14, color = NOOK.gold, delay = 0, once = false, style }: { size?: number; color?: string; delay?: number; once?: boolean; style?: ViewStyle }) {
   const reduced = useReducedMotion();
   const p = useSharedValue(once ? 0 : 0.5);
+  const moving = useMotionEnabled(!once);
   useEffect(() => {
     if (once) {
       p.set(withDelay(delay, withTiming(1, { duration: reduced ? 400 : 950, easing: Easing.out(Easing.quad) })));
-    } else if (!reduced) {
+    } else if (moving) {
+      p.set(0.5);
       p.set(withDelay(delay, withRepeat(withTiming(1, { duration: 900, easing: Easing.inOut(Easing.sin) }), -1, true)));
+      return () => cancelAnimation(p);
     }
-  }, [once, delay, reduced, p]);
+  }, [once, delay, reduced, moving, p]);
   const anim = useAnimatedStyle(() => {
     const v = p.get();
     if (once) {

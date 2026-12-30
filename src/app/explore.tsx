@@ -33,6 +33,7 @@ import { SafeAreaView } from '@/components/saint/SafeArea';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { useMotionEnabled } from '@/components/pets/anim';
 import { ScreenPet } from '@/components/pets/ScreenPet';
 import { useAppDisplay } from '@/components/saint/appDisplay';
 import { BackIcon, CheckIcon, CloseIcon, HeartIcon } from '@/components/saint/Icons';
@@ -428,13 +429,15 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
     if (mode === 'feed' && userId && currentId) recordSeenPrayer(userId, currentId);
   }, [mode, userId, currentId]);
 
-  // Flicker loop — runs always, but only visible when flame is lit. Reduce Motion: a steady flame instead.
+  // Flicker loop, only while there is a lit flame on show to see it on. Reduce Motion: a steady flame instead.
+  const flickering = useMotionEnabled(lit && !simple);
   useEffect(() => {
     if (simple) return;
     if (reduce) {
       flicker.set(0.85);
       return;
     }
+    if (!flickering) return;
     const easing = Easing.inOut(Easing.quad);
     flicker.set(
       withRepeat(
@@ -448,7 +451,7 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
       ),
     );
     return () => cancelAnimation(flicker);
-  }, [flicker, simple, reduce]);
+  }, [flicker, simple, reduce, flickering]);
 
   // When the current request becomes lit/unlit, animate the ignite reveal + glow
   useEffect(() => {

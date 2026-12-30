@@ -16,6 +16,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Polygon, Rect, Stop } from 'react-native-svg';
 
+import { LayeredSvg } from './LayeredSvg';
 import { FONTS } from '@/components/saint/theme';
 
 import { keyframe, useLoop, useMotionEnabled } from './anim';
@@ -103,7 +104,7 @@ export function QuestScene({ width, petId, stage, speaker, line, celebrate, toas
   const guideW = 240 * 0.86 * k;
   return (
     <View style={[styles.frame, { width, height: H * k }]}>
-      <Svg width={width} height={H * k} viewBox={`0 0 ${W} ${H}`} style={StyleSheet.absoluteFill}>
+      <LayeredSvg width={width} height={H * k} viewBox={`0 0 ${W} ${H}`} style={StyleSheet.absoluteFill}>
         <Defs>
           <LinearGradient id="qsky" x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor={sky.sky[0]} />
@@ -166,7 +167,7 @@ export function QuestScene({ width, petId, stage, speaker, line, celebrate, toas
             <Fx kind="firefly" delay={2800}><Circle cx={300} cy={190} r={1.4} fill="#E9F59A" /></Fx>
           </>
         ) : null}
-      </Svg>
+      </LayeredSvg>
 
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: -14 * k, top: 96 * k }, hopStyle]}>
         {/* The guide is what people watch here, so it alone skips the 30fps cap. */}

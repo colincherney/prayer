@@ -1,11 +1,13 @@
 import React, { useContext } from 'react';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
-import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
+import { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
+import { LayeredSvg } from './LayeredSvg';
 import { keyframe, useLoop, useMotionEnabled } from './anim';
 import { Fx, PetMotion, SoftGlow } from './Fx';
 import { getLook, LookDangle, LookPaws, LookPetId, LOOKS } from './petLooks';
 import type { PetId } from './registry';
+import { markArt } from './svgSplit';
 
 // Per-pet personality: how each companion moves when it is just living somewhere (the group hearth, the peek over
 // the groups card), the little things floating off it, and the pet-specific art that goes with it (paws, tails,
@@ -182,6 +184,7 @@ export function Acting({ petId, seat = 0, size, children }: { petId: PetId; seat
 const HEART = 'M12 21 C5 15 2 11.5 2 8.5 A5 5 0 0 1 12 6 A5 5 0 0 1 22 8.5 C22 11.5 19 15 12 21 Z';
 
 function Heart({ x, y, size, fill }: { x: number; y: number; size: number; fill: string }) {
+  'use no memo';
   return <Path d={HEART} fill={fill} transform={`translate(${x} ${y}) scale(${size / 24})`} />;
 }
 
@@ -261,9 +264,9 @@ export function PetParticles({ petId, size }: { petId: PetId; size: number }) {
     }
   }
   return (
-    <Svg pointerEvents="none" width={size} height={h} viewBox="0 0 240 260" style={{ position: 'absolute', left: 0, top: 0 }}>
+    <LayeredSvg pointerEvents="none" width={size} height={h} viewBox="0 0 240 260" style={{ position: 'absolute', left: 0, top: 0 }}>
       {art}
-    </Svg>
+    </LayeredSvg>
   );
 }
 
@@ -271,6 +274,7 @@ export function PetParticles({ petId, size }: { petId: PetId; size: number }) {
 
 /** A pair of front paws/hands/hooves for each pet, drawn in a 68x18 box (left paw at x=14, right at x=54). */
 export function PawArt({ petId }: { petId: PetId }) {
+  'use no memo';
   const look = getLook(petId);
   if (look) return <LookPaws look={look} />;
   switch (petId) {
@@ -333,6 +337,7 @@ export function PawArt({ petId }: { petId: PetId }) {
 
 /** What hangs over the front edge of the prayer box where the pet sits: each pet's own tail or feet. */
 function Dangle({ petId }: { petId: PetId }) {
+  'use no memo';
   const look = getLook(petId);
   if (look) return <LookDangle look={look} />;
   switch (petId) {
@@ -398,6 +403,7 @@ const BLANKET: Partial<Record<PetId, [string, string]>> = {
 
 /** A little quilt tucked over the sleeping pet. */
 function Blanket({ petId }: { petId: PetId }) {
+  'use no memo';
   const [a, b] = BLANKET[petId] ?? getLook(petId)?.bed ?? ['#7FA4D8', '#B5CDEE'];
   return (
     <>
@@ -416,19 +422,20 @@ export function PetOverlay({ petId, kind, size, warm }: { petId: PetId; kind: Ov
   const scale = size / 240;
   const headroom = kind === 'vigil' ? VIGIL_HEADROOM : 0;
   return (
-    <Svg
+    <LayeredSvg
       pointerEvents="none"
       width={size}
       height={h + headroom * scale}
       viewBox={`0 ${-headroom} 240 ${260 + headroom}`}
       style={{ position: 'absolute', left: 0, top: -headroom * scale }}>
       {kind === 'perch' ? <Dangle petId={petId} /> : kind === 'doze' ? <Blanket petId={petId} /> : <PrayingPaws petId={petId} warm={warm} />}
-    </Svg>
+    </LayeredSvg>
   );
 }
 
 /** Folded paws, with a tiny candle floating above the pet's head, for keeping vigil. */
 function PrayingPaws({ petId, warm }: { petId: PetId; warm?: boolean }) {
+  'use no memo';
   return (
     <>
       <G transform={`translate(0 ${CANDLE_LIFT})`}>
@@ -447,3 +454,6 @@ function PrayingPaws({ petId, warm }: { petId: PetId; warm?: boolean }) {
     </>
   );
 }
+
+// LayeredSvg may look inside these (they have no hooks).
+markArt(Heart, PawArt, Dangle, Blanket, PrayingPaws);

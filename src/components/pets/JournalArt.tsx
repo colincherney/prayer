@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
+import { LayeredSvg } from './LayeredSvg';
 import { FONTS } from '@/components/saint/theme';
 import { usePetProgress } from '@/lib/pet';
 
@@ -10,6 +11,7 @@ import { keyframe, useLoop, useMotionEnabled } from './anim';
 import { Fx, SoftGlow, TwinkleDot } from './Fx';
 import { LyingPet, lyingFeetOffset } from './LyingPets';
 import { lightingForHour } from './nookData';
+import { markArt } from './svgSplit';
 
 // Art for the journal (biography) page: a little study where your companion keeps you company while you write,
 // your companion asleep on a closed journal when there are no entries yet, and a vine flourish for the footer.
@@ -52,6 +54,7 @@ function WritingLine() {
 }
 
 function Window({ night }: { night: boolean }) {
+  'use no memo';
   return (
     <>
       <Path d="M18 86 V40 Q18 12 50 12 Q82 12 82 40 V86 Z" fill="#3A2414" />
@@ -82,6 +85,7 @@ function Window({ night }: { night: boolean }) {
 }
 
 function Shelf({ books }: { books: number }) {
+  'use no memo';
   let x = 258;
   return (
     <>
@@ -108,6 +112,7 @@ function Shelf({ books }: { books: number }) {
 }
 
 function Book({ accent }: { accent: string }) {
+  'use no memo';
   return (
     <>
       <Path d="M94 132 Q133 124 172 130 Q211 124 250 132 L250 90 Q211 82 172 88 Q133 82 94 90 Z" fill={accent} />
@@ -162,7 +167,7 @@ export function JournalDesk({ width, accent, entryCount }: { width: number; acce
       accessible
       accessibilityLabel="A cozy study with an open journal, a quill writing, a candle, and your companion resting on the desk"
       style={{ width, height, borderRadius: 24, overflow: 'hidden' }}>
-      <Svg width={width} height={height} viewBox={`0 0 ${W} ${H}`}>
+      <LayeredSvg width={width} height={height} viewBox={`0 0 ${W} ${H}`}>
         <Defs>
           <LinearGradient id="studywall" x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor={night ? '#221B33' : '#3A2E4A'} />
@@ -193,7 +198,7 @@ export function JournalDesk({ width, accent, entryCount }: { width: number; acce
         <Rect x={68} y={110} width={12} height={7} rx={2} fill="#5A5084" />
         <Path d="M68 122 Q70 118 74 118" stroke="#8A83A8" strokeWidth={1.4} fill="none" strokeLinecap="round" />
         <Book accent={accent} />
-      </Svg>
+      </LayeredSvg>
       <View pointerEvents="none" style={{ position: 'absolute', left: 298 * k - petW / 2, top: DESK_Y * k - lyingFeetOffset(petW) + 2 }}>
         <LyingPet id={petId} stage={progress.stage} size={petW} eyes={sleepy ? 'sleep' : 'open'} />
       </View>
@@ -208,7 +213,7 @@ export function JournalEmptyArt({ width = 220, accent }: { width?: number; accen
   const petW = 120 * k;
   return (
     <View style={{ width, height: 110 * k }}>
-      <Svg width={width} height={110 * k} viewBox="0 0 220 110">
+      <LayeredSvg width={width} height={110 * k} viewBox="0 0 220 110">
         <Ellipse cx={110} cy={104} rx={86} ry={5} fill="#000" opacity={0.18} />
         <Rect x={40} y={78} width={140} height={24} rx={5} fill={accent} />
         <Rect x={46} y={80} width={130} height={6} rx={2} fill="#FBF5E8" />
@@ -221,7 +226,7 @@ export function JournalEmptyArt({ width = 220, accent }: { width?: number; accen
         <Fx kind="zH" delay={0}><SvgText x={56} y={34} fontSize={11} fill="#B5DCC6" fontFamily={FONTS.display}>z</SvgText></Fx>
         <Fx kind="zH" delay={1200}><SvgText x={60} y={30} fontSize={14} fill="#B5DCC6" fontFamily={FONTS.display}>z</SvgText></Fx>
         <Fx kind="zH" delay={2400}><SvgText x={64} y={26} fontSize={17} fill="#B5DCC6" fontFamily={FONTS.display}>z</SvgText></Fx>
-      </Svg>
+      </LayeredSvg>
       <View pointerEvents="none" style={{ position: 'absolute', left: 110 * k - petW / 2, top: 80 * k - lyingFeetOffset(petW) }}>
         <LyingPet id={petId} stage={progress.stage} size={petW} eyes="sleep" />
       </View>
@@ -248,3 +253,6 @@ export function JournalFlourish({ color }: { color: string }) {
     </Svg>
   );
 }
+
+// LayeredSvg may look inside these (they have no hooks).
+markArt(Window, Shelf, Book);

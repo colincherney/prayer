@@ -24,6 +24,7 @@ import { LinearGradient as Fade } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { useMotionEnabled } from '@/components/pets/anim';
 import { ReportSheet } from '@/components/saint/ReportSheet';
 import { authHaptic, prayerHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
@@ -76,13 +77,14 @@ function Remembered({ spot, index, label, onPress }: { spot: Spot; index: number
 
 /** A lantern bobbing on the water. */
 function Floating({ x, y, size, seed, onPress, label }: { x: number; y: number; size: number; seed: number; onPress: () => void; label: string }) {
-  const reduced = useReducedMotion();
+  const moving = useMotionEnabled(true);
   const bob = useSharedValue(0);
   useEffect(() => {
-    if (reduced) return;
+    if (!moving) return;
+    bob.set(0);
     bob.set(withRepeat(withTiming(1, { duration: 2400 + seed * 1600, easing: Easing.inOut(Easing.sin) }), -1, true));
     return () => cancelAnimation(bob);
-  }, [reduced, seed, bob]);
+  }, [moving, seed, bob]);
   const style = useAnimatedStyle(() => ({
     transform: [{ translateY: (bob.get() - 0.5) * 6 }, { rotate: `${(bob.get() - 0.5) * 6}deg` }],
   }));
@@ -102,12 +104,16 @@ function Rising({ fromX, fromY, toX, toY, seed }: { fromX: number; fromY: number
   const reduced = useReducedMotion();
   const p = useSharedValue(reduced ? 1 : 0);
   const sway = useSharedValue(0);
+  const moving = useMotionEnabled(true);
   useEffect(() => {
-    if (reduced) return;
-    p.set(withTiming(1, { duration: 5200, easing: Easing.out(Easing.cubic) }));
+    if (!reduced) p.set(withTiming(1, { duration: 5200, easing: Easing.out(Easing.cubic) }));
+  }, [reduced, p]);
+  useEffect(() => {
+    if (!moving) return;
+    sway.set(0);
     sway.set(withRepeat(withSequence(withTiming(1, { duration: 1800 }), withTiming(-1, { duration: 1800 })), -1, true));
     return () => cancelAnimation(sway);
-  }, [reduced, p, sway]);
+  }, [moving, sway]);
   const style = useAnimatedStyle(() => {
     const t = p.get();
     return {

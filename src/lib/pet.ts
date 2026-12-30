@@ -6,6 +6,7 @@ import { pipStageForLevel, PipStage } from '@/components/pets/PipLamb';
 import { DEFAULT_PET, getPet, isPetId, PetId, PETS, useAvailablePets } from '@/components/pets/registry';
 import { useAuth } from '@/lib/auth';
 import { saveEntryToCloud, saveToCloud } from '@/lib/cloudProgress';
+import { isFresh, startLoad, type Load } from '@/lib/freshness';
 import { afterLaunch } from '@/lib/launch';
 import { LOCAL_KEYS, readLocal, writeLocal } from '@/lib/localCache';
 import { supabase } from '@/lib/supabase';
@@ -66,6 +67,8 @@ let knownXp: XpCache | null = null;
 /** The account's total XP and active pet from the last load, needed when switching pets. */
 let lastTotal: number | null = null;
 let activePet: PetId | null = null;
+/** When the shared XP above was last loaded, so a hop between tabs doesn't load it again. */
+let xpLoad: Load | null = null;
 
 const listeners = new Set<() => void>();
 function subscribe(fn: () => void) {
@@ -88,6 +91,7 @@ supabase.auth.onAuthStateChange((_event, next) => {
   const nextId = next?.user.id ?? null;
   if (authUserId !== undefined && nextId !== authUserId) {
     knownXp = null;
+    xpLoad = null;
     lastTotal = null;
     activePet = null;
     knownPet = { id: DEFAULT_PET, name: getPet(DEFAULT_PET).name };
@@ -292,6 +296,7 @@ export function usePetProgress() {
     if (!session) return;
     const id = ++loadId.current;
     const userId = session.user.id;
+    const load = startLoad(userId);
     try {
       const [prayed, shared, journal, quests, bibleReads, bibleNotes, bibleHighlights] = await Promise.all([
         supabase
@@ -308,6 +313,8 @@ export function usePetProgress() {
         supabase.from('bible_highlights').select('verse', { count: 'exact', head: true }).eq('user_id', userId),
       ]);
       if (id !== loadId.current) return;
+      // No connection: what is already shown stays, rather than every companion dropping to level 1.
+      if (prayed.error || shared.error || journal.error || quests.error) return;
       const questXp = (quests.data ?? []).reduce((sum, r) => sum + ((r.xp as number) ?? 0), 0);
       const total = xpFromCounts({
         prayed: prayed.count ?? 0,
@@ -327,6 +334,7 @@ export function usePetProgress() {
       if (active !== localPet) await setChoice(active);
       const next = petProgressFromXp(byPet[active]);
       rememberXp(userId, byPet, claimed ?? knownXp?.claimed ?? [], total);
+      xpLoad = load;
       const up = await consumeLevelUp(active, next.level);
       if (id === loadId.current && up) {
         setLeveledUp(true);
@@ -341,13 +349,13 @@ export function usePetProgress() {
     useCallback(() => {
       // Saved copies cover the first moments after launch, so the refresh waits until the app has settled.
       const cancel = afterLaunch(() => {
-        reload();
+        if (!session || !isFresh(xpLoad, session.user.id)) reload();
       });
       return () => {
         cancel();
         loadId.current += 1;
       };
-    }, [reload]),
+    }, [reload, session]),
   );
 
   // Something just earned XP somewhere (a Bible chapter, a note): catch up without waiting for the next focus.

@@ -1,3 +1,5 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { Defs, G, Mask, RadialGradient, Rect, Stop } from 'react-native-svg';
 
@@ -5,6 +7,7 @@ import { Fx, SoftGlow } from './Fx';
 import { PetFrame, PetProps } from './PetFrame';
 import { Paint, ZODIAC_ART } from './zodiacArt';
 import { tint, TintName } from './tint';
+import { markArt } from './svgSplit';
 
 // The twelve monthly companions (design/ZodiacEvo.dc.html). Every stage reuses the animal's companion art:
 //   stage 1 (baby): the art shrunk into its little scene, hopping;
@@ -145,3 +148,5 @@ const make = (k: ZodiacKey) => {
 export const ZODIAC_PETS = Object.fromEntries(
   (Object.keys(ZODIAC) as ZodiacKey[]).map(k => [k, make(k)]),
 ) as unknown as Record<ZodiacKey, (props: PetProps) => React.JSX.Element>;
+
+markArt(ZodiacDefs, Stage);

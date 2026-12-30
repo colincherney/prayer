@@ -1,3 +1,5 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React, { useContext } from 'react';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import { Circle, Ellipse, G, Path, Polyline } from 'react-native-svg';
@@ -5,6 +7,7 @@ import { Circle, Ellipse, G, Path, Polyline } from 'react-native-svg';
 import { useLoop, useMotionEnabled } from './anim';
 import { Fx, PetMotion } from './Fx';
 import { PipStage } from './PipLamb';
+import { markArt, markLive } from './svgSplit';
 
 // Extra idle animations from design ANIMATIONS.md. Every shape is in the pets' shared 240x260 artboard space.
 
@@ -377,3 +380,6 @@ export function DragonExtras({ stage }: { stage: PipStage }) {
     </>
   );
 }
+
+markArt(FloatingNote, Feather, LambExtras, Gleam, DoveExtras, LionExtras, EmberExtras, EmberRays, Bubbles, Ripples, DragonExtras);
+markLive(GleamEllipse, () => <Ellipse cx={120} cy={100} rx={22} ry={6} stroke="#FFF8E0" strokeWidth={2.5} />);

@@ -1,8 +1,11 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
 
 import { Fx, SoftGlow, TwinkleStar } from './Fx';
 import { PetFrame, PetProps } from './PetFrame';
+import { markArt } from './svgSplit';
 
 // Gobbles the Turkey (Thanksgiving) and Noel the Donkey (Advent and Christmas), from design/Seasonal.dc.html.
 // The design draws each one once; that is stage 2 here. Stage 1 is the little one (hopping, smaller and plainer)
@@ -323,3 +326,5 @@ export function NoelDonkey({ stage, size = 220, animated = true }: PetProps) {
     </PetFrame>
   );
 }
+
+markArt(Turkey, FallingLeaves, WheatSheaf, Donkey, Snowfall, GuidingStar);

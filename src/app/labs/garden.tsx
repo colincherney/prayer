@@ -10,7 +10,6 @@ import Animated, {
   Easing,
   FadeIn,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withDelay,
   withRepeat,
@@ -19,6 +18,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
+import { useMotionEnabled } from '@/components/pets/anim';
 import { ScreenPet } from '@/components/pets/ScreenPet';
 import { PressScale } from '@/components/saint/GroupKit';
 import { ReportSheet } from '@/components/saint/ReportSheet';
@@ -91,13 +91,14 @@ function Plant({ size, growth, seed, droop }: { size: number; growth: Growth; se
 }
 
 function Firefly({ x, y, i }: { x: number; y: number; i: number }) {
-  const reduced = useReducedMotion();
+  const moving = useMotionEnabled(true);
   const p = useSharedValue(0);
   useEffect(() => {
-    if (reduced) return;
+    if (!moving) return;
+    p.set(0);
     p.set(withDelay(i * 400, withRepeat(withTiming(1, { duration: 2600 + i * 500, easing: Easing.inOut(Easing.sin) }), -1, true)));
     return () => cancelAnimation(p);
-  }, [reduced, i, p]);
+  }, [moving, i, p]);
   const style = useAnimatedStyle(() => ({
     opacity: 0.45 + p.get() * 0.55,
     transform: [{ translateX: x + Math.sin(p.get() * 6.28 + i) * 9 }, { translateY: y - p.get() * 10 }],

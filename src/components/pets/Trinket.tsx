@@ -3,11 +3,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Path, Rect } from 'react-native-svg';
 
+import { LayeredSvg } from './LayeredSvg';
 import { FONTS } from '@/components/saint/theme';
 
 import { PetMotion } from './Fx';
 import { TRINKET_ART, TRINKET_INFO, TrinketId } from './trinketArt';
 
+const DIM = { opacity: 0.28 };
 export const RARITY_COLOR = { common: '#8FC6A9', rare: '#6E9BEA', epic: '#B98AF0', legendary: '#F2C462' } as const;
 
 /** One trinket's art at `size` dp. `dim` shows a not-yet-earned piece as a faded silhouette. */
@@ -15,9 +17,9 @@ export function TrinketArt({ id, size = 96, animated = true, dim }: { id: Trinke
   const Art = TRINKET_ART[id];
   return (
     <PetMotion.Provider value={animated && !dim}>
-      <Svg viewBox="0 0 120 120" width={size} height={size} opacity={dim ? 0.28 : 1} accessibilityRole="image" accessibilityLabel={TRINKET_INFO[id].name}>
+      <LayeredSvg viewBox="0 0 120 120" width={size} height={size} style={dim ? DIM : undefined} accessibilityRole="image" accessibilityLabel={TRINKET_INFO[id].name}>
         <Art />
-      </Svg>
+      </LayeredSvg>
     </PetMotion.Provider>
   );
 }
