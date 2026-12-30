@@ -28,8 +28,13 @@ export type EventLookRoom = (typeof EVENT_LOOKS)[number]['room'];
 
 // The Long Winter kept its original switch-off key.
 const offKey = (window: string) => (window === WINTER_LORD_EVENT ? 'saint.winterLookOff' : `saint.lookOff.${window}`);
-const off = new Map<string, boolean>(EVENT_LOOKS.map(l => [l.window, false]));
-let version = 0;
+/**
+ * The looks this person switched off, by window. Replaced on every change, never edited in place: useEventLookRoom
+ * works from this very object, so the React Compiler sees that it changed. (It used to be a Map next to a counter. The
+ * compiler, which can't see into a Map, kept the first answer: during an event no other wallpaper or theme showed until
+ * the app was opened again.)
+ */
+let off: Readonly<Record<string, boolean>> = {};
 const listeners = new Set<() => void>();
 function subscribe(fn: () => void) {
   listeners.add(fn);
@@ -42,15 +47,14 @@ function subscribe(fn: () => void) {
 export async function preloadWinterLook(): Promise<void> {
   try {
     const values = await Promise.all(EVENT_LOOKS.map(l => AsyncStorage.getItem(offKey(l.window))));
-    EVENT_LOOKS.forEach((l, i) => off.set(l.window, values[i] === '1'));
-    version += 1;
+    off = Object.fromEntries(EVENT_LOOKS.map((l, i) => [l.window, values[i] === '1']));
+    listeners.forEach(fn => fn());
   } catch {}
 }
 
 function setLookOff(window: string, value: boolean) {
-  if (off.get(window) === value) return;
-  off.set(window, value);
-  version += 1;
+  if (!!off[window] === value) return;
+  off = { ...off, [window]: value };
   listeners.forEach(fn => fn());
   AsyncStorage.setItem(offKey(window), value ? '1' : '0').catch(() => {});
 }
@@ -67,9 +71,9 @@ export function setLookChoice(room: string | null, openWindows: string[]) {
 
 /** The room of the look that's on right now (window open and not switched off), or null. Turns over live at midnight. */
 export function useEventLookRoom(): EventLookRoom | null {
-  useSyncExternalStore(subscribe, () => version);
+  const switchedOff = useSyncExternalStore(subscribe, () => off);
   const { isEventOn } = useReleases();
-  const on = EVENT_LOOKS.filter(l => isEventOn(l.window) && !off.get(l.window));
+  const on = EVENT_LOOKS.filter(l => isEventOn(l.window) && !switchedOff[l.window]);
   // Two looks are only ever on together while a later event is being tested early (its window opened by testing
   // mode). While developing, that later one is shown, so it can be tested during a real event. Released builds keep
   // the calendar's order.
@@ -83,5 +87,5 @@ export function useWinterLordActive(): boolean {
 
 /** Whether one is on at launch. Fonts are chosen once per launch, so the font change waits for the next open. */
 export function winterLordActiveAtLaunch(): boolean {
-  return EVENT_LOOKS.some(l => isEventOnAtLaunch(l.window) && !off.get(l.window));
+  return EVENT_LOOKS.some(l => isEventOnAtLaunch(l.window) && !off[l.window]);
 }
