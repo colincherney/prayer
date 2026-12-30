@@ -323,6 +323,11 @@ const ICE = '#86E6D9';
 const PALE = '#D7F4EF';
 const GOLD = '#E8B93A';
 
+/** The scalloped blue cap Selah wears at every age, sized for the two younger ones. */
+function SelahCap() {
+  return <Path d="M30 46 Q22 30 34 32 Q38 22 48 30 Q56 20 62 32 Q72 28 68 44 Z" fill={ICE} />;
+}
+
 const GUARDIAN_BODY = 'M56 76 C62 40 92 36 100 64 C106 92 130 95 138 74 C144 57 160 60 160 78';
 
 /** Selah, Guardian: the sharp-faced, gold-banded grown dragon of the standing art (Dragon.tsx), coiled down to rest. */
@@ -349,6 +354,9 @@ function GuardianLying({ eyes }: { eyes: LieEyes }) {
         <G transform="translate(-40 24) scale(0.7)">
           <Polygon points="138,44 174,28 154,54" fill={PALE} />
           <Polygon points="146,58 178,62 150,70" fill={PALE} />
+          <G transform="translate(121 38) rotate(-6) scale(1.6) translate(-48 -45)">
+            <SelahCap />
+          </G>
           <Polygon points="116,38 130,6 132,36" fill={GOLD} />
           <Polygon points="130,36 160,14 146,42" fill="#F2C462" />
           <Polygon points="94,42 130,30 152,50 144,74 108,78 88,60" fill={TEAL} />
@@ -394,7 +402,7 @@ function DragonLying({ stage, eyes }: { stage: PipStage; eyes: LieEyes }) {
       </Fx>
       {eyes === 'sleep' ? <Pillow id="dragon" /> : null}
       <Fx kind="swayDragon" ox={50} oy={84}>
-        <Path d="M30 46 Q22 30 34 32 Q38 22 48 30 Q56 20 62 32 Q72 28 68 44 Z" fill={ICE} />
+        <SelahCap />
         {stage === 2 ? (
           <Path d="M38 38 Q34 26 40 22 M60 38 Q64 26 58 22" stroke={GOLD} strokeWidth={3.4} fill="none" strokeLinecap="round" />
         ) : null}
@@ -667,4 +675,4 @@ export const LyingPet = React.memo(function LyingPet({ id, stage, size = 136, ey
   );
 });
 
-markArt(LionLying, LambLying, DoveLying, EmberLying, GuardianLying, DragonLying, PumpkinLying, LookLying, Friend);
+markArt(LionLying, LambLying, DoveLying, EmberLying, SelahCap, GuardianLying, DragonLying, PumpkinLying, LookLying, Friend);
