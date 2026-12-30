@@ -202,6 +202,12 @@ test('every drawing with loops in it is cut, except the ones under a mask', () =
     }
     const layers = flat(cut.layers);
     const pictures = layers.filter(l => l.kind === 'still' || l.kind === 'live');
+    const siblings = list => {
+      const keys = list.map(l => l.key);
+      assert.deepStrictEqual(keys.filter((k, i) => keys.indexOf(k) !== i), [], `${art.name}: two layers share a key, so React would drop one`);
+      list.forEach(l => l.layers && siblings(l.layers));
+    };
+    siblings(cut.layers);
     for (const l of layers) if (l.box) assert.ok([l.box.x, l.box.y, l.box.w, l.box.h].every(Number.isFinite), `${art.name}: a layer has no size`);
     const area = l => (l.box ? Math.max(0, Math.min(l.box.w, art.w)) * Math.max(0, Math.min(l.box.h, art.h)) : art.w * art.h) / (art.w * art.h);
     rows.push({ name: art.name, moving: layers.filter(l => l.kind === 'move').length, pictures: pictures.length, unmeasured: pictures.filter(l => !l.box).length, area: pictures.reduce((n, l) => n + area(l), 0), repaint: S.repainted(cut.layers, art.w, art.h) });

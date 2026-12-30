@@ -318,7 +318,7 @@ function open(node: React.ReactNode): React.ReactNode {
   const type = node.type as unknown;
   if (typeof type === 'function' && drawn.has(type)) {
     const inside = open((type as (p: Props) => React.ReactNode)(node.props));
-    return React.createElement(React.Fragment, { key: node.key }, ...each(inside));
+    return React.createElement(React.Fragment, node.key == null ? null : { key: node.key }, ...each(inside));
   }
   if (type === React.Fragment || shapes.get(type) === 'G' || movers.has(type as object)) {
     return React.cloneElement(node, undefined, ...each(open(node.props.children)));
@@ -385,7 +385,8 @@ function cut(node: React.ReactNode, around: Around, key: string, out: Layer[]) {
   };
   const visit = (n: React.ReactNode, k: string) => {
     if (Array.isArray(n)) {
-      n.forEach((c, i) => visit(c, `${k}.${React.isValidElement(c) && c.key != null ? c.key : i}`));
+      // by its own key if it has one, else by its place (marked apart, so key "1" and place 1 can't meet)
+      n.forEach((c, i) => visit(c, React.isValidElement(c) && c.key != null ? `${k}.k${c.key}` : `${k}.${i}`));
       return;
     }
     if (!React.isValidElement<Props>(n)) return;
