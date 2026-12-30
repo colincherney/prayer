@@ -52,8 +52,12 @@ test('a path is measured by its control points, however it is written', () => {
   near(S.pathEdges('M0 0 H30 V-4 h-5'), [0, -4, 30, 0]);
   near(S.pathEdges('M0 0 C10 20 30 40 50 0'), [0, 0, 50, 40]);
   near(S.pathEdges('M10 510 q10 -4 20 0 t20 0'), [10, 506, 50, 514], 'a smooth curve mirrors the last control point');
-  const arc = S.pathEdges('M0 0 a5 5 0 1 0 10 0');
-  assert.ok(arc[0] <= 0 && arc[2] >= 10 && arc[3] >= 10 && arc[1] <= -5, 'an arc has room for its whole circle');
+  const arc = (d, want) => S.pathEdges(d).forEach((v, i) => assert.ok(Math.abs(v - want[i]) < 0.05, `${d}: ${S.pathEdges(d)}`));
+  arc('M0 0 a5 5 0 1 0 10 0', [0, 0, 10, 5]);
+  arc('M0 0 a5 5 0 1 1 10 0', [0, -5, 10, 0]);
+  arc('M10 0 A10 10 0 0 1 0 10', [0, 0, 10, 10]);
+  arc('M10 0 A10 10 0 1 0 0 10', [-10, -10, 10, 10]);
+  arc('M0 0 a1 1 0 0 1 10 0', [0, -5, 10, 0]);
   assert.deepStrictEqual(S.pathEdges('M0 0a4.5 4.5 0 019-1').map(v => Number.isFinite(v)), [true, true, true, true], 'flags run together');
   assert.strictEqual(S.pathEdges('M0 0 X9'), null, 'unknown writing is not guessed at');
 });

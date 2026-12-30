@@ -79,6 +79,42 @@ const grow = (e: Edges, x: number, y: number) => {
 };
 const nothing = (): Edges => [Infinity, Infinity, -Infinity, -Infinity];
 
+/** An arc, followed along in small steps (the SVG specification's own way of finding its centre). */
+function arcEdges(out: Edges, x1: number, y1: number, rx: number, ry: number, turn: number, large: boolean, sweep: boolean, x2: number, y2: number) {
+  rx = Math.abs(rx);
+  ry = Math.abs(ry);
+  if (!rx || !ry || (x1 === x2 && y1 === y2)) return;
+  const phi = (turn * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(phi), Math.sin(phi)];
+  const px = (cos * (x1 - x2) + sin * (y1 - y2)) / 2;
+  const py = (-sin * (x1 - x2) + cos * (y1 - y2)) / 2;
+  const tooSmall = Math.sqrt((px * px) / (rx * rx) + (py * py) / (ry * ry));
+  if (tooSmall > 1) {
+    rx *= tooSmall;
+    ry *= tooSmall;
+  }
+  const over = rx * rx * py * py + ry * ry * px * px;
+  const f = (large === sweep ? -1 : 1) * Math.sqrt(Math.max(0, (rx * rx * ry * ry - over) / over));
+  const qx = (f * rx * py) / ry;
+  const qy = (-f * ry * px) / rx;
+  const from = Math.atan2((py - qy) / ry, (px - qx) / rx);
+  let along = Math.atan2((-py - qy) / ry, (-px - qx) / rx) - from;
+  if (sweep && along < 0) along += 2 * Math.PI;
+  if (!sweep && along > 0) along -= 2 * Math.PI;
+  const steps = 24;
+  // what a step can cut off the curve
+  const pad = Math.max(rx, ry) * (1 - Math.cos(along / steps / 2));
+  for (let i = 0; i <= steps; i++) {
+    const t = from + (along * i) / steps;
+    const ax = rx * Math.cos(t) + qx;
+    const ay = ry * Math.sin(t) + qy;
+    const cx = cos * ax - sin * ay + (x1 + x2) / 2;
+    const cy = sin * ax + cos * ay + (y1 + y2) / 2;
+    grow(out, cx - pad, cy - pad);
+    grow(out, cx + pad, cy + pad);
+  }
+}
+
 /** A box the path is certain to fit in: curves stay inside their control points. Null if it can't be read. */
 export function pathEdges(d: string): Edges | null {
   const out = nothing();
@@ -118,10 +154,7 @@ export function pathEdges(d: string): Edges | null {
       else if (upper === 'A') {
         const nx = bx + v[i + 5];
         const ny = by + v[i + 6];
-        const r = 2 * Math.max(Math.abs(v[i]), Math.abs(v[i + 1]), Math.hypot(nx - x, ny - y) / 2);
-        // the whole circle through both ends is within one diameter of each of them
-        grow(out, Math.max(x, nx) - r, Math.max(y, ny) - r);
-        grow(out, Math.min(x, nx) + r, Math.min(y, ny) + r);
+        arcEdges(out, x, y, v[i], v[i + 1], v[i + 2], v[i + 3] === 1, v[i + 4] === 1, nx, ny);
         x = nx;
         y = ny;
       } else {
