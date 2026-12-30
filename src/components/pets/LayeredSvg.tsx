@@ -9,6 +9,9 @@ import { markShapes, splitDrawing, usesDefs, viewBoxMatrix, type Box, type Layer
 
 markShapes({ Circle, Defs, Ellipse, G, Image, Line, Path, Polygon, Polyline, Rect, Text, Use });
 
+/** Set to false and every illustration is one ordinary Svg again, as before 2026-12-30 (to compare on a real phone). */
+const CUT_UP: boolean = true;
+
 type Props = Pick<SvgProps, 'accessibilityLabel' | 'accessibilityRole' | 'pointerEvents'> & {
   viewBox: string;
   /** In dp, or "100%" to fill the box it sits in. */
@@ -32,7 +35,7 @@ type Props = Pick<SvgProps, 'accessibilityLabel' | 'accessibilityRole' | 'pointe
 export function LayeredSvg(props: Props) {
   const moving = useContext(PetMotion);
   const still = useReducedMotion();
-  if (!moving || still) return <Whole {...props} />;
+  if (!CUT_UP || !moving || still) return <Whole {...props} />;
   if (typeof props.width === 'number' && typeof props.height === 'number') return <Layered {...props} w={props.width} h={props.height} />;
   return <Measured {...props} />;
 }

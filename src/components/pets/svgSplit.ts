@@ -308,6 +308,9 @@ function moves(node: React.ReactNode): boolean {
   return name === 'G' ? moves(node.props.children) : false;
 }
 
+/** Children written one after another are handed over the same way, so React doesn't ask each of them for a key. */
+const each = (kids: React.ReactNode): React.ReactNode[] => (Array.isArray(kids) ? kids : [kids]);
+
 /** Puts the art components' own drawing in their place, all the way down. */
 function open(node: React.ReactNode): React.ReactNode {
   if (Array.isArray(node)) return node.map(open);
@@ -315,10 +318,10 @@ function open(node: React.ReactNode): React.ReactNode {
   const type = node.type as unknown;
   if (typeof type === 'function' && drawn.has(type)) {
     const inside = open((type as (p: Props) => React.ReactNode)(node.props));
-    return React.createElement(React.Fragment, { key: node.key }, inside);
+    return React.createElement(React.Fragment, { key: node.key }, ...each(inside));
   }
   if (type === React.Fragment || shapes.get(type) === 'G' || movers.has(type as object)) {
-    return React.cloneElement(node, undefined, open(node.props.children));
+    return React.cloneElement(node, undefined, ...each(open(node.props.children)));
   }
   return node;
 }
