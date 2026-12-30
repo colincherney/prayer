@@ -183,7 +183,7 @@ export default function NotificationSettingsScreen() {
 
         <View style={styles.titleRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>
+            <Text accessibilityRole="header" style={styles.title}>
               Notification{'\n'}
               <Text style={styles.titleItalic}>settings</Text>
             </Text>
@@ -265,6 +265,9 @@ export default function NotificationSettingsScreen() {
                     return (
                       <Pressable
                         key={h}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Daily reminder at ${formatHour(h)}`}
+                        accessibilityState={{ selected: active, disabled: savingPrefs }}
                         disabled={savingPrefs}
                         onPress={() =>
                           patchPrefs({ daily_reminder_hour: h, daily_reminder_minute: 0 })
@@ -305,6 +308,8 @@ export default function NotificationSettingsScreen() {
                 ) : (
                   <>
                     <Pressable
+                      accessibilityRole="button"
+                      accessibilityHint="Opens a clock to pick a time"
                       onPress={() => setAndroidPickerOpen(true)}
                       disabled={savingPrefs}
                       style={[
@@ -372,7 +377,7 @@ export default function NotificationSettingsScreen() {
               </View>
             ) : null}
 
-            <Text style={[styles.prefTitle, { marginTop: 18 }]}>Group prayers</Text>
+            <Text accessibilityRole="header" style={[styles.prefTitle, { marginTop: 18 }]}>Group prayers</Text>
             <Text style={styles.prefSub}>Choose which groups can notify you when someone else shares a prayer.</Text>
             {groups.length === 0 ? <Text style={styles.prefSub}>Join a group to manage its prayer notifications here.</Text> : groups.map(group => (
               <View key={group.groupId} style={styles.prefRow}>

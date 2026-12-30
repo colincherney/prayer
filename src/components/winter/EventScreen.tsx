@@ -54,9 +54,9 @@ export function EventScreen() {
     return (
       <View style={[styles.root, styles.centered, { paddingTop: insets.top }]}>
         <StatusBar barStyle={W.light ? 'dark-content' : 'light-content'} />
-        <Text style={styles.title}>{state.event.title}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{state.event.title}</Text>
         <Text style={styles.muted}>This event isn&apos;t running right now.</Text>
-        <Pressable onPress={() => router.back()} style={[styles.cta, { alignSelf: 'stretch', marginTop: 24 }]}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} style={[styles.cta, { alignSelf: 'stretch', marginTop: 24 }]}>
           <Text style={styles.ctaText}>Back</Text>
         </Pressable>
       </View>
@@ -115,7 +115,7 @@ export function EventScreen() {
           <Text accessibilityRole="header" style={styles.title}>{event.title}</Text>
 
           {/* The goal: the companion line */}
-          <Text style={styles.sectionLabel}>YOUR COMPANION</Text>
+          <Text accessibilityRole="header" style={styles.sectionLabel}>YOUR COMPANION</Text>
           <View style={styles.pathRow}>
             {STAGE_NAMES.map((name, i) => {
               const s = i + 1;
@@ -198,7 +198,7 @@ export function EventScreen() {
 
               {/* The reward: everything at once for finishing all 10 */}
               <View style={[styles.rewardCard, allDone && styles.rewardCardDone]}>
-                <Text style={styles.sectionLabel}>{allDone ? 'YOURS NOW' : `FINISH ALL ${c.challenges.length} TO RECEIVE`}</Text>
+                <Text accessibilityRole="header" style={styles.sectionLabel}>{allDone ? 'YOURS NOW' : `FINISH ALL ${c.challenges.length} TO RECEIVE`}</Text>
                 <View style={styles.rewardRow}>
                   <StageImage stage={3} height={64} dim={!allDone} />
                   <View style={{ flex: 1 }}>
@@ -257,7 +257,7 @@ export function EventScreen() {
 
           {__DEV__ ? (
             <View style={styles.dev}>
-              <Text style={styles.sectionLabel}>DEV · PRETEND TODAY IS {devToday ? shortDate(devToday).toUpperCase() : 'THE REAL DATE'}</Text>
+              <Text accessibilityRole="header" style={styles.sectionLabel}>DEV · PRETEND TODAY IS {devToday ? shortDate(devToday).toUpperCase() : 'THE REAL DATE'}</Text>
               <View style={styles.devRow}>
                 {skin.devDates.map(d => (
                   <Pressable key={d} onPress={() => setDevToday(d)} style={[styles.devChip, devToday === d && { borderColor: W.teal }]}>

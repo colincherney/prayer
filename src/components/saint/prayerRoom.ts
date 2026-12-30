@@ -16,6 +16,7 @@ import React, {
 
 import { useReleases } from '@/lib/releases';
 
+import { laidOver, readable } from './contrast';
 import { MONTHLY_ROOM_NAMES, MONTHLY_ROOMS, MonthlyRoomName } from './monthlyRooms';
 import { EVENT_LOOKS, setLookChoice, useEventLookRoom } from './winterLord';
 
@@ -327,7 +328,7 @@ const SWORD: PrayerRoomPalette = {
   statusBar: 'light-content',
 };
 
-export const PRAYER_ROOMS: Record<PrayerRoomName, PrayerRoomPalette> = {
+const PAINTED: Record<PrayerRoomName, PrayerRoomPalette> = {
   lamp: LAMP,
   window: WINDOW,
   stars: STARS,
@@ -341,6 +342,24 @@ export const PRAYER_ROOMS: Record<PrayerRoomName, PrayerRoomPalette> = {
   sword: SWORD,
   ...monthly(n => MONTHLY_ROOMS[n].palette),
 };
+
+// The same colors, with any small words that would be too faint on the room's own ground, or on its light card,
+// nudged toward the ink (contrast.ts). The dark rooms were readable already and are as painted.
+function legiblePalette(p: PrayerRoomPalette): PrayerRoomPalette {
+  const card = laidOver(p.cardLight, p.bg);
+  return {
+    ...p,
+    inkSoft: readable(p.inkSoft, p.ink, [p.bg]),
+    muted: readable(p.muted, p.ink, [p.bg]),
+    accent: readable(p.accent, p.ink, [p.bg, p.bgSoft, p.surface]),
+    cardLightInkSoft: readable(p.cardLightInkSoft, p.cardLightInk, [card]),
+    cardLightPillInk: readable(p.cardLightPillInk, p.cardLightInk, [laidOver(p.cardLightPillBg, card)]),
+  };
+}
+
+export const PRAYER_ROOMS = Object.fromEntries(
+  Object.entries(PAINTED).map(([name, palette]) => [name, legiblePalette(palette)]),
+) as Record<PrayerRoomName, PrayerRoomPalette>;
 
 export const PRAYER_ROOM_ORDER: PrayerRoomName[] = [
   'lamp',

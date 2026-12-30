@@ -35,6 +35,7 @@ import { useAuth } from '@/lib/auth';
 import { LOCAL_KEYS, readForUser, writeForUser } from '@/lib/localCache';
 import { supabase } from '@/lib/supabase';
 import { PageLoader } from '@/components/saint/PageLoader';
+import { useSay } from '@/lib/say';
 
 type GroupRow = {
   id: string;
@@ -60,7 +61,9 @@ export default function GroupsScreen() {
   const [code, setCode] = useState('');
   const [joining, setJoining] = useState<string | null>(null); // group id or 'code'
   const [error, setError] = useState<string | null>(null);
+  useSay(error);
   const [publicError, setPublicError] = useState<string | null>(null);
+  useSay(publicError);
   const [refreshing, setRefreshing] = useState(false);
   const [codeFocused, setCodeFocused] = useState(false);
 
@@ -251,7 +254,7 @@ export default function GroupsScreen() {
         </View>
 
         <View style={styles.titleBlock}>
-          <Text style={styles.title}>Pray together</Text>
+          <Text accessibilityRole="header" style={styles.title}>Pray together</Text>
           <View style={styles.anonLine}>
             <ShieldIcon size={13} color={THEME.muted} />
             <Text style={styles.subtitle}>Every circle is anonymous. No names, ever.</Text>
@@ -261,7 +264,7 @@ export default function GroupsScreen() {
         <View style={styles.body}>
           {/* Join with a code */}
           <View style={styles.codeCard}>
-            <Text style={styles.codeTitle}>Join with a code</Text>
+            <Text accessibilityRole="header" style={styles.codeTitle}>Join with a code</Text>
             <Text style={styles.codeHint}>From your church, a friend, or a group you were invited to.</Text>
             <View style={styles.codeRow}>
               <TextInput
@@ -299,7 +302,7 @@ export default function GroupsScreen() {
           </View>
 
           {/* Your groups. Your companion climbs up from behind this list, lies along its top, dozes, and slips back down. */}
-          <Text style={styles.sectionTitle}>Your groups</Text>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>Your groups</Text>
           <View style={{ marginTop: 76 }}>
             <View pointerEvents="none" style={{ position: 'absolute', right: 26, top: 3 - lyingFeetOffset(124) }}>
               <PeekingPet size={124} />
@@ -336,7 +339,7 @@ export default function GroupsScreen() {
           {/* Public groups */}
           {publicGroups.length > 0 && (
             <>
-              <Text style={styles.sectionTitle}>Open circles</Text>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>Open circles</Text>
               <Text style={styles.sectionHint}>Public groups anyone can join. Still no names.</Text>
               {publicError ? <Text style={[styles.errorText, { marginTop: 0, marginBottom: 12 }]}>{publicError}</Text> : null}
               <Animated.View entering={enterUp(2)} style={styles.list}>

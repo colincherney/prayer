@@ -59,6 +59,8 @@ const ModePicker: React.FC = () => {
         return (
           <Pressable
             key={key}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: active }}
             onPress={() => setMode(key)}
             style={[
               styles.modePill,
@@ -93,6 +95,9 @@ const ThemePicker: React.FC = () => {
         return (
           <Pressable
             key={key}
+            accessibilityRole="radio"
+            accessibilityLabel={`${t.name} theme`}
+            accessibilityState={{ checked: active }}
             onPress={() => {
               setTheme(key as ThemeName);
               setMode('theme');
@@ -584,6 +589,9 @@ const PrayerRoomPicker: React.FC = () => {
         return (
           <Pressable
             key={key}
+            accessibilityRole="radio"
+            accessibilityLabel={`${PRAYER_ROOM_LABELS[key]} wallpaper`}
+            accessibilityState={{ checked: active }}
             onPress={() => {
               setRoom(key);
               setMode('room');
@@ -651,6 +659,9 @@ const AppIconPicker: React.FC = () => {
         return (
           <Pressable
             key={key}
+            accessibilityRole="radio"
+            accessibilityLabel={`${label} app icon`}
+            accessibilityState={{ checked: isActive, busy: isPending, disabled: pending !== null }}
             onPress={() => onSelect(key)}
             disabled={pending !== null}
             style={[
@@ -700,7 +711,7 @@ export default function CustomizationScreen() {
 
         <View style={styles.titleRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>
+            <Text accessibilityRole="header" style={styles.title}>
               Make it{'\n'}
               <Text style={styles.titleItalic}>yours</Text>
             </Text>

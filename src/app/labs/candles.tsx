@@ -409,7 +409,7 @@ function LightSheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close" style={styles.backdrop} onPress={onClose} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Close" style={styles.backdrop} onPress={onClose} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.sheetWrap} pointerEvents="box-none">
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 18 }]}>
           <View style={styles.grabber} />
@@ -435,7 +435,8 @@ function LightSheet({
             value={note}
             onChangeText={setNote}
             maxLength={80}
-            placeholder="A few words, if you like"
+            accessibilityLabel="A few words, if you like"
+                    placeholder="A few words, if you like"
             placeholderTextColor="rgba(246,235,214,0.38)"
             style={styles.note}
           />

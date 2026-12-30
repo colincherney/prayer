@@ -377,7 +377,7 @@ function EntryDetail({
             <Text style={[styles.detailBadgeText, { color: THEME.ink }]}>{entryTheme.label}</Text>
           </View>
 
-          <Text style={[styles.detailTitle, { color: THEME.ink }]}>
+          <Text accessibilityRole="header" style={[styles.detailTitle, { color: THEME.ink }]}>
             {entry.title}
             {!simple && <Text style={{ color: THEME.accent }}>.</Text>}
           </Text>
@@ -633,7 +633,7 @@ function VersePicker({ version, onConfirm, onClose }: {
         <Pressable onPress={onClose} accessibilityRole="button" style={styles.textBtn}>
           <Text style={[styles.vpCancel, { color: THEME.inkSoft }]}>Cancel</Text>
         </Pressable>
-        <Text style={[styles.vpTitle, { color: THEME.ink }]}>Pick a verse</Text>
+        <Text accessibilityRole="header" style={[styles.vpTitle, { color: THEME.ink }]}>Pick a verse</Text>
         <Pressable
           onPress={() => verseRef && previewText && onConfirm(verseRef, previewText)}
           disabled={!verseRef || !previewText}
@@ -738,7 +738,7 @@ function NewEntryComposer({
           <Pressable onPress={() => { Keyboard.dismiss(); onClose(); }} accessibilityRole="button" style={styles.textBtn}>
             <Text style={[styles.composerCancel, { color: THEME.inkSoft }]}>Cancel</Text>
           </Pressable>
-          <Text style={[styles.composerTitle, { color: THEME.ink }]}>{isEdit ? 'Edit entry' : 'New entry'}</Text>
+          <Text accessibilityRole="header" style={[styles.composerTitle, { color: THEME.ink }]}>{isEdit ? 'Edit entry' : 'New entry'}</Text>
           <PressScale
             onPress={() => { if (canSave) onSave({ title, body, theme, verseRef }, editEntry?.id); }}
             disabled={!canSave}
@@ -964,6 +964,10 @@ function CalendarView({
                 <Pressable
                   key={di}
                   style={styles.calCell}
+                  accessible={!!info || isToday}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${CAL_MONTHS[calMonth.month]} ${day}${isToday ? ', today' : ''}${info ? `. You wrote about ${[...new Set(info.themes)].map(id => ENTRY_THEMES.find(t => t.id === id)?.label.toLowerCase() ?? 'life').join(', ')}` : '. Nothing written'}`}
+                  accessibilityState={{ selected: isSelected, disabled: !info }}
                   onPress={() => info ? onDayPress(isSelected ? null : dateKey) : null}
                   disabled={!info}>
                   <View style={[
@@ -1199,7 +1203,7 @@ export default function BiographyScreen() {
         ) : <>
         {/* Title */}
         <View style={styles.titleBlock}>
-          <Text style={[styles.heroTitle, { color: THEME.ink }]}>
+          <Text accessibilityRole="header" style={[styles.heroTitle, { color: THEME.ink }]}>
             My <Text style={{ color: THEME.accent }}>Biography</Text>
           </Text>
           <Text style={[styles.heroSubtitle, { color: THEME.inkSoft }]}>
@@ -1221,7 +1225,7 @@ export default function BiographyScreen() {
 
         {/* Journal section */}
         <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: THEME.ink }]}>Your journal</Text>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: THEME.ink }]}>Your journal</Text>
           <Text style={[styles.sectionCount, { color: THEME.inkSoft }]}>
             {allEntries.length} {allEntries.length === 1 ? 'entry' : 'entries'}
           </Text>

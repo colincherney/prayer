@@ -41,6 +41,7 @@ import {
   arrangeNook,
   moveItemToSpot,
   moveItemFreely,
+  placementForItem,
   setNookPlacementMode,
   spotsForItem,
   ROWS,
@@ -90,6 +91,13 @@ const DECOR_SECTIONS: { spot: DecorSpotId; label: string }[] = [
   { spot: 'overhead', label: 'Above' },
   { spot: 'atmosphere', label: 'Light' },
 ];
+/** One tap of a move button, in the nook's own 342 x 440 units. */
+const NUDGES = [
+  { label: 'Left', dx: -12, dy: 0 },
+  { label: 'Right', dx: 12, dy: 0 },
+  { label: 'Up', dx: 0, dy: -12 },
+  { label: 'Down', dx: 0, dy: 12 },
+] as const;
 const PLACEMENT_MODES: { id: NookPlacementMode; label: string }[] = [
   { id: 'snap', label: 'Snap' },
   { id: 'free', label: 'Free move' },
@@ -267,6 +275,11 @@ export function NookDecorator({ nook, owned, stats, lighting, petId, petName, st
     setSelected({ kind: 'item', id });
     commit(current => moveItemFreely(current, id, position));
   }, [commit, claimTap]);
+  /** The same move as a drag, in small steps, for anyone who can't hold and drag. */
+  const nudge = (id: string, dx: number, dy: number) => {
+    const at = placementForItem(draft, id);
+    onMoveItemFreely(id, { x: at.x + dx, y: at.y + dy });
+  };
   const undo = () => {
     setSelected(null);
     setHistory(current => {
@@ -531,6 +544,16 @@ export function NookDecorator({ nook, owned, stats, lighting, petId, petName, st
                   ))}
                 </View>
               ) : null}
+              {freeMove && selectedPlaced ? (
+                <View style={styles.spotChoices}>
+                  {NUDGES.map(n => (
+                    <Press key={n.label} disabled={busy} accessibilityLabel={`Move ${selectedItem!.name} ${n.label.toLowerCase()}`}
+                      onPress={() => nudge(selectedItem!.id, n.dx, n.dy)} style={styles.spotChoice}>
+                      <Text style={styles.panelButtonText}>{n.label}</Text>
+                    </Press>
+                  ))}
+                </View>
+              ) : null}
               <View style={styles.panelActions}>
                 {!selectedOwned ? (
                   <Press onPress={selectedItem?.earned ? () => dismiss(() => onBrowse('/quests')) : goStore} accessibilityRole="link" style={styles.panelStore}>
@@ -572,7 +595,7 @@ export function NookDecorator({ nook, owned, stats, lighting, petId, petName, st
 
           {menuOpen ? (
             <>
-              <Pressable accessibilityLabel="Close menu" onPress={() => setMenuOpen(false)} style={StyleSheet.absoluteFill} />
+              <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={() => setMenuOpen(false)} style={StyleSheet.absoluteFill} />
               <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(140)} style={[styles.menu, { top: barTop + 50 }]}>
                 <Press onPress={goStore} accessibilityRole="link" style={styles.menuRow}>
                   <BagIcon />

@@ -53,6 +53,7 @@ import {
 import { refreshPrayerStreakActivity } from '@/lib/prayerStreakActivity';
 import { refreshPrayerStreakWidget } from '@/lib/prayerStreakWidget';
 import { happyMoment } from '@/lib/review';
+import { say, useSay } from '@/lib/say';
 import { supabase } from '@/lib/supabase';
 import { refreshAllEvents } from '@/lib/winterEvent';
 import { PageLoader } from '@/components/saint/PageLoader';
@@ -300,6 +301,7 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
   const [note, setNote] = useState('');
   const [noteSending, setNoteSending] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
+  useSay(noteError);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
 
   // Animations
@@ -564,6 +566,7 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
       action: 'prayed',
     });
     if (!error) {
+      say(simple ? 'Prayer recorded.' : 'Your candle is lit.');
       refreshPrayerStreakActivity(session.user.id);
       refreshPrayerStreakWidget(session.user.id);
       refreshAllEvents(true).catch(() => {});
@@ -575,6 +578,7 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
       authHaptic('error');
       praying.current.delete(req.id);
       setPrayerErrorId(req.id);
+      say('Couldn’t record your prayer. Try again.');
       setPrayedIds(prev => {
         const next = new Set(prev);
         next.delete(req.id);
@@ -632,6 +636,7 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
       return next;
     });
     setNoteOpen(false);
+    say('Your encouragement was delivered.');
   };
 
   const total = requests.length;
@@ -683,7 +688,7 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
           </View>
         ) : !req ? (
           <View style={styles.centerFill}>
-            <Text style={styles.emptyTitle}>
+            <Text accessibilityRole="header" style={styles.emptyTitle}>
               {feedError
                 ? 'Couldn’t load prayers'
                 : mode === 'history'
@@ -759,7 +764,7 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
         <View style={styles.actions}>
           {!lit ? (
             <>
-              {simple && prayerErrorId === req.id && <Text accessibilityRole="alert" style={styles.simpleError}>Couldn’t record your prayer. Try again.</Text>}
+              {prayerErrorId === req.id && <Text accessibilityRole="alert" style={styles.simpleError}>Couldn’t record your prayer. Try again.</Text>}
               <PressScale haptic={null} scaleTo={0.96} accessibilityRole="button" onPress={onPray} style={[styles.lightBtn, simple && styles.simpleButton]}>
                 {!simple && <View style={styles.lightBtnDot} />}
                 <Text style={simple ? [styles.simpleButtonText, { color: THEME.accentInk }] : styles.lightBtnText}>
@@ -781,7 +786,7 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
                 </View>
               )}
               {!noteOpen && (
-                <Pressable onPress={() => { setNoteError(null); setNoteOpen(true); }} style={styles.noteCta}>
+                <Pressable accessibilityRole="button" onPress={() => { setNoteError(null); setNoteOpen(true); }} style={styles.noteCta}>
                   <HeartIcon size={13} color={NIGHT.inkSoft} />
                   <Text style={styles.noteCtaText}>
                     {noteSent ? 'Send another encouragement' : 'Send anonymous encouragement'}
@@ -799,6 +804,7 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
                     <Text style={styles.notePrayerText}>&ldquo;{req.text}&rdquo;</Text>
                   </ScrollView>
                   <TextInput
+                    accessibilityLabel="A short word of hope. It is sent without your name."
                     value={note}
                     onChangeText={setNote}
                     placeholder="A short word of hope, anonymously…"
@@ -810,10 +816,13 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
                     autoFocus
                   />
                   <View style={styles.noteFooter}>
-                    <Pressable onPress={() => { setNoteOpen(false); setNoteError(null); }} hitSlop={8} disabled={noteSending}>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Cancel" onPress={() => { setNoteOpen(false); setNoteError(null); }} hitSlop={8} disabled={noteSending}>
                       <Text style={styles.noteCounter}>Cancel · {note.length}/{NOTE_MAX}</Text>
                     </Pressable>
                     <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={noteSending ? 'Sending' : 'Send anonymously'}
+                      accessibilityState={{ disabled: !note.trim() || noteSending, busy: noteSending }}
                       onPress={onSendNote}
                       disabled={!note.trim() || noteSending}
                       style={[
@@ -837,13 +846,13 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
                     </Pressable>
                   </View>
                   {noteError ? (
-                    <Text style={styles.noteErrorText}>{noteError}</Text>
+                    <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.noteErrorText}>{noteError}</Text>
                   ) : null}
                 </View>
               )}
 
               {!simple && (!isLast ? (
-                <Pressable onPress={onContinue} style={styles.continueBtn}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Carry on to the next" onPress={onContinue} style={styles.continueBtn}>
                   <Text style={styles.continueBtnText}>Carry on to the next →</Text>
                 </Pressable>
               ) : (
@@ -863,6 +872,8 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
                   </Text>
                   {!exhausted && (
                     <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Show 10 more"
                       onPress={onLoadMore}
                       disabled={loadingFeed}
                       style={({ pressed }) => [

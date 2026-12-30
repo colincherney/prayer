@@ -218,7 +218,8 @@ export default function BibleHistoryScreen() {
                 return (
                   <Animated.View key={n.id} entering={enterUp(i)}>
                     <PressScale onPress={() => openAt(n.book, n.chapter)} onLongPress={() => removeNote(n)} haptic="press" scaleTo={0.99}
-                      accessibilityRole="button" accessibilityHint="Opens the chapter. Long press to delete." style={styles.noteCard}>
+                      accessibilityRole="button" accessibilityHint="Opens the chapter" accessibilityActions={[{ name: 'delete', label: 'Delete note' }]}
+                      onAccessibilityAction={e => { if (e.nativeEvent.actionName === 'delete') removeNote(n); }} style={styles.noteCard}>
                       <View style={styles.noteHead}>
                         <PenIcon size={13} color={theme.pillInk} />
                         <Text style={styles.noteRef}>

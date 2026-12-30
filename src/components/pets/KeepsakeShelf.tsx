@@ -66,7 +66,7 @@ function KeepsakePicker({ earned, picks, onToggle, onClose }: {
     .sort((a, b) => RARITIES.indexOf(rarityOf(a)) - RARITIES.indexOf(rarityOf(b)));
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close keepsake picker" style={styles.backdrop} onPress={onClose} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Close keepsake picker" style={styles.backdrop} onPress={onClose} />
       <View style={[styles.sheet, { paddingBottom: insets.bottom + 18 }]} accessibilityViewIsModal>
         <View style={styles.sheetHeading}>
           <Text accessibilityRole="header" style={styles.sheetTitle}>Your shelf</Text>
@@ -189,7 +189,7 @@ export function KeepsakeShelf({ trinkets, onOpen }: Props) {
       <View style={styles.heading}>
         <Text accessibilityRole="header" style={styles.title}>Keepsakes</Text>
         <View style={styles.headingActions}>
-          <Pressable onPress={() => setPicking(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Choose which keepsakes to show">
+          <Pressable onPress={() => setPicking(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Edit. Choose which keepsakes to show">
             <Text style={styles.editText}>Edit</Text>
           </Pressable>
           <Pressable onPress={onOpen} hitSlop={10} accessibilityRole="link"

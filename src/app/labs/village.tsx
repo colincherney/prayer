@@ -300,7 +300,8 @@ export default function Lane() {
               onChangeText={onCode}
               autoCapitalize="characters"
               autoCorrect={false}
-              placeholder="K7DM3P"
+              accessibilityLabel="Village code"
+                    placeholder="K7DM3P"
               placeholderTextColor="rgba(60,40,10,0.35)"
               style={styles.plateInput}
               returnKeyType="go"

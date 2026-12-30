@@ -109,12 +109,12 @@ export default function TrinketsScreen() {
   const header = (
     <>
       <View style={styles.brandRow}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Back">
+        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Back">
           <BackIcon size={15} color={THEME.ink} />
         </Pressable>
       </View>
       <View style={styles.intro}>
-        <Text style={styles.title}>
+        <Text accessibilityRole="header" style={styles.title}>
           Nook <Text style={styles.titleItalic}>trinkets</Text>
         </Text>
         <Text style={styles.subtitle}>

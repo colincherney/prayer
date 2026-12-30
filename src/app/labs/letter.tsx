@@ -292,7 +292,7 @@ export default function LetterShare() {
         <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 26, justifyContent: 'center' }}>
           <Animated.View entering={FadeIn.duration(500)} style={{ alignItems: 'center' }}>
             <ScreenPet size={110} hop={1} watching interactive />
-            <Text style={[styles.sentTitle, { color: theme.ink }]}>Sent.</Text>
+            <Text accessibilityRole="header" style={[styles.sentTitle, { color: theme.ink }]}>Sent.</Text>
             <Text style={[styles.sentBody, { color: theme.inkSoft }]}>
               {toGod
                 ? 'Sealed and offered up. It stays between you and God.'
@@ -304,7 +304,7 @@ export default function LetterShare() {
           </Animated.View>
           {sensitive === 'self-harm' ? (
             <View style={[styles.crisis, { backgroundColor: theme.surface, borderColor: theme.line }]}>
-              <Text style={[styles.crisisTitle, { color: theme.ink }]}>You are not alone.</Text>
+              <Text accessibilityRole="header" style={[styles.crisisTitle, { color: theme.ink }]}>You are not alone.</Text>
               <Text style={[styles.sentBody, { color: theme.inkSoft, textAlign: 'left' }]}>
                 What you wrote sounds heavy. If you want to talk to someone right now, you don{'’'}t have to wait.
               </Text>

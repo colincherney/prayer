@@ -66,6 +66,7 @@ async function open({ os = 'ios', version = '26.1', ask }) {
     '@/components/saint/theme': { FONTS: {}, useTheme: () => ({ theme: {} }), useThemedStyles: make => make({}) },
     '@/lib/auth': { useAuth: () => ({ session: null }) },
     '@/lib/legal': legal,
+    '@/lib/say': { say() {}, useSay() {} },
     '@/lib/supabase': supabase,
   });
   const element = api.createElement(LegalGate);

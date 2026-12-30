@@ -423,12 +423,12 @@ function MeContent() {
               <KeepsakeShelf trinkets={trinkets} onOpen={() => router.push(trinketsRoute())} />
               <View style={styles.actions}>
                 <NookButton onPress={() => setDecorating(true)} disabled={!ownedLoaded}
-                  accessibilityLabel="Decorate your Prayer Nook" style={[styles.action, actionSizing, styles.primaryAction]}>
+                  accessibilityLabel="Make it yours. Decorate your Prayer Nook" style={[styles.action, actionSizing, styles.primaryAction]}>
                   <SparkleIcon size={17} color={theme.accent} />
                   <Text style={styles.primaryActionText}>Make it yours</Text>
                 </NookButton>
                 <NookButton onPress={() => router.push('/customization')} accessibilityRole="link"
-                  accessibilityLabel="Open customizations" style={[styles.action, actionSizing]}>
+                  accessibilityLabel="Customizations" style={[styles.action, actionSizing]}>
                   <Text style={styles.actionText}>Customizations</Text>
                 </NookButton>
               </View>
@@ -438,7 +438,7 @@ function MeContent() {
       </ScrollView>
 
       <Modal visible={settingsOpen} transparent animationType="slide" onRequestClose={() => setSettingsOpen(false)}>
-        <Pressable accessibilityLabel="Close settings" style={styles.backdrop} onPress={() => setSettingsOpen(false)} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Close settings" style={styles.backdrop} onPress={() => setSettingsOpen(false)} />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 18 }]} accessibilityViewIsModal>
           <View style={styles.grabber} />
           <View style={styles.sheetHeading}>

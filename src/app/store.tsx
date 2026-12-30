@@ -245,12 +245,12 @@ export default function StoreScreen() {
       <StatusBar barStyle="dark-content" />
       <ScrollView contentContainerStyle={{ paddingBottom: 60 }} showsVerticalScrollIndicator={false}>
         <View style={styles.topRow}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Back">
+          <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backBtn} accessibilityLabel="Back">
             <BackIcon size={15} color={THEME.ink} />
           </Pressable>
         </View>
         <View style={{ paddingHorizontal: 22 }}>
-          <Text style={styles.title}>
+          <Text accessibilityRole="header" style={styles.title}>
             Nook <Text style={styles.titleItalic}>store</Text>
           </Text>
           <Text style={styles.subtitle}>
@@ -312,10 +312,10 @@ export default function StoreScreen() {
           <Text accessibilityRole="alert" style={[styles.accountNote, { marginHorizontal: 22, marginTop: 10 }]}>{priceError}</Text>
         ) : null}
 
-        <Text style={styles.section}>SCENES</Text>
+        <Text accessibilityRole="header" style={styles.section}>SCENES</Text>
         <View style={styles.list}>{scenes.map(renderRow)}</View>
 
-        <Text style={styles.section}>DECOR</Text>
+        <Text accessibilityRole="header" style={styles.section}>DECOR</Text>
         <View style={styles.list}>{items.map(renderRow)}</View>
 
         <View style={{ alignItems: 'center', marginTop: 24 }}>

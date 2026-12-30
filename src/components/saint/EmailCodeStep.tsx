@@ -23,6 +23,7 @@ import { useAuthTheme } from '@/components/saint/authAppearance';
 import { authHaptic } from '@/components/saint/authHaptics';
 import { FONTS, THEME } from '@/components/saint/theme';
 import { type EmailCodeKind, emailCooldown, REMEMBER_DAYS, useAuth } from '@/lib/auth';
+import { useSay } from '@/lib/say';
 
 // Must match "Email OTP Length" in Supabase (Authentication → Sign In / Providers → Email). This project sends 8.
 export const CODE_LENGTH = 8;
@@ -59,6 +60,7 @@ export function EmailCodeStep({
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useSay(error);
   const [note, setNote] = useState<string | null>(null);
   const [wait, setWait] = useState(RESEND_WAIT_S);
   const canRemember = !verify && kind === 'email';
@@ -181,7 +183,7 @@ export function EmailCodeStep({
             <View style={styles.icon}>
               <ShieldIcon size={24} color={THEME.pillInk} />
             </View>
-            <Text style={styles.title}>
+            <Text accessibilityRole="header" style={styles.title}>
               Check your <Text style={styles.titleItalic}>inbox</Text>.
             </Text>
             <View style={{ marginTop: 12 }}>
@@ -200,6 +202,7 @@ export function EmailCodeStep({
             <Text style={styles.label}>Code</Text>
             <View style={[styles.inputWrap, styles.inputWrapFocused]}>
               <TextInput
+                accessibilityLabel="Code from your email"
                 value={code}
                 onChangeText={t => setCode(t.replace(/\D/g, '').slice(0, MAX_CODE))}
                 onSubmitEditing={onSubmit}
@@ -214,12 +217,12 @@ export function EmailCodeStep({
               />
             </View>
 
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
-            {note ? <Text style={styles.noteText}>{note}</Text> : null}
+            {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.errorText}>{error}</Text> : null}
+            {note ? <Text accessibilityLiveRegion="polite" style={styles.noteText}>{note}</Text> : null}
 
             {rememberOption}
 
-            <Pressable onPress={onResend} disabled={wait > 0} hitSlop={8}>
+            <Pressable accessibilityRole="button" onPress={onResend} disabled={wait > 0} hitSlop={8}>
               <Text style={[styles.resend, wait > 0 && { opacity: 0.5 }]}>
                 {resendLabel}
               </Text>

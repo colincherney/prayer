@@ -228,7 +228,7 @@ export default function PrayerGarden() {
       </ScrollView>
 
       <Modal visible={!!open} transparent animationType="slide" onRequestClose={() => setOpen(null)}>
-        <Pressable accessibilityLabel="Close" style={styles.backdrop} onPress={() => setOpen(null)} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" style={styles.backdrop} onPress={() => setOpen(null)} />
         {open ? (
           <View style={[styles.sheet, { paddingBottom: insets.bottom + 18 }]}>
             <View style={styles.grabber} />

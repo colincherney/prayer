@@ -197,7 +197,7 @@ const callScript = (fn: PageCall, args: unknown[]) => `window.${fn}&&window.${fn
 function Notice({ body, action, onAction }: { body: string; action?: string; onAction?: () => void }) {
   return (
     <View style={styles.notice}>
-      <Text style={styles.noticeTitle}>The Long Way Home</Text>
+      <Text accessibilityRole="header" style={styles.noticeTitle}>The Long Way Home</Text>
       <Text style={styles.noticeBody}>{body}</Text>
       {action && onAction ? (
         <Pressable

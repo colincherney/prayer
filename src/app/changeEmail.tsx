@@ -20,6 +20,7 @@ import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/them
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
+import { useSay } from '@/lib/say';
 
 type Step = 'form' | 'newCode' | 'currentCode' | 'done';
 
@@ -37,6 +38,7 @@ export default function ChangeEmailScreen() {
   const [step, setStep] = useState<Step>('form');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useSay(error);
 
   if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: THEME.bg }} />;
 
@@ -108,25 +110,25 @@ export default function ChangeEmailScreen() {
       <StatusBar barStyle="dark-content" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8} accessibilityLabel="Back">
+          <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backBtn} hitSlop={8} accessibilityLabel="Back">
             <BackIcon size={16} color={THEME.ink} />
           </Pressable>
 
           {step === 'done' ? (
             <>
-              <Text style={styles.title}>
+              <Text accessibilityRole="header" style={styles.title}>
                 Email <Text style={styles.titleItalic}>updated</Text>.
               </Text>
               <Text style={styles.body}>
                 You&apos;ll sign in with {session?.user?.email ?? newEmail} from now on. Everything else stays the same.
               </Text>
-              <Pressable onPress={() => router.back()} style={styles.primary}>
+              <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.primary}>
                 <Text style={styles.primaryText}>Done</Text>
               </Pressable>
             </>
           ) : (
             <>
-              <Text style={styles.title}>
+              <Text accessibilityRole="header" style={styles.title}>
                 Change your <Text style={styles.titleItalic}>email</Text>.
               </Text>
               <Text style={styles.body}>
@@ -140,7 +142,8 @@ export default function ChangeEmailScreen() {
                   value={email}
                   onChangeText={setEmail}
                   onSubmitEditing={onSubmit}
-                  placeholder="you@example.com"
+                  accessibilityLabel="New email address"
+                    placeholder="you@example.com"
                   placeholderTextColor={THEME.muted}
                   autoCapitalize="none"
                   autoComplete="email"

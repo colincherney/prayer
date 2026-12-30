@@ -117,7 +117,7 @@ export default function CurioCabinet() {
       />
 
       <Modal visible={!!held} transparent animationType="fade" onRequestClose={() => setHeld(null)}>
-        <Pressable accessibilityLabel="Put it back" style={styles.scrim} onPress={() => setHeld(null)} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Put it back" style={styles.scrim} onPress={() => setHeld(null)} />
         {held && info ? (
           <View style={styles.inspect} pointerEvents="box-none">
             <Animated.View entering={ZoomIn.springify().damping(14)} style={styles.inHand}>

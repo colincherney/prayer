@@ -53,6 +53,7 @@ import {
 import { BIBLE_VERSIONS, bibleVersionName, useBibleVersion } from '@/lib/bibleVersion';
 import { XP } from '@/lib/pet';
 import { PageLoader } from './PageLoader';
+import { say } from '@/lib/say';
 
 type Props = {
   references: readonly string[];
@@ -180,6 +181,7 @@ export function BiblePassageReader({ references, onClose, backLabel = 'Back to Q
   const flash = (text: string) => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
     setToast(prev => ({ id: (prev?.id ?? 0) + 1, text }));
+    if (Platform.OS === 'ios') say(text);
     toastTimer.current = setTimeout(() => setToast(null), 2200);
   };
 
@@ -551,12 +553,16 @@ export function BiblePassageReader({ references, onClose, backLabel = 'Back to Q
                 {notes.length === 0 ? (
                   <Text style={styles.emptyNotes}>No notes on this chapter yet. Only you can see them.</Text>
                 ) : notes.map(n => (
-                  <Pressable key={n.id} onLongPress={() => removeNote(n)} accessibilityHint="Long press to delete" style={styles.noteCard}>
+                  <Pressable key={n.id} accessible={false} onLongPress={() => removeNote(n)} style={styles.noteCard}>
                     <Text style={styles.noteMeta}>
                       {n.verse ? `Verse ${n.verse} · ` : ''}
                       {new Date(n.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                     </Text>
                     <Text style={styles.noteBody}>{n.body}</Text>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Delete this note: ${n.body.slice(0, 40)}`} onPress={() => removeNote(n)}
+                      hitSlop={6} style={styles.noteDelete}>
+                      <Text style={styles.noteDeleteText}>Delete</Text>
+                    </Pressable>
                   </Pressable>
                 ))}
               </ScrollView>
@@ -669,5 +675,7 @@ const makeStyles = (theme: Theme) => {
     noteCard: { padding: 14, borderRadius: 16, backgroundColor: theme.bg, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.line },
     noteMeta: { fontFamily: FONTS.bodySemi, fontSize: 12, color: theme.inkSoft, marginBottom: 4 },
     noteBody: { fontFamily: FONTS.display, fontSize: 16, lineHeight: 23, color: theme.ink },
+    noteDelete: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
+    noteDeleteText: { fontFamily: FONTS.bodySemi, fontSize: 12, color: theme.inkSoft, textDecorationLine: 'underline' },
   });
 };

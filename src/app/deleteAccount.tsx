@@ -10,6 +10,7 @@ import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/them
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { forgetPhone, useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
+import { useSay } from '@/lib/say';
 
 /** Calls the delete-account function, turning its error replies into readable text. */
 async function deleteOnServer(code?: string): Promise<{ error: string | null }> {
@@ -41,6 +42,7 @@ export default function DeleteAccountScreen() {
   const [step, setStep] = useState<'confirm' | 'code'>('confirm');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useSay(error);
 
   if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: THEME.bg }} />;
 
@@ -87,11 +89,11 @@ export default function DeleteAccountScreen() {
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <StatusBar barStyle="dark-content" />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8} accessibilityLabel="Back">
+        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backBtn} hitSlop={8} accessibilityLabel="Back">
           <BackIcon size={16} color={THEME.ink} />
         </Pressable>
 
-        <Text style={styles.title}>
+        <Text accessibilityRole="header" style={styles.title}>
           Delete your <Text style={styles.titleItalic}>account</Text>?
         </Text>
         <Text style={styles.body}>
@@ -119,7 +121,7 @@ export default function DeleteAccountScreen() {
             <Text style={styles.dangerText}>{needsCode ? 'Email me a code' : 'Delete my account'}</Text>
           )}
         </Pressable>
-        <Pressable onPress={() => router.back()} style={styles.cancel} hitSlop={8}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.cancel} hitSlop={8}>
           <Text style={styles.cancelText}>Keep my account</Text>
         </Pressable>
       </ScrollView>

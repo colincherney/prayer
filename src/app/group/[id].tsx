@@ -51,6 +51,7 @@ import { refreshAllEvents } from '@/lib/winterEvent';
 import { PageLoader } from '@/components/saint/PageLoader';
 import { ReportSheet } from '@/components/saint/ReportSheet';
 import { isReportedContentHidden, type ReportTarget } from '@/lib/safety';
+import { useSay } from '@/lib/say';
 
 type GroupInfo = {
   id: string;
@@ -101,6 +102,7 @@ export default function GroupScreen() {
   const [prayers, setPrayers] = useState<GroupPrayer[]>(saved?.prayers ?? []);
   const [loading, setLoading] = useState(!saved);
   const [error, setError] = useState<string | null>(null);
+  useSay(error);
 
   // The hearth: everyone else's companions (no names), the group's decor, and the flare when someone shares.
   const { width: screenW } = useWindowDimensions();
@@ -117,6 +119,7 @@ export default function GroupScreen() {
   const [note, setNote] = useState('');
   const [noteSending, setNoteSending] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
+  useSay(noteError);
   const [notesSent, setNotesSent] = useState<Set<string>>(new Set());
   const [tab, setTab] = useState<'circle' | 'yours'>('circle');
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
@@ -124,6 +127,7 @@ export default function GroupScreen() {
   const flareAfterShare = useRef<number | null>(null);
   const [joiningHere, setJoiningHere] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
+  useSay(joinError);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
@@ -479,7 +483,7 @@ export default function GroupScreen() {
         </View>
       ) : !group ? (
         <View style={styles.centerFill}>
-          <Text style={styles.emptyTitle}>Couldn&apos;t open this group</Text>
+          <Text accessibilityRole="header" style={styles.emptyTitle}>Couldn&apos;t open this group</Text>
           <Text style={styles.emptyBody}>{error}</Text>
           <PrimaryButton
             label="Go back"
@@ -519,7 +523,7 @@ export default function GroupScreen() {
           </View>
 
           <View style={styles.titleBlock}>
-            <Text style={styles.title}>{group.name}</Text>
+            <Text accessibilityRole="header" style={styles.title}>{group.name}</Text>
             <View style={styles.metaLine}>
               {group.is_public ? (
                 <FlameIcon size={13} color={THEME.muted} />
@@ -669,7 +673,8 @@ export default function GroupScreen() {
                           <TextInput
                             value={note}
                             onChangeText={setNote}
-                            placeholder="A short word of hope, anonymously…"
+                            accessibilityLabel="A short word of hope. It is sent without your name."
+                    placeholder="A short word of hope, anonymously…"
                             placeholderTextColor={THEME.muted}
                             selectionColor={THEME.accent}
                             multiline

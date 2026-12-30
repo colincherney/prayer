@@ -73,7 +73,7 @@ export const W: Palette = {
   cream: '#FBF4E6',
   ice: '#BFE6FF',
   muted: 'rgba(251,244,230,0.66)',
-  faint: 'rgba(251,244,230,0.38)',
+  faint: 'rgba(251,244,230,0.58)',
   line: 'rgba(251,244,230,0.10)',
   track: 'rgba(251,244,230,0.12)',
 };
@@ -90,7 +90,7 @@ export const SWAMP_PALETTE: Palette = {
   cream: '#FBF4E6',
   ice: '#FFE2B8',
   muted: 'rgba(251,244,230,0.66)',
-  faint: 'rgba(251,244,230,0.38)',
+  faint: 'rgba(251,244,230,0.58)',
   line: 'rgba(251,244,230,0.10)',
   track: 'rgba(251,244,230,0.12)',
 };
@@ -106,8 +106,8 @@ export const BELOVED_PALETTE: Palette = {
   teal: '#E8879B',
   cream: '#4A2232',
   ice: '#B14B66',
-  muted: 'rgba(74,34,50,0.62)',
-  faint: 'rgba(74,34,50,0.36)',
+  muted: 'rgba(74,34,50,0.74)',
+  faint: 'rgba(74,34,50,0.68)',
   line: 'rgba(74,34,50,0.08)',
   track: 'rgba(194,84,111,0.14)',
   light: true,
@@ -125,7 +125,7 @@ export const SWORD_PALETTE: Palette = {
   cream: '#E6F8FF',
   ice: '#BFEAF6',
   muted: 'rgba(230,248,255,0.66)',
-  faint: 'rgba(230,248,255,0.38)',
+  faint: 'rgba(230,248,255,0.6)',
   line: 'rgba(230,248,255,0.10)',
   track: 'rgba(230,248,255,0.12)',
 };
