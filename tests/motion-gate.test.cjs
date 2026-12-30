@@ -12,6 +12,8 @@ const SRC = path.join(__dirname, '..', 'src');
 /** Loads anim.ts with stand-ins, with the focus, Reduce Motion and app state set by hand. */
 function load(start = 'active') {
   const world = { now: 1000, focused: true, reduce: false, frame: null, active: null, app: null, listeners: 0, changes: 0 };
+  const appState = { currentState: start, addEventListener: (_event, fn) => { world.listeners++; world.app = fn; return { remove() {} }; } };
+  world.appState = appState;
   const mutable = v => ({ get: () => v, set: n => { v = n; } });
   const mocks = {
     'expo-router': { useIsFocused: () => world.focused },
@@ -25,7 +27,7 @@ function load(start = 'active') {
       },
     },
     'react-native': {
-      AppState: { currentState: start, addEventListener: (_event, fn) => { world.listeners++; world.app = fn; return { remove() {} }; } },
+      AppState: appState,
     },
     'react-native-reanimated': {
       makeMutable: mutable,
@@ -75,6 +77,12 @@ test('putting the app away stops everything, and a system sheet over it does not
 test('an app started in the background (by a notification) starts out still', () => {
   const { anim } = load('background');
   assert.strictEqual(anim.useMotionEnabled(true), false);
+});
+
+test('an iPhone that says background while the app is still opening does not leave everything frozen', () => {
+  const { anim, world } = load('background');
+  world.appState.currentState = 'active'; // before anything on screen asked, so no change is announced to it
+  assert.strictEqual(anim.useMotionEnabled(true), true);
 });
 
 test('a full-screen moment stops what is behind it, whatever the app state does meanwhile', () => {

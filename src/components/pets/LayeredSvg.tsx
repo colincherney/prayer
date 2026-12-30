@@ -168,8 +168,9 @@ function Moving({ layer, ...frame }: Frame & { layer: Extract<Layer, { kind: 'mo
       ],
     };
   });
+  // Numbers, not text: rounding can leave an origin of 1.4e-14, which React Native misreads in a string and crashes on.
   return (
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, OWN_LAYER, { transformOrigin: `${origin[0]}px ${origin[1]}px` }, style]}>
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, OWN_LAYER, { transformOrigin: [origin[0], origin[1], 0] }, style]}>
       <Layers list={layer.layers} {...frame} />
     </Animated.View>
   );
