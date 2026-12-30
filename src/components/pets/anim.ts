@@ -78,6 +78,8 @@ const pauseListeners = new Set<() => void>();
 function subscribePause(fn: () => void) {
   if (!watchingApp) {
     watchingApp = true;
+    // Asked again: an iPhone can say 'background' while the app opens, and be active before anyone listens here.
+    appAway = AppState.currentState === 'background';
     AppState.addEventListener('change', state => {
       const away = state === 'background';
       if (away === appAway) return;

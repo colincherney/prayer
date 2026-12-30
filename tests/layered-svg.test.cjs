@@ -255,3 +255,15 @@ test('no art component the splitter calls has a hook in it, hidden or not', () =
   }
   assert.deepStrictEqual(wrong, []);
 });
+
+test('a pivot goes to React Native as numbers: written as text, a rounding leftover like 1.4e-14 crashes the app', () => {
+  // The pets' own frame, at every width a phone might give it: some pivots that should be 0 come out as dust.
+  const dusty = [];
+  for (let w = 100; w <= 400; w += 0.25) {
+    const [x, y] = S.point(S.viewBoxMatrix('0 0 240 260', w, (w * 260) / 240, false), 0, 0);
+    if (/e-/.test(`${x} ${y}`)) dusty.push(w);
+  }
+  assert.ok(dusty.length > 0, 'the leftovers this guards against do happen');
+  const code = fs.readFileSync(path.join(SRC, 'components', 'pets', 'LayeredSvg.tsx'), 'utf8');
+  assert.deepStrictEqual([...code.matchAll(/transformOrigin: (.+?) \}/g)].map(m => m[1]), ['[origin[0], origin[1], 0]']);
+});
