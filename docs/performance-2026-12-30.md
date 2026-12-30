@@ -64,6 +64,9 @@ that row to matter much less there.
   the only differences are the soft edge pixels of shapes. At most 96 pixels in a 390 by 844 picture were clearly different.
 - Moving tabs were compared by eye. The timing of a loop differs from run to run, so pixels can't be compared there.
 
+The redrawn lying-down pets were merged afterwards and cut up the same way: 24 pets, 3 stages, awake, asleep and
+looking up. Only soft edge pixels differ from the uncut drawings. The table above was measured before that merge.
+
 ## How it was measured
 
 Both versions were built with `npx expo export --platform web`, served locally, and opened in the same headless Chrome
@@ -79,7 +82,6 @@ The three runs were followed by a one-line fix to layer keys; one more run of th
 
 - The monthly companions' last stage, and the pilgrim guide on Quests, are still repainted whole. The first has a
   fading mask over moving parts, and cutting it would change its soft edge.
-- The lying-down pets (`LyingPets.tsx`) still use a plain `<Svg>`. They were being redrawn in another branch.
 - The story game's own animations while it is on screen.
 - Low Power Mode can't be read without adding a package (`expo-battery`).
 - Every screen's code is loaded when the app starts on a phone. Loading it later needs a build setting and testing on
