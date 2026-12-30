@@ -1,13 +1,19 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
-import Svg, { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
+import { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
+
+import { useBelovedForm } from '@/lib/belovedForm';
 
 import { Fx, PetMotion, SoftGlow as Glow, TwinkleStar } from './Fx';
+import { LayeredSvg } from './LayeredSvg';
 import { BelovedLying, DonkeyLying, FrostLying, GladiLying, TurkeyLying, VesperLying } from './lyingEvent';
 import { DogLying, GoatLying, HorseLying, LoongLying, MonkeyLying, OxLying, PigLying, RabbitLying, RatLying, RoosterLying, SnakeLying, TigerLying } from './lyingMonthly';
 import { CHEEK, Eyes, INK, LieEyes, LieProps, Pillow } from './lyingParts';
 import { getLook, LookEars, LookSnout, LookTail } from './petLooks';
 import { PipStage } from './PipLamb';
 import type { PetId } from './registry';
+import { markArt } from './svgSplit';
 
 // Every companion lying down: on the Pray Now button, along the top of the "Your groups" card, on the hearth rug.
 // Drawn on a 170x100 artboard, head on the left and tail on the right, resting on y=96 (from design/PrayNow.dc.html).
@@ -647,15 +653,18 @@ const LABELS: Record<LieEyes, string> = { sleep: 'asleep', open: 'lying down', u
 
 /** A companion lying down. `size` is the width in dp. Stage 1 is drawn a little smaller. */
 export const LyingPet = React.memo(function LyingPet({ id, stage, size = 136, eyes = 'open', animated = true }: { id: PetId; stage: PipStage; size?: number; eyes?: LieEyes; animated?: boolean }) {
+  const form = useBelovedForm();
   const Own: React.ComponentType<LieProps> | undefined = LYING_ART[id];
-  const art = Own ? <Own stage={stage} eyes={eyes} /> : <LookLying id={id} stage={stage} eyes={eyes} />;
+  const art = Own ? <Own stage={stage} eyes={eyes} form={form} /> : <LookLying id={id} stage={stage} eyes={eyes} />;
   return (
     <PetMotion.Provider value={animated}>
-      <Svg viewBox={`${-PAD} ${-PAD} ${VB_W + 2 * PAD} ${VB_H + 2 * PAD}`} width={size} height={lyingHeight(size)} accessibilityRole="image" accessibilityLabel={`Your companion ${LABELS[eyes]}`}>
+      <LayeredSvg viewBox={`${-PAD} ${-PAD} ${VB_W + 2 * PAD} ${VB_H + 2 * PAD}`} width={size} height={lyingHeight(size)} accessibilityRole="image" accessibilityLabel={`Your companion ${LABELS[eyes]}`}>
         <Ellipse cx={92} cy={98} rx={72} ry={4} fill="#000" opacity={0.25} />
         {stage === 1 ? <G transform="translate(8.5 9.6) scale(0.9)">{art}</G> : art}
         <Friend id={id} eyes={eyes} />
-      </Svg>
+      </LayeredSvg>
     </PetMotion.Provider>
   );
 });
+
+markArt(LionLying, LambLying, DoveLying, EmberLying, GuardianLying, DragonLying, PumpkinLying, LookLying, Friend);

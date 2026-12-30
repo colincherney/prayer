@@ -1,9 +1,12 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
 
 import { Fx, SoftGlow as Glow } from './Fx';
 import { Bloom, Breath, CHEEK, Eyes, Head, INK, LieProps, Pillow, dots, heart, leaf, sparkle } from './lyingParts';
 import { tint, TintName } from './tint';
+import { markArt } from './svgSplit';
 
 // The twelve monthly companions lying down, one drawing each, three stages each. Colors and faces are the standing
 // art's (zodiacArt.tsx), and each stage keeps what makes it itself there: the nutshell, the haystack, the lantern.
@@ -759,3 +762,5 @@ export function PigLying({ stage, eyes }: LieProps) {
     </>
   );
 }
+
+markArt(RatLying, OxLying, TigerLying, RabbitLying, LoongLying, SnakeLying, HorseLying, GoatLying, Peach, MonkeyLying, RoosterLying, DogLying, PigLying);

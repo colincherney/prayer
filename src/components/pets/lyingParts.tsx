@@ -1,16 +1,22 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { Circle, G, Path } from 'react-native-svg';
+
+import type { BelovedForm } from '@/lib/belovedForm';
 
 import { Fx } from './Fx';
 import { getLook } from './petLooks';
 import type { PipStage } from './PipLamb';
 import type { PetId } from './registry';
+import { markArt } from './svgSplit';
 
 // Pieces shared by every lying-down pose (LyingPets.tsx, lyingMonthly.tsx, lyingSeasonal.tsx, lyingEvent.tsx).
 // Everything is on the 170x100 lying artboard: head on the left, tail on the right, resting on y=96.
 
 export type LieEyes = 'sleep' | 'open' | 'up';
-export type LieProps = { stage: PipStage; eyes: LieEyes };
+/** `form` is the look picked for The Beloved's last stage; the others ignore it. */
+export type LieProps = { stage: PipStage; eyes: LieEyes; form?: BelovedForm };
 
 export const INK = '#2B2420';
 export const CHEEK = '#E8998A';
@@ -135,3 +141,5 @@ export function Head({ at = [50, 60], s = 0.72, from = [100, 92], children }: { 
     </Fx>
   );
 }
+
+markArt(Eyes, Pillow, Bloom, Breath, Head);

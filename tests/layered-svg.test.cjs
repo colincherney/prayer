@@ -19,7 +19,8 @@ svg.__esModule = true;
 const anything = () => new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : k === '__esModule' ? true : k === 'prototype' ? {} : anything()), apply: () => anything() });
 const animated = new Proxy({ __esModule: true, default: { createAnimatedComponent: c => Object.assign(() => null, { of: c }) } }, { get: (t, k) => (k in t ? t[k] : anything()) });
 
-const REAL = /^src\/components\/(pets\/(svgSplit|petMotion|Fx|LayeredSvg|PetFrame|PetExtras|PipLamb|Dove|Dragon|Ember|Lion|Pumpkin|HolidayPets|ZodiacPets|zodiacArt|tint|NookArt|NookScene|nookData|collection\w+|trinketArt|\w+Keepsakes)|saint\/(monthlyScenes|HalloweenScene|ThanksgivingScene|ChristmasScene))\.tsx?$/;
+const REAL = /^src\/components\/(pets\/(svgSplit|petMotion|Fx|LayeredSvg|PetFrame|PetExtras|PipLamb|Dove|Dragon|Ember|Lion|Pumpkin|HolidayPets|ZodiacPets|zodiacArt|tint|NookArt|NookScene|nookData|collection\w+|trinketArt|LyingPets|lying\w+|petLooks|\w+Keepsakes)|saint\/(monthlyScenes|HalloweenScene|ThanksgivingScene|ChristmasScene))\.tsx?$/;
+let belovedForm = 'marble';
 const cache = new Map();
 function load(file) {
   if (cache.has(file)) return cache.get(file).exports;
@@ -28,6 +29,7 @@ function load(file) {
   const js = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React, esModuleInterop: true } }).outputText;
   new Function('require', 'module', 'exports', '__DEV__', js)(name => {
     if (name === 'react') return React;
+    if (name === '@/lib/belovedForm') return { useBelovedForm: () => belovedForm };
     if (name === 'react-native-svg') return svg;
     if (name === 'react-native-reanimated') return animated;
     if (name === 'react-native') return { ...anything(), StyleSheet: { create: s => s, absoluteFill: {} }, Platform: { OS: 'ios' }, View: () => null, AppState: { currentState: 'active' } };
@@ -171,6 +173,18 @@ const everything = () => {
       const inner = Zodiac({ stage, size: 300 });
       const p = artOf(inner.type(inner.props));
       add(`${k} ${stage}`, p.viewBox, p.children, 300, 325);
+    }
+  }
+  const { LYING_ART, LyingPet } = pets('LyingPets.tsx');
+  for (const id of Object.keys(LYING_ART)) {
+    for (const stage of [1, 2, 3]) {
+      for (const eyes of ['open', 'up', 'sleep']) {
+        for (const form of id === 'beloved' && stage === 3 ? ['marble', 'spirit'] : ['marble']) {
+          belovedForm = form;
+          const p = artOf(LyingPet.type({ id, stage, size: 136, eyes }));
+          add(`${id} lying ${stage} ${eyes} ${form}`, p.viewBox, p.children, p.width, p.height);
+        }
+      }
     }
   }
   for (const [id, Art] of Object.entries(pets('trinketArt.tsx').TRINKET_ART)) add(`trinket ${id}`, '0 0 120 120', h(Art), 120, 120);

@@ -22,7 +22,7 @@ const fx = {
   TwinkleStar: ({ x, y }) => h('star', { x, y }),
 };
 let belovedForm = 'marble';
-const stubs = { 'react-native-svg': svg, '@/lib/belovedForm': { useBelovedForm: () => belovedForm }, react: React, 'react/jsx-runtime': require('react/jsx-runtime') };
+const stubs = { 'react-native-svg': svg, './LayeredSvg': { LayeredSvg: 'svg' }, '@/lib/belovedForm': { useBelovedForm: () => belovedForm }, react: React, 'react/jsx-runtime': require('react/jsx-runtime') };
 
 const cache = new Map();
 function load(file) {

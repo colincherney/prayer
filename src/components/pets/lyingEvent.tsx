@@ -1,10 +1,11 @@
+'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
+
 import React from 'react';
 import { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
 
-import { useBelovedForm } from '@/lib/belovedForm';
-
 import { Fx, SoftGlow as Glow } from './Fx';
 import { Bloom, Breath, CHEEK, Eyes, Head, INK, LieEyes, LieProps, Pillow, dots, heart, leaf, sparkle } from './lyingParts';
+import { markArt } from './svgSplit';
 
 // The seasonal companions (Gobbles and Noel) and the event ones (Snowcap, the Beloved, Vesper, Shard) lying down, one
 // drawing each, three stages each. The event companions stand as painted images; these are drawn to match them.
@@ -242,8 +243,7 @@ const SPIRIT: typeof MARBLE = { skin: '#D2F1F8', shade: '#A6E8FA', line: '#FA4FA
 const wreath = (x: number, y: number, s: number, odd: boolean) =>
   [-4, -3, -2, -1, 1, 2, 3, 4].filter(i => (Math.abs(i) % 2 === 1) === odd).map(i => leaf(x + i * 5.2 * s, y - i * i * 0.34 * s, 11 * s, 5 * s, 90 - i * 13)).join('');
 
-export function BelovedLying({ stage, eyes }: LieProps) {
-  const form = useBelovedForm();
+export function BelovedLying({ stage, eyes, form }: LieProps) {
   const spirit = stage === 3 && form === 'spirit';
   const c = spirit ? SPIRIT : MARBLE;
   const sleep = eyes === 'sleep';
@@ -548,3 +548,5 @@ export function GladiLying({ stage, eyes }: LieProps) {
     </>
   );
 }
+
+markArt(TurkeyLying, DonkeyLying, FrostLying, LampEyes, LittleDove, VesperLying, GladiLying, BelovedLying);
