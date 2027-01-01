@@ -1,6 +1,7 @@
 // Crosswords: a little one every day, the same for everybody, and as many more after it as anyone likes.
 // The puzzles are laid in src/games/cross/grid.ts, the rules are in play.ts, and the pieces of the page beside them.
 
+import { Stack } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
@@ -307,6 +308,9 @@ export default function CrosswordGame() {
 
   return (
     <Page small={small} title={title} under={level} right={tools} footer={footer} scene={<Picture done={done} fresh={done && won === puzzle} resting={resting} />}>
+      {/* From iOS 26 on a swipe to the right from anywhere goes back. The keys write as soon as a finger lands on them, so a
+          swipe that starts there would write a letter. From the edge of the screen it still goes back. */}
+      <Stack.Screen options={{ fullScreenGestureEnabled: false }} />
       {play && clue ? (
         <>
           <Stage key={puzzle} play={play} small={small} beats={beats} pause={pause} tones={tones} resting={resting} cheer={won === puzzle} onTap={onTap}>

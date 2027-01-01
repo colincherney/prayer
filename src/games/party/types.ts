@@ -101,8 +101,8 @@ export type Room = {
   title?: string;
   /** Potluck: each person's cards. (A phone shows only its own.) */
   hands?: Record<string, string[]>;
-  /** Only ever on a guest's own phone: this is the last page, and the host is no longer there. */
-  gone?: true;
+  /** Only ever on a guest's own phone: this is the last page, and the host went home, or has gone quiet and may be back. */
+  gone?: 'home' | 'quiet';
 };
 
 /** What somebody does. `round` is the round they saw when they did it: a tap that arrives late is dropped. */

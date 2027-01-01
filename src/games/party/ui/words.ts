@@ -131,7 +131,10 @@ export function troubleWords(what: Trouble, code: string | null): string {
 export const noRoom = (code: string): string => `Nobody answers to ${code}. Check the letters, and that your friend has the room open.`;
 
 /** On the last page, once the host is no longer there. */
-export const HOST_GONE = 'The host has gone home. Good game.';
+export const HOST_GONE = {
+  home: 'The host has gone home. Good game.',
+  quiet: 'We have lost the host. If they come back, so do you.',
+} as const;
 
 /** What a game is called and a sentence after it, as it is read out. Two of them already end in a question mark. */
 export const nameThen = (name: string, line: string): string => `${name}${/[?!.]$/.test(name) ? '' : '.'} ${line}`;

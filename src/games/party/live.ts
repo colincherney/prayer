@@ -28,7 +28,7 @@ import { ASLEEP_MS, CLOCK, timers, type Clock } from './clock';
 import { newRoom, wanted, type Deal } from './engine';
 import { forScreen, newCode, readAct, readRoom, readSeal } from './messages';
 import { follows, isKey, makeSealer, randomNumber, type Seal, type Sealer } from './seal';
-import { openTable, type Table } from './table';
+import { IDLE_MINUTES, openTable, type Table } from './table';
 import { ROOM_MAX, type Act, type PartyGame, type PartyStatus, type Room } from './types';
 
 /** A room's channel. */
@@ -405,12 +405,16 @@ export function guestLive({
     become(as);
     timer.set('hope', hope, () => end(null));
   }
-  /** The same on the last page. Everything that is on it is here already, so it stays up. */
+  /**
+   * The same on the last page. Everything that is on it is here already, so it stays up. A host who has only gone quiet is listened
+   * for as long as their room can live without them: between two games people put their phones down for a while.
+   */
   let quiet = false;
-  function stay(hope: number) {
+  function stay(gone: 'home' | 'quiet') {
     quiet = true;
-    onRoom({ ...room!, gone: true }, me);
-    timer.set('hope', hope, () => end(null));
+    onRoom({ ...room!, gone }, me);
+    if (gone === 'home') timer.set('hope', CLOSED_MS, () => end(null));
+    else timer.set('hope', IDLE_MINUTES * 60_000, () => end('lost'));
   }
   const atTheEnd = () => status === 'in' && room?.stage.at === 'end';
 
@@ -455,7 +459,7 @@ export function guestLive({
     if (event === 'bye') {
       if (!host || status === 'lost' || status === 'closed' || !work() || !follows(seal, host.last, reach(now))) return;
       host = { ...host, last: seal, at: now };
-      if (atTheEnd()) stay(CLOSED_MS);
+      if (atTheEnd()) stay('home');
       else lose(CLOSED_MS, 'closed');
       return;
     }
@@ -523,7 +527,7 @@ export function guestLive({
       wire.send('here', { id: me });
     }
     if (status === 'in' && !quiet && now - heardAt > LOST_MS) {
-      if (atTheEnd()) stay(HOPE_MS);
+      if (atTheEnd()) stay('quiet');
       else lose(HOPE_MS);
     }
     timer.set('tick', TICK_MS, tick);

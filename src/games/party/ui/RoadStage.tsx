@@ -180,7 +180,7 @@ function RoadRoom({ party, room }: { party: Party; room: Room }) {
               <Button label="Pick another game" kind="quiet" onPress={() => act({ do: 'game', game: room.game })} style={{ marginTop: 8 }} />
             </>
           ) : (
-            <Note>{room.gone ? HOST_GONE : 'Stay a while. The host can start another.'}</Note>
+            <Note>{room.gone ? HOST_GONE[room.gone] : 'Stay a while. The host can start another.'}</Note>
           )
         ) : out ? (
           step < 2 ? (

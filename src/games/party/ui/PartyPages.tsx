@@ -81,7 +81,8 @@ export function PartyPages({ party, asked, onExit }: { party: Party; asked: Aske
   const [seen, setSeen] = useState(tapped);
   if (seen !== tapped) {
     setSeen(tapped);
-    if (link && link !== room?.code) {
+    // (on a last page that the host has left, their invitation looks for them again)
+    if (link && (link !== room?.code || room?.gone)) {
       if (guests) setWaiting(link);
       else {
         about(link);

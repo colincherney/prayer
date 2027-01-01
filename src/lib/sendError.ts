@@ -15,12 +15,12 @@ async function reasonFor(error: unknown): Promise<string | null> {
 
 /**
  * A sentence for a request to one of our functions that failed. `known` has the sentences for the code words that mean
- * something on the screen that is asking.
+ * something on the screen that is asking, and `failed` says what did not work where nothing is being sent to anybody.
  */
-export async function sendErrorWords(error: unknown, known: Readonly<Record<string, string>> = {}): Promise<string> {
-  if ((error as { name?: unknown } | null)?.name === 'FunctionsFetchError') return 'Couldn’t send. Check your connection and try again.';
+export async function sendErrorWords(error: unknown, known: Readonly<Record<string, string>> = {}, failed = 'Couldn’t send.'): Promise<string> {
+  if ((error as { name?: unknown } | null)?.name === 'FunctionsFetchError') return `${failed} Check your connection and try again.`;
   const reason = await reasonFor(error);
   if (reason && Object.hasOwn(known, reason)) return known[reason];
   if (reason === 'rate_limited') return 'That’s a lot in a short time. Wait a little while, then try again.';
-  return 'Couldn’t send. Try again.';
+  return `${failed} Try again.`;
 }

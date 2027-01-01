@@ -60,7 +60,7 @@ export function ScoresPage({ party, room, onLeave }: { party: Party; room: Room;
   const others = room.players.filter(p => p.id !== me && !p.bot);
   const asked = isHost ? oneMore(others.filter(p => p.hops).map(playerName), others.length) : null;
   useSay(asked);
-  useSay(room.gone && HOST_GONE);
+  useSay(room.gone && HOST_GONE[room.gone]);
   useEffect(() => {
     if (asked) softHaptic();
   }, [asked]);
@@ -81,7 +81,7 @@ export function ScoresPage({ party, room, onLeave }: { party: Party; room: Room;
           </View>
         ) : room.gone ? (
           <View style={{ gap: 8 }}>
-            <Text maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite" style={[styles.wait, { color: theme.inkSoft }]}>{HOST_GONE}</Text>
+            <Text maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite" style={[styles.wait, { color: theme.inkSoft }]}>{HOST_GONE[room.gone]}</Text>
             <Button label="Leave" game={room.game} onPress={onLeave} />
           </View>
         ) : (

@@ -16,6 +16,12 @@ const ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 /** How long after a finger has left a key its `onPress` can still come. (A browser sends its click a moment later.) */
 const PRESS_FOLLOWS_MS = 400;
 
+/** Where the finger is. (A browser says it of each finger, and not of the touch itself.) */
+function where({ nativeEvent: n }: GestureResponderEvent): { x: number; y: number } {
+  const { pageX: x, pageY: y } = n.changedTouches?.[0] ?? n;
+  return { x, y };
+}
+
 /** How a key is painted once something is known about its letter. `say` is read out after the letter. */
 export type KeyMark = { bg: string; ink: string; say: string };
 
@@ -65,6 +71,7 @@ export function Keys({
   // before the first is up, and React Native gives `onPress` to one finger at a time, so that letter would be lost. The
   // `onPress` is there for VoiceOver and for a mouse, which do not touch. One that comes after a touch is that same tap.
   // `lifted`: this key waits until the finger leaves it, and a finger that slid away or swiped the page back does nothing.
+  // Android has only `onPress`: there a second finger's touch is told to the key under the first, which would write it twice.
   const touched = useRef(new Map<string, ReturnType<typeof setTimeout> | null>());
   const landed = useRef({ x: 0, y: 0 });
   const tap = (name: string, f: () => void, lifted = false) => {
@@ -72,6 +79,7 @@ export function Keys({
       softHaptic();
       f();
     };
+    if (Platform.OS === 'android') return { onPress: go };
     const gone = () => {
       const was = touched.current.get(name);
       if (was) clearTimeout(was);
@@ -83,15 +91,15 @@ export function Keys({
         const was = touched.current.get(name);
         if (was) clearTimeout(was);
         touched.current.set(name, null);
-        if (lifted) landed.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
+        if (lifted) landed.current = where(e);
         else go();
       },
       onTouchEnd: (e: GestureResponderEvent) => {
         const on = touched.current.get(name) === null;
         gone();
         if (!lifted || !on || disabled) return;
-        const { x, y } = landed.current;
-        if (Math.hypot(e.nativeEvent.pageX - x, e.nativeEvent.pageY - y) < tall) go();
+        const { x, y } = where(e);
+        if (Math.hypot(x - landed.current.x, y - landed.current.y) < tall) go();
       },
       onTouchCancel: gone,
       onPress: () => {

@@ -39,6 +39,14 @@ test('a screen can have its own sentence for a reason, and only that reason gets
   assert.equal(await sendErrorWords(await refusal(400, { error: 'toString' }), known), 'Couldn’t send. Try again.');
 });
 
+test('a screen that sends nothing to anybody says what did not work', async () => {
+  assert.equal(await sendErrorWords(await refusal(502, ''), {}, 'Couldn’t save your update.'), 'Couldn’t save your update. Try again.');
+  const offline = await errorFrom(async () => {
+    throw new TypeError('Network request failed');
+  });
+  assert.equal(await sendErrorWords(offline, {}, 'Couldn’t create your group.'), 'Couldn’t create your group. Check your connection and try again.');
+});
+
 test('nothing of what the server or the library says about itself is ever shown', async () => {
   const errors = [
     await refusal(500, { error: 'duplicate key value violates unique constraint' }),

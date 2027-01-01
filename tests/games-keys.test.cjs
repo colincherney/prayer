@@ -1,8 +1,11 @@
 // The little keyboard under the word games (src/games/Keys.tsx), as fingers use it: two thumbs that overlap, a finger that
 // slides off, VoiceOver, which never touches anything, and a browser that sends its click after the touch.
+/* global __dirname */
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { afterEach, beforeEach, mock, test } = require('node:test');
 const React = require('react');
 
@@ -12,13 +15,13 @@ beforeEach(() => mock.timers.enable({ apis: ['setTimeout'] }));
 afterEach(() => mock.timers.reset());
 
 /** The keyboard, as it is drawn. `key(name)` is what a finger finds there; drawn again, it still knows what it knew. */
-function keyboard(more = {}) {
+function keyboard(more = {}, OS = 'ios') {
   const wrote = [];
   const kept = [];
   let at = 0;
   const { Keys } = load('src/games/Keys.tsx', {
     react: { ...React, useRef: first => (kept[at++] ??= { current: first }), useEffect() {} },
-    'react-native': { Platform: { OS: 'ios' }, StyleSheet: { create: x => x, hairlineWidth: 1 }, Text: 'Text', View: 'View', useWindowDimensions: () => ({ width: 390, height: 844 }) },
+    'react-native': { Platform: { OS }, StyleSheet: { create: x => x, hairlineWidth: 1 }, Text: 'Text', View: 'View', useWindowDimensions: () => ({ width: 390, height: 844 }) },
     '@/components/saint/GroupKit': { PressScale: 'PressScale' },
     '@/components/saint/theme': { useTheme: () => ({ theme: { ink: '#000', bg: '#fff', surface: '#eee', line: '#ccc' } }) },
     'react-native-svg': { __esModule: true, default: 'Svg', Path: 'Path' },
@@ -81,6 +84,35 @@ test('Enter waits until the finger leaves it, and a finger that swiped the page 
   key('Enter').onPress(); // (an iPhone says this before the finger is gone)
   key('Enter').onTouchEnd(at(23, 704));
   assert.deepEqual(wrote, ['!']);
+});
+
+test('in a browser the place of a finger is only known of each finger, and Enter works all the same', () => {
+  const at = pageX => ({ nativeEvent: { changedTouches: [{ pageX, pageY: 700 }] } });
+  const { key, wrote } = keyboard({}, 'web');
+  key('Enter').onTouchStart(at(30));
+  key('Enter').onTouchEnd(at(33));
+  key('Enter').onPress();
+  assert.deepEqual(wrote, ['!'], 'once');
+  mock.timers.tick(1000);
+  key('Enter').onTouchStart(at(30));
+  key('Enter').onTouchEnd(at(150));
+  assert.deepEqual(wrote, ['!'], 'slid away');
+});
+
+test('on Android a key listens to its press alone', () => {
+  // (a second finger that comes down elsewhere is told to the key under the first one)
+  const { key, wrote } = keyboard({}, 'android');
+  assert.deepEqual([key('t').onTouchStart, key('t').onTouchEnd], [undefined, undefined]);
+  key('t').onPress();
+  key('Enter').onPress();
+  assert.deepEqual(wrote, ['t', '!']);
+});
+
+test('on the pages with these keys a swipe over them does not go back, because it would write a letter first', () => {
+  const src = path.resolve(__dirname, '../src');
+  const pages = fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.tsx') && /from '(@\/games|\.|\.\.)\/Keys'/.test(fs.readFileSync(path.join(src, f), 'utf8')));
+  assert.ok(pages.length >= 2);
+  for (const f of pages) assert.match(fs.readFileSync(path.join(src, f), 'utf8'), /<Stack\.Screen options=\{\{ fullScreenGestureEnabled: false \}\} \/>/, f);
 });
 
 test('the click a browser sends a little after the touch is the same tap', () => {

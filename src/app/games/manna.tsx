@@ -3,6 +3,7 @@
 // another").
 // The rules are in src/games/manna/rules.ts, and the pieces of the page beside them.
 
+import { Stack } from 'expo-router';
 import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeOut, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -55,7 +56,14 @@ export default function MannaGame() {
   const today = useLocalDay();
   // The day being played. It stays as it is when midnight passes in the middle of a word, and the new one is offered.
   const [day, setDay] = useState(today);
-  return <Day key={day} day={day} isOld={day !== today} onNew={() => setDay(today)} />;
+  return (
+    <>
+      {/* From iOS 26 on a swipe to the right from anywhere goes back. The keys write as soon as a finger lands on them, so a
+          swipe that starts there would write a letter. From the edge of the screen it still goes back. */}
+      <Stack.Screen options={{ fullScreenGestureEnabled: false }} />
+      <Day key={day} day={day} isOld={day !== today} onNew={() => setDay(today)} />
+    </>
+  );
 }
 
 function Day({ day, isOld, onNew }: { day: string; isOld: boolean; onNew: () => void }) {

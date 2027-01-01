@@ -799,7 +799,7 @@ const ReflectSheet: React.FC<{
       },
     });
     if (e) {
-      setError(await sendErrorWords(e));
+      setError(await sendErrorWords(e, {}, 'Couldn’t save your update.'));
       return;
     }
     const inDanger = data?.sensitive === 'self-harm';

@@ -50,7 +50,7 @@ export default function CreateGroupScreen() {
     });
     setBusy(false);
     if (e) {
-      setError(await sendErrorWords(e, { invalid_name: 'Name must be 3–60 characters.' }));
+      setError(await sendErrorWords(e, { invalid_name: 'Name must be 3–60 characters.' }, 'Couldn’t create your group.'));
       return;
     }
     if (data?.ok === false) {
