@@ -836,10 +836,22 @@ test('a place that has had its fill is passed over, and when every place has, no
     const verses = Array.from({ length: at.to - at.from + 1 }, (_, v) => gen.shown({ ...at, from: at.from + v, to: at.from + v }));
     return [...verses, ...verses].map((ref, k) => ({ kind: 'fact', live_on: '2026-12-20', key: `old ${i} ${k}`, body: { say: `Old ${i} ${k}.`, yes: k % 2 === 0, ref }, marks: gen.placeMarks(ref) }));
   });
-  let db = database({ rows: full(gen.ROADS.fact.slice(0, 12)) });
+  const done = gen.ROADS.fact.slice(0, 12);
+  const old = full(done);
+  let db = database({ rows: old });
   let out = await night(db, only('fact'));
-  assert.ok(out.added.fact >= 30, JSON.stringify(out.added));
+  // The writer is asked for as many as if nothing were full (six of ten are good), and about none of the twelve.
+  const shown = db.asked.filter(q => q.kind === 'fact').flatMap(q => q.items.map(i => i.ref));
+  assert.ok(out.asked.fact >= gen.NIGHTLY.fact / 0.6, `${out.asked.fact} lines`);
+  assert.deepEqual(shown.filter(ref => done.some(s => s.ref === ref)), []);
   assert.ok(db.tables.game_runs[0].walked.fact > 12);
+  // That gives a full night. (Made-up verses have only so much to tell, and a card or two may be a repeat: then the next call of
+  // that night has to bring the rest, without going back.)
+  const cards = () => of(db, 'fact').length;
+  assert.ok(cards() >= gen.NIGHTLY.fact * (KJV ? 1 : 0.9), JSON.stringify(out.added));
+  for (const [i, at] of ['04:12:00', '04:24:00', '04:36:00', '04:48:00'].entries()) if (cards() < gen.NIGHTLY.fact) await night(db, { ...only('fact'), at, seed: 2 + i });
+  assert.ok(cards() >= gen.NIGHTLY.fact, `${cards()} cards in all`);
+  assert.deepEqual(of(db, 'fact').map(r => r.body.ref).filter(ref => old.some(o => o.body.ref === ref)), [], 'no third card about a verse');
   db = database({ rows: full(gen.ROADS.fact) });
   out = await night(db, only('fact'));
   assert.deepEqual([out.added, db.asked.length], [{}, 0]);
@@ -873,6 +885,48 @@ test('a day that is filled is never touched, and a gap is filled', async () => {
   assert.deepEqual(all('word').filter(r => r.body.mine).map(r => r.body.mine), [1, 2], 'a word that was switched off is not written again either');
   assert.deepEqual(all('who').find(r => r.day === '2027-01-08').body, { mine: 3 });
   assert.equal(all('who').length, 3);
+});
+
+test('the scheduler is answered at once, and the work is done behind the answer', async () => {
+  const jobs = [];
+  globalThis.EdgeRuntime = { waitUntil: job => void jobs.push(job) };
+  try {
+    const db = database();
+    const env = { OPENAI_API_KEY: '' };
+    assert.deepEqual(await night(db, { env }), { status: 202, ok: true, started: true });
+    assert.equal(jobs.length, 1);
+    await jobs[0];
+    assert.equal(of(db, 'word').length, 3);
+    assert.equal(db.tables.game_runs.length, 1);
+    assert.equal(db.purses.get('2027-01-05').busy, false);
+    // a trial run is waited for, and nobody without the key gets that far
+    assert.ok((await night(database(), { env, body: { dry: true } })).would_add.length);
+    assert.equal((await night(database(), { env, key: 'another' })).status, 401);
+    assert.equal(jobs.length, 1);
+    // and what goes wrong behind the answer breaks nothing
+    const error = console.error;
+    const said = [];
+    console.error = (...x) => void said.push(x.join(' '));
+    try {
+      const broken = database();
+      broken.rpc = () => { throw new Error('no database'); };
+      assert.equal((await night(broken, { env })).status, 202);
+      await jobs[1];
+    } finally {
+      console.error = error;
+    }
+    assert.match(said.join(), /generate-games .*no database/);
+  } finally {
+    delete globalThis.EdgeRuntime;
+  }
+});
+
+test('two clues that differ only in the little words are one clue, as on the phone', async () => {
+  const same = ['I was in the field', 'I was by the field', 'My part of the story is short', 'People talked about me for years', 'I did not expect any of this'];
+  const db = database();
+  await night(db, { ...only('who'), how: { who: q => q.items.map(i => same.map(c => `${i.n}|${c}`).join('\n')).join('\n') } });
+  for (const r of of(db, 'who')) assert.equal(phone.problem('who', r.body), null, JSON.stringify(r.body));
+  allGood(db);
 });
 
 test('a second call of the night finds nothing to do and costs nothing, and after a bad first one it does the rest', async () => {
@@ -950,6 +1004,12 @@ test('bad answers are dropped one by one, and the good ones beside them are kept
   db = database();
   await night(db, { ...only('word'), how: { word: q => q.items.slice(0, 3).map(i => `${i.n}|It is ${i.word}.|Say it aloud and it will come to you.`).join('\n') } });
   assert.ok(of(db, 'word').every(r => r.body.hint === 'Say it aloud and it will come to you.'));
+  // a hint that is not true of the verse: the second reading says so, and it goes out to nobody
+  db = database();
+  out = await night(db, { ...only('word'), how: { word: q => q.items.slice(0, 3).map(i => `${i.n}|Goliath kept this one at home.|Goliath kept this one at home.`).join('\n'), check: q => q.items.map(i => `${i.n}n`).join(' ') } });
+  assert.ok(why(out).includes('word: the second reading (n)'), why(out).join());
+  assert.equal(of(db, 'word').length, 3, 'and there is a word all the same');
+  assert.ok(of(db, 'word').every(r => r.model === 'code' && !r.body.hint.includes('Goliath')));
   // clues: an answer from another verse, one that is given away, no such line, one that the second reading does not believe
   db = database();
   out = await night(db, { ...only('clue'), how: {

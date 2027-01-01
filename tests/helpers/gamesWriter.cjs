@@ -138,7 +138,7 @@ function makeDatabase({ bible, rows = [], files = {}, broken = {}, purses = [] }
         p.highest = Math.max(p.highest ?? 0, p.spent);
         return { go: true };
       }
-      if (p_do === 'back') p.spent = Math.max(0, p.spent - p_usd);
+      if (p_do === 'back') p.spent = Math.min(p.most, Math.max(0, p.spent - p_usd));
       else if (p_do === 'end') Object.assign(p, { busy: false, state: p_more?.state ?? p.state });
       else assert.fail(`the desk does not know ${p_do}`);
       return { go: true };

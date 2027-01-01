@@ -880,7 +880,7 @@ export const UNFIT: readonly (readonly [name: string, test: RegExp])[] = [
   ['fear', /\b(hell(s|fire|ish)?|damn\w*|demon(s|ic)?|devil\w*|satan\w*|lucifer|beelzebub|antichrist|curs(e|ed|es|ing)|wrath\w*|doom\w*|witch\w*|sorcer\w*|wizard\w*|(evil|unclean) spirits?|possessed|monsters?|haunt\w*|nightmare\w*|torment\w*|punish\w*|occult\w*|voodoo|tarot|ouija|horoscope\w*)\b|(?<!\bholy )\bghosts?\b/i],
   ['shame', /\b(stupid\w*|idiot\w*|moron\w*|retard\w*|dumb\w*|ugly|fat(?! (cows?|cattle|calf|calves|oxen|sheep|ones?|ears?)\b)|losers?|worthless|unworthy|hate[sd]?|hateful|shame\w*|guilt\w*|sins?|sinned|sinn(er|ing)\w*|wicked\w*|crazy|insane)\b/i],
   ['not for children', /\b(sex\w*|naked\w*|nude\w*|lust(s|ed|ful|ing)?|porn\w*|erotic\w*|rap(e|ed|ist|ists)|incest\w*|molest\w*|adulter\w*|harlot\w*|prostitut\w*|whor\w*|concubin\w*|fornicat\w*|sodom\w*|virgin\w*|womb|genital\w*|penis|vagina|semen|foreskin\w*|pregnan\w*|circumcis\w*|uncircumcis\w*|breasts?|seduc\w*|undress\w*|slept with)\b/i],
-  ['crude', /\b(ass|asses|arse|butts?|poop\w*|pee|peed|piss\w*|fart(s|ed|ing)?|burp\w*|crap\w*|shit(s|ty)?|fuck\w*|bitch\w*|slut\w*|bastard\w*|toilets?|vomit\w*|puk(e|ed|ing)|snot\w*|omg|oh my god)\b/i],
+  ['crude', /\b(ass|asses|arse|butts?|poop\w*|pee|peed|piss\w*|fart(s|ed|ing)?|burp\w*|crap\w*|shit(s|ty)?|fuck\w*|bitch\w*|slut\w*|bastard\w*|toilets?|vomit\w*|puk(e|ed|ing)|snot\w*|omg|oh my god|\w*(ass|arse|butt)holes?|(jack|bad)ass(es)?|(bull|horse)?shit(s|heads?)?|\w*fuck\w*|god ?dam\w*|dam[mn]it|cunts?|dick(s|heads?)?|tits|titties|boobs?|nipples?|testicl\w*|turds?|poo|boners?|horny|orgasm\w*|orgy|orgies|masturbat\w*|dildo\w*|condoms?|strippers?|hookers?|pimps?|wank\w*|toss(er|ers)|twats?|bollocks|nigg\w*|negro\w*|fag(s|got\w*)?|dykes?|homo(s|sexual\w*)?|queers?|trann(y|ies)|kikes?|chinks?|gooks?|spics?|wetbacks?|gyps(y|ies)|midgets?|pa?edo\w*|raping|rapes|bestial\w*|lynch\w*|swastika\w*|holocaust|kkk|jihad\w*|isis|hamas|taliban|zionis\w*|israelis?|covid\w*|vaccin\w*)\b/i],
   ['divisive', /\b(politic\w*|elections?|elected|vot(e|es|ed|ers?|ing)|president\w*|republican\w*|democrat\w*|liberals|conservatives|communis\w*|socialis\w*|feminis\w*|nazi\w*|hitler|trump|biden|obama|putin|immigra\w*|gays?|lesbian\w*|transgender\w*|lgbt\w*|racis\w*|muslim\w*|islam\w*|quran|koran|allah|muhammad|mohammed|jews?|jewish|arabs?|hindu\w*|buddh\w*|pagan\w*|heathen\w*|atheis\w*|catholic\w*|protestant\w*|orthodox\w*|evangelical\w*|pentecostal\w*|lutheran\w*|methodist\w*|presbyterian\w*|anglican\w*|episcopal\w*|calvinis\w*|mormon\w*|baptists|denomination\w*|popes?|papa[cl]\w*|papist\w*|vatican|heretic\w*|heres(y|ies)|cults?|sects?)\b/i],
   ['one tradition only', /\b(rosar(y|ies)|mass|eucharist\w*|communion|confessional\w*|holy water|relics?|novenas?|scapulars?|icons?|purgatory|rapture|sacrament\w*|tongues of angels)\b/i],
   ['drink and drugs', /\b(alcohol\w*|beers?|whisk\w*|vodka|tequila|booz(e|y|ing)|drunk\w*|tipsy|hung ?over|hangovers?|drugs?|cocaine|heroin|marijuana|cannabis|vap(e|es|ing)|cigar\w*|tobacco)\b/i],
@@ -1022,6 +1022,13 @@ const badTitle = (v: unknown, most: number): Bad => badLine(v, most) ?? (/^\u201
 /** Easy or hard (src/games/level.ts): 1 or 3, and nothing at all for what is in between. */
 const badLevel = (v: unknown): Bad => (v === undefined || v === 1 || v === 3 ? null : 'an odd level');
 const badRef = (v: unknown): Bad => (typeof v === 'string' && refOf(v) ? null : 'a bad reference');
+const LITTLE = new Set('a an and as at by for from his her in into is it its my of on or our out that the their to up was who with'.split(' '));
+/** The words that carry a line, in order of the alphabet: the same as heart() on the phone (src/games/content/check.ts). */
+function heart(text: string): string {
+  const words = normal(text.replace(/['\u2019]s(?![a-z])/gi, ' ')).split(' ');
+  const own = words.filter(w => !LITTLE.has(w));
+  return [...new Set(own.length ? own : words)].sort().join(' ');
+}
 /** The first of a list that is wrong, or the first that is there twice. */
 function badList(v: unknown, count: number, check: (one: unknown) => Bad): Bad {
   if (!Array.isArray(v) || v.length !== count) return `not ${count} of them`;
@@ -1029,7 +1036,7 @@ function badList(v: unknown, count: number, check: (one: unknown) => Bad): Bad {
     const bad = check(one);
     if (bad) return bad;
   }
-  return new Set(v.map(one => normal(String(one)))).size === count ? null : 'the same one twice';
+  return new Set(v.map(one => heart(String(one)))).size === count ? null : 'the same one twice';
 }
 function badClue(answer: unknown, clue: unknown): Bad {
   if (typeof answer !== 'string' || !/^[A-Z]{3,9}$/.test(answer)) return 'not three to nine letters';
@@ -1585,7 +1592,7 @@ card: one plain sentence of at most 80 letters that says who. why: one sentence 
   emoji: `Tell each numbered Bible passage in pictures, for a guessing game for all ages. pictures: 3 to 5 common emoji in the order things happen, no letters, numbers or flags. line: one warm or funny sentence of at most 110 letters, true to the passage, with no jokes about God or Jesus. Answer with one line for each and nothing else:
 number|pictures|line`,
 
-  baskets: `In Four Baskets, a word game for all ages, sixteen words go into four baskets of four. Each puzzle below has three. Make its last basket: four everyday things that belong together, cosy or a little funny, nothing to do with the Bible, and no brands, teams, films or cartoon characters. Each word (one word, at most 12 letters) must clearly fit your basket and none of the other three. name: what they share, at most 32 letters, using none of the words. Answer with one line for each puzzle and nothing else:
+  baskets: `In Four Baskets, a word game for all ages, sixteen words go into four baskets of four. Each puzzle below has three. Make the last: four everyday things that belong together, cosy or a little funny, nothing to do with the Bible, no brands, teams, films or cartoon characters. Each (one word, at most 12 letters) must clearly fit your basket and none of the other three. name: what they share, at most 32 letters, using none of the words. Answer with one line for each and nothing else:
 number|name|word|word|word|word`,
 
   potluck: `Write for Potluck, a party game for families of all ages: one player reads a line with a blank, the others fill it with their funniest card. Write 7 lines, each one sentence of at most 90 letters with one blank written ____, and 20 cards, each 2 to 8 words, in small letters with no full stop, that could fill many blanks. The jokes are on us, the sheep and the sandals, with small touches of the Old Testament. Never about God, Jesus, Mary, prayer, worship, church leaders, illness, bodies or any people. Answer with one line for each and nothing else, L for a line and C for a card:
@@ -1900,6 +1907,7 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
           const usd = usdOf(model, used, cheap && (data.service_tier ?? 'flex') === 'flex');
           const sofar = spent.get(what) ?? { calls: 0, read: 0, written: 0, usd: 0 };
           spent.set(what, { calls: sofar.calls + 1, read: sofar.read + used.read, written: sofar.written + used.written, usd: sofar.usd + usd });
+          if (cheap && (data.service_tier ?? 'flex') !== 'flex') half = false; // (asked for at half price, and billed in full)
           await desk('back', aside - usd);
           const [said] = Array.isArray(data.choices) ? data.choices : [];
           const content = said?.message?.content;
@@ -1988,6 +1996,10 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
         if (hint) chosen.push({ ...pair, hint });
         else drop('word', 'no hint was good enough', `${pair.word}: ${hints.join(' / ')}`);
       }
+      // the second reading: a hint that it does not say yes to goes, and the word gets the plain one that code makes
+      const verdict = await check('word', chosen.map(c => ({ about: c.ref, words: c.text, lines: [`${c.hint} (${c.word})`] })));
+      const fine = chosen.filter((c, i) => verdict[i][0] === 'y' || (drop('word', reading(verdict[i]), `${c.word}: ${c.hint}`), false));
+      chosen.splice(0, chosen.length, ...fine);
     });
     need.forEach((day, i) => {
       // without the model there is a plain hint, which code makes
@@ -2507,9 +2519,17 @@ export async function handle(req: Request, env: (name: string) => string | undef
     // no body is fine
   }
   const only = Array.isArray(body.only) ? KINDS.filter(k => (body.only as unknown[]).includes(k)) : null;
+  const work = run({ admin, apiKey: env('OPENAI_API_KEY') ?? '', model: env('GAMES_MODEL') || MODEL, now, random, dry: body.dry === true, fill: body.fill === true, only, clock });
+  // The scheduler is answered at once, and the work goes on behind the answer. The database sends its calls in turns and waits
+  // for the slowest of each turn: while this one was open, nobody would get their prayer reminder. What came of it is in
+  // game_runs. (A trial run keeps nothing, so whoever asks for one waits for it.)
+  const edge = (globalThis as { EdgeRuntime?: { waitUntil(job: Promise<unknown>): void } }).EdgeRuntime;
+  if (edge && body.dry !== true) {
+    edge.waitUntil(work.catch(e => console.error('generate-games', message(e))));
+    return json({ ok: true, started: true }, 202);
+  }
   try {
-    const report = await run({ admin, apiKey: env('OPENAI_API_KEY') ?? '', model: env('GAMES_MODEL') || MODEL, now, random, dry: body.dry === true, fill: body.fill === true, only, clock });
-    return json(report);
+    return json(await work);
   } catch (e) {
     return json({ ok: false, error: message(e) }, 500);
   }
