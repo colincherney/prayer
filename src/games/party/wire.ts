@@ -15,6 +15,8 @@
 //     is always refused once or twice, as the server has gone to sleep and is only waking up: so that is done here, sooner;
 //   - a connection that died without a word is found out by a heartbeat that has no answer by the time of the next one. It
 //     then hangs up at once and connects again. So two that are sent close together hang up a line that is fine;
+//   - when it hangs up it says CHANNEL_ERROR first, while the line still looks open, and lets the channel join again by
+//     itself. Only a channel that is still refused after a pause, on a line that is open, is for us to open again;
 //   - when the last channel is removed the connection closes by itself, a little later. One that was never used does not.
 
 import { LINE } from '@/lib/line';
@@ -98,8 +100,13 @@ const through =
               return on.up();
             }
             on.down();
-            if (`${status}` === 'CLOSED') reopen();
-            else if (supabase.realtime.isConnected()) reopen(ASK_AGAIN_MS[refusals++]);
+            if (`${status}` === 'CLOSED') return reopen();
+            clearTimeout(later);
+            later = setTimeout(() => {
+              if (channel !== mine || mine.state !== 'errored' || !supabase.realtime.isConnected()) return;
+              drop();
+              void open();
+            }, ASK_AGAIN_MS[refusals++] ?? REOPEN_MS);
           });
       } catch {
         if (closed) return;
@@ -132,14 +139,16 @@ const through =
         if (closed || !channel || Date.now() - heartAt < FRESH_MS) return;
         const { realtime } = supabase;
         const ask = () => void realtime.sendHeartbeat().catch(() => {});
+        // One heartbeat, and never a second one while it is under way: if the library has sent one it is that, and if not,
+        // it is sent here in place of the library's own next one. (With its answer the library goes on as before.)
+        if (!realtime.pendingHeartbeatRef) {
+          clearTimeout(realtime.heartbeatTimer);
+          ask();
+        }
+        // If it is still without an answer after a while, asking again is what makes the library hang up.
+        const asked = realtime.pendingHeartbeatRef;
         clearTimeout(pulse);
-        // The library's own heartbeat is overdue after a sleep and goes out about now. Only if it does not is one sent here.
-        // And if that one is still without an answer after a while, asking again is what makes the library hang up.
-        pulse = setTimeout(() => {
-          if (!realtime.pendingHeartbeatRef) ask();
-          const asked = realtime.pendingHeartbeatRef;
-          pulse = setTimeout(() => asked && realtime.pendingHeartbeatRef === asked && ask(), PULSE_MS);
-        }, 60);
+        pulse = setTimeout(() => asked && realtime.pendingHeartbeatRef === asked && ask(), PULSE_MS);
       },
       close: () => {
         if (closed) return;

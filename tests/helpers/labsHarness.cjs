@@ -284,6 +284,9 @@ function makeData(env) {
       return c;
     },
     removeChannel: async () => {},
+    getChannels: () => [],
+    // (nobody ever answers on it: the rooms themselves are played in games-party.test.cjs)
+    realtime: { connect() {}, disconnect: async () => {}, isConnected: () => false, onHeartbeat() {}, sendHeartbeat: async () => {}, setAuth: async () => {}, pendingHeartbeatRef: null },
   };
   const failIfOffline = () => {
     if (offline) throw netError();

@@ -23,6 +23,7 @@ import { Signs } from '../../crossroads/Signs';
 import { Edge, Paragraph, Question, StoryPage, Truth, Turns } from '../../crossroads/Story';
 import { Button, GF, useGameColors } from '../../ui';
 import { TINTS, type Party, type Player, type Room } from '../types';
+import { roadLow } from './place';
 import { useRoomSize } from './RoomFrame';
 import { callOut, playerName, Seat } from './Seat';
 import { TimeLine } from './TimeLine';
@@ -126,17 +127,20 @@ function RoadRoom({ party, room }: { party: Party; room: Room }) {
   }, [end, scrolled]);
   // (from one edge of the screen to the other, and at the end with a little less sky, so that the truth comes sooner)
   const aside = (across - width) / 2;
-  const low = small ? 112 : Math.round(Math.min(190, Math.max(128, height * 0.165)) * Math.max(1, across / 440));
+  const low = roadLow(height, across);
   const tall = end ? Math.round(wholeHeight(across) * (small ? 0.84 : 0.9)) : low;
 
   const stretches = useMemo(() => roomStory(room, seen), [room, seen]);
+  // where a long story has pushed the signs off the page, the foot has a button that brings them into view
+  const [under, setUnder] = useState(false);
+  const [brought, setBrought] = useState(-1);
   return (
     <View style={[styles.page, { marginHorizontal: -aside, paddingHorizontal: aside }]}>
       {ask && stage.at !== 'end' ? (
         <View key="walk" style={{ flex: 1, paddingTop: low - 2 }}>
           <TimeLine key={page.round} seconds={stage.at === 'ask' ? stage.seconds : 1} up={up} waits={isHost} running={!out} color={c.main} />
           <View style={{ flex: 1, marginTop: 4 }}>
-            <StoryPage key={seen.game} small stretches={stretches} column={width} reach={out ? 'end' : round > 1 ? 'ask' : 'words'}>
+            <StoryPage key={seen.game} small stretches={stretches} column={width} reach={out ? 'end' : round > 1 || brought === round ? 'ask' : 'words'} onUnder={setUnder}>
               <Question key={`ask${round}`} small>{ask.text}</Question>
               <Votes key={`signs${round}`} ask={ask} width={width} players={players} me={me} mine={mine} picks={out ? picks : null} taken={step >= 1 ? chosen : null} out={out} onChoose={option => {
                 setTapped({ n: page.n, option });
@@ -191,7 +195,7 @@ function RoadRoom({ party, room }: { party: Party; room: Room }) {
             <Note>{`${host ? capital(playerName(host)) : 'The host'} is leading the way.`}</Note>
           )
         ) : (
-          <Waiting party={party} room={room} mine={mine} />
+          <Waiting party={party} room={room} mine={mine} ways={ask?.options.length ?? 0} onSigns={under && brought !== round ? () => setBrought(round) : undefined} />
         )}
       </Foot>
     </View>
@@ -284,9 +288,8 @@ function Note({ children }: { children: string }) {
 }
 
 /** Who we are waiting for, as a number. In a room with friends the host need not wait for the last few. */
-function Waiting({ party, room, mine }: { party: Party; room: Room; mine: number | undefined }) {
+function Waiting({ party, room, mine, ways, onSigns }: { party: Party; room: Room; mine: number | undefined; ways: number; /** Brings the signs into view, where some are still under the edge of the page. */ onSigns?: () => void }) {
   const { stage, players } = room;
-  const { small } = useRoomSize();
   // (somebody who comes in halfway is not waited for: they were not here when the question came up)
   const [asked, setAsked] = useState(() => ({ round: room.round, ids: players.map(p => p.id) }));
   if (asked.round !== room.round) setAsked({ round: room.round, ids: players.map(p => p.id) });
@@ -294,8 +297,8 @@ function Waiting({ party, room, mine }: { party: Party; room: Room; mine: number
   const has = (p: Player) => p.id in picks || (p.id === party.me && mine !== undefined);
   const counted = players.filter(p => asked.ids.includes(p.id) && (p.here || has(p)));
   const done = counted.filter(has).length;
-  // (on the smallest phones the signs may still be below the edge of the page)
-  const words = mine === undefined ? (small && room.round === 1 ? 'Read on, and tap the way you would go.' : 'Tap the way you would go.') : done < counted.length ? `${done} of ${counted.length} have chosen.` : 'Everyone has chosen.';
+  if (mine === undefined && onSigns) return <Button label={ways === 2 ? 'See both ways' : `See all ${ways === 3 ? 'three' : ways === 4 ? 'four' : ways} ways`} kind="quiet" onPress={onSigns} />;
+  const words = mine === undefined ? 'Tap the way you would go.' : done < counted.length ? `${done} of ${counted.length} have chosen.` : 'Everyone has chosen.';
   if (!party.isHost || !room.code || mine === undefined || done === counted.length) return <Note>{words}</Note>;
   return (
     <View style={styles.both}>

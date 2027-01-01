@@ -22,10 +22,12 @@ import { SPOKEN } from '../letters';
 import { Board, Clearing, WIDE } from './Clearing';
 import { ScenePage, useRoomSize } from './RoomFrame';
 import { Seat, seatAt } from './Seat';
-import { CODE_LENGTH, noRoom, typing } from './words';
+import { CODE_LENGTH, noAnswer, noRoom, typing } from './words';
 
 /** Long enough to see the last letter land. */
 const LAND_MS = 320;
+/** After this long the page says what may be the matter, and goes on looking. */
+const SLOW_MS = 6000;
 const GAP = 12;
 
 export function JoinPage({
@@ -52,7 +54,14 @@ export function JoinPage({
   const [focused, setFocused] = useState(false);
   const going = useRef<ReturnType<typeof setTimeout> | null>(null);
   const missed = nobody !== null && nobody === code;
-  const hint = looking ? 'Looking for your friend\u2019s room.' : stray ? `There is never ${'AEIO'.includes(stray) ? 'an' : 'a'} ${stray} in a code.` : missed ? noRoom(code) : null;
+  /** The letters that have been looked for that long. */
+  const [slow, setSlow] = useState<string | null>(null);
+  useEffect(() => {
+    if (!looking) return;
+    const t = setTimeout(() => setSlow(code), SLOW_MS);
+    return () => clearTimeout(t);
+  }, [looking, code]);
+  const hint = looking ? (code && slow === code ? noAnswer(code) : 'Looking for your friend\u2019s room.') : stray ? `There is never ${'AEIO'.includes(stray) ? 'an' : 'a'} ${stray} in a code.` : missed ? noRoom(code) : null;
   useSay(hint);
 
   useEffect(
@@ -158,7 +167,7 @@ function OnTheWay({ width, sky, looking }: { width: number; sky: number; looking
   const { clear } = useRoomSize();
   const k = width / WIDE;
   // the letters and the line under them have to stay above the keyboard, which takes about half of the phone
-  const tall = Math.min(206, Math.max(160, (clear - 395) / k));
+  const tall = Math.min(206, Math.max(160, (clear - 532) / k));
   const size = Math.min(90, tall - 92) * k;
   return (
     <Clearing width={width} sky={sky} tall={tall} horizon={Math.min(118, tall - 62)}>

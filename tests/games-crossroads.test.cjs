@@ -570,7 +570,7 @@ async function play(phone, rooms, { me = 'p0', presses = 0 } = {}) {
   await atHour(20, async () => {
     const { RoadStage } = w.load(path.join(root, 'src/games/party/ui/RoadStage.tsx'));
     for (const room of rooms) {
-      const party = { status: 'in', room, me, isHost: room.host === me, act: a => void sent.push(a), open() {}, join() {}, practice() {}, leave() {} };
+      const party = { status: 'in', room, me, isHost: room.host === me, up: 0, act: a => void sent.push(a), open() {}, join() {}, practice() {}, leave() {} };
       text = await w.mount(`${room.stage.at} ${room.round}, ${room.players.length} players`, w.React.createElement(RoadStage, { party }), { presses });
     }
   });

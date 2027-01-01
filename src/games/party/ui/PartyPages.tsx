@@ -38,10 +38,11 @@ export type Asked = {
 };
 
 /**
- * When nobody answers to four letters it is most often the host's phone that is asleep, or still in the chat they were sent
- * from: so it is asked this many times more, before anybody reads "nobody".
+ * The letters of an invitation are right. If nobody answers to them it is most often the host's phone that is asleep: so it
+ * is asked this many times more, before anybody reads "nobody". Letters that were typed may be wrong, and the server counts
+ * those that no room has: they are looked for once.
  */
-const ASK_AGAIN = 2;
+const ASK_AGAIN = 1;
 const ASK_AGAIN_MS = 500;
 
 export function PartyPages({ party, asked, onExit }: { party: Party; asked: Asked; onExit: () => void }) {
@@ -103,7 +104,7 @@ export function PartyPages({ party, asked, onExit }: { party: Party; asked: Aske
     setByHand(false);
   }
 
-  const askAgain = status === 'nobody' && !!code && misses < ASK_AGAIN;
+  const askAgain = status === 'nobody' && !!code && !byHand && misses < ASK_AGAIN;
   useEffect(() => {
     if (!askAgain) return;
     const t = setTimeout(() => {
@@ -190,7 +191,7 @@ export function PartyPages({ party, asked, onExit }: { party: Party; asked: Aske
   const shown = () => {
     if (inRoom) return <InRoom party={party} room={room} onLeave={back} />;
     if (page === 'join' && (status === 'out' || (byHand && (status === 'finding' || status === 'nobody')))) {
-      return <JoinPage looking={status === 'finding' || askAgain} nobody={status === 'nobody' && !askAgain ? code : null} onCode={next => toCode(next, true)} onStop={leave} onBack={back} />;
+      return <JoinPage looking={status === 'finding'} nobody={status === 'nobody' ? code : null} onCode={next => toCode(next, true)} onStop={leave} onBack={back} />;
     }
     if (status === 'finding' || askAgain || (call && !begun)) return <StatusPage what={misses || askAgain ? 'asking' : 'finding'} code={isHost ? null : code} onOther={{ label: 'Never mind', press: out }} onBack={out} />;
     if (status === 'nobody' && code) return <StatusPage what="nobody" code={code} onMain={{ label: 'Try again', press: () => once(code) }} onOther={{ label: 'Start a room instead', press: toOpen }} onBack={out} />;

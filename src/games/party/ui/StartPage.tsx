@@ -16,18 +16,18 @@ import { Button, GF } from '../../ui';
 import type { PartyGame } from '../types';
 import { Board, Clearing, WIDE } from './Clearing';
 import { Gathering } from './Gathering';
-import { ScenePage } from './RoomFrame';
+import { belowStart, pickFor } from './place';
+import { ScenePage, useRoomSize } from './RoomFrame';
 import { Seat, seatAt } from './Seat';
 import { nameThen, PARTY_GAMES } from './words';
 
-/** The words, both ways in and the button: what has to fit under the clearing. */
-const BELOW = 312;
-
 export function StartPage({ game, onOpen, onJoin, onPals, onBack }: { game?: PartyGame; onOpen: () => void; onJoin: () => void; onPals: () => void; onBack: () => void }) {
   const { theme } = useTheme();
-  const picked = game ? gameOf(game)!.name : null;
+  const { big } = useRoomSize();
+  // (its words stay together when the line has to break)
+  const picked = game ? gameOf(game)!.name.replace(/ /g, '\u00A0') : null;
   return (
-    <ScenePage onBack={onBack} scene={size => <Gathering {...size} below={BELOW} words="Party mode" />}>
+    <ScenePage onBack={onBack} scene={size => <Gathering {...size} below={belowStart(big, !!picked)} words="Party mode" />}>
       <Text maxFontSizeMultiplier={1.3} style={[styles.lead, { color: theme.ink }]}>No names here. You are your pal.</Text>
       <View style={{ gap: 12, marginTop: 16 }}>
         <Way i={0} title="Start a room" line={picked ? `Send the code, then play ${picked}${picked.endsWith('?') ? '' : '.'}` : 'Send the code to friends.'} icon={<FlameIcon />} onPress={onOpen} />
@@ -86,18 +86,20 @@ function LettersIcon() {
 /** For playing with the pals, when no game has been picked yet: tap one and it starts. */
 export function PickPage({ onPick, onBack }: { onPick: (game: PartyGame) => void; onBack: () => void }) {
   const { theme } = useTheme();
+  const { clear, big } = useRoomSize();
+  const { picture, gap, row, lines } = pickFor({ clear, big });
   return (
-    <ScenePage onBack={onBack} scene={size => <PalsWaiting {...size} />}>
-      <View style={{ gap: 10, marginTop: 16 }}>
+    <ScenePage onBack={onBack} scene={size => <PalsWaiting {...size} tall={picture} />}>
+      <View style={{ gap, marginTop: 16 }}>
         {PARTY_GAMES.map((id, i) => {
           const game = gameOf(id)!;
           return (
             <Animated.View key={id} entering={enterUp(i)}>
-              <PressScale accessibilityRole="button" accessibilityLabel={nameThen(game.name, game.line)} onPress={() => onPick(id)} style={[styles.way, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+              <PressScale accessibilityRole="button" accessibilityLabel={nameThen(game.name, game.line)} onPress={() => onPick(id)} style={[styles.way, { minHeight: row, paddingVertical: 8 }, { backgroundColor: theme.surface, borderColor: theme.line }]}>
                 <GameArt id={id} size={48} />
                 <View style={{ flex: 1 }}>
                   <Text maxFontSizeMultiplier={1.3} style={[styles.title, { color: theme.ink }]}>{game.name}</Text>
-                  <Text maxFontSizeMultiplier={1.3} style={[styles.line, { color: theme.inkSoft }]}>{game.line}</Text>
+                  {lines ? <Text maxFontSizeMultiplier={1.3} style={[styles.line, { color: theme.inkSoft }]}>{game.line}</Text> : null}
                 </View>
               </PressScale>
             </Animated.View>
@@ -108,13 +110,14 @@ export function PickPage({ onPick, onBack }: { onPick: (game: PartyGame) => void
   );
 }
 
-function PalsWaiting({ width, sky }: { width: number; sky: number }) {
+function PalsWaiting({ width, sky, tall }: { width: number; sky: number; tall: number }) {
   const k = width / WIDE;
+  const up = 196 - tall;
   return (
-    <Clearing width={width} sky={sky} tall={196} horizon={112}>
+    <Clearing width={width} sky={sky} tall={tall} horizon={112 - up}>
       <Board width={width} sky={sky} words="Pick a game" />
       {(['dove', 'lion', 'ember', 'lamb'] as const).map((pal, i) => (
-        <View key={pal} style={{ position: 'absolute', left: (62 + i * 75) * k - 39 * k, top: (i % 3 ? 174 : 164) * k - seatAt(78 * k) }}>
+        <View key={pal} style={{ position: 'absolute', left: (62 + i * 75) * k - 39 * k, top: ((i % 3 ? 174 : 164) - up) * k - seatAt(78 * k) }}>
           <Seat pal={pal} tint={i + 1} size={78 * k} arrive={120 + i * 110} />
         </View>
       ))}

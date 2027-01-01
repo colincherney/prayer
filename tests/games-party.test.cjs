@@ -1139,7 +1139,37 @@ describe('live rooms', () => {
     assert.deepEqual([lost > 0, guest.room.stage.at], [true, 'ask']);
   });
 
-  test('a code nobody has: "nobody" after six seconds', () => {
+  test('the host is still in the chat where the letters were sent: a friend who types them waits, and is let in by themselves', () => {
+    const clock = makeClock();
+    const net = makeNet(clock);
+    const [host] = party(clock, net, 'whoami');
+    const [asleep] = [...net.members];
+    asleep.up = false;
+    const guest = come(clock, net, host.room.code);
+    clock.run(13_000);
+    assert.equal(guest.status, 'finding');
+    asleep.up = true;
+    clock.run(4000);
+    assert.equal(guest.status, 'in');
+  });
+
+  test('a tap that waits for a host who is away is not said over and over as fast as at first', () => {
+    const clock = makeClock();
+    const net = makeNet(clock);
+    const [host, guest] = party(clock, net, 'whoami', 1);
+    clock.run(1000);
+    host.live.act({ do: 'start' });
+    clock.run(1500);
+    const [asleep] = [...net.members];
+    asleep.up = false;
+    const from = net.log.length;
+    guest.live.act({ do: 'pick', id: guest.me, round: 1, option: 0 });
+    clock.run(20_000);
+    const said = net.log.slice(from).filter(m => m.event === 'act').length;
+    assert.ok(said >= 9 && said <= 13, `${said} times in twenty seconds`);
+  });
+
+  test('a code nobody answers to: "nobody", but not before a phone in another app has had time to come back', () => {
     const clock = makeClock();
     const net = makeNet(clock);
     const guest = come(clock, net, 'KTRW');
@@ -2381,7 +2411,7 @@ describe('the channel', () => {
     const sockets = new Set();
     /** The rooms there are, by their letters: what open_party() and find_party() keep (20270103_party_rooms.sql). */
     const rooms = new Map();
-    const server = { sockets, rooms, deaf: false, joins: 0, asked: [], lines: 0, /** how many joins are still turned away: it is waking up */ asleep: 0, joinedAt: [], /** how long a heartbeat waits for its answer */ slow: 0 };
+    const server = { sockets, rooms, deaf: false, joins: 0, asked: [], lines: 0, /** how many joins are still turned away: it is waking up */ asleep: 0, joinedAt: [], /** how long a heartbeat waits for its answer */ slow: 0, /** how long it takes to open a line, and to hang up */ far: 0 };
     const reply = (s, [joinRef, ref, topic], response) => s.hear(JSON.stringify([joinRef, ref, topic, 'phx_reply', { status: response ? 'error' : 'ok', response: response ?? {} }]));
     server.fetch = async (url, { body }) => {
       if (server.down) throw new TypeError('no connection');
@@ -2400,9 +2430,10 @@ describe('the channel', () => {
         server.lines++;
         setTimeout(() => {
           if (server.down || server.cut-- > 0) return this.close();
+          if (this.readyState !== 0) return;
           this.readyState = 1;
           this.onopen?.();
-        }, 5);
+        }, 5 + 2 * server.far);
       }
       hear(data) {
         setTimeout(() => {
@@ -2443,10 +2474,13 @@ describe('the channel', () => {
         for (const other of sockets) if (other !== this && other.topics.has(topic)) other.hear(new Uint8Array(out).buffer);
       }
       close() {
-        if (this.readyState === 3) return;
-        this.readyState = 3;
+        if (this.readyState >= 2) return;
+        this.readyState = server.far ? 2 : 3;
         sockets.delete(this);
-        setTimeout(() => this.onclose?.({ code: 1000 }), 1);
+        setTimeout(() => {
+          this.readyState = 3;
+          this.onclose?.({ code: 1000 });
+        }, 1 + server.far);
       }
     };
     return server;
@@ -2579,6 +2613,43 @@ describe('the channel', () => {
     assert.equal(server.lines, lines, 'it is the same line');
     assert.deepEqual(guest.history, ['finding', 'in']);
     await goes(host, guest);
+  });
+
+  test('the library\u2019s own heartbeat, due just after coming back, does not hang up a line that is fine', async () => {
+    const server = makeServer();
+    const [host, guest] = [person(server), person(server)];
+    await opens(server, host);
+    await comes(host, guest);
+    const lines = server.lines;
+    server.slow = 350;
+    const line = guest.supabase.realtime.socketAdapter.getSocket();
+    clearTimeout(line.heartbeatTimer);
+    line.heartbeatTimer = setTimeout(() => line.sendHeartbeat(), 150);
+    afterSleep(guest.live);
+    await later(1200);
+    assert.equal(server.lines, lines, 'it is the same line');
+    assert.deepEqual(guest.history, ['finding', 'in']);
+    await goes(host, guest);
+  });
+
+  test('a far and slow line that was hung up is opened once, and not torn down again while it opens', async () => {
+    for (const far of [150, 600]) {
+      const server = makeServer();
+      const [host, guest] = [person(server), person(server)];
+      await opens(server, host);
+      await comes(host, guest);
+      const [lines, joins] = [server.lines, server.joins];
+      server.far = far;
+      // (as the library does when a heartbeat has had no answer)
+      const line = guest.supabase.realtime.socketAdapter.getSocket();
+      line.pendingHeartbeatRef = '999';
+      line.heartbeatTimeout();
+      await until(() => server.joins > joins && guest.supabase.getChannels()[0]?.state === 'joined', 'the guest to be back', 9000);
+      await later(1300);
+      assert.deepEqual([server.lines - lines, server.joins - joins], [1, 1], `one new line, and one question to be let in (${far} ms away)`);
+      server.far = 0;
+      await goes(host, guest);
+    }
   });
 
   test('a line that dies without a word is found and mended before anybody is told that the fire is out', async () => {

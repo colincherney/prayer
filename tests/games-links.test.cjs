@@ -428,3 +428,20 @@ test('the card says what there is in two short lines, without a label', () => {
   assert.doesNotMatch(place, /copy\.label|kicker/);
   for (const words of ['Take me there', 'Later']) assert.ok(place.includes(`>${words}<`), words);
 });
+
+/* ------------------------------ whose circle a prayer goes to ------------------------------ */
+
+test('the name of a circle on the page where a prayer is written comes from the phone, never from the address', () => {
+  const store = { userId: 'me', data: { g1: { group: { name: 'Tuesday Group' } }, g2: { group: null } } };
+  const { circleName } = load('src/lib/circleName.ts', {
+    './localCache': { LOCAL_KEYS: { groupPages: 'pages' }, readForUser: (key, user) => (key === 'pages' && (!user || user === store.userId) ? store.data : undefined) },
+  });
+  assert.equal(circleName('g1', 'me'), 'Tuesday Group');
+  assert.equal(circleName('g1', 'somebody else'), undefined);
+  for (const id of ['g2', 'g3', 'constructor', '', undefined, ['g1']]) assert.equal(circleName(id, 'me'), undefined, String(id));
+  for (const page of ['src/app/prayerRequest.tsx', 'src/app/labs/letter.tsx']) {
+    const code = read(page);
+    assert.doesNotMatch(code, /useLocalSearchParams<\{[^}]*groupName/, page);
+    assert.match(code, /const groupName = circleName\(groupId, session\?\.user\.id\);/, page);
+  }
+});

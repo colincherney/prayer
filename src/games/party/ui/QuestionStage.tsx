@@ -3,7 +3,7 @@
 // answers to tap under it, everyone along the foot, and one line (or the host's button) at the very bottom.
 
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import { authHaptic, softHaptic } from '@/components/saint/authHaptics';
@@ -16,7 +16,7 @@ import { gameOf } from '../../list';
 import { Button, GF, RIGHT, useGameColors, WRONG } from '../../ui';
 import type { Ask, Party, Room, Stage } from '../types';
 import { Bench } from './Bench';
-import { type Page, pageFor } from './place';
+import { ANSWER_GROWS, answerText, ASIDE, type Page, pageFor } from './place';
 import { Question } from './Question';
 import { RoomPage, useRoomSize } from './RoomFrame';
 import { callOut } from './Seat';
@@ -33,10 +33,9 @@ export function QuestionStage({ party, room, stage, onLeave }: { party: Party; r
   const { round } = room;
   const out = stage.at === 'shown';
   const last = round >= room.rounds;
-  const { clear, width } = useRoomSize();
-  const { fontScale } = useWindowDimensions();
+  const { clear, width, big } = useRoomSize();
   // who gets how much of the page: the clues of Who Am I? need the most, and there the rest makes room for them
-  const page = pageFor({ clear, width, big: fontScale, answers: ask.options.length, clues: ask.show === 'clues' });
+  const page = pageFor({ clear, width, big, answers: ask.options.length, labels: ask.options, clues: ask.show === 'clues' });
 
   // What I tapped shows at once, before the host's phone has heard of it. Somebody who came in halfway through is not
   // in this round, and can still play along on their own screen.
@@ -141,7 +140,7 @@ function Options({ ask, out, mine, page, onPick }: { ask: Ask; out: boolean; min
  */
 function Option({ label, state, wide, high, onPress }: { label: string; state: 'open' | 'picked' | 'right' | 'wrong' | 'dim'; wide: number; high: number; onPress: () => void }) {
   const { theme } = useTheme();
-  const small = high < 54;
+  const { big } = useRoomSize();
   const reduce = useReducedMotion();
   const x = useSharedValue(0);
   useEffect(() => {
@@ -150,11 +149,10 @@ function Option({ label, state, wide, high, onPress }: { label: string; state: '
   const shake = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   const edge = state === 'right' ? RIGHT : state === 'wrong' ? WRONG : state === 'picked' ? theme.accent : theme.line;
   const fill = state === 'right' ? `${RIGHT}30` : state === 'wrong' ? `${WRONG}24` : state === 'picked' ? `${theme.accent}1F` : theme.surface;
-  // (a story's whole title has to fit in half the width: "The boy with the loaves and fishes")
-  const size = (small ? 15.5 : 17) - (label.length > 26 ? 2 : label.length > 19 ? 1 : 0);
+  const { size, lead, pad } = answerText(label, high);
   const face = (
-    <View style={[styles.option, { minHeight: high, paddingVertical: small ? 5 : 8, borderColor: edge, backgroundColor: fill, opacity: state === 'dim' ? 0.55 : 1 }]}>
-      <Text maxFontSizeMultiplier={1.2} adjustsFontSizeToFit numberOfLines={3} style={[styles.optionText, { fontSize: size, lineHeight: size * 1.3, color: theme.ink, maxWidth: answerWidth(label, size, wide - 22) }]}>{label}</Text>
+    <View style={[styles.option, { minHeight: high, paddingVertical: pad, borderColor: edge, backgroundColor: fill, opacity: state === 'dim' ? 0.55 : 1 }]}>
+      <Text maxFontSizeMultiplier={ANSWER_GROWS} adjustsFontSizeToFit numberOfLines={3} style={[styles.optionText, { fontSize: size, lineHeight: lead, color: theme.ink, maxWidth: answerWidth(label, size * Math.min(big, ANSWER_GROWS), wide - ASIDE) }]}>{label}</Text>
     </View>
   );
   return (

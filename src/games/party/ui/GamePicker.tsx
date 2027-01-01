@@ -19,10 +19,12 @@ import { nameThen, PARTY_GAMES, ROOM_LEVELS } from './words';
 const GAP = 7;
 /** Narrower than this and the longest name would not fit. */
 const NARROWEST = 66;
+/** ... which is this wide at the size that is asked for: larger letters grow no further than it can. */
+const LONGEST = 66;
 
 export function GamePicker({ value, onPick }: { value: PartyGame; onPick: (game: PartyGame) => void }) {
   const { theme } = useTheme();
-  const { width } = useRoomSize();
+  const { width, small } = useRoomSize();
   const tile = Math.min(92, Math.max(NARROWEST, (width - GAP * (PARTY_GAMES.length - 1)) / PARTY_GAMES.length));
   // on a narrow phone they do not all fit, and the one that is picked has to be in view
   const strip = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -45,10 +47,10 @@ export function GamePicker({ value, onPick }: { value: PartyGame; onPick: (game:
             accessibilityState={{ checked: on }}
             onPress={() => onPick(id)}
             style={{ width: tile, alignItems: 'center' }}>
-            <View style={[styles.art, { width: tile, borderColor: on ? c.main : theme.line, borderWidth: on ? 2 : 1, backgroundColor: on ? c.wash : theme.surface }]}>
-              <GameArt id={id} size={44} />
+            <View style={[styles.art, small && { height: 46, borderRadius: 15 }, { width: tile, borderColor: on ? c.main : theme.line, borderWidth: on ? 2 : 1, backgroundColor: on ? c.wash : theme.surface }]}>
+              <GameArt id={id} size={small ? 36 : 44} />
             </View>
-            <Text maxFontSizeMultiplier={1.1} numberOfLines={2} style={[styles.name, { color: on ? theme.ink : theme.inkSoft, fontFamily: on ? GF.bold : GF.semi }]}>{game.name}</Text>
+            <Text maxFontSizeMultiplier={Math.max(1, Math.min(1.1, tile / LONGEST))} numberOfLines={2} style={[styles.name, { color: on ? theme.ink : theme.inkSoft, fontFamily: on ? GF.bold : GF.semi }]}>{game.name}</Text>
           </PressScale>
         );
       })}

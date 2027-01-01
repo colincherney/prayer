@@ -3,6 +3,7 @@
 // (tests/games-party-fit.test.cjs).
 
 import { linesAt } from '../../happened/words';
+import { answerWidth } from './words';
 
 /** The bar at the top with its back button, the line that shows the time, and the button at the foot with its edges. */
 const BAR = 50;
@@ -27,6 +28,8 @@ export type Page = {
   low: boolean;
   /** There is a line for who has answered. Where there is not, the words at the foot tell it. */
   news: boolean;
+  /** How high all the answers are together. */
+  options: number;
   /** How much is left for what is asked, and how much all the rest takes. */
   middle: number;
   rest: number;
@@ -39,16 +42,38 @@ const TIGHTER = [
   { ...ROOMY, option: 48, gap: 7 },
   { ...ROOMY, option: 48, gap: 7, news: false },
   { ...ROOMY, option: 48, gap: 7, news: false, pal: 44 },
-  { ...ROOMY, option: 46, gap: 6, news: false, pal: 36, low: true },
+  { ...ROOMY, option: 46, gap: 5, news: false, pal: 36, low: true },
 ];
 const SMALL = { option: 48, gap: 7, pal: 46, news: true, low: false };
 
-/** `clear` is what the clock and the home bar leave of the page. `big` is how large the phone's own letters are set. */
-export function pageFor({ clear, answers, clues, width = 343, big = 1 }: { clear: number; answers: number; clues: boolean; width?: number; big?: number }): Page {
+/** The letters of an answer, and the air over and under them. (A story's whole title has to fit in half the width.) */
+export function answerText(label: string, high: number): { size: number; lead: number; pad: number } {
+  const least = high < 48;
+  const size = Math.max(13.5, (least ? 14.5 : high < 54 ? 15.5 : 17) - (label.length > 26 ? 2 : label.length > 19 ? 1 : 0));
+  return { size, lead: size * 1.3, pad: least ? 4 : high < 54 ? 5 : 8 };
+}
+/** What is at the two sides of an answer's words, with its edge. And how large they get. */
+export const ASIDE = 22;
+export const ANSWER_GROWS = 1.2;
+/** How high an answer is when it has to be at least `high`. */
+export function answerHigh(label: string, high: number, wide: number, big: number): number {
+  const { size, lead, pad } = answerText(label, high);
+  const grown = Math.min(big, ANSWER_GROWS);
+  const lines = Math.min(3, linesAt(label, size * grown, answerWidth(label, size * grown, wide - ASIDE)));
+  return Math.max(high, Math.ceil(lines * lead * grown) + 2 * pad + 4);
+}
+
+/**
+ * `clear` is what the clock and the home bar leave of the page. `big` is how large the phone's own letters are set. With the
+ * answers themselves (`labels`) a row is as high as its longest name makes it.
+ */
+export function pageFor({ clear, answers, labels = [], clues, width = 343, big = 1 }: { clear: number; answers: number; labels?: readonly string[]; clues: boolean; width?: number; big?: number }): Page {
   const rows = Math.ceil(answers / 2);
-  const share = (p: Omit<Page, 'middle' | 'rest'>): Page => {
-    const rest = BAR + TIME + rows * p.option + (rows - 1) * p.gap + (p.news ? NEWS : 0) + bench(p.pal) + (p.low ? LOW : FOOT);
-    return { ...p, rest, middle: clear - rest };
+  const share = (p: Omit<Page, 'middle' | 'rest' | 'options'>): Page => {
+    let options = (rows - 1) * p.gap;
+    for (let r = 0; r < rows; r++) options += Math.max(p.option, ...labels.slice(r * 2, r * 2 + 2).map(l => answerHigh(l, p.option, (width - p.gap) / 2, big)));
+    const rest = BAR + TIME + options + (p.news ? NEWS : 0) + bench(p.pal) + (p.low ? LOW : FOOT);
+    return { ...p, options, rest, middle: clear - rest };
   };
   if (!clues) return share(clear < 620 ? SMALL : ROOMY);
   const ways = [ROOMY, ...TIGHTER].map(share);
@@ -163,3 +188,69 @@ export function answerFor({ h, width, big = 1, lines, name, why, clues }: { h: n
   const sheet = sheetOf(lines.map(clue => onSheet(clue, clues.older, underWide(width, big), grown)));
   return { sheet: Math.max(clues.person, said) + sheet + 2 * AIR <= h };
 }
+
+/* ------------------------------ the pages round the games ------------------------------ */
+
+/** What the pages' own letters grow to: they stop there, whatever the phone is set to. */
+const grownTo = (big: number, most: number): number => Math.min(most, Math.max(1, big || 1));
+
+/** The ring round the fire, in the clearing's own units (350 to a page): what is over its back row, and how deep it is. */
+export const RING = { back: 156, deep: 242 } as const;
+export const ringHigh = (near: number): number => RING.back + RING.deep * near;
+/** Any closer and a name would stand on somebody. A host's ring is never at its widest: it was made for a few more choices. */
+const CLOSEST = 0.62;
+const HOSTS = 0.88;
+/** ... and they sit at least this far apart before a line is given room that not everybody needs. */
+const EASY = 0.75;
+/** The button at the foot of the waiting room, or the line that is there for a friend. */
+const START = 70;
+/** A row of choices (levels.tsx), and the line that says what a level means. */
+const CHOICE = 60;
+const SAYS = 29;
+
+type Lobby = { clear: number; /** How wide the whole page is. */ page: number; big: number; host: boolean; small: boolean; /** The two rows of choices are one button. */ folds?: boolean };
+
+/**
+ * How high everything is that stands under the ring in the waiting room. For a host it is always reckoned with the most
+ * there can be (Who Am I? has two rows of choices; on a small phone they are one): so nobody at the fire has to move when
+ * another game is picked.
+ */
+export function underRing({ big, host, small, says, folds = small }: Omit<Lobby, 'clear' | 'page'> & { says?: boolean }): number {
+  const f = grownTo(big, 1.3);
+  // (what is said over the buttons takes a second line in larger letters; on a small phone it stays on one, and grows less)
+  const line = small ? 5 + 20 * Math.min(f, 1.1) : 6 + 21 * f * (f > 1.1 ? 2 : 1);
+  if (host) return line + 58 + (small ? 8 + 46 : 12 + 58) + 5 + 32 * Math.min(f, 1.1) + CHOICE * (folds ? 1 : 2) + (says ? SAYS * f : 0) + 12;
+  // (the card of the game, with the three lines that the longest level needs, and the invitation)
+  const card = small ? 16 + 72 * f : 28 + 84 * f;
+  return line + (small ? 8 : 12) + card + 12 + 50 + 12;
+}
+
+/**
+ * How close together they sit (1 is as wide as the ring gets), whether there is room to say what a level means, and
+ * whether the two rows of choices fold into one button: on a small phone, and where larger letters leave no room for both.
+ */
+export function ringFor(lobby: Lobby): { near: number; says: boolean; folds: boolean } {
+  const { clear, page, host, small } = lobby;
+  const fits = (says: boolean, folds: boolean): number => ((clear - START - underRing({ ...lobby, says, folds })) / (page / 350) - RING.back) / RING.deep;
+  const most = host ? HOSTS : 1;
+  const folds = host && (small || fits(false, false) < CLOSEST);
+  const says = host && !folds && fits(true, false) >= EASY;
+  return { near: Math.max(CLOSEST, Math.min(most, Math.floor(fits(says, folds) * 100) / 100)), says, folds };
+}
+
+/** What the first page needs under its picture, and a page that says how things stand. */
+export const belowStart = (big: number, /** A game is named, which can take a second line. */ named = false): number => Math.round(312 + 330 * (grownTo(big, 1.3) - 1)) + (named ? 20 : 0);
+/** `lines`: how many the sentence has. */
+export const belowStatus = (big: number, lines: number): number => Math.round(188 + 30 * Math.max(3, lines) * grownTo(big, 1.4));
+
+/** The page where a game is picked to play with the pals: how high its picture is, and a game's row, and if it has its line. */
+export function pickFor({ clear, big }: { clear: number; big: number }): { picture: number; gap: number; row: number; lines: boolean } {
+  const f = grownTo(big, 1.3);
+  const lines = f < 1.15;
+  const low = clear < 760;
+  const row = Math.max(low ? 64 : 78, Math.ceil((lines ? 46 : 25) * f + (low ? 18 : 30)));
+  return { picture: clear < 700 ? 150 : 196, gap: low ? 8 : 10, row, lines };
+}
+
+/** How high the road is over a story in a room: no more than the walkers need, except where there is plenty. */
+export const roadLow = (height: number, across: number): number => (height < 900 ? 112 : Math.round(Math.min(190, height * 0.165) * Math.max(1, across / 440)));

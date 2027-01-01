@@ -51,6 +51,12 @@ export function Bench({
   );
 }
 
+/** What a screen reader says of a seat. Somebody who is away has not answered, and on your own phone you are never away. */
+export function seatWords(p: Player, me: string, { waiting, out, won }: { waiting: boolean; out: boolean; won: number }): string {
+  const now = out ? `, ${p.score} points${won ? `, ${won} of them just now` : ''}` : waiting ? '' : ', has answered';
+  return `${capital(callOut(p, me))}${p.here || p.id === me ? '' : ', away'}${now}`;
+}
+
 function Place({ player: p, me, cell, most, waiting, out, won }: { player: Player; me: string; cell: number; most: number; waiting: boolean; out: boolean; won: number }) {
   const c = useClearing();
   const reduce = useReducedMotion();
@@ -67,7 +73,7 @@ function Place({ player: p, me, cell, most, waiting, out, won }: { player: Playe
   }, [out, won, reduce]);
   const score = now.landed ? p.score : p.score - won;
 
-  const said = `${capital(callOut(p, me))}${p.here || mine ? '' : ', away'}${out ? `, ${p.score} points${won ? `, ${won} of them just now` : ''}` : waiting ? '' : ', has answered'}`;
+  const said = seatWords(p, me, { waiting, out, won });
   return (
     <View accessible accessibilityLabel={said} style={{ width: cell, alignItems: 'center' }}>
       <View style={{ width: size, height: seatHeight(size) }}>

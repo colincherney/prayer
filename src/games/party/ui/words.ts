@@ -103,15 +103,18 @@ export type Trouble =
 /** What the board says. */
 export const BOARD: Readonly<Record<Trouble, string>> = { finding: 'One moment', asking: 'One moment', nobody: 'Nobody home', full: 'Full house', lost: 'The fire is out', closed: 'The fire is out', offline: 'No connection', shut: 'Not just now', newer: 'A new page' };
 
+/** When a room has not answered for a while. */
+export const noAnswer = (code: string): string => `No answer from ${code} yet. Your friend\u2019s phone may be asleep.`;
+
 /** And the one sentence under it. `code`: the room that was looked for. Null for somebody opening a room of their own. `slow`: it has been a while. */
 export function troubleWords(what: Trouble, code: string | null, slow = false): string {
   switch (what) {
     case 'finding':
-      // (the server goes to sleep when nobody plays, and takes some seconds to wake up)
-      if (slow) return `Still ${code ? `looking for the room ${code}` : 'lighting the fire'}. The first one of the day takes a little longer.`;
+      // (most often the host's phone is asleep. The server sleeps too when nobody plays, and takes some seconds to wake up)
+      if (slow) return code ? noAnswer(code) : 'Still finding some letters. This can take a few seconds.';
       return code ? `Looking for the room ${code}.` : 'Lighting the fire and finding some letters.';
     case 'asking':
-      return 'No answer yet. Your friend\u2019s phone may be asleep.';
+      return code ? noAnswer(code) : 'No answer yet.';
     case 'nobody':
       return `Nobody is in the room ${code ?? ''} just now. Ask your friend to open the app, and try again.`;
     case 'full':

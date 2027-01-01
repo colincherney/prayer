@@ -9,8 +9,12 @@
 export const LINE = {
   /** A line with no answer to this by the time of the next one is dead: it is found within twice as long. */
   heartbeatIntervalMs: 4000,
-  /** When to try again after the line was lost: the first time at once, as nearly always it works. */
-  reconnectAfterMs: (tries: number): number => [200, 500, 1000, 2000][tries - 1] ?? 3000,
+  /**
+   * When to try again after the line was lost. Never sooner than 700: when the library hangs up by itself it plans the next
+   * try twice, up to 600 ms apart. The second plan takes the place of the first only if that has not begun yet. If it has,
+   * the line that is just opening is torn down again, and on a slow connection so is the next one, and the next.
+   */
+  reconnectAfterMs: (tries: number): number => [700, 700, 1000, 2000][tries - 1] ?? 3000,
   /** Somebody who has left a room often opens the next one. */
   disconnectOnEmptyChannelsAfterMs: 60_000,
 };

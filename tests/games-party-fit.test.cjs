@@ -42,6 +42,35 @@ test('five clues and all the answers are in sight on every iPhone, without scrol
   }
 });
 
+test('so are they when every answer is a long name that takes two lines', () => {
+  const longest = PEOPLE.map(p => p.name).sort((a, b) => b.length - a.length);
+  for (const [name, phone, answers] of named) for (const big of [1, 1.118]) {
+    const { width, clear } = sized(phone);
+    const labels = longest.slice(0, answers);
+    const page = P.pageFor({ clear, answers, labels, clues: true, width, big });
+    const rows = Array.from({ length: Math.ceil(answers / 2) }, (_, r) => Math.max(...labels.slice(r * 2, r * 2 + 2).map(l => P.answerHigh(l, page.option, (width - page.gap) / 2, big))));
+    const real = rows.reduce((a, b) => a + b, 0) + (rows.length - 1) * page.gap;
+    assert.equal(page.options, real, name);
+    if (big > 1 && phone.height < 700) continue;
+    for (const { clues: lines } of PEOPLE) {
+      const { tall } = P.cluesFor({ h: page.middle, width, big, lines });
+      assert.ok(tall <= page.middle, `${name}, ${answers} answers at ${big}: the clues take ${tall}, and there is ${page.middle}`);
+    }
+  }
+});
+
+test('an answer is broken into lines at the size it is drawn in', () => {
+  const { answerWidth } = load('src/games/party/ui/words.ts');
+  const { EMOJI } = load('src/games/packs/emoji.ts');
+  const labels = [...PEOPLE.map(p => p.name), ...EMOJI.map(p => p.title)].filter(Boolean);
+  assert.ok(labels.length > 200);
+  for (const big of [1.118, 1.2, 1.353]) for (const label of labels) {
+    const { size } = P.answerText(label, 60);
+    const drawn = size * Math.min(big, 1.2);
+    assert.equal(linesAt(label, drawn, answerWidth(label, drawn, 145)), linesAt(label, drawn, 145), `${label} at ${big}`);
+  }
+});
+
 test('so are clues as long as they ever get', () => {
   for (const [name, phone, answers] of named) {
     const { page, clues } = placed(phone, answers, WORST);
@@ -84,4 +113,60 @@ test('with the letters set large there is less room, and the page still gives wh
       assert.ok(clues.person >= 72);
     }
   }
+});
+
+/* ------------------------------ the pages round the games ------------------------------ */
+
+const SIZES = [1, 1.118, 1.235, 1.3, 2];
+const wide = p => Math.min(p.width, 520);
+const clearOf = p => p.height - p.top - p.bottom;
+const isSmall = p => p.height < 700;
+const phones = Object.entries(PHONES);
+
+test('the host sees every choice in the waiting room: the game, how hard it is, and who may come', () => {
+  for (const [name, phone] of phones) for (const big of SIZES) {
+    const lobby = { clear: clearOf(phone), page: wide(phone), big, host: true, small: isSmall(phone) };
+    const { near, says, folds } = P.ringFor(lobby);
+    const high = P.ringHigh(near) * (wide(phone) / 350) + P.underRing({ ...lobby, says, folds }) + 70;
+    if (big === 1) assert.equal(folds, isSmall(phone), `${name}: both rows of choices are open where there is room`);
+    // (the last twelve points of it are air)
+    assert.ok(high - 12 <= clearOf(phone), `${name} at ${big}: ${Math.round(high - clearOf(phone))} too high`);
+    assert.ok(near >= 0.62 && near <= 0.88, `${name}: they sit ${near} apart`);
+  }
+  // on the largest phone there is room for the line that says what a level means, too
+  const max = PHONES['iPhone 17 Pro Max'];
+  assert.equal(P.ringFor({ clear: clearOf(max), page: 440, big: 1, host: true, small: false }).says, true);
+});
+
+test('a friend who waits sees what will be played, and can send the invite on', () => {
+  for (const [name, phone] of phones) for (const big of SIZES) {
+    const lobby = { clear: clearOf(phone), page: wide(phone), big, host: false, small: isSmall(phone) };
+    const { near } = P.ringFor(lobby);
+    assert.ok(P.ringHigh(near) * (wide(phone) / 350) + P.underRing(lobby) + 70 - 12 <= clearOf(phone), `${name} at ${big}`);
+    assert.ok(near <= 1);
+  }
+});
+
+test('with larger letters the first page still has both ways in and the pals on it', () => {
+  assert.equal(P.belowStart(1), 312);
+  assert.equal(P.belowStart(1.3), 411);
+  assert.equal(P.belowStart(3), 411, 'the letters stop growing there');
+  assert.equal(P.belowStart(1, true), 332, 'and where a game is named, its second line');
+  assert.equal(P.belowStatus(1, 2), P.belowStatus(1, 3), 'the picture is no larger over a short sentence');
+  assert.equal(P.belowStatus(1, 4) - P.belowStatus(1, 3), 30);
+  assert.ok(P.belowStatus(1.4, 5) >= 188 + 5 * 42);
+});
+
+test('all five games are on the page where one is picked for the pals', () => {
+  for (const [name, phone] of phones) for (const big of SIZES) {
+    const { picture, gap, row, lines } = P.pickFor({ clear: clearOf(phone), big });
+    const high = picture * (wide(phone) / 350) + 16 + 5 * row + 4 * gap;
+    assert.ok(high <= clearOf(phone), `${name} at ${big}: ${Math.round(high - clearOf(phone))} too high`);
+    assert.ok(row >= 60);
+    if (big === 1) assert.ok(lines, 'and at the usual size each says what it is');
+  }
+});
+
+test('the road is low in a room on all but the largest phones, so that the signs come sooner', () => {
+  for (const [name, phone] of phones) assert.equal(P.roadLow(phone.height, phone.width) === 112, phone.height < 900, name);
 });

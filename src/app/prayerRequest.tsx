@@ -30,6 +30,7 @@ import {
 import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
+import { circleName } from '@/lib/circleName';
 import { usePetChoice } from '@/lib/pet';
 import { sendErrorWords } from '@/lib/sendError';
 import { supabase } from '@/lib/supabase';
@@ -55,10 +56,8 @@ export default function SubmitPrayerScreen() {
   const { theme: THEME } = useTheme();
   const styles = useThemedStyles(makeStyles);
   // Arriving from a group screen swaps "The community" for that group.
-  const { groupId, groupName } = useLocalSearchParams<{
-    groupId?: string;
-    groupName?: string;
-  }>();
+  const { groupId } = useLocalSearchParams<{ groupId?: string }>();
+  const groupName = circleName(groupId, session?.user.id);
   const [step, setStep] = useState<'compose' | 'confirm'>('compose');
   const [text, setText] = useState('');
   const [category, setCategory] = useState(simple ? '' : 'family');

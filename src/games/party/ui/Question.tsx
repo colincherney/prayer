@@ -23,11 +23,10 @@ import { useRoomSize } from './RoomFrame';
 import { UnderTheCloth } from './UnderTheCloth';
 import { toYou } from './words';
 
-/** How much of the page goes to everything but the middle, when there are four answers, and another row of them. */
-const AROUND = 424;
-const ROW = 70;
-/** Room for what the theatre is followed by: the longest sentence there is, and where to read about it. */
-const UNDER = 96;
+/** Room for what the theatre is followed by: the longest sentence there is, where to read about it, and the air round it. */
+const UNDER = 108;
+/** The air over and under what is in the middle, and the shelf the theatre stands on. */
+const AIR = 22;
 
 export type Shown = {
   ask: Ask;
@@ -59,11 +58,11 @@ export function Question(q: Shown) {
 /** The sentence with the answer, and where to read about it. */
 function Why({ ask, late = 0 }: { ask: Ask; late?: number }) {
   const { theme } = useTheme();
-  const { width, small } = useRoomSize();
+  const { width, small, big } = useRoomSize();
   return (
     <Animated.View entering={FadeInDown.duration(DURATION.enter).delay(late).easing(EASE_OUT)} style={{ alignItems: 'center' }}>
-      {ask.why ? <Text maxFontSizeMultiplier={1.4} style={[styles.why, small && styles.whySmall, { color: theme.ink, maxWidth: evenWidth(ask.why, small ? 14 : 16.5, width) }]}>{ask.why}</Text> : null}
-      {ask.ref ? <Text maxFontSizeMultiplier={1.4} style={[styles.ref, small && styles.refSmall, { color: theme.inkSoft }]}>{ask.ref}</Text> : null}
+      {ask.why ? <Text maxFontSizeMultiplier={1.3} style={[styles.why, small && styles.whySmall, { color: theme.ink, maxWidth: evenWidth(ask.why, (small ? 14 : 16.5) * Math.min(big, 1.3), width) }]}>{ask.why}</Text> : null}
+      {ask.ref ? <Text maxFontSizeMultiplier={1.3} style={[styles.ref, small && styles.refSmall, { color: theme.inkSoft }]}>{ask.ref}</Text> : null}
     </Animated.View>
   );
 }
@@ -73,7 +72,7 @@ function Why({ ask, late = 0 }: { ask: Ask; late?: number }) {
 /** A paper card with the line on its front. It turns over, and on its back is what really happened. */
 function Card({ ask, round, rounds, out, mine }: Shown) {
   const { theme } = useTheme();
-  const { width, clear, small } = useRoomSize();
+  const { width, clear, small, big } = useRoomSize();
   const reduce = useReducedMotion();
   const ink = inkFor(theme);
   const turn = useSharedValue(out ? 1 : 0);
@@ -103,7 +102,7 @@ function Card({ ask, round, rounds, out, mine }: Shown) {
               <View style={{ transform: [{ rotate: '-3deg' }] }}>
                 <Stamp yes={ask.answer === 0} size={small ? 15 : 19} ink={ink} />
               </View>
-              <Text maxFontSizeMultiplier={1.25} style={[styles.why, small && styles.whySmall, { color: ink.words, maxWidth: evenWidth(ask.why ?? '', small ? 14 : 16.5, width - 56) }]}>{ask.why}</Text>
+              <Text maxFontSizeMultiplier={1.25} style={[styles.why, small && styles.whySmall, { color: ink.words, maxWidth: evenWidth(ask.why ?? '', (small ? 14 : 16.5) * Math.min(big, 1.25), width - 56) }]}>{ask.why}</Text>
               <Text maxFontSizeMultiplier={1.25} style={[styles.ref, { color: ink.soft, marginTop: small ? -3 : -6 }]}>{ask.ref}</Text>
             </ScrollView>
           ) : null}
@@ -116,22 +115,23 @@ function Card({ ask, round, rounds, out, mine }: Shown) {
 /* ------------------------------ Emoji Stories ------------------------------ */
 
 /** The pictures, in the puppet theatre where there is room for one, and on the page itself on a short phone. */
-function Pictures({ ask, round, out, marks }: Shown) {
+function Pictures({ ask, round, out, marks, middle }: Shown) {
   const { theme } = useTheme();
-  const { width, clear, small } = useRoomSize();
-  const around = AROUND + (ask.options.length > 4 ? ROW : 0);
-  const theatre = clear >= around + UNDER + 120;
+  const { width, small, big } = useRoomSize();
+  const under = Math.round(UNDER * Math.min(big, 1.3));
+  const room = middle - AIR - under;
+  const theatre = room >= 120;
   const list = split(ask.text);
   const told = `${list.length} little pictures: ${list.join(' ')}`;
   return (
     <>
       {theatre ? (
-        <Curtain round={round} text={ask.text} label={told} lit={out} marks={marks} w={width} h={Math.min(236, clear - around - UNDER)} />
+        <Curtain round={round} text={ask.text} label={told} lit={out} marks={marks} w={width} h={Math.min(236, room)} />
       ) : (
         <Loose key={round} list={list} label={told} w={width - 8} h={small ? 62 : 84} />
       )}
       {/* both sentences take the same place, so that the pictures keep theirs */}
-      <View style={{ minHeight: theatre ? UNDER - 12 : undefined, justifyContent: 'center', marginTop: theatre ? 6 : 4 }}>
+      <View style={{ minHeight: theatre ? under - 12 : undefined, justifyContent: 'center', marginTop: theatre ? 6 : 4 }}>
         {out ? <Why ask={ask} late={160} /> : <Text maxFontSizeMultiplier={1.3} style={[styles.hint, { color: theme.inkSoft }]}>Which story is this?</Text>}
       </View>
     </>

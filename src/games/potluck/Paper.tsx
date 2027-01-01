@@ -13,6 +13,7 @@ import { useRose } from './colors';
 
 export function Paper({
   big,
+  close,
   seconds,
   up = 0,
   waits,
@@ -20,6 +21,8 @@ export function Paper({
   children,
 }: {
   big?: boolean;
+  /** A small one of many: no more margin than the ruled line needs. */
+  close?: boolean;
   /** How long there is, and how much of it was over when the room last came (useTimeLeft.ts). */
   seconds?: number;
   up?: number;
@@ -33,11 +36,11 @@ export function Paper({
   // (the margins are the first thing to go on the smallest phones, so that a whole hand fits under the line)
   const { small: tight } = useRoomSize();
   return (
-    <View style={[styles.paper, big ? styles.big : styles.small, tight && (big ? styles.bigTight : styles.smallTight), { backgroundColor: theme.surface, borderColor: theme.line, shadowOpacity: theme.isDark ? 0.4 : 0.13 }, style]}>
+    <View style={[styles.paper, big ? styles.big : styles.small, tight && (big ? styles.bigTight : styles.smallTight), close && styles.close, { backgroundColor: theme.surface, borderColor: theme.line, shadowOpacity: theme.isDark ? 0.4 : 0.13 }, style]}>
       {seconds ? (
         <TimeLeft seconds={seconds} up={up} waits={waits} color={ink} track={theme.line} top={tight ? 14 : 19} />
       ) : (
-        <View style={[styles.rule, { top: big ? (tight ? 15 : 20) : tight ? 9 : 11, backgroundColor: main, opacity: 0.55 }]} />
+        <View style={[styles.rule, { top: big ? (tight ? 15 : 20) : tight || close ? 8 : 11, backgroundColor: main, opacity: 0.55 }]} />
       )}
       {children}
     </View>
@@ -60,6 +63,7 @@ const styles = StyleSheet.create({
   bigTight: { paddingTop: 25, paddingBottom: 12 },
   small: { borderRadius: 12, paddingHorizontal: 11, paddingTop: 20, paddingBottom: 11 },
   smallTight: { paddingTop: 16, paddingBottom: 8 },
+  close: { paddingTop: 13, paddingBottom: 6 },
   rule: { position: 'absolute', left: 0, right: 0, height: 1.5 },
   time: { position: 'absolute', left: 0, right: 0, height: 3 },
   left: { height: 3, transformOrigin: '0% 50%' },

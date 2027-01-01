@@ -296,7 +296,7 @@ export default function GroupScreen() {
     if (!group) return;
     openOnce(() => {
       flareAfterShare.current = prayers.filter(p => p.mine).length;
-      router.push({ pathname: shareRoute(), params: { groupId: group.id, groupName: group.name } });
+      router.push({ pathname: shareRoute(), params: { groupId: group.id } });
     });
   };
 

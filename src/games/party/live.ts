@@ -90,10 +90,11 @@ const GATHER_MS = 110;
 const HERE_MS = { wanted: 4500, idle: 12_000 };
 /**
  * After this much silence from a guest the others no longer wait for them. Somebody with nothing to do may have been quiet
- * for longer than that when the next question comes up: so they are given a moment to say that they are there.
+ * for longer than that when the next question comes up: so they are given a moment to say that they are there, and once more
+ * if that was lost on the way.
  */
 const AWAY_MS = { wanted: 11_000, idle: 28_000 };
-const TURNED_MS = 5000;
+const TURNED_MS = 6000;
 /**
  * After this much silence from the host something is wrong. Most often they are only answering a message, or sending the
  * invitation to somebody else: so the page stays up for this long before it gives way to one that says the room is lost.
@@ -104,16 +105,17 @@ export const HOLD_MS = 45_000;
 const HOPE_MS = 180_000;
 /** And for this long after somebody has said that it is closed, in case it was not the host who said so. */
 const CLOSED_MS = 8000;
-/** A guest sends the same thing again after this long, this many times. */
+/** A guest sends the same thing again after this long, this many times. What can still count then goes on at the slower beat. */
 const AGAIN_MS = 1200;
 const TRIES = 7;
 /**
  * How long it may take until the server answers at all, then to get onto the channel (a server that nobody has used for a
- * while has to wake up first: that is no reason to ask people whether their internet is on), and then to hear from the host.
+ * while has to wake up first: that is no reason to ask people whether their internet is on), and then to hear from the host,
+ * whose phone is often still in the chat that the letters were sent from.
  */
 const CONNECT_MS = 9000;
 const ONTO_MS = 20_000;
-export const FIND_MS = 6000;
+export const FIND_MS = 20_000;
 /** How long a host who has been heard may take to let somebody in. */
 const ENTER_MS = 9000;
 const CODES_TO_TRY = 6;
@@ -503,7 +505,7 @@ export function guestLive({
     pending.tries++;
     saidAt = clock.now();
     wire.send('act', { ...pending.seal, act: pending.act });
-    timer.set('again', AGAIN_MS, again);
+    timer.set('again', pending.tries < TRIES ? AGAIN_MS : BEAT_MS, again);
   }
   /** A hop is said once and then forgotten. If nobody heard it, it was only a hop. */
   function hop() {

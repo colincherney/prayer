@@ -4,7 +4,7 @@
 // which makes room for five long clues on every phone.
 
 import React, { useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeInUp } from 'react-native-reanimated';
 
 import { DURATION, EASE_OUT } from '@/components/saint/motion';
@@ -25,8 +25,7 @@ const NAME_LATE = 620;
 
 export function UnderTheCloth({ ask, round, out, color, middle, news }: { ask: Ask; round: number; out: boolean; color: GameColors; /** How high the place for it should be. */ middle: number; /** Who had it right, where the page has no line for that. */ news?: string }) {
   const { theme } = useTheme();
-  const { width } = useRoomSize();
-  const { fontScale: big } = useWindowDimensions();
+  const { width, big } = useRoomSize();
   // (a name on two lines makes an answer higher than it was reckoned with, so the page is asked what it really left)
   const [h, setH] = useState(middle);
   const lines = ask.lines ?? [];
