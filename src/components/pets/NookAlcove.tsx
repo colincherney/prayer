@@ -1,3 +1,4 @@
+import { LinearGradient as Shading } from 'expo-linear-gradient';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -15,10 +16,16 @@ import Svg, { Circle, Defs, G, LinearGradient, Mask, Path, RadialGradient, Rect,
 import { FocusedOnly } from '@/components/saint/FocusedOnly';
 import { FONTS } from '@/components/saint/theme';
 
+import type { Opening } from './nookDepth';
 import { NOOK_H, NOOK_W } from './NookScene';
 
 const WALNUT = '#4A3222';
 const FRAME_HIGHLIGHT = '#5E4130';
+/** The light comes from the upper left: it catches the outside of the frame there, and its inner edge on the other side. */
+const WALNUT_LIT = ['#6B4B34', '#4A3222', '#38251A'] as const;
+const EDGE_LIT = ['#3A261A', '#5E4130', '#8A6244'] as const;
+const LIT_FROM = { x: 0.1, y: 0 };
+const LIT_TO = { x: 0.9, y: 1 };
 const FRAME = 16;
 const HIGHLIGHT = 3;
 const SILL_OVERHANG = 10;
@@ -68,17 +75,52 @@ type Props = {
   sparkleColor: string;
   /** What the pet says from inside the arch. */
   greeting: string;
-  /** Draws the scene at this width, which is big enough to fill the opening. */
-  children: (sceneWidth: number) => React.ReactNode;
+  /** What is inside brings its own walls and dark corners (the nook). Otherwise the arch lays a shade over it (the room). */
+  boxed?: boolean;
+  /** Draws the scene at this width, which is big enough to fill the opening: that is how much of it can be seen, in the nook's units. */
+  children: (sceneWidth: number, opening: Opening) => React.ReactNode;
 };
 
+/** Dark corners, and an edge that makes the scene lie deeper than the frame. */
+function ArchShade({ width, height }: { width: number; height: number }) {
+  return (
+    <>
+      {/* The vignette and the clouds below are drawings as big as the scene and as wide as the screen. Each lies over the
+          page in a box of its own, so they're let go with the scene while you're on another tab. */}
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <FocusedOnly>
+          {/* nothing but a soft shade, so it is painted at half size and shown twice as large: a quarter of the memory */}
+          <Svg width={width / 2} height={height / 2} style={styles.soft}>
+            <Defs>
+              <RadialGradient id="alcoveVignette" cx="50%" cy="48%" r="72%">
+                <Stop offset="0.5" stopColor="#000" stopOpacity={0} />
+                <Stop offset="1" stopColor="#000" stopOpacity={0.5} />
+              </RadialGradient>
+            </Defs>
+            <Rect width={width / 2} height={height / 2} fill="url(#alcoveVignette)" />
+          </Svg>
+        </FocusedOnly>
+      </View>
+      <View pointerEvents="none" style={[styles.recess, { borderTopLeftRadius: width / 2, borderTopRightRadius: width / 2 }]} />
+    </>
+  );
+}
+
 /** The nook set into the wall as an arched window, resting on clouds in the page's colours. */
-export function NookAlcove({ frameWidth, archHeight, screenWidth, cloudColor, sparkleColor, greeting, children }: Props) {
+export function NookAlcove({ frameWidth, archHeight, screenWidth, cloudColor, sparkleColor, greeting, boxed, children }: Props) {
   const sceneWidth = frameWidth - FRAME * 2;
   const sceneHeight = archHeight - FRAME;
   // The scene keeps its proportions, so it is scaled to cover the opening and cropped evenly at the sides.
   const renderWidth = Math.max(sceneWidth, sceneHeight * (NOOK_W / NOOK_H));
   const renderHeight = renderWidth * (NOOK_H / NOOK_W);
+  const unitsPerDp = NOOK_W / renderWidth;
+  const opening: Opening = {
+    x: ((renderWidth - sceneWidth) / 2) * unitsPerDp,
+    y: (renderHeight - sceneHeight) * unitsPerDp,
+    w: sceneWidth * unitsPerDp,
+    h: sceneHeight * unitsPerDp,
+    round: (sceneWidth / 2) * unitsPerDp,
+  };
   const woodInset = FRAME - HIGHLIGHT;
   const width = frameWidth + SILL_OVERHANG * 2;
   const reducedMotion = useReducedMotion();
@@ -129,33 +171,15 @@ export function NookAlcove({ frameWidth, archHeight, screenWidth, cloudColor, sp
           styles.frame,
           { width: frameWidth, height: archHeight, borderTopLeftRadius: frameWidth / 2, borderTopRightRadius: frameWidth / 2 },
         ]}>
-        <View style={[styles.highlight, { borderTopLeftRadius: (frameWidth - woodInset * 2) / 2, borderTopRightRadius: (frameWidth - woodInset * 2) / 2 }]}>
+        <Shading colors={WALNUT_LIT} start={LIT_FROM} end={LIT_TO} style={[StyleSheet.absoluteFill, { borderTopLeftRadius: frameWidth / 2, borderTopRightRadius: frameWidth / 2 }]} />
+        <Shading colors={EDGE_LIT} start={LIT_FROM} end={LIT_TO} style={[styles.highlight, { borderTopLeftRadius: (frameWidth - woodInset * 2) / 2, borderTopRightRadius: (frameWidth - woodInset * 2) / 2 }]}>
           <View style={[styles.opening, { borderTopLeftRadius: sceneWidth / 2, borderTopRightRadius: sceneWidth / 2 }]}>
             <View style={{ position: 'absolute', bottom: 0, left: (sceneWidth - renderWidth) / 2, width: renderWidth, height: renderHeight }}>
-              {children(renderWidth)}
+              {children(renderWidth, opening)}
             </View>
-            {/* The vignette and the clouds below are drawings as big as the scene and as wide as the screen. Each lies
-                over the page in a box of its own, so they're let go with the scene while you're on another tab. */}
-            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-              <FocusedOnly>
-                {/* nothing but a soft shade, so it is painted at half size and shown twice as large: a quarter of the memory */}
-                <Svg width={sceneWidth / 2} height={sceneHeight / 2} style={styles.soft}>
-                  <Defs>
-                    <RadialGradient id="alcoveVignette" cx="50%" cy="48%" r="72%">
-                      <Stop offset="0.5" stopColor="#000" stopOpacity={0} />
-                      <Stop offset="1" stopColor="#000" stopOpacity={0.5} />
-                    </RadialGradient>
-                  </Defs>
-                  <Rect width={sceneWidth / 2} height={sceneHeight / 2} fill="url(#alcoveVignette)" />
-                </Svg>
-              </FocusedOnly>
-            </View>
-            <View
-              pointerEvents="none"
-              style={[styles.recess, { borderTopLeftRadius: sceneWidth / 2, borderTopRightRadius: sceneWidth / 2 }]}
-            />
+            {boxed ? null : <ArchShade width={sceneWidth} height={sceneHeight} />}
           </View>
-        </View>
+        </Shading>
         <View pointerEvents="none" style={[styles.medallion, { left: frameWidth / 2 - MEDALLION / 2 }]}>
           <Svg width={MEDALLION} height={MEDALLION} viewBox="0 0 36 36">
             <Circle cx={18} cy={18} r={16.5} fill="#2A1C12" stroke="#C9A06A" strokeWidth={2} />
@@ -218,7 +242,7 @@ const styles = StyleSheet.create({
     backgroundColor: WALNUT,
     boxShadow: '0px 6px 14px rgba(0, 0, 0, 0.18)',
   },
-  highlight: { flex: 1, paddingTop: HIGHLIGHT, paddingHorizontal: HIGHLIGHT, backgroundColor: FRAME_HIGHLIGHT },
+  highlight: { flex: 1, paddingTop: HIGHLIGHT, paddingHorizontal: HIGHLIGHT },
   opening: { flex: 1, overflow: 'hidden', backgroundColor: '#000' },
   recess: {
     ...StyleSheet.absoluteFill,

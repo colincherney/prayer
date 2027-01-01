@@ -7,6 +7,7 @@ import Svg, {
   Defs,
   Ellipse,
   G,
+  LinearGradient,
   Path,
   RadialGradient,
   Rect,
@@ -97,8 +98,15 @@ function Room() {
       <Path d="M28 112 C48 102 68 110 88 104 C102 100 112 106 120 103 L120 126 L28 126 Z" fill="#24402F" />
       <Path d="M28 118 C50 112 72 120 94 115 C106 112 114 116 120 114 L120 126 L28 126 Z" fill="#1C3326" />
       <Path d="M40 114 L48 94 L56 114 Z M58 118 L68 90 L78 118 Z" fill="#14261C" />
+      {/* the window sits deep in the logs: shade under its top and its left side */}
+      <Path d="M28 40 H120 V47 H35 V126 H28 Z" fill="#05040C" opacity={0.45} />
       <Path d="M74 40 V126 M28 83 H120" stroke="#3A2414" strokeWidth={4} />
+      <Rect x={18} y={136} width={116} height={9} fill="#000" opacity={0.25} />
       <Rect x={16} y={130} width={116} height={8} rx={2} fill="#8A6440" />
+      <Rect x={16} y={130} width={116} height={2} rx={1} fill="#A97F55" />
+
+      {/* the chimney stands out from the wall */}
+      <Path d="M196 0 V252 H182 V10 Z" fill="#000" opacity={0.3} />
 
       {/* stone chimney */}
       <Rect x={196} y={0} width={126} height={256} fill="#5E5852" />
@@ -153,6 +161,8 @@ function Fire() {
       <Path d="M259 244 C253 240 254 232 258 226 C262 232 266 238 263 242 Z" fill="#FFF3C4" />
       <Rect x={186} y={146} width={146} height={12} rx={3} fill="#6B4A2A" />
       <Rect x={190} y={158} width={138} height={3} fill="#3E2816" />
+      <Rect x={196} y={161} width={126} height={9} fill="#000" opacity={0.28} />
+      <Rect x={186} y={146} width={146} height={2.5} rx={1} fill="#94683F" />
       <Path d="M304 128 L304 146 M298 134 L310 134" stroke="#C9A24B" strokeWidth={3} strokeLinecap="round" />
       <Rect x={276} y={134} width={10} height={12} rx={2} fill="#2F4B7A" />
       <Rect x={278} y={128} width={6} height={6} rx={1} fill="#2F4B7A" />
@@ -160,19 +170,54 @@ function Fire() {
   );
 }
 
+/** From the front edge to the wall, all towards one point high up behind it, with a joint here and there. */
+const BOARDS = Array.from({ length: 15 }, (_, n) => {
+  const far = (x: number, y: number) => `${(171 + ((x - 171) * (y - 96)) / (H - 96)).toFixed(1)} ${y}`;
+  const x = 171 + (n - 7) * 34;
+  const joint = [300, 268, 284, 310, 274][n % 5];
+  return `M${far(x, 256)}L${far(x, H)}M${far(x, joint)}L${far(x + 34, joint)}`;
+}).join('');
+
 function Floor() {
   'use no memo';
   return (
     <>
       <Rect x={0} y={256} width={W} height={64} fill="#6E4A2E" />
-      <Path d="M0 272 H342 M0 290 H342 M0 308 H342" stroke="#5A3A24" strokeWidth={1.5} />
-      <Path d="M60 256 V272 M180 272 V290 M110 290 V308 M260 290 V308 M300 256 V272 M30 308 V320" stroke="#5A3A24" strokeWidth={1.5} />
+      {/* the boards run away from you, to the foot of the wall */}
+      <Path d={BOARDS} stroke="#4A2F1C" strokeWidth={1.5} fill="none" />
+      <Rect x={0} y={256} width={W} height={18} fill="url(#hearthBack)" />
+      <Path d="M186 256 H334 L340 268 H180 Z" fill="#000" opacity={0.3} />
       <Rect x={188} y={250} width={142} height={9} rx={3} fill="#8A837C" />
+      <Rect x={188} y={256} width={142} height={6} rx={2} fill="#5E5852" />
+      <Ellipse cx={130} cy={294} rx={108} ry={23} fill="#000" opacity={0.3} />
       <Ellipse cx={128} cy={290} rx={106} ry={22} fill="#8A3A2E" />
       <Ellipse cx={128} cy={290} rx={94} ry={17} fill="none" stroke="#E3B57A" strokeWidth={2} strokeDasharray="5 5" />
       <Ellipse cx={128} cy={290} rx={68} ry={11} fill="#9E4A36" />
+      <Ellipse cx={44} cy={305} rx={29} ry={9} fill="#000" opacity={0.3} />
       <Ellipse cx={42} cy={301} rx={26} ry={8} fill="#2F4B7A" />
       <Ellipse cx={42} cy={298} rx={22} ry={5} fill="#3A5A8E" />
+    </>
+  );
+}
+
+/** The corners of the room are darker, and everything that hangs or stands throws a little shade. */
+function Shade({ decor, seats }: { decor: string[]; seats: number }) {
+  'use no memo';
+  const has = (id: string) => decor.includes(id);
+  return (
+    <>
+      <Rect width={W} height={256} fill="url(#hearthSides)" />
+      <Rect width={W} height={70} fill="url(#hearthTop)" />
+      <G opacity={0.3}>
+        {has('garland') ? <Path d="M0 14 Q47 40 95 18 Q142 40 192 16" stroke="#000" strokeWidth={6} fill="none" /> : null}
+        {has('wreath') ? <Circle cx={163} cy={111} r={21} fill="none" stroke="#000" strokeWidth={9} /> : null}
+        {has('cross') ? <Path d="M159 34 h8 v12 h12 v8 h-12 v24 h-8 v-24 h-12 v-8 h12 z" fill="#000" /> : null}
+      </G>
+      {has('tree') ? <Ellipse cx={30} cy={260} rx={30} ry={6} fill="url(#hearthShade)" /> : null}
+      {has('lantern') ? <Ellipse cx={322} cy={305} rx={20} ry={5} fill="url(#hearthShade)" /> : null}
+      {SPOTS.slice(0, seats).map(({ cx, feet, w, lie }) => (
+        <Ellipse key={cx} cx={cx + (cx < 259 ? -3 : 3)} cy={feet - 0.5} rx={w * (lie ? 0.46 : 0.36)} ry={2.5 + w * 0.05} fill="url(#hearthShade)" />
+      ))}
     </>
   );
 }
@@ -349,9 +394,31 @@ export function Hearth({ width, members, decor, flare = 0, onDoubleTap, toastTex
       onAccessibilityAction={onDoubleTap}
       style={[styles.frame, { width, height, borderRadius: 26 * Math.min(1, k + 0.2) }]}>
       <LayeredSvg width={width} height={height} viewBox={`0 0 ${W} ${H}`} style={StyleSheet.absoluteFill}>
+        <Defs>
+          <LinearGradient id="hearthSides" x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor="#0E0704" stopOpacity={0.6} />
+            <Stop offset="0.2" stopColor="#0E0704" stopOpacity={0} />
+            <Stop offset="0.86" stopColor="#0E0704" stopOpacity={0} />
+            <Stop offset="1" stopColor="#0E0704" stopOpacity={0.55} />
+          </LinearGradient>
+          <LinearGradient id="hearthTop" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#0E0704" stopOpacity={0.55} />
+            <Stop offset="1" stopColor="#0E0704" stopOpacity={0} />
+          </LinearGradient>
+          <LinearGradient id="hearthBack" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#0E0704" stopOpacity={0.55} />
+            <Stop offset="1" stopColor="#0E0704" stopOpacity={0} />
+          </LinearGradient>
+          <RadialGradient id="hearthShade" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor="#0E0704" stopOpacity={0.75} />
+            <Stop offset="0.5" stopColor="#0E0704" stopOpacity={0.45} />
+            <Stop offset="1" stopColor="#0E0704" stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
         <Room />
         <Fire />
         <Floor />
+        <Shade decor={decor} seats={seated.length} />
         {HEARTH_DECOR.filter(d => decor.includes(d.id)).map(d => (
           <Decor key={d.id} id={d.id} />
         ))}
@@ -411,6 +478,7 @@ export function Hearth({ width, members, decor, flare = 0, onDoubleTap, toastTex
 
 // LayeredSvg may look inside these (they have no hooks): held still, the hearth brings none of their loops along.
 markArt(Room, Fire, Floor, Decor);
+markArt(Shade);
 
 const styles = StyleSheet.create({
   frame: { overflow: 'hidden', borderWidth: 1, borderColor: '#3A2A1E', backgroundColor: '#3E2816' },

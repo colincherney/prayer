@@ -19,7 +19,7 @@ svg.__esModule = true;
 const anything = () => new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : k === '__esModule' ? true : k === 'prototype' ? {} : anything()), apply: () => anything() });
 const animated = new Proxy({ __esModule: true, default: { createAnimatedComponent: c => Object.assign(() => null, { of: c }) } }, { get: (t, k) => (k in t ? t[k] : anything()) });
 
-const REAL = /^src\/components\/(pets\/(svgSplit|petMotion|Fx|LayeredSvg|PetFrame|PetExtras|PipLamb|Dove|Dragon|Ember|Lion|Pumpkin|HolidayPets|ZodiacPets|zodiacArt|tint|NookArt|NookScene|nookData|collection\w+|trinketArt|LyingPets|lying\w+|petLooks|\w+Keepsakes)|saint\/(monthlyScenes|HalloweenScene|ThanksgivingScene|ChristmasScene))\.tsx?$/;
+const REAL = /^src\/components\/(pets\/(svgSplit|petMotion|Fx|LayeredSvg|PetFrame|PetExtras|PipLamb|Dove|Dragon|Ember|Lion|Pumpkin|HolidayPets|ZodiacPets|zodiacArt|tint|NookArt|NookScene|nookData|nookDepth|collection\w+|trinketArt|LyingPets|lying\w+|petLooks|\w+Keepsakes)|saint\/(monthlyScenes|HalloweenScene|ThanksgivingScene|ChristmasScene))\.tsx?$/;
 let belovedForm = 'marble';
 const cache = new Map();
 function load(file) {
@@ -261,10 +261,9 @@ const everything = () => {
   }
   for (const [id, Art] of Object.entries(pets('trinketArt.tsx').TRINKET_ART)) add(`trinket ${id}`, '0 0 120 120', h(Art), 120, 120);
   const { SCENES, ITEM_META } = pets('nookData.ts');
-  const { ArtScene } = pets('NookArt.tsx');
+  const { ItemArt, SceneArt } = pets('NookScene.tsx');
   const { hasArtScene } = pets('NookArt.tsx');
-  for (const { id } of SCENES) if (hasArtScene(id)) add(`nook scene ${id}`, '0 0 342 440', h(ArtScene, { id }), 342, 440);
-  const { ItemArt } = pets('NookScene.tsx');
+  for (const { id } of SCENES) if (hasArtScene(id)) add(`nook scene ${id}`, '0 0 342 440', h(SceneArt, { scene: id }), 342, 440);
   for (const id of Object.keys(ITEM_META)) add(`nook piece ${id}`, '-8 -8 358 456', h(ItemArt, { id, lanternBright: false, leafOn: false, hangFast: false }), 358, 456);
   const saint = name => load(path.join(SRC, 'components', 'saint', name));
   const homes = { ...saint('monthlyScenes.tsx').MONTHLY_SCENES, halloween: saint('HalloweenScene.tsx').HalloweenScene, thanksgiving: saint('ThanksgivingScene.tsx').ThanksgivingScene, christmas: saint('ChristmasScene.tsx').ChristmasScene };
