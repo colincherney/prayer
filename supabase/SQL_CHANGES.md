@@ -1463,11 +1463,11 @@ not be fetched" when Listen is on; everything else carries on. To offer Chulu an
 `src/experiments/beads/voices.ts` back as it was before this change (their files never left the bucket). The
 local copies and the original recordings are in `C:\Users\steve\prayer-master\beads-audio` (outside git).
 
-## More puzzles for the games, written every night (SQL applied 2027-01-01)
+## More puzzles for the games, written every night (applied 2027-01-01)
 
-Step 1 below was run on the live project on 2027-01-01 as the migration `game_content`, and its checks came out right. Until
-the other steps are done, the games on Prayer Island play with the puzzles that are built into the app, and say nothing
-about it.
+Step 1 below was run on the live project on 2027-01-01 as the migration `game_content`, and its checks came out right. The
+function was deployed on the same day (step 3) and tried without saving anything (step 4). Until the first puzzles are due,
+the games on Prayer Island play with those that are built into the app, and say nothing about it.
 
 **Why:** the games come with some 1,700 clues, cards and puzzles in all. This adds new ones every night, written by a very
 cheap OpenAI model, checked several times, and kept for good. A phone asks once a day for a small mix of them (a few
@@ -1495,21 +1495,33 @@ No table that was there before is changed otherwise.
 
 **To apply, in this order:**
 1. Run the whole of `supabase/migrations/20270101_game_content.sql` in the dashboard's SQL editor. It can be run again.
-2. Storage, bucket `app-data`: upload `supabase/app-data/game-clues.json` under that name. It holds the 480 crossword clues
-   built into the app and what its other puzzles say. Without it no crossword can be made until the table has clues of its
-   own that have had their two days, and new puzzles may say what a built-in one says.
-3. Deploy the Edge Function `generate-games` from `supabase/functions/generate-games/index.ts` (dashboard editor, one file,
-   "Verify JWT" on, like `generate-quests`). It answers 401 to anyone but the scheduler.
+2. Nothing to do with the way of deploying in step 3. The function needs `supabase/app-data/game-clues.json`: the 480
+   crossword clues built into the app and what its other puzzles say. Without it no crossword can be made until the table has
+   clues of its own that have had their two days, and new puzzles may say what a built-in one says. Step 3 brings it along. A
+   file of that name in the Storage bucket `app-data` is used instead, if there is one.
+3. Deploy the Edge Function `generate-games`, "Verify JWT" on, like `generate-quests`. It answers 401 to anyone but the
+   scheduler. What is deployed is one small file, `index.ts`, that takes the real one and the clues from this repository, as
+   they are at one commit (they are copied in when it is deployed, so nothing is fetched later on):
+
+```ts
+import clues from 'https://raw.githubusercontent.com/colincherney/prayer/COMMIT/supabase/app-data/game-clues.json' with { type: 'json' };
+import 'https://raw.githubusercontent.com/colincherney/prayer/COMMIT/supabase/functions/generate-games/index.ts';
+(globalThis as { GAME_CLUES?: unknown }).GAME_CLUES = clues;
+```
+
+   To change the function: change the file here, push it, and deploy these lines again with the new commit (all forty
+   letters) in both places. Should this repository become private one day, paste the whole of
+   `supabase/functions/generate-games/index.ts` into the dashboard editor instead, and upload the clues to the bucket.
    Secrets: it reads `OPENAI_API_KEY`, which is set already for the quests, and, only if it is there, `GAMES_MODEL`, the
    name of another OpenAI model for the day on which this one (`gpt-6-luna`) is shut down. Put the price of that one into
    `PRICES` in the file as well: a model that is not in it is taken to be ten times as dear, and most of a night is left out.
 4. A trial run that saves no puzzles. It does pay for its questions, out of that day's 0.6 cents:
 
 ```sql
-select private.dispatch_generate_games('{"dry": true}'::jsonb);
--- two minutes later. 200, and the puzzles under "would_add". Go on only when "calls" is more than 0 and "errors" names no
--- model that could not be used:
-select status_code, content from net._http_response order by created desc limit 1;
+select private.dispatch_generate_games('{"dry": true}'::jsonb);     -- gives a number, for example 1234
+-- two minutes later, with that number. 200, and the puzzles under "would_add". Go on only when "calls" is more than 0 and
+-- "errors" names no model that could not be used:
+select status_code, content from net._http_response where id = 1234;
 ```
 
    Not in the minute of anybody's prayer reminder: the database sends its calls in turns, and a trial run keeps the next
@@ -1547,7 +1559,7 @@ words, people and crosswords of the day are written for the days two, three and 
 everybody gets the built-in ones.
 
 After changing the packs in `src/games/packs` or the crossword builder (`src/games/cross/grid.ts`), run
-`node scripts/build-game-data.js`, upload `game-clues.json` again, and deploy the function again if the script says so.
+`node scripts/build-game-data.js`, push, and deploy the function again with the new commit (step 3).
 
 **Check** (right after step 1, one at a time: the editor only shows the last answer):
 
@@ -1630,8 +1642,8 @@ drop table if exists public.game_content;
 drop function if exists private.game_content_switched();
 ```
 
-and delete the function `generate-games` on the dashboard's Edge Functions page and the file `game-clues.json` from the
-bucket `app-data`. Leave the bucket itself: the AI quests need it. The index `kjv_book_chapter_idx` stays as well: it
+and delete the function `generate-games` on the dashboard's Edge Functions page and, if it is there, the file
+`game-clues.json` from the bucket `app-data`. Leave the bucket itself: the AI quests need it. The index `kjv_book_chapter_idx` stays as well: it
 also makes the quests and the Bible pages quicker.
 
 ## Daily puzzles feed your pal (applied 2027-01-01)

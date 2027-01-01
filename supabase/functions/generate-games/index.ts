@@ -77,7 +77,7 @@ const ROOM: Readonly<Partial<Record<Kind, number>>> = { potline: 1000, potcard: 
 /** How many lines one call asks for at most (the first fill: twice as many). */
 const AT_ONCE: Readonly<Record<Kind, number>> = { word: 3, clue: 72, cross: 3, who: 4, fact: 60, emoji: 6, baskets: 6, potline: 14, potcard: 40, road: 2 };
 /** How many of ten are good, until the log knows better. */
-const USUAL: Readonly<Record<Kind, number>> = { word: 0.9, clue: 0.7, cross: 1, who: 0.8, fact: 0.6, emoji: 0.6, baskets: 0.6, potline: 0.7, potcard: 0.6, road: 0.7 };
+const USUAL: Readonly<Record<Kind, number>> = { word: 0.9, clue: 0.7, cross: 1, who: 0.8, fact: 0.54, emoji: 0.6, baskets: 0.6, potline: 0.7, potcard: 0.6, road: 0.7 };
 
 /**
  * Supabase stops a function after 150 seconds on the free plan (400 on the paid one), and after two seconds of real computing
@@ -1583,7 +1583,7 @@ ${GRADE} Like this:
   who: `Write clues for "Who am I?", a guessing game for all ages. Each numbered person speaks, in the first person. Write seven different clues for each, every one a plain sentence of at most 75 letters, true to the words given and using nothing else. The first is the hardest and the last the easiest. Never say the name. Warm, a little funny; leave out anything sad, cruel or frightening, and make no jokes about God or Jesus. Answer with one line for each clue and nothing else:
 number|clue`,
 
-  fact: `Write cards for "Did that happen?", a game for all ages: does the Bible say so, or is it a tall tale? Each numbered passage says how many cards to write, how many of them true, and what has been told about it. Each card is about another verse, and about nothing that has been told. True ones are odd or funny details that people would not believe. The others are tall tales: change who, where, how many or what happened, believable or silly, so that the card is plainly untrue and nobody could argue. Never half true, and never a quibble over a word. If there is a woman, one card is about her. Answer with one line for each card and nothing else:
+  fact: `Write cards for "Did that happen?", a game for all ages: does the Bible say so, or is it a tall tale? Each numbered passage says how many cards to write, how many of them true, and what has been told about it. Each card is about another verse, and about nothing that has been told. Take the verses that would surprise people most. True ones are odd or funny details that people would not believe. The others are tall tales: change who, where, how many or what happened, believable or silly, so that the card is plainly untrue and nobody could argue. Never half true, and never a quibble over a word. If there is a woman, one card is about her. Answer with one line for each card and nothing else:
 passage|verse|T or F|card|why|level
 card: one plain sentence of at most 80 letters that says who. why: one sentence of at most 95 letters on what the verse really says. ${GRADE} Warm, never cruel, no jokes about God or Jesus. Like these:
 1|12|T|King Solomon gave a friend twenty towns, and the friend did not like them.|Hiram came out to see them, and was not pleased.|3
@@ -1820,7 +1820,8 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
   let starter: { clues: Fields[]; said: Fields } = { clues: [], said: {} };
   await guarded(STARTER_FILE, async () => {
     const { data } = await admin.storage.from(BUCKET).download(STARTER_FILE);
-    const file = data ? JSON.parse(await data.text()) : null;
+    // (without one in the bucket: the one that was deployed along with this function, see supabase/SQL_CHANGES.md)
+    const file = data ? JSON.parse(await data.text()) : (globalThis as { GAME_CLUES?: unknown }).GAME_CLUES;
     if (isFields(file)) starter = { clues: rowsOf(file.clues), said: isFields(file.said) ? file.said : {} };
   });
   const builtIn = (kind: Kind): string[] => (Array.isArray(starter.said[kind]) ? (starter.said[kind] as unknown[]).filter((s): s is string => typeof s === 'string') : []);
@@ -2000,7 +2001,8 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
     if (!pairs.length) throw new Error('no verse was found for the word of the day');
     const chosen: (Pair & { hint: string })[] = [];
     await guarded('word', async () => {
-      const said = await ask('word', ASK.word.replace('@', String(need.length)), pairs.map((p, i) => `${i + 1}. ${p.word}: ${near(p.text, p.word, 90)}`).join('\n'), 60 + need.length * 70);
+      // (two more than are needed: a hint that does not get past its reading is no loss then)
+      const said = await ask('word', ASK.word.replace('@', String(need.length + 2)), pairs.map((p, i) => `${i + 1}. ${p.word}: ${near(p.text, p.word, 90)}`).join('\n'), 60 + (need.length + 2) * 70);
       for (const [n, ...hints] of linesOf('word', said)) {
         const pair = pairs[numberIn(n) - 1];
         // (a hint for a line that it does not name could be for another word)
@@ -2059,7 +2061,8 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
         // a verse that has its two cards is not shown to the writer any more: nothing comes back, and the question is shorter
         const free = (v: number) => CARDS_TO_A_VERSE - told.filter(t => t.ref === shown({ ...refOf(at.ref)!, from: v, to: v })).length;
         const open = new Map([...at.verses].filter(([v]) => free(v) > 0));
-        const many = Math.min(6, Math.max(2, Math.round(open.size * 0.75)), sum([...open.keys()].map(free)), Math.max(2, want));
+        // (not from nearly every verse: that makes dull cards)
+        const many = Math.min(5, Math.max(2, Math.round(open.size * 0.6)), sum([...open.keys()].map(free)), Math.max(2, want));
         if (many < 2) continue; // this place has had its fill
         halts.push({ at, open, title: stop.title ?? '', ask: many, told });
         want -= many;
@@ -2088,7 +2091,7 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
 
     type Good = { body: Fields; halt: Halt; marks: Set<string> };
     const good: Good[] = [];
-    await askAll('fact', packed(halts, h => h.title.length + h.at.ref.length + sum([...h.open.values()].map(t => t.length + 4)) + sum(h.told.slice(-TOLD).map(t => t.text.length + 1)) + 35, LONG), async part => {
+    await askAll('fact', packed(halts, h => h.title.length + h.at.ref.length + sum([...h.open.values()].map(t => t.length + 4)) + sum(h.told.slice(-TOLD).map(t => t.text.length + 1)) + 35, LONG - 100), async part => {
       const user = part.map((h, i) => `${i + 1}. ${h.title ? `${h.title}, ` : ''}${h.at.ref}: ${h.ask} cards, ${trueOf(h.ask)} true\n${[...h.open].map(([v, t]) => `${v} ${t}`).join(' ')}${h.told.length ? `\ntold: ${h.told.slice(-TOLD).map(t => t.text).join(' ')}` : ''}`).join('\n\n');
       const said = linesOf('fact', await ask('fact', ASK.fact, `${user}${wish.length ? `\n\nMost needed: ${wish.join(', ')}.` : ''}`, 60 + sum(part.map(h => h.ask)) * 80));
       count('fact', sum(part.map(h => h.ask)));

@@ -1,14 +1,14 @@
 // Gets ready what the nightly AI (Edge Function `generate-games`) needs from the games that come with the app:
 //
-// 1. Writes supabase/app-data/game-clues.json, which is uploaded by hand to the private Storage bucket `app-data` (same
-//    name). It holds the crossword clues built into the app (src/games/packs/clue.ts), which the little crossword of each
+// 1. Writes supabase/app-data/game-clues.json, which goes along when the function is deployed (supabase/SQL_CHANGES.md says
+//    how). It holds the crossword clues built into the app (src/games/packs/clue.ts), which the little crossword of each
 //    day is made from until the table has enough of its own, and what the other built-in puzzles say, so that nothing new
 //    says the same again. Without the file the function goes on with what is in the table.
 // 2. Copies the crossword builder (src/games/cross/grid.ts, between its <grid> marks) into the function again, word for
 //    word: the function stands alone, so it has its own copy.
 //
-// Run it again after changing the packs or the crossword builder, then upload the file, and deploy the function if it
-// says that the builder had changed:   node scripts/build-game-data.js
+// Run it again after changing the packs or the crossword builder, then push, and deploy the function again:
+//   node scripts/build-game-data.js
 
 /* global __dirname */
 const fs = require('fs');
@@ -78,5 +78,5 @@ if (require.main === module) {
   const before = fs.readFileSync(FUNCTION, 'utf8').replace(/\r\n/g, '\n');
   const after = withGrid(before, fs.readFileSync(GRID, 'utf8'));
   if (after !== before) fs.writeFileSync(FUNCTION, after);
-  console.log(after === before ? 'generate-games: the crossword builder is up to date' : 'generate-games: the crossword builder had changed, and was copied again: deploy the function');
+  console.log(after === before ? 'generate-games: the crossword builder is up to date' : 'generate-games: the crossword builder had changed, and was copied again');
 }
