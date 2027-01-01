@@ -42,6 +42,9 @@ yarn-error.*
 
 app-example
 
+# what Claude Code may do without asking on one person's computer: never for everybody who has the repo
+.claude/settings.local.json
+
 # generated native folders
 /ios
 /android
