@@ -35,6 +35,7 @@ import {
   deleteNote, deletePrayer, fetchGivenIndex, fetchGivenPage, fetchPrayerHistory, fetchPrayerStats, GIVEN_PAGE_SIZE, GivenEntry, GivenPrayer,
   MyPrayer, PrayerFilter, PrayerStats, UpdateKind, UpdateVisibility,
 } from '@/lib/prayerHistory';
+import { sendErrorWords } from '@/lib/sendError';
 import { supabase } from '@/lib/supabase';
 import { PageLoader } from '@/components/saint/PageLoader';
 import { CrisisHelp } from '@/components/saint/CrisisHelp';
@@ -798,7 +799,7 @@ const ReflectSheet: React.FC<{
       },
     });
     if (e) {
-      setError(e.message);
+      setError(await sendErrorWords(e));
       return;
     }
     const inDanger = data?.sensitive === 'self-harm';

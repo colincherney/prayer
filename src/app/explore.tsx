@@ -54,6 +54,7 @@ import { refreshPrayerStreakActivity } from '@/lib/prayerStreakActivity';
 import { refreshPrayerStreakWidget } from '@/lib/prayerStreakWidget';
 import { happyMoment } from '@/lib/review';
 import { say, useSay, useSayStep } from '@/lib/say';
+import { sendErrorWords } from '@/lib/sendError';
 import { supabase } from '@/lib/supabase';
 import { refreshAllEvents } from '@/lib/winterEvent';
 import { PageLoader } from '@/components/saint/PageLoader';
@@ -340,9 +341,9 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
           setNote('');
           setExhausted(next === null);
         })
-        .catch(error => {
+        .catch(() => {
           if (controller.signal.aborted) return;
-          setFeedError(error instanceof Error ? error.message : 'Please try again.');
+          setFeedError('Check your connection and try again.');
           setRequests([]);
         })
         .finally(() => {
@@ -374,9 +375,9 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
         setNote('');
         setExhausted(true);
       })
-      .catch(error => {
+      .catch(() => {
         if (controller.signal.aborted) return;
-        setFeedError(error instanceof Error ? error.message : 'Please try again.');
+        setFeedError('Check your connection and try again.');
         setRequests([]);
       })
       .finally(() => {
@@ -622,7 +623,7 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
     setNoteSending(false);
     if (error) {
       authHaptic('error');
-      setNoteError(error.message);
+      setNoteError(await sendErrorWords(error));
       return;
     }
     if (data?.ok === false) {

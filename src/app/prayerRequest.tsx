@@ -31,6 +31,7 @@ import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/them
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
 import { usePetChoice } from '@/lib/pet';
+import { sendErrorWords } from '@/lib/sendError';
 import { supabase } from '@/lib/supabase';
 import { useSay, useSayStep } from '@/lib/say';
 
@@ -105,7 +106,7 @@ export default function SubmitPrayerScreen() {
     setBusy(false);
     if (e) {
       authHaptic('error');
-      setError(e.message);
+      setError(await sendErrorWords(e));
       return;
     }
     setSensitive(typeof data?.sensitive === 'string' ? data.sensitive : null);

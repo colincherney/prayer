@@ -18,15 +18,16 @@ async function deleteOnServer(code?: string): Promise<{ error: string | null }> 
   const { data, error } = await supabase.functions.invoke('delete-account', { body: code ? { code } : {} });
   if (!error && data?.ok !== false) return { error: null };
   let message: string | undefined = data?.error;
-  // A refused request comes back as an error whose body holds the function's own message.
+  // A refused code comes back as an error (403) whose body holds the function's own message. What else can go wrong there is
+  // told in the database's words, which are not for people.
   const context = (error as { context?: Response } | null)?.context;
-  if (!message && context && typeof context.json === 'function') {
+  if (!message && context?.status === 403 && typeof context.json === 'function') {
     try {
       message = (await context.json())?.error;
     } catch {}
   }
   if (message === 'code_required') message = 'Enter the code we emailed you.';
-  return { error: message || error?.message || 'Could not delete the account. Please try again in a moment.' };
+  return { error: message || 'Could not delete the account. Please try again in a moment.' };
 }
 
 /**
