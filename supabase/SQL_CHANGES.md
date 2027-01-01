@@ -1463,10 +1463,11 @@ not be fetched" when Listen is on; everything else carries on. To offer Chulu an
 `src/experiments/beads/voices.ts` back as it was before this change (their files never left the bucket). The
 local copies and the original recordings are in `C:\Users\steve\prayer-master\beads-audio` (outside git).
 
-## More puzzles for the games, written every night (written 2027-01-01, NOT APPLIED YET)
+## More puzzles for the games, written every night (SQL applied 2027-01-01)
 
-Nothing in this section has been run on the live project, uploaded or deployed. Until it is, the games on Prayer Island
-play with the puzzles that are built into the app, and say nothing about it.
+Step 1 below was run on the live project on 2027-01-01 as the migration `game_content`, and its checks came out right. Until
+the other steps are done, the games on Prayer Island play with the puzzles that are built into the app, and say nothing
+about it.
 
 **Why:** the games come with some 1,700 clues, cards and puzzles in all. This adds new ones every night, written by a very
 cheap OpenAI model, checked several times, and kept for good. A phone asks once a day for a small mix of them (a few
@@ -1630,12 +1631,13 @@ drop function if exists private.game_content_switched();
 ```
 
 and delete the function `generate-games` on the dashboard's Edge Functions page and the file `game-clues.json` from the
-bucket `app-data`. Leave the bucket itself: the AI quests need it.
+bucket `app-data`. Leave the bucket itself: the AI quests need it. The index `kjv_book_chapter_idx` stays as well: it
+also makes the quests and the Bible pages quicker.
 
-## Daily puzzles feed your pal (written 2027-01-01, NOT APPLIED YET)
+## Daily puzzles feed your pal (applied 2027-01-01)
 
-Nothing in this section has been run on the live project. Until it is, the app counts no XP for a puzzle and says nothing
-about it. It keeps what was finished yesterday and today, and sends that once the database can take it.
+Run on the live project on 2027-01-01 as the migration `game_rewards`, and checked there: the first finished puzzle gives 5,
+the second time 0, and nobody but the person themselves sees the row.
 
 **Why:** finishing the puzzle of the day now feeds your companion, like praying, reading and quests. Manna, Crosswords and
 Who Am I? give 5 XP each, once a day each, 15 a day at most, whether the puzzle was solved or not: showing up is what counts.
@@ -1716,10 +1718,13 @@ commit;
 
 If it stops with an error, nothing has changed. The app needs no update: without the table it counts no puzzles, as before.
 
-## Party rooms: four letters that open a private channel (written 2027-01-01, NOT APPLIED YET)
+## Party rooms: four letters that open a private channel (applied 2027-01-01)
+
+Run on the live project on 2027-01-01 as the migration `party_rooms`. The test passed there with 17 checks. Still to do: open a
+room on one phone, join it from another, and then run the test again for the other five.
 
 **What and why:** playing together (`src/games/party`) runs over a Supabase Realtime channel, and nothing said in a room
-is kept anywhere. The app asks the database for the channel: until this has been run, no room can be opened or joined.
+is kept anywhere. The app asks the database for the channel: without this no room can be opened or joined.
 Everything else in the app carries on without it.
 
 - `private.party_room_codes`: which four letters lead to which channel, one row for each open room. Nobody can read it

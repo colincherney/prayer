@@ -1112,8 +1112,8 @@ const CHECKS: { [K in Kind]: (b: Fields) => Bad } = {
       if (one.words.some(w => wordsOf(w as string).every(x => said.has(x)))) return 'a word in its own name';
       all.push(...(one.words as string[]));
     }
-    if (new Set(all.map(normal)).size !== 16) return 'the same word twice';
-    return new Set((b.baskets as { name: string }[]).map(x => normal(x.name))).size === 4 ? null : 'the same basket twice';
+    if (new Set(all.map(heart)).size !== 16) return 'the same word twice';
+    return new Set((b.baskets as { name: string }[]).map(x => heart(x.name))).size === 4 ? null : 'the same basket twice';
   },
   potline: b => {
     if (typeof b.line !== 'string' || b.line.split('____').length !== 2 || /[A-Za-z0-9_]____|____[A-Za-z0-9_]/.test(b.line)) return 'not one blank';
@@ -1741,6 +1741,10 @@ export async function run(work: Work) {
     const report = await night({ ...work, today, purse, left, desk, rpc });
     if (fill && !dry) state = report.done ? 'full' : report.broke ? 'empty' : 'open';
     return report;
+  } catch (e) {
+    // (whoever called has had their answer long ago, so the log is where this has to be)
+    if (!dry) await admin.from('game_runs').insert({ day: today, purse, errors: [message(e)], model }).then(() => {}, () => {});
+    throw e;
   } finally {
     await desk('end', 0, { state }).catch(() => {});
   }

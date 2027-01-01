@@ -326,6 +326,7 @@ test('bad lines, pictures and baskets are refused', () => {
   baskets([{ name: 'Things that squeak', words: ['Hinge', 'Mouse', 'Balloon', 'Peace'] }, ...four.baskets.slice(1)], 'the same word twice');
   baskets([{ name: 'A mouse and friends', words: ['Hinge', 'Mouse', 'Balloon', 'Floorboard'] }, ...four.baskets.slice(1)], 'a word in its own name');
   baskets([four.baskets[1], ...four.baskets.slice(1)], 'the same word twice');
+  baskets([{ name: `The ${four.baskets[1].name}`, words: ['Hinge', 'Mouse', 'Balloon', 'Floorboard'] }, ...four.baskets.slice(1)], 'the same basket twice');
 });
 
 test('a bad line or card for Potluck is refused', () => {
@@ -1431,6 +1432,8 @@ test('one row that the table does not take never loses the others, and a missing
   assert.deepEqual([out.status, db.asked.length], [500, 0]);
   assert.match(out.error, /game_shelves/);
   purseIs(db, '2027-01-05');
+  // (and it stands in the log, because the scheduler has gone by the time it happens)
+  assert.match(db.tables.game_runs.map(r => r.errors.join()).join(), /game_shelves/);
   // without the Bible there are no words, but there is a crossword
   db = database({ broken: { KJV: true } });
   out = await night(db);

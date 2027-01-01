@@ -4,7 +4,16 @@
 -- Every night the Edge Function `generate-games` (supabase/functions/generate-games) writes the puzzles of the next few days
 -- and more of every other kind, checks each one, and adds them here. A phone (src/games/content/store.ts) asks once a day for a
 -- small, fresh mix of them: never for the whole collection.
--- Nothing that is there already is changed. Safe to run more than once.
+-- Nothing that is there already is changed, and the Bible gets an index. Safe to run more than once.
+
+-- The function reads whole chapters of the Bible, and until now each one meant going through all of the table. (This comes
+-- first, so that nobody who signs in has to wait for it.)
+do $$
+begin
+  if to_regclass('public."KJV"') is not null then
+    create index if not exists kjv_book_chapter_idx on public."KJV" (book, chapter);
+  end if;
+end$$;
 
 -- 1. The puzzles ---------------------------------------------------------------------------------------------------------
 
@@ -358,14 +367,6 @@ revoke all on private.game_news, private.shelves from public, anon, authenticate
 -- The same private bucket that `generate-quests` reads. `game-clues.json` goes in by hand (SQL_CHANGES.md).
 
 insert into storage.buckets (id, name, public) values ('app-data', 'app-data', false) on conflict (id) do nothing;
-
--- The function reads whole chapters of the Bible, and until now each one meant going through all of the table.
-do $$
-begin
-  if to_regclass('public."KJV"') is not null then
-    create index if not exists kjv_book_chapter_idx on public."KJV" (book, chapter);
-  end if;
-end$$;
 
 -- 8. The nightly run, and the first fill ----------------------------------------------------------------------------------------
 -- Both call the Edge Function with the scheduler's key, the same way the quests are called.
