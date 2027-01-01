@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
 import { parseSaved } from '@/experiments/saved';
+import { onForget } from '@/lib/forget';
 
 import { keyOf } from '../saved';
 
@@ -16,6 +17,11 @@ type Choice = 'bible' | 'everybody';
 let choice: Choice | null = null;
 let asked = false;
 const listeners = new Set<() => void>();
+onForget(() => {
+  choice = null;
+  asked = false;
+  listeners.forEach(f => f());
+});
 
 function set(next: Choice) {
   choice = next;

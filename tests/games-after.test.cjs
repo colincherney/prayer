@@ -8,6 +8,7 @@ const path = require('node:path');
 const { test } = require('node:test');
 
 const { load, root } = require('./helpers/gamesLoad.cjs');
+const { makeWorld } = require('./helpers/labsHarness.cjs');
 
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const { WORDS } = load('src/games/packs/word.ts');
@@ -342,6 +343,30 @@ test('a phone that says no: nothing is set, and it is not asked about again', as
   assert.equal(p.ours().length, 0);
   assert.equal(p.state('me').on, false);
   assert.equal(p.state('me').asked, true);
+  await p.nudge.keepNudges('me');
+  assert.equal(p.ours().length, 0);
+  assert.equal(p.log.asked, 1);
+  // they said yes, and then allow it in the phone's own settings: the app is taken out again, and there they are
+  p.permit(true);
+  await p.nudge.keepNudges('me');
+  assert.equal(p.ours().length, DAYS);
+  assert.equal(p.state('me').on, true);
+  assert.equal(p.log.asked, 1);
+});
+
+test('the question about the nudge stays up while the phone asks, and cannot be answered twice', async () => {
+  const w = makeWorld({ name: 'phone', width: 390, height: 844, top: 47, bottom: 34, dark: false, reduced: false, questsDone: 1, event: false, data: 'empty', tiny: true, storage: {} });
+  const { AskNudge } = w.load(path.join(root, 'src/games/After.tsx'));
+  const look = async props => {
+    const text = await w.mount('question', w.React.createElement(AskNudge, { answer: null, onYes() {}, onNo() {}, ...props }), { presses: 4 });
+    return { text, did: w.mount.did };
+  };
+  const asked = await look({});
+  assert.ok(asked.did.includes('press "Yes, mornings"') && asked.did.includes('press "No thanks"'));
+  const waiting = await look({ waiting: true });
+  assert.match(waiting.text, /Want a nudge/);
+  assert.deepEqual(waiting.did, []);
+  assert.deepEqual(w.problems, [], w.problems.join('\n'));
 });
 
 test('opening the app fills up what is missing, and touches nothing when nothing is', async () => {

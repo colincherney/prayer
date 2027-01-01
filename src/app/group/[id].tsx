@@ -47,6 +47,7 @@ import { refreshPrayerStreakActivity } from '@/lib/prayerStreakActivity';
 import { refreshPrayerStreakWidget } from '@/lib/prayerStreakWidget';
 import { usePetProgress } from '@/lib/pet';
 import { LOCAL_KEYS, readForUser, writeForUser } from '@/lib/localCache';
+import { sendErrorWords } from '@/lib/sendError';
 import { supabase } from '@/lib/supabase';
 import { refreshAllEvents } from '@/lib/winterEvent';
 import { PageLoader } from '@/components/saint/PageLoader';
@@ -176,7 +177,7 @@ export default function GroupScreen() {
         saveGroupPage(me, id, null);
         setGroup(null);
       }
-      setError(groupRes.error?.message ?? 'This group is private or no longer exists.');
+      setError(groupRes.error ? 'Couldn’t load this group. Check your connection and try again.' : 'This group is private or no longer exists.');
       setLoading(false);
       return;
     }
@@ -407,7 +408,7 @@ export default function GroupScreen() {
     setNoteSending(false);
     if (e) {
       authHaptic('error');
-      setNoteError(e.message);
+      setNoteError(await sendErrorWords(e));
       return;
     }
     if (data?.ok === false) {

@@ -110,8 +110,8 @@ export function useParty(): Party {
   }, []);
 
   // A phone that goes dark in the middle of a round drops out of it, and takes the whole room with it if it is the
-  // host's. So the screen stays on while there are friends in the room.
-  const withFriends = view.status === 'in' && !!view.room?.code;
+  // host's. So the screen stays on while there are friends in the room. (Not on a last page that the host has left.)
+  const withFriends = view.status === 'in' && !!view.room?.code && !view.room.gone;
   useEffect(() => {
     if (!withFriends) return;
     activateKeepAwakeAsync(AWAKE).catch(() => {});

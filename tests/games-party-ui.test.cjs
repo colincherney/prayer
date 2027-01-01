@@ -292,7 +292,7 @@ for (const phone of PHONES) {
         for (const me of n > 1 ? ['p0', 'p1'] : ['p0']) w.render(`${name}, ${n} people, seen by ${me}`, w.React.createElement(PartyPages, { party: partyOf(room, me), asked: {}, onExit() {} }));
       }
     }
-    for (const status of ['out', 'finding', 'nobody', 'full', 'lost']) {
+    for (const status of ['out', 'finding', 'nobody', 'full', 'lost', 'closed', 'shut']) {
       for (const asked of [{}, { game: 'emoji' }, { code: 'KTRW' }, { practice: true }]) w.render(`${status}`, w.React.createElement(PartyPages, { party: partyOf(null, '', { status, isHost: false }), asked, onExit() {} }));
     }
     assert.deepEqual(w.problems, [], `\n${w.problems.join('\n')}\n`);

@@ -4,7 +4,16 @@
 -- Every night the Edge Function `generate-games` (supabase/functions/generate-games) writes the puzzles of the next few days
 -- and more of every other kind, checks each one, and adds them here. A phone (src/games/content/store.ts) asks once a day for a
 -- small, fresh mix of them: never for the whole collection.
--- Nothing that is there already is changed. Safe to run more than once.
+-- Nothing that is there already is changed, and the Bible gets an index. Safe to run more than once.
+
+-- The function reads whole chapters of the Bible, and until now each one meant going through all of the table. (This comes
+-- first, so that nobody who signs in has to wait for it.)
+do $$
+begin
+  if to_regclass('public."KJV"') is not null then
+    create index if not exists kjv_book_chapter_idx on public."KJV" (book, chapter);
+  end if;
+end$$;
 
 -- 1. The puzzles ---------------------------------------------------------------------------------------------------------
 
@@ -185,7 +194,8 @@ declare
 begin
   -- one at a time at the desk
   perform pg_advisory_xact_lock(hashtext('game_desk'));
-  if p_usd is null or p_usd < 0 or p_usd > 5 then
+  -- (less than nothing can only come back: an answer that cost more than was put aside for it)
+  if p_usd is null or p_usd > 5 or p_usd < -5 or (p_usd < 0 and p_do is distinct from 'back') then
     return '{"go": false, "why": "an odd sum"}';
   end if;
   if p_do = 'begin' then
@@ -208,7 +218,7 @@ begin
       return '{"go": false, "why": "the money is used up"}';
     end if;
   elsif p_do = 'back' then
-    update private.game_purses set spent_usd = greatest(0, spent_usd - p_usd) where name = p_purse;
+    update private.game_purses set spent_usd = least(most_usd, greatest(0, spent_usd - p_usd)) where name = p_purse;
   elsif p_do = 'end' then
     -- (one that was stopped by hand meanwhile stays stopped)
     update private.game_purses set busy_until = null, state = case when state = 'open' and p_more ->> 'state' in ('full', 'empty') then p_more ->> 'state' else state end where name = p_purse;
@@ -297,6 +307,8 @@ begin
   if me is null or p_n is null then
     return false;
   end if;
+  -- one report at a time, or many sent in the same moment would all pass the two limits below
+  perform pg_advisory_xact_lock(hashtext('report_puzzle'));
   -- only a puzzle that people can see, and no more than twenty a day from one person
   select n, day, looked_at into g from public.game_content where n = p_n and live and live_on <= due + 1;
   if not found or (select count(*) from private.game_reports r where r.who = me and r.made_at > now() - interval '1 day') >= 20 then
@@ -393,7 +405,7 @@ begin
     raise exception 'between 1 and 200 cents, please';
   end if;
   insert into private.game_purses (name, most_usd) values ('first fill', p_cents / 100) on conflict (name) do nothing;
-  update private.game_purses set state = 'open', most_usd = greatest(most_usd, p_cents / 100) where name = 'first fill' returning * into p;
+  update private.game_purses set state = 'open', most_usd = greatest(most_usd, p_cents / 100), calls = 0, made_at = now() where name = 'first fill' returning * into p;
   if exists (select 1 from cron.job where jobname = 'fill_the_shelves') then
     perform cron.unschedule('fill_the_shelves');
   end if;
@@ -409,7 +421,8 @@ declare
 begin
   select * into p from private.game_purses where name = 'first fill';
   -- done, out of money, or still going after two days (then something is wrong): no more calls
-  if not found or p.state <> 'open' or p.calls > 1000 then
+  if not found or p.state <> 'open' or p.calls > 1000 or p.made_at < now() - interval '2 days' then
+    update private.game_purses set state = 'stopped' where name = 'first fill' and state = 'open';
     if exists (select 1 from cron.job where jobname = 'fill_the_shelves') then
       perform cron.unschedule('fill_the_shelves');
     end if;
@@ -437,7 +450,7 @@ revoke all on function private.fill_the_shelves(numeric), private.go_on_filling(
 
 -- The line that shows how far it is: select * from private.filling;
 create or replace view private.filling as
-  select case p.state when 'open' then 'filling' when 'full' then 'done: the shelves are full' when 'empty' then 'stopped: the money is used up' else 'stopped by hand' end as state,
+  select case p.state when 'open' then 'filling' when 'full' then 'done: the shelves are full' when 'empty' then 'stopped: the money is used up' else 'stopped' end as state,
     (select round(100 * sum(least(s.there, s.wanted)) / nullif(sum(s.wanted), 0)) || ' %' from private.shelves s where s.wanted is not null) as full_so_far,
     round(p.spent_usd * 100, 1) as cents_spent, round(p.most_usd * 100) as cents_at_most, p.calls,
     (select string_agg(s.kind || ' ' || s.there || ' of ' || s.wanted, ', ') from private.shelves s where s.wanted is not null) as shelves,

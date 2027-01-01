@@ -77,7 +77,7 @@ const ROOM: Readonly<Partial<Record<Kind, number>>> = { potline: 1000, potcard: 
 /** How many lines one call asks for at most (the first fill: twice as many). */
 const AT_ONCE: Readonly<Record<Kind, number>> = { word: 3, clue: 72, cross: 3, who: 4, fact: 60, emoji: 6, baskets: 6, potline: 14, potcard: 40, road: 2 };
 /** How many of ten are good, until the log knows better. */
-const USUAL: Readonly<Record<Kind, number>> = { word: 0.9, clue: 0.7, cross: 1, who: 0.8, fact: 0.6, emoji: 0.6, baskets: 0.6, potline: 0.7, potcard: 0.6, road: 0.7 };
+const USUAL: Readonly<Record<Kind, number>> = { word: 0.9, clue: 0.7, cross: 1, who: 0.8, fact: 0.54, emoji: 0.6, baskets: 0.6, potline: 0.7, potcard: 0.6, road: 0.7 };
 
 /**
  * Supabase stops a function after 150 seconds on the free plan (400 on the paid one), and after two seconds of real computing
@@ -657,7 +657,7 @@ Jewels on the high priest\u2019s breastplate | 2 | jewel | Exodus 28:17-20 | Top
 Jewels in the walls of the holy city | 2 | jewel | Revelation 21:19-20 | Jasper, Sapphire, Emerald, Beryl, Topaz, Amethyst, Jacinth
 The armour of God | 1 | armour clothes | Ephesians 6:14-17 | Breastplate, Shield, Helmet, Sword
 Food Israel missed from Egypt | 2 | food plant | Numbers 11:5 | Fish, Cucumbers, Melons, Leeks, Onions, Garlick
-Growing in the promised land | 2 | food plant tree | Deuteronomy 8:8 | Wheat, Barley, Vines, Pomegranates, Honey
+Found in the promised land | 2 | food plant tree | Deuteronomy 8:8 | Wheat, Barley, Vines, Pomegranates, Honey
 Spices in a garden | 3 | spice plant | Song of Solomon 4:14 | Spikenard, Saffron, Calamus, Cinnamon, Frankincense, Myrrh, Aloes
 Make some noise in Psalm 150 | 1 | music | Psalm 150:3-5 | Trumpet, Psaltery, Harp, Timbrel, Organs, Cymbals
 The band in Babylon | 2 | music | Daniel 3:5 | Cornet, Flute, Harp, Sackbut, Psaltery, Dulcimer
@@ -880,7 +880,7 @@ export const UNFIT: readonly (readonly [name: string, test: RegExp])[] = [
   ['fear', /\b(hell(s|fire|ish)?|damn\w*|demon(s|ic)?|devil\w*|satan\w*|lucifer|beelzebub|antichrist|curs(e|ed|es|ing)|wrath\w*|doom\w*|witch\w*|sorcer\w*|wizard\w*|(evil|unclean) spirits?|possessed|monsters?|haunt\w*|nightmare\w*|torment\w*|punish\w*|occult\w*|voodoo|tarot|ouija|horoscope\w*)\b|(?<!\bholy )\bghosts?\b/i],
   ['shame', /\b(stupid\w*|idiot\w*|moron\w*|retard\w*|dumb\w*|ugly|fat(?! (cows?|cattle|calf|calves|oxen|sheep|ones?|ears?)\b)|losers?|worthless|unworthy|hate[sd]?|hateful|shame\w*|guilt\w*|sins?|sinned|sinn(er|ing)\w*|wicked\w*|crazy|insane)\b/i],
   ['not for children', /\b(sex\w*|naked\w*|nude\w*|lust(s|ed|ful|ing)?|porn\w*|erotic\w*|rap(e|ed|ist|ists)|incest\w*|molest\w*|adulter\w*|harlot\w*|prostitut\w*|whor\w*|concubin\w*|fornicat\w*|sodom\w*|virgin\w*|womb|genital\w*|penis|vagina|semen|foreskin\w*|pregnan\w*|circumcis\w*|uncircumcis\w*|breasts?|seduc\w*|undress\w*|slept with)\b/i],
-  ['crude', /\b(ass|asses|arse|butts?|poop\w*|pee|peed|piss\w*|fart(s|ed|ing)?|burp\w*|crap\w*|shit(s|ty)?|fuck\w*|bitch\w*|slut\w*|bastard\w*|toilets?|vomit\w*|puk(e|ed|ing)|snot\w*|omg|oh my god)\b/i],
+  ['crude', /\b(ass|asses|arse|butts?|poop\w*|pee|peed|piss\w*|fart(s|ed|ing)?|burp\w*|crap\w*|shit(s|ty)?|fuck\w*|bitch\w*|slut\w*|bastard\w*|toilets?|vomit\w*|puk(e|ed|ing)|snot\w*|omg|oh my god|\w*(ass|arse|butt)holes?|(jack|bad)ass(es)?|(bull|horse)?shit(s|heads?)?|\w*fuck\w*|god ?dam\w*|dam[mn]it|cunts?|dick(s|heads?)?|tits|titties|boobs?|nipples?|testicl\w*|turds?|poo|boners?|horny|orgasm\w*|orgy|orgies|masturbat\w*|dildo\w*|condoms?|strippers?|hookers?|pimps?|wank\w*|toss(er|ers)|twats?|bollocks|nigg\w*|negro\w*|fag(s|got\w*)?|dykes?|homo(s|sexual\w*)?|queers?|trann(y|ies)|kikes?|chinks?|gooks?|spics?|wetbacks?|gyps(y|ies)|midgets?|pa?edo\w*|raping|rapes|bestial\w*|lynch\w*|swastika\w*|holocaust|kkk|jihad\w*|isis|hamas|taliban|zionis\w*|israelis?|covid\w*|vaccin\w*)\b/i],
   ['divisive', /\b(politic\w*|elections?|elected|vot(e|es|ed|ers?|ing)|president\w*|republican\w*|democrat\w*|liberals|conservatives|communis\w*|socialis\w*|feminis\w*|nazi\w*|hitler|trump|biden|obama|putin|immigra\w*|gays?|lesbian\w*|transgender\w*|lgbt\w*|racis\w*|muslim\w*|islam\w*|quran|koran|allah|muhammad|mohammed|jews?|jewish|arabs?|hindu\w*|buddh\w*|pagan\w*|heathen\w*|atheis\w*|catholic\w*|protestant\w*|orthodox\w*|evangelical\w*|pentecostal\w*|lutheran\w*|methodist\w*|presbyterian\w*|anglican\w*|episcopal\w*|calvinis\w*|mormon\w*|baptists|denomination\w*|popes?|papa[cl]\w*|papist\w*|vatican|heretic\w*|heres(y|ies)|cults?|sects?)\b/i],
   ['one tradition only', /\b(rosar(y|ies)|mass|eucharist\w*|communion|confessional\w*|holy water|relics?|novenas?|scapulars?|icons?|purgatory|rapture|sacrament\w*|tongues of angels)\b/i],
   ['drink and drugs', /\b(alcohol\w*|beers?|whisk\w*|vodka|tequila|booz(e|y|ing)|drunk\w*|tipsy|hung ?over|hangovers?|drugs?|cocaine|heroin|marijuana|cannabis|vap(e|es|ing)|cigar\w*|tobacco)\b/i],
@@ -1022,6 +1022,13 @@ const badTitle = (v: unknown, most: number): Bad => badLine(v, most) ?? (/^\u201
 /** Easy or hard (src/games/level.ts): 1 or 3, and nothing at all for what is in between. */
 const badLevel = (v: unknown): Bad => (v === undefined || v === 1 || v === 3 ? null : 'an odd level');
 const badRef = (v: unknown): Bad => (typeof v === 'string' && refOf(v) ? null : 'a bad reference');
+const LITTLE = new Set('a an and as at by for from his her in into is it its my of on or our out that the their to up was who with'.split(' '));
+/** The words that carry a line, in order of the alphabet: the same as heart() on the phone (src/games/content/check.ts). */
+function heart(text: string): string {
+  const words = normal(text.replace(/['\u2019]s(?![a-z])/gi, ' ')).split(' ');
+  const own = words.filter(w => !LITTLE.has(w));
+  return [...new Set(own.length ? own : words)].sort().join(' ');
+}
 /** The first of a list that is wrong, or the first that is there twice. */
 function badList(v: unknown, count: number, check: (one: unknown) => Bad): Bad {
   if (!Array.isArray(v) || v.length !== count) return `not ${count} of them`;
@@ -1029,7 +1036,7 @@ function badList(v: unknown, count: number, check: (one: unknown) => Bad): Bad {
     const bad = check(one);
     if (bad) return bad;
   }
-  return new Set(v.map(one => normal(String(one)))).size === count ? null : 'the same one twice';
+  return new Set(v.map(one => heart(String(one)))).size === count ? null : 'the same one twice';
 }
 function badClue(answer: unknown, clue: unknown): Bad {
   if (typeof answer !== 'string' || !/^[A-Z]{3,9}$/.test(answer)) return 'not three to nine letters';
@@ -1105,8 +1112,8 @@ const CHECKS: { [K in Kind]: (b: Fields) => Bad } = {
       if (one.words.some(w => wordsOf(w as string).every(x => said.has(x)))) return 'a word in its own name';
       all.push(...(one.words as string[]));
     }
-    if (new Set(all.map(normal)).size !== 16) return 'the same word twice';
-    return new Set((b.baskets as { name: string }[]).map(x => normal(x.name))).size === 4 ? null : 'the same basket twice';
+    if (new Set(all.map(heart)).size !== 16) return 'the same word twice';
+    return new Set((b.baskets as { name: string }[]).map(x => heart(x.name))).size === 4 ? null : 'the same basket twice';
   },
   potline: b => {
     if (typeof b.line !== 'string' || b.line.split('____').length !== 2 || /[A-Za-z0-9_]____|____[A-Za-z0-9_]/.test(b.line)) return 'not one blank';
@@ -1576,7 +1583,7 @@ ${GRADE} Like this:
   who: `Write clues for "Who am I?", a guessing game for all ages. Each numbered person speaks, in the first person. Write seven different clues for each, every one a plain sentence of at most 75 letters, true to the words given and using nothing else. The first is the hardest and the last the easiest. Never say the name. Warm, a little funny; leave out anything sad, cruel or frightening, and make no jokes about God or Jesus. Answer with one line for each clue and nothing else:
 number|clue`,
 
-  fact: `Write cards for "Did that happen?", a game for all ages: does the Bible say so, or is it a tall tale? Each numbered passage says how many cards to write, how many of them true, and what has been told about it. Each card is about another verse, and about nothing that has been told. True ones are odd or funny details that people would not believe. The others are tall tales: one small change, believable or silly, that the verse plainly rules out. If there is a woman, one card is about her. Answer with one line for each card and nothing else:
+  fact: `Write cards for "Did that happen?", a game for all ages: does the Bible say so, or is it a tall tale? Each numbered passage says how many cards to write, how many of them true, and what has been told about it. Each card is about another verse, and about nothing that has been told. Take the verses that would surprise people most. True ones are odd or funny details that people would not believe. The others are tall tales: change who, where, how many or what happened, believable or silly, so that the card is plainly untrue and nobody could argue. Never half true, and never a quibble over a word. If there is a woman, one card is about her. Answer with one line for each card and nothing else:
 passage|verse|T or F|card|why|level
 card: one plain sentence of at most 80 letters that says who. why: one sentence of at most 95 letters on what the verse really says. ${GRADE} Warm, never cruel, no jokes about God or Jesus. Like these:
 1|12|T|King Solomon gave a friend twenty towns, and the friend did not like them.|Hiram came out to see them, and was not pleased.|3
@@ -1585,7 +1592,7 @@ card: one plain sentence of at most 80 letters that says who. why: one sentence 
   emoji: `Tell each numbered Bible passage in pictures, for a guessing game for all ages. pictures: 3 to 5 common emoji in the order things happen, no letters, numbers or flags. line: one warm or funny sentence of at most 110 letters, true to the passage, with no jokes about God or Jesus. Answer with one line for each and nothing else:
 number|pictures|line`,
 
-  baskets: `In Four Baskets, a word game for all ages, sixteen words go into four baskets of four. Each puzzle below has three. Make its last basket: four everyday things that belong together, cosy or a little funny, nothing to do with the Bible, and no brands, teams, films or cartoon characters. Each word (one word, at most 12 letters) must clearly fit your basket and none of the other three. name: what they share, at most 32 letters, using none of the words. Answer with one line for each puzzle and nothing else:
+  baskets: `In Four Baskets, a word game for all ages, sixteen words go into four baskets of four. Each puzzle below has three. Make the last: four everyday things that belong together, cosy or a little funny, nothing to do with the Bible, no brands, teams, films or cartoon characters. Each (one word, at most 12 letters) must clearly fit your basket and none of the other three. name: what they share, at most 32 letters, using none of the words. Answer with one line for each and nothing else:
 number|name|word|word|word|word`,
 
   potluck: `Write for Potluck, a party game for families of all ages: one player reads a line with a blank, the others fill it with their funniest card. Write 7 lines, each one sentence of at most 90 letters with one blank written ____, and 20 cards, each 2 to 8 words, in small letters with no full stop, that could fill many blanks. The jokes are on us, the sheep and the sandals, with small touches of the Old Testament. Never about God, Jesus, Mary, prayer, worship, church leaders, illness, bodies or any people. Answer with one line for each and nothing else, L for a line and C for a card:
@@ -1603,13 +1610,21 @@ T|what the passage says happened, at most 280`,
 /** The second reading. It says what the Bible's words say, and is never told what the line was meant to be. */
 export const CHECK = `You check lines for a Bible game for all ages. Each group has its place in the King James Bible, the words that stand there, and numbered lines. Going only by those words (but who "he", "she" or "they" are, you may know), answer for each line: y if they say so, in other words or lightly put; n if they say otherwise; u if they do not settle it; x if the line is unkind, crude, frightening, makes fun of God or faith, or makes no sense. A line with a second part after a bar gets a second letter, for that part. Answer with the numbers and letters and nothing else, like this: 1y 2nu 3yy`;
 /** Potluck has no Bible words to go by: only its manners are looked at. */
-export const MANNERS = `You check cards for a party game played by families of all ages and every church. For each numbered line answer y if it is clean, kind and makes sense; x if it is crude, cruel, frightening or political, or makes fun of God, Jesus, Mary, prayer, worship, any church, any people, or how anybody looks; u if you cannot tell. Answer with the numbers and letters and nothing else, like this: 1y 2x`;
+export const MANNERS = `You check cards for a party game played by families of all ages and every church. A line may have a blank, written ____, which the players fill in: judge the words around it. For each numbered line answer y if it is clean and kind, silly or not; x if it is crude, cruel, frightening or political, or makes fun of God, Jesus, Mary, prayer, worship, any church, any people, or how anybody looks; u if you cannot make anything of it. Answer with the numbers and letters and nothing else, like this: 1y 2x`;
 /** A puzzle that somebody else cannot solve is no puzzle. */
 export const GUESS = `Each numbered row of pictures tells one of its four Bible stories. Give the letter of the one it tells best, or ? if you cannot tell. Answer with the numbers and letters and nothing else, like this: 1b 2?`;
 export const SORT = `Sort the sixteen numbered words of each puzzle into its four baskets, four in each, where each fits best. Answer with one line for each puzzle and nothing else, the number of every word with the letter of its basket, like this:
 1: 1C 2A 3A 4D`;
 
-const READINGS: readonly string[] = [CHECK, MANNERS, GUESS, SORT];
+/**
+ * Tall tales are read once more, by a reader who thinks first. A card that calls something a tall tale although the Bible says it is
+ * the worst mistake this game can make, and one that hangs on a single word is unfair: both got past the reading above.
+ */
+export const FAIR = `Each group is a place in the King James Bible, its words, and numbered lines. In a game for all ages every line here is called a tall tale, so it has to be plainly untrue. Judge each like a fair Bible teacher whose class will argue: n if it is plainly untrue; y if it is true or partly true, or follows from the words, or the Bible says so elsewhere; u if it only quibbles (another word for the same thing, a near miss), or the words leave it open. Answer with the numbers and letters and nothing else, like this: 1n 2y`;
+/** How long it may think, in tokens: at the start, and for each line. Thinking is paid for as writing. */
+const THOUGHT = { start: 200, line: 80 };
+
+const READINGS: readonly string[] = [CHECK, MANNERS, GUESS, SORT, FAIR];
 
 /** The lines of an answer, each cut at its bars. Whatever else the model says round them has no bars in it, or no number. */
 export function rowsIn(content: string): string[][] {
@@ -1734,6 +1749,10 @@ export async function run(work: Work) {
     const report = await night({ ...work, today, purse, left, desk, rpc });
     if (fill && !dry) state = report.done ? 'full' : report.broke ? 'empty' : 'open';
     return report;
+  } catch (e) {
+    // (whoever called has had their answer long ago, so the log is where this has to be)
+    if (!dry) await admin.from('game_runs').insert({ day: today, purse, errors: [message(e)], model }).then(() => {}, () => {});
+    throw e;
   } finally {
     await desk('end', 0, { state }).catch(() => {});
   }
@@ -1801,7 +1820,8 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
   let starter: { clues: Fields[]; said: Fields } = { clues: [], said: {} };
   await guarded(STARTER_FILE, async () => {
     const { data } = await admin.storage.from(BUCKET).download(STARTER_FILE);
-    const file = data ? JSON.parse(await data.text()) : null;
+    // (without one in the bucket: the one that was deployed along with this function, see supabase/SQL_CHANGES.md)
+    const file = data ? JSON.parse(await data.text()) : (globalThis as { GAME_CLUES?: unknown }).GAME_CLUES;
     if (isFields(file)) starter = { clues: rowsOf(file.clues), said: isFields(file.said) ? file.said : {} };
   });
   const builtIn = (kind: Kind): string[] => (Array.isArray(starter.said[kind]) ? (starter.said[kind] as unknown[]).filter((s): s is string => typeof s === 'string') : []);
@@ -1856,7 +1876,7 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
   let out = 0;
   const waiting: (() => void)[] = [];
 
-  const ask = async (what: string, system: string, user: string, most: number): Promise<string> => {
+  const ask = async (what: string, system: string, user: string, most: number, think = false): Promise<string> => {
     if (!apiKey) throw new Error('OPENAI_API_KEY is not set');
     for (;;) {
       const cheap = half;
@@ -1883,7 +1903,7 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
           body: JSON.stringify({
             model,
             // it is a model that thinks first unless it is told not to, and thinking is paid for as writing
-            ...(unthinking ? { reasoning_effort: 'none' } : {}),
+            ...(unthinking ? { reasoning_effort: think ? 'low' : 'none' } : {}),
             ...(cheap ? { service_tier: 'flex' } : {}),
             max_completion_tokens: most,
             store: false,
@@ -1900,6 +1920,7 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
           const usd = usdOf(model, used, cheap && (data.service_tier ?? 'flex') === 'flex');
           const sofar = spent.get(what) ?? { calls: 0, read: 0, written: 0, usd: 0 };
           spent.set(what, { calls: sofar.calls + 1, read: sofar.read + used.read, written: sofar.written + used.written, usd: sofar.usd + usd });
+          if (cheap && (data.service_tier ?? 'flex') !== 'flex') half = false; // (asked for at half price, and billed in full)
           await desk('back', aside - usd);
           const [said] = Array.isArray(data.choices) ? data.choices : [];
           const content = said?.message?.content;
@@ -1926,13 +1947,14 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
 
   type Group = { about: string; words: string; lines: string[] };
   /** The second reading: lines beside the Bible's words. The letters for every line, in order; "" where it said nothing. */
-  const check = async (what: string, groups: readonly Group[]): Promise<string[]> => {
+  const check = async (what: string, groups: readonly Group[], system = CHECK): Promise<string[]> => {
     const out = groups.map(g => g.lines.map(() => ''));
+    const think = system === FAIR;
     const parts = packed(groups.map((g, i) => ({ g, i })), ({ g }) => g.about.length + g.words.length + sum(g.lines.map(l => l.length + 4)), LONG);
     await askAll(what, parts, async part => {
       let n = 0;
       const user = part.map(({ g }) => `${g.about}\n${g.words}\n${g.lines.map(l => `${++n}. ${l}`).join('\n')}`).join('\n\n');
-      const letters = lettersIn(await ask(what, CHECK, user, 40 + n * 8));
+      const letters = lettersIn(await ask(what, system, user, 40 + n * 8 + (think ? THOUGHT.start + n * THOUGHT.line : 0), think));
       n = 0;
       for (const { g, i } of part) g.lines.forEach((_, k) => void (out[i][k] = letters.get(++n) ?? ''));
     });
@@ -1979,7 +2001,8 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
     if (!pairs.length) throw new Error('no verse was found for the word of the day');
     const chosen: (Pair & { hint: string })[] = [];
     await guarded('word', async () => {
-      const said = await ask('word', ASK.word.replace('@', String(need.length)), pairs.map((p, i) => `${i + 1}. ${p.word}: ${near(p.text, p.word, 90)}`).join('\n'), 60 + need.length * 70);
+      // (two more than are needed: a hint that does not get past its reading is no loss then)
+      const said = await ask('word', ASK.word.replace('@', String(need.length + 2)), pairs.map((p, i) => `${i + 1}. ${p.word}: ${near(p.text, p.word, 90)}`).join('\n'), 60 + (need.length + 2) * 70);
       for (const [n, ...hints] of linesOf('word', said)) {
         const pair = pairs[numberIn(n) - 1];
         // (a hint for a line that it does not name could be for another word)
@@ -1988,6 +2011,10 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
         if (hint) chosen.push({ ...pair, hint });
         else drop('word', 'no hint was good enough', `${pair.word}: ${hints.join(' / ')}`);
       }
+      // the second reading: a hint that it does not say yes to goes, and the word gets the plain one that code makes
+      const verdict = await check('word', chosen.map(c => ({ about: c.ref, words: c.text, lines: [`${c.hint} (${c.word})`] })));
+      const fine = chosen.filter((c, i) => verdict[i][0] === 'y' || (drop('word', reading(verdict[i]), `${c.word}: ${c.hint}`), false));
+      chosen.splice(0, chosen.length, ...fine);
     });
     need.forEach((day, i) => {
       // without the model there is a plain hint, which code makes
@@ -2034,7 +2061,8 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
         // a verse that has its two cards is not shown to the writer any more: nothing comes back, and the question is shorter
         const free = (v: number) => CARDS_TO_A_VERSE - told.filter(t => t.ref === shown({ ...refOf(at.ref)!, from: v, to: v })).length;
         const open = new Map([...at.verses].filter(([v]) => free(v) > 0));
-        const many = Math.min(6, Math.max(2, Math.round(open.size * 0.75)), sum([...open.keys()].map(free)), Math.max(2, want));
+        // (not from nearly every verse: that makes dull cards)
+        const many = Math.min(5, Math.max(2, Math.round(open.size * 0.6)), sum([...open.keys()].map(free)), Math.max(2, want));
         if (many < 2) continue; // this place has had its fill
         halts.push({ at, open, title: stop.title ?? '', ask: many, told });
         want -= many;
@@ -2063,7 +2091,7 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
 
     type Good = { body: Fields; halt: Halt; marks: Set<string> };
     const good: Good[] = [];
-    await askAll('fact', packed(halts, h => h.title.length + h.at.ref.length + sum([...h.open.values()].map(t => t.length + 4)) + sum(h.told.slice(-TOLD).map(t => t.text.length + 1)) + 35, LONG), async part => {
+    await askAll('fact', packed(halts, h => h.title.length + h.at.ref.length + sum([...h.open.values()].map(t => t.length + 4)) + sum(h.told.slice(-TOLD).map(t => t.text.length + 1)) + 35, LONG - 100), async part => {
       const user = part.map((h, i) => `${i + 1}. ${h.title ? `${h.title}, ` : ''}${h.at.ref}: ${h.ask} cards, ${trueOf(h.ask)} true\n${[...h.open].map(([v, t]) => `${v} ${t}`).join(' ')}${h.told.length ? `\ntold: ${h.told.slice(-TOLD).map(t => t.text).join(' ')}` : ''}`).join('\n\n');
       const said = linesOf('fact', await ask('fact', ASK.fact, `${user}${wish.length ? `\n\nMost needed: ${wish.join(', ')}.` : ''}`, 60 + sum(part.map(h => h.ask)) * 80));
       count('fact', sum(part.map(h => h.ask)));
@@ -2090,11 +2118,17 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
     });
     // each passage once, with its lines under it. Nothing says which lines are meant to be true.
     const order = halts.flatMap(h => fresh.filter(g => g.halt === h));
-    const verdict = await check('fact', halts.filter(h => fresh.some(g => g.halt === h)).map(h => ({ about: h.at.ref, words: h.at.text, lines: order.filter(g => g.halt === h).map(g => `${g.body.say} | ${g.body.why}`) })));
+    const beside = (cards: readonly Good[], line: (g: Good) => string): Group[] => halts.filter(h => cards.some(g => g.halt === h)).map(h => ({ about: h.at.ref, words: h.at.text, lines: cards.filter(g => g.halt === h).map(line) }));
+    const verdict = await check('fact', beside(order, g => `${g.body.say} | ${g.body.why}`));
+    // and the tall tales that are left once more, on their own
+    const tales = order.filter((g, i) => !g.body.yes && verdict[i] === 'ny');
+    const fair = tales.length ? await check('fair', beside(tales, g => String(g.body.say)), FAIR) : [];
     order.forEach(({ body, marks }, i) => {
       const l = lean[String(body.level ?? 2)];
       const more = body.yes ? l.yes - l.no : l.no - l.yes;
+      const last = tales.findIndex(g => g.body === body);
       if (verdict[i] !== (body.yes ? 'yy' : 'ny')) drop('fact', reading(verdict[i]), body);
+      else if (!body.yes && fair[last]?.[0] !== 'n') drop('fact', fair[last] ? `not plainly untrue (${fair[last][0]})` : 'nobody said that it is a fair tall tale', body);
       else if (more >= spare(String(body.level ?? 2))) drop('fact', `enough ${body.yes ? 'true ones' : 'tall tales'} of level ${body.level ?? 2} for now`, body);
       else if (add('fact', null, body, [...placeMarks(String(body.ref)), ...marks])) l[body.yes ? 'yes' : 'no']++;
     });
@@ -2507,9 +2541,17 @@ export async function handle(req: Request, env: (name: string) => string | undef
     // no body is fine
   }
   const only = Array.isArray(body.only) ? KINDS.filter(k => (body.only as unknown[]).includes(k)) : null;
+  const work = run({ admin, apiKey: env('OPENAI_API_KEY') ?? '', model: env('GAMES_MODEL') || MODEL, now, random, dry: body.dry === true, fill: body.fill === true, only, clock });
+  // The scheduler is answered at once, and the work goes on behind the answer. The database sends its calls in turns and waits
+  // for the slowest of each turn: while this one was open, nobody would get their prayer reminder. What came of it is in
+  // game_runs. (A trial run keeps nothing, so whoever asks for one waits for it.)
+  const edge = (globalThis as { EdgeRuntime?: { waitUntil(job: Promise<unknown>): void } }).EdgeRuntime;
+  if (edge && body.dry !== true) {
+    edge.waitUntil(work.catch(e => console.error('generate-games', message(e))));
+    return json({ ok: true, started: true }, 202);
+  }
   try {
-    const report = await run({ admin, apiKey: env('OPENAI_API_KEY') ?? '', model: env('GAMES_MODEL') || MODEL, now, random, dry: body.dry === true, fill: body.fill === true, only, clock });
-    return json(report);
+    return json(await work);
   } catch (e) {
     return json({ ok: false, error: message(e) }, 500);
   }

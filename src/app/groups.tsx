@@ -155,7 +155,9 @@ export default function GroupsScreen() {
       setError(
         e.message.includes('invalid_code')
           ? "That code doesn't match any group. Double-check it with whoever shared it."
-          : e.message,
+          : e.hint?.startsWith('too_many')
+            ? e.message
+            : 'Couldn’t join that circle. Check your connection and try again.',
       );
       return;
     }

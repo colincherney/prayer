@@ -191,10 +191,15 @@ export default function EmojiGame() {
   });
   const onPick = useCallback((title: string) => chosen.current(title), []);
 
-  // For the next round, and for the one that is waiting too. That one can only get easier.
+  // For the next round, and for the one that is waiting too. Once something in it has been named, that one can only get
+  // easier. Before that a harder level puts its stories back, and the next round is dealt at that level.
   const pickLevel = (to: Level) => {
     liked.setLevel(to);
-    if (value.round) save({ ...value, round: eased(value.round, to) });
+    const waiting = value.round;
+    if (!waiting) return;
+    if (waiting.answers.length || LEVELS.indexOf(to) <= LEVELS.indexOf(waiting.level)) return save({ ...value, round: eased(waiting, to) });
+    const back = new Set(waiting.items.map(i => storyKey(i.title)));
+    save({ ...value, round: null, seen: value.seen.filter(k => !back.has(k)) });
   };
   const ease = () => {
     const to = round && easier(round.level);
@@ -247,7 +252,7 @@ export default function EmojiGame() {
             ) : null
           ) : ready && !empty ? (
             <Animated.View key={phase} exiting={LEAVING} style={{ gap: tight ? 12 : 16 }}>
-              {phase === 'start' ? <Levels game="emoji" level={level} onPick={pickLevel} says={says} off={going ? LEVELS.slice(LEVELS.indexOf(going.level) + 1) : undefined} /> : null}
+              {phase === 'start' ? <Levels game="emoji" level={level} onPick={pickLevel} says={says} off={going?.answers.length ? LEVELS.slice(LEVELS.indexOf(going.level) + 1) : undefined} /> : null}
               <Button game="emoji" label={phase === 'end' ? 'Another round' : value.round ? 'Carry on' : 'Start the show'} onPress={begin} />
             </Animated.View>
           ) : null

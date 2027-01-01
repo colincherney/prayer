@@ -28,7 +28,7 @@ import { ASLEEP_MS, CLOCK, timers, type Clock } from './clock';
 import { newRoom, wanted, type Deal } from './engine';
 import { forScreen, newCode, readAct, readRoom, readSeal } from './messages';
 import { follows, isKey, makeSealer, randomNumber, type Seal, type Sealer } from './seal';
-import { openTable, type Table } from './table';
+import { IDLE_MINUTES, openTable, type Table } from './table';
 import { ROOM_MAX, type Act, type PartyGame, type PartyStatus, type Room } from './types';
 
 /** A room's channel. */
@@ -49,6 +49,8 @@ export type OpenWire = (
     down: () => void;
     /** There is no way in: no room has that code (for a guest), or another room has it (for a host). That is the end of it. */
     none: () => void;
+    /** The server will not open a door to anybody just now. That is the end of it too. */
+    shut: () => void;
     heard: (event: string, payload: unknown) => void;
   },
 ) => Wire;
@@ -66,8 +68,8 @@ export type Live = {
 export type Tell = {
   onRoom: (room: Room, me: string) => void;
   /**
-   * 'in' (again), 'nobody', 'full', or 'lost', which may turn into 'in' again when the connection or the host comes
-   * back. A room that nobody has touched for half an hour is closed: 'out' for its host.
+   * 'in' (again), 'nobody', 'full', 'shut', 'closed', or 'lost', which may turn into 'in' again when the connection or the
+   * host comes back. A room that nobody has touched for half an hour is closed: 'out' for its host.
    */
   onStatus: (status: PartyStatus) => void;
 };
@@ -180,7 +182,7 @@ export function hostLive({
     wire?.close();
     wire = null;
     up = false;
-    if (++codes > CODES_TO_TRY) return end('lost');
+    if (++codes > CODES_TO_TRY) return end('shut');
     const code = newCode(random);
     let taken = false;
     timer.wait('connect', CONNECT_MS, () => end('lost'));
@@ -197,6 +199,7 @@ export function hostLive({
         if (table && !timer.has('down') && !timer.has('hope')) timer.set('down', LOST_MS, goneDown);
       },
       none: tryCode,
+      shut: () => end('shut'),
       heard: (event, payload) => {
         if (table) hear(event, payload);
         else if (event === 'room') taken = true;
@@ -398,10 +401,22 @@ export function guestLive({
     status = next;
     onStatus(next);
   }
-  function lose(hope: number) {
-    become('lost');
+  function lose(hope: number, as: 'lost' | 'closed' = 'lost') {
+    become(as);
     timer.set('hope', hope, () => end(null));
   }
+  /**
+   * The same on the last page. Everything that is on it is here already, so it stays up. A host who has only gone quiet is listened
+   * for as long as their room can live without them: between two games people put their phones down for a while.
+   */
+  let quiet = false;
+  function stay(gone: 'home' | 'quiet') {
+    quiet = true;
+    onRoom({ ...room!, gone }, me);
+    if (gone === 'home') timer.set('hope', CLOSED_MS, () => end(null));
+    else timer.set('hope', IDLE_MINUTES * 60_000, () => end('lost'));
+  }
+  const atTheEnd = () => status === 'in' && room?.stage.at === 'end';
 
   function say(act: Act) {
     const seal = sealer.next();
@@ -425,7 +440,7 @@ export function guestLive({
   /** A hop is said once and then forgotten. If nobody heard it, it was only a hop. */
   function hop() {
     const at = room?.stage.at;
-    if (status !== 'in' || (at !== 'lobby' && at !== 'end') || pending || sealer.left() < KEYS_TO_PLAY || !hops()) return;
+    if (status !== 'in' || quiet || (at !== 'lobby' && at !== 'end') || pending || sealer.left() < KEYS_TO_PLAY || !hops()) return;
     saidAt = clock.now();
     wire.send('act', { ...sealer.next()!, act: { do: 'hop', id: me } });
   }
@@ -442,9 +457,10 @@ export function guestLive({
     if (!seal) return;
     const now = clock.now();
     if (event === 'bye') {
-      if (!host || status === 'lost' || !work() || !follows(seal, host.last, reach(now))) return;
+      if (!host || status === 'lost' || status === 'closed' || !work() || !follows(seal, host.last, reach(now))) return;
       host = { ...host, last: seal, at: now };
-      lose(CLOSED_MS);
+      if (atTheEnd()) stay('home');
+      else lose(CLOSED_MS, 'closed');
       return;
     }
     const sent = part(payload, 'room');
@@ -474,7 +490,9 @@ export function guestLive({
 
   /** A room from the host, newer than any before it. */
   function take(next: Room, text: string) {
-    const news = text !== roomText;
+    // (the host was thought to be gone, and is not)
+    const news = text !== roomText || quiet;
+    quiet = false;
     room = next;
     roomText = text;
     timer.stop('hope');
@@ -508,7 +526,10 @@ export function guestLive({
       saidAt = now;
       wire.send('here', { id: me });
     }
-    if (status === 'in' && now - heardAt > LOST_MS) lose(HOPE_MS);
+    if (status === 'in' && !quiet && now - heardAt > LOST_MS) {
+      if (atTheEnd()) stay('quiet');
+      else lose(HOPE_MS);
+    }
     timer.set('tick', TICK_MS, tick);
   }
 
@@ -524,6 +545,7 @@ export function guestLive({
     },
     down: () => {},
     none: () => end('nobody'),
+    shut: () => end('shut'),
     heard: hear,
   });
 

@@ -17,6 +17,7 @@ import { PrimaryButton, ScreenHeader, SectionLabel, Squiggle } from '@/component
 import { GlobeIcon, LockIcon, UsersIcon } from '@/components/saint/Icons';
 import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
 import { useSaintFonts } from '@/components/saint/useFonts';
+import { sendErrorWords } from '@/lib/sendError';
 import { supabase } from '@/lib/supabase';
 import { spelled, useSay, useSayStep } from '@/lib/say';
 
@@ -49,7 +50,7 @@ export default function CreateGroupScreen() {
     });
     setBusy(false);
     if (e) {
-      setError(e.message.includes('invalid_name') ? 'Name must be 3–60 characters.' : e.message);
+      setError(await sendErrorWords(e, { invalid_name: 'Name must be 3–60 characters.' }, 'Couldn’t create your group.'));
       return;
     }
     if (data?.ok === false) {

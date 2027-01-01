@@ -129,7 +129,7 @@ export default function PrayerGarden() {
         setPrayers(h.prayers);
         setStats(s);
       })
-      .catch(e => live && setError(e instanceof Error ? e.message : 'Couldn’t reach your garden.'));
+      .catch(() => live && setError('Couldn’t reach your garden. Check your connection and try again.'));
     return () => {
       live = false;
     };

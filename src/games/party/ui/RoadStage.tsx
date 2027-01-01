@@ -26,7 +26,7 @@ import { TINTS, type Party, type Player, type Room } from '../types';
 import { useRoomSize } from './RoomFrame';
 import { callOut, playerName, Seat } from './Seat';
 import { TimeLine } from './TimeLine';
-import { capital, meFirst, together } from './words';
+import { capital, HOST_GONE, meFirst, together, voteTooLate } from './words';
 
 /** How long everybody looks at the votes before anything else happens, in milliseconds. */
 const LOOKS = 950;
@@ -69,6 +69,8 @@ function RoadRoom({ party, room }: { party: Party; room: Room }) {
   // what I tapped shows at once, before the host's phone has heard of it
   const [tapped, setTapped] = useState<{ n: number; option: number } | null>(null);
   const mine = picks?.[me] ?? (stage.at === 'ask' && tapped?.n === page.n ? tapped.option : undefined);
+  // somebody who came in halfway, or whose vote was still on its way
+  const uncounted = out && tapped?.n === page.n - 1 && picks?.[me] === undefined;
 
   // the votes, then the sign that swings (1), then what came of it (2)
   const [told, setTold] = useState({ n: -1, step: 0 });
@@ -178,11 +180,11 @@ function RoadRoom({ party, room }: { party: Party; room: Room }) {
               <Button label="Pick another game" kind="quiet" onPress={() => act({ do: 'game', game: room.game })} style={{ marginTop: 8 }} />
             </>
           ) : (
-            <Note>Stay a while. The host can start another.</Note>
+            <Note>{room.gone ? HOST_GONE[room.gone] : 'Stay a while. The host can start another.'}</Note>
           )
         ) : out ? (
           step < 2 ? (
-            <Note>{coin ? tie : 'The votes are in.'}</Note>
+            <Note>{uncounted ? voteTooLate(round >= room.rounds) : coin ? tie : 'The votes are in.'}</Note>
           ) : isHost ? (
             <Button label={round >= room.rounds ? 'How did it really go?' : 'Walk on'} game="crossroads" onPress={() => act({ do: 'next' })} />
           ) : (

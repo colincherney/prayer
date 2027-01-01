@@ -168,11 +168,15 @@ function leadsTo(p: Play, clue: Clue): Clue {
 /** The other answer through the same square, if there is one. */
 const turn = (p: Play): Play => (clueAt(p.cross, p.at, other(p.way)) ? moved(p, p.at, other(p.way)) : p);
 
-/** A tap on a square goes there, going the same way as before if it can. A tap on the square you are in turns. */
+/**
+ * A tap on a square goes there, going the same way as before if it can, unless that word is finished and the other one
+ * is not. A tap on the square you are in turns.
+ */
 export function tap(p: Play, at: number): Play {
   if (!isSquare(p.cross, at)) return p;
   if (at === p.at) return turn(p);
-  return moved(p, at, clueAt(p.cross, at, p.way) ? p.way : other(p.way));
+  const [same, cross] = [clueAt(p.cross, at, p.way), clueAt(p.cross, at, other(p.way))];
+  return moved(p, at, !same || (cross && isFinished(p, same) && !isFinished(p, cross)) ? other(p.way) : p.way);
 }
 
 /** One square up, down, left or right, over any gap: for the arrow keys of a real keyboard. */
@@ -354,7 +358,7 @@ export function onCheck(p: Play): string {
 /** What is said when every square is full and it is not right: at each level, where to go from here. */
 export function onFull(level: Level): string {
   if (level === 'easy') return 'Every square is full. Only the crossed out letters aren\u2019t right yet.';
-  if (level === 'hard') return 'Every square is full, but something isn\u2019t right yet. If you are stuck, tap \u201CHard\u201D for an easier way.';
+  if (level === 'hard') return 'All full, but something isn\u2019t right yet. Stuck? Tap \u201CHard\u201D for an easier way.';
   return 'Every square is full, but something isn\u2019t right yet. Help can find it.';
 }
 

@@ -1462,3 +1462,314 @@ build made from the code before this change still reads them. Leave them until n
 not be fetched" when Listen is on; everything else carries on. To offer Chulu and Amir again, put
 `src/experiments/beads/voices.ts` back as it was before this change (their files never left the bucket). The
 local copies and the original recordings are in `C:\Users\steve\prayer-master\beads-audio` (outside git).
+
+## More puzzles for the games, written every night (applied 2027-01-01)
+
+Step 1 below was run on the live project on 2027-01-01 as the migration `game_content`, and its checks came out right. The
+function was deployed on the same day (step 3) and tried without saving anything (step 4). Until the first puzzles are due,
+the games on Prayer Island play with those that are built into the app, and say nothing about it.
+
+**Why:** the games come with some 1,700 clues, cards and puzzles in all. This adds new ones every night, written by a very
+cheap OpenAI model, checked several times, and kept for good. A phone asks once a day for a small mix of them (a few
+kilobytes).
+
+**What the SQL adds** (`supabase/migrations/20270101_game_content.sql`; its own comments say more about each part):
+- Table `public.game_content`: the puzzles. Row level security on. The app (`anon`, `authenticated`) can only read, only
+  the columns `n, kind, day, body, mix, live_on, live, off_at`, and only rows whose `live_on` is no later than tomorrow
+  (UTC). The Edge Function writes them with the service key.
+- Table `public.game_runs`: the log, one row for each call that did something: what was added, what was thrown away and
+  why, what it cost. Nobody can read it through the app.
+- `private.game_purses`: the money. Every night has a ceiling of 0.6 US cents, and the first fill has one of its own.
+  `private.game_reports`: who said that a puzzle is wrong, so that one person counts once.
+- For the app: `public.game_mix()` (today's mix) and `public.report_puzzle()` ("Something wrong?", signed-in people only;
+  a guest is one). For the function alone: `public.game_desk()`, `game_shelves()`, `game_seen()`, `game_clues()`.
+- For the owner, in the SQL editor: `private.game_news`, `private.shelves`, `private.filling` (to look at),
+  `private.looked_at()`, `private.fill_the_shelves()`, `private.stop_filling()`.
+- The private Storage bucket `app-data`, if it is not there already (the AI quests made it).
+- Cron job `generate_games_daily` (`*/12 4 * * *`: 04:00, 04:12, 04:24, 04:36 and 04:48 UTC). It calls the Edge Function
+  `generate-games` with the scheduler's key, the way the quests are called. Mostly the first call does all of the work.
+
+- An index on `public."KJV"` (book, chapter), because the function reads whole chapters. It changes no row.
+
+No table that was there before is changed otherwise.
+
+**To apply, in this order:**
+1. Run the whole of `supabase/migrations/20270101_game_content.sql` in the dashboard's SQL editor. It can be run again.
+2. Nothing to do with the way of deploying in step 3. The function needs `supabase/app-data/game-clues.json`: the 480
+   crossword clues built into the app and what its other puzzles say. Without it no crossword can be made until the table has
+   clues of its own that have had their two days, and new puzzles may say what a built-in one says. Step 3 brings it along. A
+   file of that name in the Storage bucket `app-data` is used instead, if there is one.
+3. Deploy the Edge Function `generate-games`, "Verify JWT" on, like `generate-quests`. It answers 401 to anyone but the
+   scheduler. What is deployed is one small file, `index.ts`, that takes the real one and the clues from this repository, as
+   they are at one commit (they are copied in when it is deployed, so nothing is fetched later on):
+
+```ts
+import clues from 'https://raw.githubusercontent.com/colincherney/prayer/COMMIT/supabase/app-data/game-clues.json' with { type: 'json' };
+import 'https://raw.githubusercontent.com/colincherney/prayer/COMMIT/supabase/functions/generate-games/index.ts';
+(globalThis as { GAME_CLUES?: unknown }).GAME_CLUES = clues;
+```
+
+   To change the function: change the file here, push it, and deploy these lines again with the new commit (all forty
+   letters) in both places. Should this repository become private one day, paste the whole of
+   `supabase/functions/generate-games/index.ts` into the dashboard editor instead, and upload the clues to the bucket.
+   Secrets: it reads `OPENAI_API_KEY`, which is set already for the quests, and, only if it is there, `GAMES_MODEL`, the
+   name of another OpenAI model for the day on which this one (`gpt-6-luna`) is shut down. Put the price of that one into
+   `PRICES` in the file as well: a model that is not in it is taken to be ten times as dear, and most of a night is left out.
+4. A trial run that saves no puzzles. It does pay for its questions, out of that day's 0.6 cents:
+
+```sql
+select private.dispatch_generate_games('{"dry": true}'::jsonb);     -- gives a number, for example 1234
+-- two minutes later, with that number. 200, and the puzzles under "would_add". Go on only when "calls" is more than 0 and
+-- "errors" names no model that could not be used:
+select status_code, content from net._http_response where id = 1234;
+```
+
+   Not in the minute of anybody's prayer reminder: the database sends its calls in turns, and a trial run keeps the next
+   ones waiting until it is done. Every other call is answered at once (202) and works on behind the answer, so the log
+   (`game_runs`) says what came of it, not the answer.
+
+5. Fill the shelves, once:
+
+```sql
+select private.fill_the_shelves();     -- calls the function every two minutes, and stops by itself
+```
+
+   To see how far it is and what it has cost:
+
+```sql
+select * from private.filling;
+```
+
+   If `cents_spent` goes up and `full_so_far` does not, OpenAI is slow that day: stop it and go on another day. By itself it
+   stops when the shelves are full, when the money is gone, and after two days.
+
+   Only to stop it early (`fill_the_shelves()` goes on where it was):
+
+```sql
+select private.stop_filling();
+```
+
+   It works towards 2,000 cards for Did That Happen?, 3,000 clues, 190 for Who Am I?, 100 Emoji Stories, 250 sets of
+   baskets, 400 lines and 1,200 cards for Potluck, and 110 stories for Crossroads. 50 cents is the ceiling for all of it,
+   however often it is started; `select private.fill_the_shelves(80);` raises it to 80 (200 at most). Started on 2027-01-01
+   at 21:57 UTC. The first six calls each cost 0.7 cents and filled about 4 %, without errors, which makes about 17 cents
+   and an hour for all of it. A night after that should cost about 0.3 cents (worked out, not yet seen).
+
+Nothing that is written goes out before the day after tomorrow, so there are always two days to look at it first. The
+words, people and crosswords of the day are written for the days two, three and four days ahead. Until those days come,
+everybody gets the built-in ones.
+
+After changing the packs in `src/games/packs` or the crossword builder (`src/games/cross/grid.ts`), run
+`node scripts/build-game-data.js`, push, and deploy the function again with the new commit (step 3).
+
+**Check** (right after step 1, one at a time: the editor only shows the last answer):
+
+```sql
+-- the nightly job: one row, */12 4 * * *, active
+select jobname, schedule, active from cron.job where jobname = 'generate_games_daily';
+-- row level security: four rows, all true
+select relname, relrowsecurity from pg_class where relname in ('game_content', 'game_runs', 'game_purses', 'game_reports');
+-- what the app may do with the puzzles: SELECT and nothing else, and only the eight columns named above
+select grantee, privilege_type, string_agg(column_name, ', ' order by column_name)
+from information_schema.column_privileges where table_name = 'game_content' and grantee in ('anon', 'authenticated') group by 1, 2;
+-- who may call what: true, true, false, false
+select has_function_privilege('anon', 'public.game_mix(bigint, date, jsonb, date)', 'execute') as mix,
+  has_function_privilege('authenticated', 'public.report_puzzle(bigint)', 'execute') as report,
+  has_function_privilege('anon', 'public.report_puzzle(bigint)', 'execute') as report_signed_out,
+  has_function_privilege('authenticated', 'public.game_desk(text, text, numeric, jsonb)', 'execute') as desk;
+-- what a phone gets while there is nothing: "rows": [], "off": [], "top": 0, and where it is in the pile of each kind
+select public.game_mix();
+```
+
+**Day to day** (one at a time: the whole block at once would also pull a puzzle and end the nightly job):
+
+```sql
+-- what people said is wrong, what was written in the last 24 hours, and what was thrown away and why
+select * from private.game_news;
+
+-- pull one puzzle (do not delete the row: phones are told about a switched-off puzzle, not about a missing row)
+update public.game_content set live = false where n = 123;
+
+-- three people said that number 123 is wrong, so it is switched off. It is fine after all, and no report takes it away again:
+select private.looked_at(123, true);
+-- or they were right, and it stays away:
+select private.looked_at(123, false);
+
+-- how full the shelves are, and what the last nights added and cost (in dollars)
+select * from private.shelves;
+select day, purse, added, cost_usd, errors from public.game_runs order by n desc limit 20;
+
+-- stop the nightly writing (the puzzles already written keep going out). To start it again: the last line of the migration
+select cron.unschedule('generate_games_daily');
+```
+
+A pulled puzzle leaves a phone the next time that phone asks, which is once a day. A word, person or crossword of the day
+that is pulled is not written again: on that day the phone falls back on one of its own.
+
+**Revert.** The gentle way, which stops the writing and hands out nothing more:
+
+```sql
+select private.stop_filling();
+select cron.unschedule(jobname) from cron.job where jobname = 'generate_games_daily';
+update public.game_content set live = false;
+```
+
+Each time a phone asks it is told of 300 switched-off puzzles at most. That is plenty for a bad night, but after
+switching off everything at once a phone that had collected more than that keeps some of them (each one has passed every
+check). They are played among the built-in ones, and no new ones come.
+
+To remove everything. The app does not need any of it: it asks in vain when a game is opened, and plays on with what it has:
+
+```sql
+select cron.unschedule(jobname) from cron.job where jobname in ('generate_games_daily', 'fill_the_shelves');
+drop view if exists private.filling;
+drop view if exists private.shelves;
+drop view if exists private.game_news;
+drop function if exists private.fill_the_shelves(numeric);
+drop function if exists private.go_on_filling();
+drop function if exists private.stop_filling();
+drop function if exists private.dispatch_generate_games(jsonb);
+drop function if exists private.looked_at(bigint, boolean);
+drop function if exists public.report_puzzle(bigint);
+drop function if exists public.game_mix(bigint, date, jsonb, date);
+drop function if exists public.game_desk(text, text, numeric, jsonb);
+drop function if exists public.game_shelves(date);
+drop function if exists public.game_seen(text, jsonb, integer);
+drop function if exists public.game_clues(double precision, integer);
+drop table if exists private.game_reports;
+drop table if exists private.game_purses;
+drop table if exists public.game_runs;
+drop table if exists public.game_content;
+drop function if exists private.game_content_switched();
+```
+
+and delete the function `generate-games` on the dashboard's Edge Functions page and, if it is there, the file
+`game-clues.json` from the bucket `app-data`. Leave the bucket itself: the AI quests need it. The index `kjv_book_chapter_idx` stays as well: it
+also makes the quests and the Bible pages quicker.
+
+## Daily puzzles feed your pal (applied 2027-01-01)
+
+Run on the live project on 2027-01-01 as the migration `game_rewards`, and checked there: the first finished puzzle gives 5,
+the second time 0, and nobody but the person themselves sees the row.
+
+**Why:** finishing the puzzle of the day now feeds your companion, like praying, reading and quests. Manna, Crosswords and
+Who Am I? give 5 XP each, once a day each, 15 a day at most, whether the puzzle was solved or not: showing up is what counts.
+
+**What** (`supabase/migrations/20270102_game_rewards.sql`):
+- New table `public.game_completions` (user, game, day, solved): one row for each person, day and game, and each is worth
+  5 XP. Row level security on: people can read their own rows and nobody can write. It goes away with its account
+  (`on delete cascade`).
+- New function `public.complete_game(game, day, solved)` is the only way to write a row. Signed-in people only (guests are
+  signed in too), only these three games, only a day within one of the server's date (UTC), three a day at most. It
+  returns the XP it gave: 5, or 0 when that puzzle was counted already.
+- `account_xp(uid)` also counts those rows (×5), in step with `xpFromCounts()` in `src/lib/pet.ts`. One line is added to
+  the function that is live, after the one for the highlights, and nothing else in it changes. If that line is not there
+  exactly once, the migration stops with an error.
+
+**To apply:** run the whole file in the dashboard's SQL editor. It can be run again. It does not need the added puzzles
+of the section above: the built-in ones count too.
+
+**Check** (one at a time: the editor only shows the last answer):
+
+```sql
+-- the new line is in: true
+select pg_get_functiondef('public.account_xp(uuid)'::regprocedure) like '%from game_completions where user_id = uid) * 5%';
+-- who may say that a puzzle is finished, and who may write a row: true, false, false
+select has_function_privilege('authenticated', 'public.complete_game(text, date, boolean)', 'execute') as say,
+  has_function_privilege('anon', 'public.complete_game(text, date, boolean)', 'execute') as say_signed_out,
+  has_table_privilege('authenticated', 'public.game_completions', 'insert') as write_a_row;
+
+-- as a person: put in the id of an account that has not finished today's Manna. It ends with an error on purpose, which says
+-- what came of it and takes it all back.
+do $$
+declare
+  me constant uuid := '<account id>';
+  day constant date := (now() at time zone 'utc')::date;
+  xp_before integer := public.account_xp(me);
+  first integer;
+  again integer;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', me, 'role', 'authenticated')::text, true);
+  first := public.complete_game('manna', day, true);
+  again := public.complete_game('manna', day, true);
+  raise exception 'All is well if this says 5, 0, 5: %, %, %', first, again, public.account_xp(me) - xp_before;
+end$$;
+
+-- how many were finished, by day and game
+select day, game, count(*) as finished, count(*) filter (where solved) as solved from public.game_completions group by 1, 2 order by 1 desc, 2;
+```
+
+**Revert (deletes what was finished, and the XP it gave).** Run all of it at once. The line comes out of whatever
+`account_xp()` holds by then, and everything else in it stays. What earlier companions ate stays in their levels. What
+they ate is also in the number that the companion of today counts from (`pet_state.active_since_xp`), and that has to go
+down by as much, or the companion of today would lose those points as well as its own:
+
+```sql
+begin;
+drop function if exists public.complete_game(text, date, boolean);
+
+do $$
+declare
+  def text;
+  added constant text := E'\n    + (select count(*) from game_completions where user_id = uid) * 5';
+begin
+  select pg_get_functiondef('public.account_xp(uuid)'::regprocedure) into def;
+  if length(def) - length(replace(def, added, '')) <> length(added) then
+    raise exception 'account_xp() does not have the one line that was added: look at it by hand';
+  end if;
+  execute replace(def, added, '');
+end$$;
+
+-- (updated_at is the moment at which the companion of today became active)
+update public.pet_state s
+set active_since_xp = greatest(0, s.active_since_xp - 5 * (
+  select count(*) from public.game_completions c where c.user_id = s.user_id and c.created_at < s.updated_at));
+
+drop table if exists public.game_completions;
+commit;
+```
+
+If it stops with an error, nothing has changed. The app needs no update: without the table it counts no puzzles, as before.
+
+## Party rooms: four letters that open a private channel (applied 2027-01-01)
+
+Run on the live project on 2027-01-01 as the migration `party_rooms`. The test passed there with 17 checks. Still to do: open a
+room on one phone, join it from another, and then run the test again for the other five.
+
+**What and why:** playing together (`src/games/party`) runs over a Supabase Realtime channel, and nothing said in a room
+is kept anywhere. The app asks the database for the channel: without this no room can be opened or joined.
+Everything else in the app carries on without it.
+
+- `private.party_room_codes`: which four letters lead to which channel, one row for each open room. Nobody can read it
+  through the app. A row goes when its host opens another room, or the next time anybody opens one after it has turned
+  twelve hours old. It is deleted with the account.
+- `open_party(code)`: a room under those letters, and the long random name of its channel. Null when they are taken.
+  At most 20 rooms an hour for one person. One account has one room: a room opened on a second phone with the same account
+  closes the one on the first.
+- `find_party(code)`: the channel behind the letters, or null. After 30 wrong codes in an hour the answer is null until
+  the hour has gone by. It only answers a call that can write (the app's own kind), because it counts.
+- `party_is_open(channel)`, and two rules on `realtime.messages`: somebody who is signed in (guests too) may listen and
+  send on the channel of an open room, broadcasts only. Before this there were no rules on that table, so no private
+  channel was open to anybody.
+- Uses `private.rate_events`, which is there already, with two new kinds: `room` and `room_miss`.
+
+No existing row, table, function or rule is changed.
+
+**Apply:** run `supabase/migrations/20270103_party_rooms.sql` in the SQL editor. Safe to run more than once.
+
+**Check:** `supabase/tests/party_rooms.test.sql`, also in the SQL editor. It makes two people up, tries the functions and
+the rules, and always ends in an error so that nothing it did is kept: the error says `PARTY ROOM TESTS PASSED`. (22 checks, or 17
+on a project that nobody has connected to Realtime for some days: then run it again after the first room.) Then
+open a room on one phone and join it from another, because the SQL alone cannot show that Realtime lets them in.
+
+**Revert (rooms that are open close for whoever joins next; nothing else is lost):**
+
+```sql
+drop policy if exists "listen in an open party room" on realtime.messages;
+drop policy if exists "speak in an open party room" on realtime.messages;
+drop function if exists public.open_party(text);
+drop function if exists public.find_party(text);
+drop function if exists public.party_is_open(text);
+drop table if exists private.party_room_codes;
+delete from private.rate_events where kind in ('room', 'room_miss');
+```

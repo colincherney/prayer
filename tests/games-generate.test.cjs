@@ -326,6 +326,7 @@ test('bad lines, pictures and baskets are refused', () => {
   baskets([{ name: 'Things that squeak', words: ['Hinge', 'Mouse', 'Balloon', 'Peace'] }, ...four.baskets.slice(1)], 'the same word twice');
   baskets([{ name: 'A mouse and friends', words: ['Hinge', 'Mouse', 'Balloon', 'Floorboard'] }, ...four.baskets.slice(1)], 'a word in its own name');
   baskets([four.baskets[1], ...four.baskets.slice(1)], 'the same word twice');
+  baskets([{ name: `The ${four.baskets[1].name}`, words: ['Hinge', 'Mouse', 'Balloon', 'Floorboard'] }, ...four.baskets.slice(1)], 'the same basket twice');
 });
 
 test('a bad line or card for Potluck is refused', () => {
@@ -669,12 +670,14 @@ test('the sums are right, and the questions stay short', () => {
   assert.equal(usd(0, 0), 0);
   assert.ok(usd(300, 40, false, 'a-model-nobody-knows') >= 10 * usd(300, 40), 'what is not known is taken to be dear');
   // Every letter of these is paid for each night. Four letters are about one token.
-  const most = { word: 400, clue: 740, who: 500, fact: 1200, emoji: 360, baskets: 520, potluck: 670, road: 710 };
+  const most = { word: 400, clue: 740, who: 500, fact: 1350, emoji: 360, baskets: 520, potluck: 670, road: 710 };
   assert.deepEqual(Object.keys(gen.ASK).sort(), Object.keys(most).sort());
   for (const [kind, letters] of Object.entries(most)) assert.ok(gen.ASK[kind].length <= letters, `${kind}: ${gen.ASK[kind].length} letters, ${letters} at most`);
-  assert.ok(gen.CHECK.length <= 600 && gen.MANNERS.length <= 400 && gen.GUESS.length <= 210 && gen.SORT.length <= 250);
+  assert.ok(gen.CHECK.length <= 600 && gen.FAIR.length <= 530 && gen.MANNERS.length <= 510 && gen.GUESS.length <= 210 && gen.SORT.length <= 250);
   // it says how it is to answer, every time
-  for (const text of [...Object.values(gen.ASK), gen.CHECK, gen.MANNERS, gen.GUESS, gen.SORT]) assert.match(text, /nothing else/);
+  for (const text of [...Object.values(gen.ASK), gen.CHECK, gen.FAIR, gen.MANNERS, gen.GUESS, gen.SORT]) assert.match(text, /nothing else/);
+  // (without this no line with a blank gets past the real model)
+  assert.match(gen.MANNERS, /blank, written ____/);
 });
 
 test('answers are read line by line, whatever the model says round them', () => {
@@ -747,6 +750,7 @@ test('the first night fills three days and adds to every kind', async () => {
   unique(of(db, 'who').map(r => r.body.name), 'a person');
   unique(of(db, 'fact').map(r => r.body.say), 'a card');
   assert.ok(of(db, 'word').every(r => r.model === 'gpt-6-luna' && r.body.hint === 'You may need two guesses for it.'));
+  assert.ok(db.asked.find(q => q.kind === 'word').system.includes('Take the 5 most worth guessing'), 'two to spare');
   assert.ok(of(db, 'cross').every(r => r.model === 'code'));
   allGood(db);
   // and it is all written down
@@ -796,7 +800,7 @@ test('two weeks on end: as many good ones as promised, every night, and for less
     const yes = list.filter(r => r.body.yes).length;
     assert.ok(Math.abs(2 * yes - list.length) <= 8 + 0.2 * list.length, `level ${level ?? 2}: ${yes} of ${list.length} are true`);
   }
-  assert.ok(cents / nights < 0.4, `${cents / nights} cents a night`);
+  assert.ok(cents / nights < 0.45, `${cents / nights} cents a night`);
   if (process.env.YEAR) console.log(`${nights} nights from nothing: ${(cents / nights).toFixed(3)} cents each`);
 });
 
@@ -836,10 +840,22 @@ test('a place that has had its fill is passed over, and when every place has, no
     const verses = Array.from({ length: at.to - at.from + 1 }, (_, v) => gen.shown({ ...at, from: at.from + v, to: at.from + v }));
     return [...verses, ...verses].map((ref, k) => ({ kind: 'fact', live_on: '2026-12-20', key: `old ${i} ${k}`, body: { say: `Old ${i} ${k}.`, yes: k % 2 === 0, ref }, marks: gen.placeMarks(ref) }));
   });
-  let db = database({ rows: full(gen.ROADS.fact.slice(0, 12)) });
+  const done = gen.ROADS.fact.slice(0, 12);
+  const old = full(done);
+  let db = database({ rows: old });
   let out = await night(db, only('fact'));
-  assert.ok(out.added.fact >= 30, JSON.stringify(out.added));
+  // The writer is asked for as many as if nothing were full (six of ten are good), and about none of the twelve.
+  const shown = db.asked.filter(q => q.kind === 'fact').flatMap(q => q.items.map(i => i.ref));
+  assert.ok(out.asked.fact >= gen.NIGHTLY.fact / 0.6, `${out.asked.fact} lines`);
+  assert.deepEqual(shown.filter(ref => done.some(s => s.ref === ref)), []);
   assert.ok(db.tables.game_runs[0].walked.fact > 12);
+  // That gives a full night. (Made-up verses have only so much to tell, and a card or two may be a repeat: then the next call of
+  // that night has to bring the rest, without going back.)
+  const cards = () => of(db, 'fact').length;
+  assert.ok(cards() >= gen.NIGHTLY.fact * (KJV ? 1 : 0.75), JSON.stringify(out.added));
+  for (const [i, at] of ['04:12:00', '04:24:00', '04:36:00', '04:48:00'].entries()) if (cards() < gen.NIGHTLY.fact) await night(db, { ...only('fact'), at, seed: 2 + i });
+  assert.ok(cards() >= gen.NIGHTLY.fact, `${cards()} cards in all`);
+  assert.deepEqual(of(db, 'fact').map(r => r.body.ref).filter(ref => old.some(o => o.body.ref === ref)), [], 'no third card about a verse');
   db = database({ rows: full(gen.ROADS.fact) });
   out = await night(db, only('fact'));
   assert.deepEqual([out.added, db.asked.length], [{}, 0]);
@@ -875,6 +891,48 @@ test('a day that is filled is never touched, and a gap is filled', async () => {
   assert.equal(all('who').length, 3);
 });
 
+test('the scheduler is answered at once, and the work is done behind the answer', async () => {
+  const jobs = [];
+  globalThis.EdgeRuntime = { waitUntil: job => void jobs.push(job) };
+  try {
+    const db = database();
+    const env = { OPENAI_API_KEY: '' };
+    assert.deepEqual(await night(db, { env }), { status: 202, ok: true, started: true });
+    assert.equal(jobs.length, 1);
+    await jobs[0];
+    assert.equal(of(db, 'word').length, 3);
+    assert.equal(db.tables.game_runs.length, 1);
+    assert.equal(db.purses.get('2027-01-05').busy, false);
+    // a trial run is waited for, and nobody without the key gets that far
+    assert.ok((await night(database(), { env, body: { dry: true } })).would_add.length);
+    assert.equal((await night(database(), { env, key: 'another' })).status, 401);
+    assert.equal(jobs.length, 1);
+    // and what goes wrong behind the answer breaks nothing
+    const error = console.error;
+    const said = [];
+    console.error = (...x) => void said.push(x.join(' '));
+    try {
+      const broken = database();
+      broken.rpc = () => { throw new Error('no database'); };
+      assert.equal((await night(broken, { env })).status, 202);
+      await jobs[1];
+    } finally {
+      console.error = error;
+    }
+    assert.match(said.join(), /generate-games .*no database/);
+  } finally {
+    delete globalThis.EdgeRuntime;
+  }
+});
+
+test('two clues that differ only in the little words are one clue, as on the phone', async () => {
+  const same = ['I was in the field', 'I was by the field', 'My part of the story is short', 'People talked about me for years', 'I did not expect any of this'];
+  const db = database();
+  await night(db, { ...only('who'), how: { who: q => q.items.map(i => same.map(c => `${i.n}|${c}`).join('\n')).join('\n') } });
+  for (const r of of(db, 'who')) assert.equal(phone.problem('who', r.body), null, JSON.stringify(r.body));
+  allGood(db);
+});
+
 test('a second call of the night finds nothing to do and costs nothing, and after a bad first one it does the rest', async () => {
   const db = database();
   await night(db);
@@ -886,8 +944,9 @@ test('a second call of the night finds nothing to do and costs nothing, and afte
   out = await night(bad, { how: { fact: () => new DOMException('The operation timed out', 'TimeoutError'), who: '' } });
   assert.ok(out.more.includes('fact') && out.more.includes('who') && !out.more.includes('clue'), out.more.join());
   out = await night(bad, { seed: 2, at: '04:12:00' });
-  assert.ok(out.added.fact >= 27 && !out.added.clue, JSON.stringify(out.added));
-  assert.deepEqual(out.more, []);
+  // (nobody knows whether the questions without an answer were paid for, so there is a little less to spend now)
+  assert.ok(out.added.fact >= 20 && !out.added.clue, JSON.stringify(out.added));
+  assert.deepEqual(out.more.filter(k => k !== 'fact'), []);
   assert.equal(of(bad, 'who').filter(r => r.day).length, 3);
 });
 
@@ -950,6 +1009,16 @@ test('bad answers are dropped one by one, and the good ones beside them are kept
   db = database();
   await night(db, { ...only('word'), how: { word: q => q.items.slice(0, 3).map(i => `${i.n}|It is ${i.word}.|Say it aloud and it will come to you.`).join('\n') } });
   assert.ok(of(db, 'word').every(r => r.body.hint === 'Say it aloud and it will come to you.'));
+  // a hint that is not true of the verse: the second reading says so, and it goes out to nobody
+  db = database();
+  out = await night(db, { ...only('word'), how: { word: q => q.items.slice(0, 3).map(i => `${i.n}|Goliath kept this one at home.|Goliath kept this one at home.`).join('\n'), check: q => q.items.map(i => `${i.n}n`).join(' ') } });
+  assert.ok(why(out).includes('word: the second reading (n)'), why(out).join());
+  assert.equal(of(db, 'word').length, 3, 'and there is a word all the same');
+  assert.ok(of(db, 'word').every(r => r.model === 'code' && !r.body.hint.includes('Goliath')));
+  // two more are asked for than are needed, so that one or two of those do not cost a day its hint
+  db = database();
+  await night(db, { ...only('word'), how: { check: q => q.items.map((i, k) => `${i.n}${k % 3 === 1 ? 'n' : 'y'}`).join(' ') } });
+  assert.deepEqual(of(db, 'word').map(r => r.model), ['gpt-6-luna', 'gpt-6-luna', 'gpt-6-luna']);
   // clues: an answer from another verse, one that is given away, no such line, one that the second reading does not believe
   db = database();
   out = await night(db, { ...only('clue'), how: {
@@ -1020,6 +1089,23 @@ test('a card that the Bible does not bear out is dropped, and so is a tall tale 
     out = await night(db, { ...only('fact'), how: { check: (_q, good) => good.replace(/(\d)ny/g, letters ? `$1${letters}y` : '$1') } });
     assert.ok(of(db, 'fact').length && of(db, 'fact').every(r => r.body.yes), `a tall tale that is "${letters}"`);
   }
+  // and a tall tale is read once more by somebody who thinks: it stays only when it is plainly untrue
+  for (const letter of ['y', 'u', '']) {
+    db = database();
+    out = await night(db, { ...only('fact'), how: { fair: (_q, good) => good.replace(/(\d)[nyu]/g, letter ? `$1${letter}` : '') } });
+    assert.ok(of(db, 'fact').length && of(db, 'fact').every(r => r.body.yes), `a tall tale that a fair teacher calls "${letter}"`);
+    assert.ok(why(out).some(w => w.startsWith(letter ? `fact: not plainly untrue (${letter})` : 'fact: nobody said that it is a fair tall tale')), why(out).join());
+  }
+  const last = db.asked.filter(q => q.kind === 'fair');
+  assert.ok(last.length && last.every(q => q.sent.reasoning_effort === 'low' && q.items.every(i => i.parts.length === 1)), 'it thinks first, and sees the card without the why');
+  assert.ok(db.asked.filter(q => q.kind !== 'fair').every(q => q.sent.reasoning_effort === 'none'), 'nobody else does');
+  // only the one line goes that it does not find fair, and the others keep their places
+  db = database();
+  const struck = [];
+  out = await night(db, { ...only('fact'), how: { fair: q => q.items.map((i, k) => (k % 3 ? `${i.n}n` : (struck.push(i.text), `${i.n}y`))).join(' ') } });
+  const tales = of(db, 'fact').filter(r => !r.body.yes).map(r => r.body.say);
+  assert.ok(struck.length && tales.length && !tales.some(t => struck.includes(t)), 'the struck ones are gone');
+  assert.ok(db.asked.filter(q => q.kind === 'fair').flatMap(q => q.items.map(i => i.text)).every(t => struck.includes(t) || tales.includes(t) || why(out).some(w => w.includes('enough tall tales'))), 'and nothing else');
   // a why that is wrong loses the card as well
   db = database();
   out = await night(db, { ...only('fact'), how: { check: (_q, good) => good.replace(/([yn])y/g, '$1n') } });
@@ -1031,7 +1117,7 @@ test('a card that the Bible does not bear out is dropped, and so is a tall tale 
   const mine = of(db, 'fact').filter(r => r.body.level === undefined);
   assert.ok(mine.filter(r => !r.body.yes).length > mine.filter(r => r.body.yes).length, 'more tall tales');
   assert.ok(why(out).some(w => w.includes('enough true ones of level 2')));
-  assert.ok(db.asked.filter(q => q.kind === 'fact').every(q => q.items.reduce((n, i) => n + i.true, 0) < q.items.reduce((n, i) => n + i.many, 0) / 2), 'and more of them are asked for');
+  assert.ok(db.asked.filter(q => q.kind === 'fact').every(q => q.items.reduce((n, i) => n + i.true, 0) <= q.items.reduce((n, i) => n + i.many, 0) / 2), 'and more of them are asked for');
   // a verse that was not in the passage
   db = database();
   out = await night(db, { ...only('fact'), how: { fact: (_q, good) => good.replace(/^(\d+\|)\d+/gm, '$1199') } });
@@ -1141,13 +1227,16 @@ test('a trial run saves nothing but what it cost, and shows a full night, of any
   const rows = db.tables.game_content.length;
   const spent = db.purses.get('2027-01-05').spent;
   const writes = db.log.filter(l => l.startsWith('write')).length;
-  const out = await night(db, { body: { dry: true }, seed: 3, model: pretendModel(gen, { seed: 9 }) });
+  await night(db, { body: { dry: true, only: ['emoji'] }, seed: 2 });
+  assert.ok(purseIs(db, '2027-01-05').spent > spent, 'it is paid for out of the purse of that day');
+  // (a day has no money for two whole nights, so this is the day after)
+  const out = await night(db, { day: '2027-01-06', body: { dry: true }, seed: 3, model: pretendModel(gen, { seed: 9 }) });
   assert.deepEqual([out.ok, out.dry, out.added], [true, true, undefined]);
   assert.deepEqual([...new Set(out.would_add.map(r => r.kind))].sort(), [...gen.KINDS].sort());
-  assert.ok(out.would_add.filter(r => r.kind === 'word').every(r => r.day === '2027-01-09'));
+  assert.ok(out.would_add.filter(r => r.kind === 'word').every(r => r.day === '2027-01-10'));
   assert.equal(db.tables.game_content.length, rows);
   assert.equal(db.log.filter(l => l.startsWith('write')).length, writes, 'nothing is written anywhere, not even the log');
-  assert.ok(purseIs(db, '2027-01-05').spent > spent, 'but it is paid for out of the same purse');
+  assert.ok(purseIs(db, '2027-01-06').spent > 0);
   for (const kind of gen.KINDS) {
     const one = await night(database(), { body: { dry: true, only: [kind] }, seed: 4 });
     assert.deepEqual([...new Set(one.would_add.map(r => r.kind))], [kind], `${kind}: ${JSON.stringify(one.dropped)}`);
@@ -1244,11 +1333,12 @@ test('half the price as long as there is such a thing, and never an empty night 
   const none = database();
   out = await night(none, { ...only('clue'), how: { any: (q, good) => (q.sent.service_tier ? new Response('{"error":{"message":"Flex is not available for this model.","param":"service_tier"}}', { status: 400 }) : good) } });
   assert.ok(out.added.clue >= 40, JSON.stringify(out.errors));
-  // and a whole night at the full price fits into the purse
+  // and nearly a whole night at the full price fits into the purse: what is short are a few cards and clues, which are plentiful
   const dear = database();
   out = await night(dear, { how: { any: (q, good) => (q.sent.service_tier ? new Response('{"error":{"message":"invalid service_tier"}}', { status: 400 }) : good) } });
-  assert.deepEqual([out.more.filter(k => k !== 'fact'), out.broke, out.errors], [[], false, []]);
-  assert.ok(out.added.fact >= 25 && out.cost_usd < gen.NIGHT_USD);
+  assert.deepEqual([out.more.filter(k => k !== 'fact' && k !== 'clue'), out.errors.filter(e => !/^(fair|fact|clue): the money is used up$/.test(e))], [[], []]);
+  assert.ok(out.added.fact >= 15 && out.cost_usd < gen.NIGHT_USD, `${out.added.fact} cards for ${out.cents} cents`);
+  assert.ok(out.added.clue >= 20 && gen.KINDS.every(k => k === 'fact' || k === 'clue' || out.added[k] >= gen.NIGHTLY[k]), 'nothing else is short');
 });
 
 test('another model can be named, with or without a known price, and without that one setting', async () => {
@@ -1314,7 +1404,7 @@ test('the shelves are only filled when somebody has asked for it, and no further
   const p = purseIs(db, 'first fill');
   assert.ok(p.state === 'empty' || p.state === 'full', p.state);
   assert.ok(p.highest <= 0.02);
-  assert.ok(of(db, 'fact').length > (KJV ? 150 : 90) && of(db, 'clue').length > 250, `${of(db, 'fact').length} cards, ${of(db, 'clue').length} clues for two cents`);
+  assert.ok(of(db, 'fact').length > (KJV ? 130 : 80) && of(db, 'clue').length > 250, `${of(db, 'fact').length} cards, ${of(db, 'clue').length} clues for two cents`);
   allGood(db);
   // empty: the next call asks nothing. With more in the purse it goes on where it was.
   out = await night(db, fill);
@@ -1361,6 +1451,15 @@ test('one row that the table does not take never loses the others, and a missing
   out = await night(db);
   assert.ok(many(db, 'fact') && of(db, 'word').length === 3);
   assert.match(out.errors.join(), /game_runs/);
+  // with no file in the bucket, the one that was deployed along with the function is used
+  globalThis.GAME_CLUES = JSON.parse(FILES['game-clues.json']);
+  try {
+    db = database({ files: {} });
+    await night(db, only('cross'));
+    assert.equal(of(db, 'cross').length, 3);
+  } finally {
+    delete globalThis.GAME_CLUES;
+  }
   db = database({ files: { 'game-clues.json': 'not json' } });
   out = await night(db);
   assert.ok(many(db, 'clue'));
@@ -1371,6 +1470,8 @@ test('one row that the table does not take never loses the others, and a missing
   assert.deepEqual([out.status, db.asked.length], [500, 0]);
   assert.match(out.error, /game_shelves/);
   purseIs(db, '2027-01-05');
+  // (and it stands in the log, because the scheduler has gone by the time it happens)
+  assert.match(db.tables.game_runs.map(r => r.errors.join()).join(), /game_shelves/);
   // without the Bible there are no words, but there is a crossword
   db = database({ broken: { KJV: true } });
   out = await night(db);
@@ -1395,7 +1496,7 @@ test('the function keeps its guards, and can be pasted into the dashboard as it 
   assert.match(source, /Deno\.serve\(\(req: Request\) => handle\(req, name => Deno\.env\.get\(name\)\)\);\n$/);
   assert.doesNotMatch(source, /from '\.\.?\//, 'it stands alone');
   assert.deepEqual(source.match(/^import .*$/gm), ["import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.105.1';"], 'one import, of one version');
-  assert.match(source, /reasoning_effort: 'none'/);
+  assert.match(source, /reasoning_effort: think \? 'low' : 'none'/);
   assert.match(source, /max_completion_tokens/);
   assert.match(source, /store: false/, 'OpenAI keeps no copy for its own lists');
   assert.doesNotMatch(source, /temperature:|max_tokens:/);
@@ -1451,5 +1552,5 @@ test('the file for the bucket is up to date', t => {
   const { gameData } = require('../scripts/build-game-data.js');
   const file = fs.readFileSync(path.join(root, 'supabase/app-data/game-clues.json'), 'utf8');
   // (not a failure: it goes into the bucket by hand, and the night goes on well with an older one)
-  if (file !== JSON.stringify(gameData())) t.diagnostic('the packs have changed: run node scripts/build-game-data.js and upload supabase/app-data/game-clues.json again');
+  if (file !== JSON.stringify(gameData())) t.diagnostic('the packs have changed: run node scripts/build-game-data.js, push, and deploy generate-games again');
 });

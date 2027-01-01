@@ -49,6 +49,7 @@ import {
 import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
+import { sendErrorWords } from '@/lib/sendError';
 import { supabase } from '@/lib/supabase';
 import { CrisisHelp } from '@/components/saint/CrisisHelp';
 import { ReportSheet } from '@/components/saint/ReportSheet';
@@ -106,14 +107,16 @@ export default function PairingScreen() {
     });
     const fillPromise = new Promise<void>(resolve => setTimeout(resolve, fillDuration));
 
-    Promise.all([callPromise, fillPromise]).then(([res]) => {
+    Promise.all([callPromise, fillPromise]).then(async ([res]) => {
       if (cancelled) return;
       clearInterval(tick);
       setSearchProgress(100);
 
       const { data, error } = res;
       if (error) {
-        setIntentError(error.message || 'Could not find a partner. Try again.');
+        const words = await sendErrorWords(error);
+        if (cancelled) return;
+        setIntentError(words);
         setSubmitting(false);
         setPhase('intent');
         return;

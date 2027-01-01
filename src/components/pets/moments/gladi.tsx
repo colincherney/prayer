@@ -4,7 +4,7 @@ import React from 'react';
 import { Circle, Path } from 'react-native-svg';
 
 import { dots, sparkle } from '../lyingParts';
-import { Bit, love, swings, zzz } from './kit';
+import { Bit, love, zzz } from './kit';
 import type { Cast, PalMoments, Track } from './types';
 
 // Shard, a splinter of light on a tiny sword, who becomes Gladi and then Gladius, the sword of the Spirit. Very small,

@@ -13,6 +13,7 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
 import { isDay, parseSaved, savedList } from '@/experiments/saved';
 import { useAuth } from '@/lib/auth';
+import { onForget } from '@/lib/forget';
 import { refreshXpSoon, usePetChoice } from '@/lib/pet';
 import { supabase } from '@/lib/supabase';
 
@@ -47,6 +48,11 @@ const listen = (f: () => void) => {
   listeners.add(f);
   return () => void listeners.delete(f);
 };
+onForget(() => {
+  meals = [];
+  reading = null;
+  listeners.forEach(f => f());
+});
 
 function read(): Promise<void> {
   reading ??= AsyncStorage.getItem(KEY)

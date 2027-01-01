@@ -1,8 +1,8 @@
 // The little keyboard under the word games. The phone's own is never used: it would cover half the puzzle, suggest the
 // answer, and look different on every phone.
 
-import React, { useEffect } from 'react';
-import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { type GestureResponderEvent, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { softHaptic } from '@/components/saint/authHaptics';
@@ -12,6 +12,15 @@ import { useTheme } from '@/components/saint/theme';
 import { GF } from './ui';
 
 const ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+
+/** How long after a finger has left a key its `onPress` can still come. (A browser sends its click a moment later.) */
+const PRESS_FOLLOWS_MS = 400;
+
+/** Where the finger is. (A browser says it of each finger, and not of the touch itself.) */
+function where({ nativeEvent: n }: GestureResponderEvent): { x: number; y: number } {
+  const { pageX: x, pageY: y } = n.changedTouches?.[0] ?? n;
+  return { x, y };
+}
 
 /** How a key is painted once something is known about its letter. `say` is read out after the letter. */
 export type KeyMark = { bg: string; ink: string; say: string };
@@ -58,9 +67,45 @@ export function Keys({
     return () => window.removeEventListener('keydown', down);
   }, [onLetter, onDelete, onEnter, disabled]);
 
-  const press = (f: () => void) => () => {
-    softHaptic();
-    f();
+  // A letter comes as soon as a finger lands on its key, not when it leaves: who types with two thumbs puts the second one down
+  // before the first is up, and React Native gives `onPress` to one finger at a time, so that letter would be lost. The
+  // `onPress` is there for VoiceOver and for a mouse, which do not touch. One that comes after a touch is that same tap.
+  // `lifted`: this key waits until the finger leaves it, and a finger that slid away or swiped the page back does nothing.
+  // Android has only `onPress`: there a second finger's touch is told to the key under the first, which would write it twice.
+  const touched = useRef(new Map<string, ReturnType<typeof setTimeout> | null>());
+  const landed = useRef({ x: 0, y: 0 });
+  const tap = (name: string, f: () => void, lifted = false) => {
+    const go = () => {
+      softHaptic();
+      f();
+    };
+    if (Platform.OS === 'android') return { onPress: go };
+    const gone = () => {
+      const was = touched.current.get(name);
+      if (was) clearTimeout(was);
+      touched.current.set(name, setTimeout(() => touched.current.delete(name), PRESS_FOLLOWS_MS));
+    };
+    return {
+      onTouchStart: (e: GestureResponderEvent) => {
+        if (disabled) return;
+        const was = touched.current.get(name);
+        if (was) clearTimeout(was);
+        touched.current.set(name, null);
+        if (lifted) landed.current = where(e);
+        else go();
+      },
+      onTouchEnd: (e: GestureResponderEvent) => {
+        const on = touched.current.get(name) === null;
+        gone();
+        if (!lifted || !on || disabled) return;
+        const { x, y } = where(e);
+        if (Math.hypot(x - landed.current.x, y - landed.current.y) < tall) go();
+      },
+      onTouchCancel: gone,
+      onPress: () => {
+        if (!touched.current.has(name)) go();
+      },
+    };
   };
   return (
     <View style={{ gap: gap + 3, alignItems: 'center' }} accessibilityLabel="Keyboard">
@@ -73,7 +118,7 @@ export function Keys({
               disabled={disabled}
               accessibilityRole="button"
               accessibilityLabel={enterLabel}
-              onPress={press(onEnter)}
+              {...tap('enter', onEnter, true)}
               style={[styles.key, { width: key * 1.5 + gap / 2, height: tall, backgroundColor: enterReady?.bg ?? theme.ink }]}>
               <Text allowFontScaling={false} style={[styles.word, { color: enterReady?.ink ?? theme.bg }]}>{enterLabel}</Text>
             </PressScale>
@@ -88,7 +133,7 @@ export function Keys({
                 disabled={disabled}
                 accessibilityRole="button"
                 accessibilityLabel={mark ? `${letter}, ${mark.say}` : letter}
-                onPress={press(() => onLetter(letter))}
+                {...tap(letter, () => onLetter(letter))}
                 style={[styles.key, { width: key, height: tall, backgroundColor: mark?.bg ?? theme.surface, borderColor: mark ? 'transparent' : theme.line, borderWidth: StyleSheet.hairlineWidth }]}>
                 <Text allowFontScaling={false} style={[styles.letter, { color: mark?.ink ?? theme.ink }]}>{letter.toUpperCase()}</Text>
               </PressScale>
@@ -101,7 +146,7 @@ export function Keys({
               disabled={disabled}
               accessibilityRole="button"
               accessibilityLabel="Delete"
-              onPress={press(onDelete)}
+              {...tap('delete', onDelete)}
               style={[styles.key, { width: onEnter ? key * 1.5 + gap / 2 : key * 1.5, height: tall, backgroundColor: theme.surface, borderColor: theme.line, borderWidth: StyleSheet.hairlineWidth }]}>
               <Svg width={22} height={22} viewBox="0 0 24 24">
                 <Path d="M8.5 5.5 H20 V18.5 H8.5 L3 12 Z M11 9 L17 15 M17 9 L11 15" fill="none" stroke={theme.ink} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" />

@@ -5,7 +5,7 @@ import { Circle, Ellipse, Path } from 'react-native-svg';
 
 import { dots } from '../lyingParts';
 import { tint } from '../tint';
-import { Bit, led, love, puff, swings, zzz } from './kit';
+import { Bit, love, puff, swings, zzz } from './kit';
 import type { PalMoments, Track } from './types';
 
 // Rory the tiger. Brave, soft-footed, and a cat through and through. His drawing is TigerLying in lyingMonthly.tsx:

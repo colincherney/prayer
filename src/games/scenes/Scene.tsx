@@ -28,6 +28,7 @@ export function SceneFrame({
   day,
   night,
   fade = 0.34,
+  most = Infinity,
   children,
 }: {
   name: string;
@@ -36,6 +37,11 @@ export function SceneFrame({
   night: [string, string];
   /** How much of the height, from the foot, melts into the page. */
   fade?: number;
+  /**
+   * How many times as large as it was drawn the picture can get. On a page wider than that (an iPad) it stays in the
+   * right-hand corner, and its plain sky or wall goes on to the left. For a picture that would come under the words.
+   */
+  most?: number;
   children: (look: { dark: boolean; tone: (day: string, night: string) => string; bg: string }) => React.ReactNode;
 }) {
   const { theme } = useTheme();
@@ -45,13 +51,15 @@ export function SceneFrame({
   const bg = /^#[0-9a-f]{6}$/i.test(theme.bg) ? theme.bg : dark ? '#171233' : '#F5EFE6';
   // The sky leans a little toward the page it sits on, so a scene belongs to whatever wallpaper the app is wearing.
   const sky = (dark ? night : day).map(c => mixColors(c, bg, 0.22));
-  const scale = Math.max(1, width / 390);
+  const full = Math.max(1, width / 390);
+  const scale = Math.min(most, full);
+  const more = scale < full ? width : 0;
   return (
     <>
       {/* more of the same sky, for when the page is pulled down */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -700, height: 700, backgroundColor: sky[0] }} />
       <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[StyleSheet.absoluteFill, { bottom: undefined, height: height * scale, overflow: 'hidden' }]}>
-        <Svg width={width} height={height * scale} viewBox={`0 0 390 ${height}`} preserveAspectRatio="xMidYMax slice">
+        <Svg width={width} height={height * scale} viewBox={`0 0 390 ${height}`} preserveAspectRatio={more ? 'xMaxYMax meet' : 'xMidYMax slice'}>
           <Defs>
             <LinearGradient id={`${name}-sky`} x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0" stopColor={sky[0]} />
@@ -63,9 +71,9 @@ export function SceneFrame({
               <Stop offset="1" stopColor={bg} stopOpacity={1} />
             </LinearGradient>
           </Defs>
-          <Rect x={0} y={0} width={390} height={height} fill={`url(#${name}-sky)`} />
+          <Rect x={-more} y={0} width={390 + more} height={height} fill={`url(#${name}-sky)`} />
           {children({ dark, tone: (d, n) => (dark ? n : d), bg })}
-          <Rect x={0} y={height * (1 - fade)} width={390} height={height * fade + 1} fill={`url(#${name}-fade)`} />
+          <Rect x={-more} y={height * (1 - fade)} width={390 + more} height={height * fade + 1} fill={`url(#${name}-fade)`} />
         </Svg>
       </View>
     </>

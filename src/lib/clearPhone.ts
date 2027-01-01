@@ -6,6 +6,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { forgetAll } from './forget';
 import { clearLocal, LOCAL_KEYS } from './localCache';
 import { isOthersWords } from './ownWords';
 
@@ -35,6 +36,7 @@ export async function clearThisPhone(who: string | undefined): Promise<void> {
     await Promise.all(Object.values(LOCAL_KEYS).filter(goes).map(key => clearLocal(key)));
     const rest = (await AsyncStorage.getAllKeys()).filter(key => goes(key) && !isOthersWords(key, who));
     if (rest.length) await AsyncStorage.multiRemove(rest);
+    forgetAll(); // what the games hold in memory
   } catch (error) {
     console.warn('This phone could not be cleared', error);
   }

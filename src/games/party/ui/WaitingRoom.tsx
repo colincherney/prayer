@@ -59,9 +59,11 @@ export function WaitingRoom({ party, room, onLeave }: { party: Party; room: Room
   const people = room.players.length;
   const friends = room.code !== '';
   const full = people >= ROOM_MAX;
+  // (a pal gives up its place to a friend who comes, so with a pal among them there is always room for one more)
+  const crowd = full && (!friends || room.players.every(p => !p.bot));
   const { news, tell } = useNews(room.players, me);
   const mine = room.players.find(p => p.id === me);
-  const line = fireLine(people, ROOM_MAX, mine ? playerName(mine) : 'here', isHost, friends);
+  const line = fireLine(people, crowd ? people : ROOM_MAX + 1, mine ? playerName(mine) : 'here', isHost, friends);
   useSay(line);
   useSay(news);
 
@@ -77,7 +79,7 @@ export function WaitingRoom({ party, room, onLeave }: { party: Party; room: Room
   const game = gameOf(room.game)!;
   const about = room.game === 'potluck' && people === 2 ? 'It takes three to lay a table, so a pal will sit in.' : game.line;
   const invite = (kind: 'main' | 'quiet', style?: StyleProp<ViewStyle>) => (
-    <Button label="Send the invite" kind={kind} disabled={full} onPress={() => shareWords(inviteText(room.code, downloadUrl()))} style={style} />
+    <Button label="Send the invite" kind={kind} disabled={crowd} onPress={() => shareWords(inviteText(room.code, downloadUrl()))} style={style} />
   );
   return (
     <ScenePage

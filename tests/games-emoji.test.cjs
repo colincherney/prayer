@@ -678,6 +678,10 @@ test('a story can be read in the Bible once it has been named, and from the last
   r = R.guess(allOut(r), R.storyNow(r).title);
   const end = await open(saved(r), 7, { bible: true });
   assert.deepEqual(end.did.slice(2, 6), [`Read ${R.storyNow(r).ref}`, 'the back button on a sheet', 'Take a bow', 'Share'].slice(0, end.did.slice(2, 6).length), end.did.join(' | '));
+  // (after them, Play with friends, and then the stories themselves)
+  const again = await open(saved(r), 8, { bible: true });
+  assert.ok(again.did[7].startsWith(`${r.items[0].title}, ${r.items[0].ref}`), again.did.join(' | '));
+  assert.match(again.text, /Back to the show/, 'a story on the last page opens the Bible too');
 });
 
 test('the level is chosen on the first page, kept, and played', async () => {
@@ -694,13 +698,26 @@ test('the level is chosen on the first page, kept, and played', async () => {
   assert.equal(R.titles(later.kept.round).filter(t => later.text.includes(t)).length, 3);
 });
 
-test('a round that is waiting can only be made easier', async () => {
-  const r = { ...R.deal(WORLD, [], 4, 'medium').round };
+test('a round that is waiting can only be made easier once a story has been named', async () => {
+  const dealt = R.deal(WORLD, [], 4, 'medium').round;
+  const r = R.onward(R.guess(dealt, R.storyNow(dealt).title));
   const { did, kept, text } = await open(saved(r), 3, { levels: true });
   assert.deepEqual(did.map(d => d.split('.')[0]), ['Back', 'Easy', 'Carry on'], 'Hard cannot be pressed');
   assert.equal(kept.round.level, 'easy');
   assert.deepEqual(kept.round.items, r.items);
   assert.equal(R.titles({ ...r, level: 'medium' }).filter(t => text.includes(t)).length, 3, 'one of the four has gone');
+});
+
+test('before the first story has been named a waiting round can still go to a harder level, and its stories are put back', async () => {
+  const { round, seen } = R.deal(WORLD, ['one from before'], 4, 'easy');
+  const phone = { [KEY]: JSON.stringify({ seen, round }), [`${KEY}.level`]: '"easy"' };
+  const { did, kept } = await open(phone, 4, { levels: true });
+  assert.deepEqual(did.map(d => d.split('.')[0]), ['Back', 'Easy', 'Medium', 'Hard']);
+  assert.equal(kept.round, null);
+  assert.deepEqual(kept.seen, ['one from before'], 'the ones nobody has seen can come again');
+  assert.equal(JSON.parse(phone[`${KEY}.level`]), 'hard');
+  const played = await open(phone, 2);
+  assert.equal(played.kept.round.level, 'hard');
 });
 
 test('after two that got away the rest of the round can be made easier', async () => {

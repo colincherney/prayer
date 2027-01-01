@@ -16,6 +16,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import { isDay, isRecord, parseSaved } from '@/experiments/saved';
+import { onForget } from '@/lib/forget';
 
 import { dayNumber, localDay, turnFor } from './day';
 
@@ -81,7 +82,10 @@ export function coming({ now, hour, minute, done, others = 0 }: { now: Date; hou
 /* ------------------------------ what is kept on the phone ------------------------------ */
 
 export type Nudge = {
-  /** The account it is switched on for, or '' when it is off. Somebody else on this phone has not asked for it. */
+  /**
+   * The account that wants it, or '' when it is off. Somebody else on this phone has not asked for it. (It can be wanted
+   * while the phone allows no notifications: then there are none, until it does.)
+   */
   who: string;
   hour: number;
   minute: number;
@@ -135,6 +139,10 @@ function read(): Promise<void> {
     .then(raw => put({ nudge: readNudge(parseSaved(raw)), ready: true }));
   return reading;
 }
+onForget(() => {
+  reading = null;
+  put({ nudge: readNudge(null), ready: false });
+});
 
 /* ------------------------------ setting them ------------------------------ */
 
@@ -204,8 +212,8 @@ async function sortAll() {
   }
 }
 /**
- * Call when the app opens, and when somebody signs in or out (`who` is the account, '' for nobody). Also after a word is
- * finished. Costs one look at what is waiting when there is nothing to change. Never two at once: what is asked for
+ * Call when the app opens or is taken out again, and when somebody signs in or out (`who` is the account, '' for nobody).
+ * Also after a word is finished. Costs one look at what is waiting when there is nothing to change. Never two at once: what is asked for
  * meanwhile (a time being chosen on a wheel) is done once more at the end.
  */
 export function keepNudges(who: string): Promise<void> {
@@ -214,7 +222,10 @@ export function keepNudges(who: string): Promise<void> {
   return sorting;
 }
 
-/** Switches it on, and asks the phone for leave if that has not been done. False when the phone says no. */
+/**
+ * Switches it on, and asks the phone for leave if that has not been done. False when the phone says no. The yes is kept
+ * all the same: once notifications are allowed in the phone's own settings, they come (keepNudges).
+ */
 export async function nudgeOn(who: string, time?: { hour: number; minute: number }): Promise<boolean> {
   await read();
   let allowed = false;
@@ -225,7 +236,7 @@ export async function nudgeOn(who: string, time?: { hour: number; minute: number
   }
   put({ allowed });
   // (answered, whatever the phone says: the question does not come back)
-  await save({ ...state.nudge, ...time, asked: true, who: allowed ? who : '' });
+  await save({ ...state.nudge, ...time, asked: true, who });
   await keepNudges(who);
   return allowed;
 }

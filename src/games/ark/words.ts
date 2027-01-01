@@ -19,16 +19,16 @@ const ENDINGS: readonly { from: number; lines: readonly string[] }[] = [
   { from: 3, lines: ['A small crew with very big hopes.', 'They asked for a sea view. They got all of it.'] },
   { from: 5, lines: ['Everybody says the water is lovely.', 'Nobody fell. We all jumped. That\u2019s our story.', 'Noah had three floors for this. Good to know.'] },
   { from: 8, lines: ['So close to ten that the lamb had started counting.', 'Somebody sneezed. Nobody will say who.'] },
-  { from: 10, lines: ['Ten high. The giraffes asked how you did it.', 'They held on for dear life, and then for the fun of it.'] },
+  { from: 10, lines: ['That is a tall one. The giraffes asked how you did it.', 'They held on for dear life, and then for the fun of it.'] },
   { from: 13, lines: ['A fine tall tower, and everybody still speaks the same language.', 'The one at the bottom would like a turn at the top.'] },
   { from: 16, lines: ['Noah measured in cubits. You measure in lambs.', 'They wobbled, they giggled, they swam.'] },
   { from: 20, lines: ['From the top you could see who was late for church.', 'The dove would like to talk about overtime.'] },
   { from: 25, lines: ['The dove has asked for a longer string.', 'The one on top says there is snow up there.'] },
   { from: 30, lines: ['The whale stood up to get a better look.', 'Birds had to go round.'] },
   { from: 40, lines: ['They waved at the moon. The moon waved back.'] },
-  { from: 50, lines: ['Fifty pals up. The stars asked you to keep it down.', 'It rained for an hour before anyone at the bottom got wet.'] },
+  { from: 50, lines: ['So many pals. The stars asked you to keep it down.', 'It rained for an hour before anyone at the bottom got wet.'] },
   { from: 75, lines: ['At this height the manna is still warm.'] },
-  { from: 100, lines: ['A hundred pals on one small boat. Noah wants to know your secret.'] },
+  { from: 100, lines: ['All these pals on one small boat. Noah wants to know your secret.'] },
 ];
 export const LINES: readonly string[] = ENDINGS.flatMap(e => e.lines);
 

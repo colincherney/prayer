@@ -116,6 +116,15 @@ const LOOKS: Readonly<Record<string, Look>> = {
   Nehemiah: { skin: 1, robe: '#4F9C7A', belt: GOLD, head: turban('#C9655A', GOLD), beard: short(BLACK), holds: 'cup' },
   Job: { skin: 1, robe: '#8E857A', belt: '#5A4636', head: cloth('#C9BEA8', '#7A6A5A'), beard: full('#D8D2C6'), beside: 'sheep' },
   Esther: { skin: 1, robe: '#C2607E', trim: GOLD, belt: GOLD, head: long('#3A241A'), crown: true },
+  'Shiphrah and Puah': {
+    skin: 1, robe: '#4F8A8A', belt: CREAM, head: long(BLACK), holds: 'baby',
+    brother: { skin: 2, robe: '#C2607E', belt: CREAM, head: veil(CREAM, '#C2607E'), holds: 'baby' },
+  },
+  'Daughters of Zelophehad': {
+    skin: 1, robe: '#4F9C7A', belt: GOLD, head: long(BLACK), holds: 'scroll',
+    brother: { skin: 1, robe: '#C9655A', belt: CREAM, head: veil(CREAM, '#C9655A') },
+  },
+  Saul: { skin: 1, robe: '#7A3B33', trim: GOLD, belt: GOLD, head: hair(BLACK), crown: true, beard: full(BLACK) },
 
   // the New Testament
   'Mary, mother of Jesus': { skin: 1, robe: '#F1E7D3', belt: '#5E93CC', head: veil('#5E93CC', CREAM) },
@@ -138,6 +147,7 @@ const LOOKS: Readonly<Record<string, Look>> = {
   'Simon of Cyrene': { skin: 2, robe: '#C9883F', belt: '#5A3A26', head: hair(BLACK), beard: short(BLACK), holds: 'cross' },
   Stephen: { skin: 1, robe: LINEN, trim: '#C9655A', belt: '#C9655A', head: hair(BROWN), holds: 'bread' },
   'Philip the Evangelist': { skin: 1, robe: '#D9A441', belt: '#7A3B33', head: hair(BLACK), beard: short(BLACK), holds: 'scroll' },
+  'Man of Ethiopia': { skin: 3, robe: '#7A4FA3', trim: GOLD, belt: GOLD, head: turban('#F6EBD3', GOLD), holds: 'scroll' },
   Paul: { skin: 1, robe: '#5F7F5A', over: '#B5493F', head: bald(BROWN), beard: full(BROWN), holds: 'scroll' },
   Barnabas: { skin: 1, robe: '#B07C4E', belt: '#E8D5A8', head: cloth('#7FA0C9', CREAM), beard: full('#6B4A33'), holds: 'coins' },
   Timothy: { skin: 1, robe: '#7FA0C9', belt: '#7A4E2E', head: hair('#5A3A26'), holds: 'book' },
@@ -150,6 +160,20 @@ const LOOKS: Readonly<Record<string, Look>> = {
   // (her name is the Greek for a rose)
   Rhoda: { skin: 1, robe: '#D9859A', belt: CREAM, head: long('#3A241A'), holds: 'roses', small: true },
   Eutychus: { skin: 1, robe: '#8A9A5A', belt: '#7A4E2E', head: hair(BLACK), asleep: true },
+  'Shepherds of Bethlehem': {
+    skin: 1, robe: '#8A6B45', belt: '#5A3A26', head: cloth('#E8D5A8', '#9C5A3C'), beard: full(GREY), holds: 'staff',
+    brother: { skin: 2, robe: '#6F8F7A', belt: '#5A3A26', head: cloth('#C9A97A', '#5A3A26'), beard: short(BLACK), holds: 'wool' },
+  },
+  'Wise men from the east': {
+    skin: 1, robe: '#34508C', trim: GOLD, belt: GOLD, head: turban('#E8D5A8', '#C9655A'), beard: full(GREY), holds: 'gift',
+    brother: { skin: 3, robe: '#8A4A9E', trim: GOLD, head: turban('#F6EBD3', GOLD), beard: short(BLACK), holds: 'oil' },
+  },
+  'Boy with five loaves': { skin: 1, robe: '#D9A441', belt: '#7A4E2E', head: hair(BROWN), holds: 'bread', small: true },
+  'Jairus’s daughter': { skin: 1, robe: '#D9859A', belt: CREAM, head: long(BROWN), small: true },
+  'Euodia and Syntyche': {
+    skin: 1, robe: '#8A6BB0', belt: CREAM, head: long('#5A3A26'),
+    brother: { skin: 1, robe: '#D9A25A', belt: '#7A3B33', head: veil('#5B7EA6', CREAM) },
+  },
 
   // the saints after them
   'Francis of Assisi': { skin: 1, robe: HABIT, belt: ROPE, head: hood(HABIT), beard: short('#3A241A'), beside: 'bird' },

@@ -517,7 +517,7 @@ assert.deepEqual(Object.keys(SHARE).sort(), types.KINDS.filter(kind => kind !== 
 
 /** The server: what public.game_mix() in the migration does, and a connection that can fail. (The SQL itself is tried out on a real Postgres.) */
 function makeServer(rows = []) {
-  const server = { rows, mode: 'fine', slow: 0, asked: [], told: [], sent: 0 };
+  const server = { rows, mode: 'fine', slow: 0, asked: [], told: [], gave: [], twice: [], sent: 0 };
   const place = r => r.mix ?? ((r.n * 0.6180339887) % 1);
   const mix = ({ p_top, p_edge, p_at, p_since }) => {
     const today = new Date().toISOString().slice(0, 10);
@@ -525,12 +525,15 @@ function makeServer(rows = []) {
     const live = seen.filter(r => r.live);
     const out = new Map(live.filter(r => r.day && r.day >= addDays(today, -1) && r.day <= addDays(today, 1) && (!p_edge || r.day > p_edge || r.n > p_top)).map(r => [r.n, r]));
     const at = {};
+    server.twice = [];
     for (const [kind, [daily, news, first]] of Object.entries(SHARE)) {
       const mine = live.filter(r => r.kind === kind);
       const fresh = p_top > 0 ? mine.filter(r => !r.day && r.n > p_top).sort((a, b) => b.n - a.n).slice(0, news) : [];
       const pile = mine.filter(r => !r.day || r.day < addDays(today, -1)).sort((a, b) => place(a) - place(b));
       const round = [...pile.filter(r => place(r) > p_at[kind]), ...pile.filter(r => place(r) <= p_at[kind])].slice(0, (p_top > 0 ? daily : first) - fresh.length);
       at[kind] = round.length ? place(round.at(-1)) : p_at[kind];
+      // (one that is news and the next in the pile at once comes once)
+      server.twice.push(...round.filter(r => fresh.includes(r)).map(r => r.n));
       for (const r of [...fresh, ...round]) out.set(r.n, r);
     }
     return {
@@ -550,6 +553,7 @@ function makeServer(rows = []) {
     if (server.mode === 'no table') return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.game_mix in the schema cache' } };
     if (name === 'report_puzzle') return { data: server.rows.some(r => r.n === args.p_n && r.live), error: null };
     const data = copy(mix(args));
+    server.gave = data.rows;
     server.sent = JSON.stringify(data).length;
     return { data, error: null };
   };
@@ -965,27 +969,47 @@ describe('the store', () => {
     const many = Object.entries({ fact: 4000, clue: 6000, potcard: 1500 }).flatMap(([kind, n], k) =>
       Array.from({ length: n }, (_, i) => row(k * 10000 + i + 10, kind, '2027-01-04', kind === 'fact' ? fact(i + 10) : kind === 'clue' ? { answer: `${'ABCDEFGHIJ'[i % 10]}${'KLMNOPQRST'[Math.floor(i / 10) % 10]}${'UVWXYZABCD'[Math.floor(i / 100) % 10]}`, clue: `Clue number ${i} of very many`, ref: 'Genesis 1:1' } : { card: `goat number ${i}` })),
     );
-    const server = makeServer([...many, ...SERVED()]);
-    const phone = makePhone(t, server, '2027-01-05T09:00:00');
-    await phone.open('tales', tales);
-    for (let i = 0; i < 20; i++) await phone.later(1);
-    assert.ok(server.sent < 60_000, `${server.sent} letters`);
-    const kept = () => JSON.parse(phone.disk.get('saint.games.content'));
-    assert.deepEqual(['fact', 'clue', 'potcard'].map(k => kept().lists[k].length), ['fact', 'clue', 'potcard'].map(k => SHARE[k][2]));
-    assert.deepEqual(kept().lists.word.map(a => a.body.word), ['bread', 'angel'], 'and the days round today');
-    // two weeks later, with thirty new cards every night
-    const shown = new Set(kept().lists.fact.map(a => a.n));
-    for (let day = 6; day <= 20; day++) {
-      for (let i = 0; i < 30; i++) server.rows.push(row(50000 + day * 100 + i, 'fact', `2027-01-${String(day).padStart(2, '0')}`, fact(50000 + day * 100 + i)));
-      await phone.at(`2027-01-${String(day).padStart(2, '0')}T09:00:00`);
-      phone.start();
-      await phone.open('tales', tales);
-      for (let i = 0; i < 20; i++) await phone.later(1);
-      assert.ok(server.sent < 12_000, `${server.sent} letters on day ${day}`);
-      const today = kept().lists.fact.filter(a => !shown.has(a.n));
-      assert.equal(today.length, SHARE.fact[0], `day ${day}: as many as a day brings, and none that was there already`);
-      assert.ok(today.filter(a => a.n >= 50000 + day * 100).length >= SHARE.fact[1], 'half of them from last night');
-      for (const a of today) shown.add(a.n);
+    // somebody new begins anywhere in the pile: at its start, in the middle, and so near its end that it goes round
+    for (const start of [0, 0.5, 0.97]) {
+      await t.test(`from ${start} on`, async u => {
+        u.mock.method(Math, 'random', () => start);
+        const server = makeServer([...many, ...SERVED()]);
+        const phone = makePhone(u, server, '2027-01-05T09:00:00');
+        await phone.open('tales', tales);
+        for (let i = 0; i < 20; i++) await phone.later(1);
+        assert.ok(server.sent < 60_000, `${server.sent} letters`);
+        const kept = () => JSON.parse(phone.disk.get('saint.games.content'));
+        assert.deepEqual(['fact', 'clue', 'potcard'].map(k => kept().lists[k].length), ['fact', 'clue', 'potcard'].map(k => SHARE[k][2]));
+        assert.deepEqual(kept().lists.word.map(a => a.body.word), ['bread', 'angel'], 'and the days round today');
+        // two weeks later, with thirty new cards every night
+        const shown = new Set(kept().lists.fact.map(a => a.n));
+        const news = new Set();
+        for (let day = 6; day <= 20; day++) {
+          const lastNight = n => n >= 50000 + day * 100;
+          for (let i = 0; i < 30; i++) server.rows.push(row(50000 + day * 100 + i, 'fact', `2027-01-${String(day).padStart(2, '0')}`, fact(50000 + day * 100 + i)));
+          await phone.at(`2027-01-${String(day).padStart(2, '0')}T09:00:00`);
+          phone.start();
+          await phone.open('tales', tales);
+          for (let i = 0; i < 20; i++) await phone.later(1);
+          assert.ok(server.sent < 12_000, `${server.sent} letters on day ${day}`);
+          const came = server.gave.filter(r => r.kind === 'fact').map(r => r.n);
+          assert.ok(came.filter(lastNight).length >= SHARE.fact[1], 'half of them from last night');
+          // The pile is everything there is, and the news of every night lie in it too (`later` in game_mix()). So now and then the
+          // pile brings a card that came as news, this morning or the other day, and the phone keeps it once. Nothing else comes
+          // twice. (With these numbers it is two cards on a bad day, and mostly none.)
+          const again = came.filter(n => shown.has(n));
+          assert.equal(came.length, SHARE.fact[0] - server.twice.length, `day ${day}: as many as a day brings`);
+          assert.ok([...server.twice, ...again].every(n => news.has(n) || lastNight(n)) && server.twice.length + again.length <= 2, `day ${day}: ${[...server.twice, ...again]} came twice`);
+          const today = kept().lists.fact.map(a => a.n).filter(n => !shown.has(n));
+          assert.deepEqual(today, came.filter(n => !again.includes(n)), `day ${day}: all the others are new, and on the phone`);
+          assert.ok(today.filter(lastNight).length >= SHARE.fact[1], 'all the news among them');
+          assert.equal(new Set(kept().lists.fact.map(a => a.n)).size, kept().lists.fact.length, 'each once');
+          for (const n of today) {
+            shown.add(n);
+            if (lastNight(n)) news.add(n);
+          }
+        }
+      });
     }
   });
 

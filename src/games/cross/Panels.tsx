@@ -123,7 +123,7 @@ export function LevelWord({ number, level, open, still, small, onPress }: { numb
   const { theme } = useTheme();
   const words = [number === null ? '' : `Number ${number}`, still && level === 'medium' ? '' : LEVEL_NAMES[level]].filter(Boolean).join(', ');
   // (the line keeps its place even when it has nothing to say, or the board would jump)
-  const line = <Text maxFontSizeMultiplier={small ? 1 : 1.2} style={[styles.level, small && styles.levelSmall, { color: theme.inkSoft }]}>{words || ' '}</Text>;
+  const line = <Text maxFontSizeMultiplier={small ? 1 : 1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.level, small && styles.levelSmall, { color: theme.inkSoft }]}>{words || ' '}</Text>;
   if (still) return <View style={styles.levelRow}>{line}</View>;
   return (
     <PressScale
@@ -242,8 +242,8 @@ const styles = StyleSheet.create({
   help: { flex: 1, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   helpLabel: { fontFamily: GF.semi, fontSize: 16.5 },
   helpAbout: { fontFamily: GF.medium, fontSize: 13, marginTop: 1 },
-  levelRow: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6 },
-  level: { fontFamily: GF.semi, fontSize: 15, lineHeight: 21 },
+  levelRow: { alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 6 },
+  level: { flexShrink: 1, fontFamily: GF.semi, fontSize: 15, lineHeight: 21 },
   levelSmall: { fontSize: 13, lineHeight: 17 },
   levels: { justifyContent: 'center', gap: 14, paddingHorizontal: 16 },
   scrim: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },

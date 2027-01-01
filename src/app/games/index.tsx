@@ -3,8 +3,7 @@
 // down whenever you like, then the ones for a room full of friends. Once today's three are done they stand together on
 // one shelf, so that the day looks as finished as it is, and the other games come up to where the thumb is.
 
-import { useFocusEffect } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,8 +17,8 @@ import { DURATION, EASE_OUT, SPRING_LAND } from '@/components/saint/motion';
 import { mixColors, useTheme } from '@/components/saint/theme';
 import { isDay } from '@/experiments/saved';
 import { GameArt, GROUND } from '@/games/art';
-import { localDay } from '@/games/day';
 import { GAMES, type Game } from '@/games/list';
+import { useLocalDay } from '@/games/manna/useLocalDay';
 import { BRIGHT } from '@/games/paint';
 import { ROOM_MAX } from '@/games/party/types';
 import { keyOf, usePlayed, useSaved } from '@/games/saved';
@@ -245,9 +244,8 @@ export default function GamesList() {
   const { width, fontScale } = useWindowDimensions();
   const showing = useOnShow();
   const played = usePlayed();
-  // The day is read again each time you come back to the page: it can stay open past midnight.
-  const [day, setDay] = useState(() => localDay());
-  useFocusEffect(useCallback(() => setDay(localDay()), []));
+  // (the page can stay open past midnight, and be there in the morning when the phone is picked up)
+  const day = useLocalDay();
 
   const wide = width >= 700; // a tablet
   const narrow = width < 350;

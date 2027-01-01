@@ -44,7 +44,8 @@ export default function HappenedGame() {
     save(shuffled(kept, pool.items, level));
     setEnded(false);
   };
-  // Picked in the middle of a round it changes that one too, if that makes it easier. Otherwise it is for the next.
+  // Picked in the middle of a round it changes that one too, if that makes it easier. Otherwise, and once a run at Hard
+  // has gone past ten, it is for the next.
   const pick = (to: Level) => {
     setLevel(to);
     save(changeLevel(kept, to, pool.items, dice(kept)));

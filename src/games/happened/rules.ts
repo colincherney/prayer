@@ -168,17 +168,18 @@ function rowOver(cards: readonly FactItem[]): number {
 
 /** What a round can be changed to: anything before its first card has been answered, and after that only something easier. */
 export const canBecome = (round: Round, level: Level): boolean => !round.said.length || LEVELS.indexOf(level) < LEVELS.indexOf(levelOf(round));
-/** Whether a change of level keeps what has been answered. (A long run at Hard has gone past the ten there are at the others.) */
-export const goesOn = (round: Round): boolean => round.said.length > 0 && round.said.length < ROUND;
+/** A run at Hard that has gone past the ten there are at the other levels. It cannot become one of theirs any more. */
+export const isLong = (round: Round): boolean => round.said.length >= ROUND;
 
 /**
  * Somebody asks for another level. Before the first card that is a new deal. In the middle of a round it can only get
- * easier: what was answered stays answered, and the cards still to come are changed for ones that suit.
+ * easier: what was answered stays answered, and the cards still to come are changed for ones that suit. A long run at Hard
+ * stays as it is, since how far it got is its score: then the level is for the next round.
  */
 export function changeLevel(kept: Kept, level: Level, pool: readonly FactItem[], next: () => number): Kept {
   const { round } = kept;
-  if (!round || isOver(round) || level === levelOf(round) || !canBecome(round, level)) return kept;
-  if (!goesOn(round)) return startRound(atRest(kept), pool, next, level);
+  if (!round || isOver(round) || level === levelOf(round) || !canBecome(round, level) || isLong(round)) return kept;
+  if (!round.said.length) return startRound(atRest(kept), pool, next, level);
   const done = round.cards.slice(0, round.said.length);
   const laid = new Set(done.map(cardId));
   const fresh = deal(forLevel(pool, level).filter(c => !laid.has(cardId(c))), atRest(kept).seen, next);

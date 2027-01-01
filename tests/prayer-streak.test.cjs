@@ -17,6 +17,14 @@ function load(name, dependencies = {}) {
 }
 
 const streak = load('prayerStreak');
+// The real module, on a phone with this system and this native code in the build.
+const widgetsOn = (OS, nativeModules) => load('widgetsAvailable', {
+  'react-native': { Platform: { OS } },
+  expo: { requireOptionalNativeModule: name => (nativeModules.includes(name) ? {} : null) },
+});
+const inTheApp = widgetsOn('ios', ['ExpoWidgets']);
+// Expo Go has no widgets in it, and Android has the native module but not these widgets.
+const withoutWidgets = { 'Expo Go': widgetsOn('ios', []), Android: widgetsOn('android', ['ExpoWidgets']) };
 const daysOf = (...dates) => new Set(dates.map(date => streak.prayerDay(new Date(date))));
 
 test('a local prayer day counts once, and missing the following day expires the streak at midnight', () => {
@@ -63,7 +71,7 @@ test('the Home Screen prayer widgets adopt the new theme and clear streak data o
   const requestSnapshots = [];
   const quietSnapshots = [];
   const widget = load('prayerStreakWidget', {
-    'react-native': { Platform: { OS: 'ios' } },
+    './widgetsAvailable': inTheApp,
     './localCache': {
       LOCAL_KEYS: { prayerStreakWidget: 'widget' },
       readLocal: () => saved,
@@ -158,7 +166,8 @@ test('starting is opt-in and a saved prayer refreshes the running activity befor
   let props;
   let loadPrayers = async () => ({ data: rows });
   const activity = load('prayerStreakActivity', {
-    'react-native': { Platform: { OS: 'ios' }, Alert: { alert(_title, _message, actions) { buttons = actions; } } },
+    'react-native': { Alert: { alert(_title, _message, actions) { buttons = actions; } } },
+    './widgetsAvailable': inTheApp,
     './localCache': {
       LOCAL_KEYS: { prayerStreakActivity: 'streak' },
       readLocal: () => saved,
@@ -250,4 +259,44 @@ test('starting is opt-in and a saved prayer refreshes the running activity befor
   await flush();
   assert.equal(active, undefined);
   assert.equal(saved, undefined);
+});
+
+test('a build without the widgets never loads them, and says so to somebody who asks for the activity', async () => {
+  assert.equal(inTheApp.widgetsAvailable, true);
+  for (const [where, widgetsAvailable] of Object.entries(withoutWidgets)) {
+    assert.equal(widgetsAvailable.widgetsAvailable, false, where);
+    // A real widget throws there as soon as it is loaded, so asking for one is already too much. So is a look at what is saved,
+    // or at the history.
+    const touched = [];
+    const alerts = [];
+    const untouchable = name => new Proxy({}, { get: (_target, key) => { touched.push(`${name}.${String(key)}`); } });
+    const dependencies = {
+      'react-native': { Alert: { alert: (title, _message, actions) => alerts.push({ title, actions }) } },
+      './widgetsAvailable': widgetsAvailable,
+      './localCache': { LOCAL_KEYS: {}, readLocal: () => touched.push('readLocal'), clearLocal: async () => touched.push('clearLocal') },
+      './prayerHistory': untouchable('prayerHistory'),
+      './prayerStreak': streak,
+    };
+    for (const name of ['SharePrayerRequest', 'QuietPrayerWidget', 'PrayerStreakWidget', 'PrayerStreakActivity']) {
+      Object.defineProperty(dependencies, `@/widgets/${name}`, { get: () => { touched.push(name); return { default: null }; } });
+    }
+    const flush = () => new Promise(resolve => setImmediate(resolve));
+
+    const widget = load('prayerStreakWidget', dependencies);
+    widget.setPrayerStreakWidgetUser('owner');
+    widget.setPrayerWidgetTheme({ surface: '#F5F8EC' }, 'default');
+    widget.refreshPrayerStreakWidget('owner');
+    widget.setPrayerStreakWidgetUser(null);
+
+    const activity = load('prayerStreakActivity', dependencies);
+    activity.setPrayerStreakActivityUser('owner');
+    activity.refreshPrayerStreakActivity('owner');
+    await flush();
+    assert.deepEqual(alerts, [], `${where}: nothing was asked for, so nothing is said`);
+    activity.showPrayerStreakActivityControls('owner');
+    alerts[0].actions.find(action => action.text === 'Start Live Activity').onPress();
+    await flush();
+    assert.equal(alerts[1]?.title, 'Live Activity unavailable', where);
+    assert.deepEqual(touched, [], where);
+  }
 });

@@ -116,14 +116,14 @@ function navigation() {
     useRouter: () => router,
     Stack: { Screen: noop, Protected: noop },
   };
-  const router = Object.fromEntries(['replace', 'push', 'dismissTo'].map(how => [how, to => went.push([how, to])]));
+  const router = Object.fromEntries(['replace', 'push', 'navigate', 'dismissTo'].map(how => [how, to => went.push([how, to])]));
   const AccountTour = () => {};
   const DropGate = () => {};
   const jsx = (type, props) => ({ type, props });
   const modules = {
     react,
     'react/jsx-runtime': { jsx, jsxs: jsx },
-    'react-native': { LogBox: { ignoreLogs: noop }, Appearance: { getColorScheme: () => 'light' }, Platform: { OS: 'android' }, useColorScheme: () => 'light' },
+    'react-native': { AppState: { addEventListener: () => ({ remove: noop }) }, LogBox: { ignoreLogs: noop }, Appearance: { getColorScheme: () => 'light' }, Platform: { OS: 'android' }, useColorScheme: () => 'light' },
     'expo-router': expoRouter,
     'expo-notifications': { useLastNotificationResponse: () => null },
     'expo-splash-screen': { preventAutoHideAsync: async () => {}, hideAsync: async () => {} },

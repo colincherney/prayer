@@ -1,7 +1,7 @@
 'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
 
 import React from 'react';
-import { Circle, Ellipse, G, Path } from 'react-native-svg';
+import { Circle, Ellipse, Path } from 'react-native-svg';
 
 import { dots, heart, leaf } from '../lyingParts';
 import { Bit, love, note, swings, zzz } from './kit';

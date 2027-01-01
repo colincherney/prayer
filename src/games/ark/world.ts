@@ -102,7 +102,7 @@ export type News =
   /** A new one is on the string: drop number `turn`. */
   | { kind: 'next'; turn: number }
   | { kind: 'over'; score: number; level: Level }
-  | { kind: 'landed'; how: 'snug' | 'held' | 'slid'; pile: Pile }
+  | { kind: 'landed'; how: 'snug' | 'held' | 'slid'; pile: Pile; level: Level }
   | { kind: 'plop'; k: number; spot: number }
   /** For a screen reader: how far off the middle the next one hangs (within 1 it holds), and whether the dove can still move over. */
   | { kind: 'hangs'; off: number; snug: boolean; stuck: boolean };
@@ -377,7 +377,7 @@ function arrive(w: World, m: Mate): void {
     w.high += body.rise;
     if (level % 10 === 0) w.cheer = 0;
   }
-  w.news.push({ kind: 'landed', how: landing.how, pile: landing.pile });
+  w.news.push({ kind: 'landed', how: landing.how, pile: landing.pile, level: w.level });
   if (w.pile.over === '') bringNext(w);
   else {
     w.stage = 'tipping';

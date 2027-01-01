@@ -301,7 +301,6 @@ export function IslandWorld({ preview = false, onStory }: { preview?: boolean; o
           {/* the name under each building, with a mark beside it when something is waiting there today */}
           {PLACES.map(p => {
             const n = nameBox(p);
-            const a = about(p.id);
             const mark = picked === p.id ? null : waiting(p.id);
             const on = picked === p.id;
             return (
