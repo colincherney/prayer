@@ -596,8 +596,6 @@ export function GladiLying({ stage, eyes, act }: LieProps) {
       </Part>
       {/* the near wing, folded over the blade. (In the nook it is what breathes: a sword has no chest.) */}
       <Part act={act} name="body" kind={act ? (sleep ? 'breatheSlow' : 'breatheLie') : undefined} ox={74} oy={84}>
-        {/* (in a group of its own, so that the breath and the wing are two layers with two names) */}
-        <G>
         <Part act={act} name="wing" kind={sleep ? 'breatheSlow' : 'ruffle'} ox={74} oy={70}>
           {stage === 1 ? (
             <>
@@ -614,7 +612,6 @@ export function GladiLying({ stage, eyes, act }: LieProps) {
             </>
           )}
         </Part>
-        </G>
       </Part>
       {sleep ? <Pillow id="gladi" /> : null}
       {/* the crossguard, on its side */}

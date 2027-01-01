@@ -10,7 +10,6 @@ const ts = require('typescript');
 const { makeWorld } = require('./helpers/labsHarness.cjs');
 
 const root = path.join(__dirname, '..');
-const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
 const PHONE = { width: 390, height: 844, top: 47, bottom: 34, dark: false, reduced: false, questsDone: 1, event: false, tiny: true };
 const quietly = async fn => {
   const warn = console.warn;
@@ -35,6 +34,39 @@ test('safety: every Labs screen shows its own error page if it fails', () => {
   for (const f of files) assert.match(fs.readFileSync(path.join(dir, f), 'utf8'), /export \{ LabsError as ErrorBoundary \} from '@\/experiments\/safety';/, `${f} does not export the Labs error page`);
 });
 
+/** Where Labs pages live. The nook as a room (flag nookRoom) is kept with the rest of the nook. */
+const LABS = /^@\/(experiments\/|components\/pets\/room\/RoomOnMe$)/;
+/**
+ * The Labs components a file can draw (capital first letter), other than the boundary itself. Some are imported at the
+ * top. The big ones are only read when their switch is on: `const page = () => require('@/experiments/...')`, and then a
+ * component made from it, `const Page = () => React.createElement(page().Page)`.
+ */
+function labsIn(sf) {
+  const labs = new Set();
+  const made = [];
+  for (const st of sf.statements) {
+    if (ts.isVariableStatement(st)) for (const d of st.declarationList.declarations) if (ts.isIdentifier(d.name) && d.initializer) made.push([d.name.text, d.initializer]);
+    if (ts.isFunctionDeclaration(st) && st.name && st.body) made.push([st.name.text, st.body]);
+    if (!ts.isImportDeclaration(st) || st.importClause?.isTypeOnly || !LABS.test(st.moduleSpecifier.text) || !st.importClause?.namedBindings || !ts.isNamedImports(st.importClause.namedBindings)) continue;
+    for (const el of st.importClause.namedBindings.elements) if (!el.isTypeOnly) labs.add(el.name.text);
+  }
+  const readers = new Set();
+  const reads = node => {
+    if (ts.isCallExpression(node)) {
+      const [to] = node.arguments;
+      const loads = node.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node.expression) && node.expression.text === 'require');
+      if (loads && to && ts.isStringLiteral(to) && LABS.test(to.text)) return true;
+      if (ts.isIdentifier(node.expression) && readers.has(node.expression.text)) return true;
+    }
+    return ts.forEachChild(node, reads) ?? false;
+  };
+  for (let before = -1; before !== readers.size;) {
+    before = readers.size;
+    for (const [name, body] of made) if (reads(body)) readers.add(name);
+  }
+  return new Set([...labs, ...readers].filter(name => /^[A-Z][a-z]/.test(name) && name !== 'ExperimentBoundary'));
+}
+
 test('safety: wherever one of the app\'s own screens draws a Labs page, the app\'s own page is the fallback', () => {
   const files = [];
   const walk = dir => {
@@ -46,34 +78,32 @@ test('safety: wherever one of the app\'s own screens draws a Labs page, the app\
     }
   };
   walk(path.join(root, 'src'));
-  let drawn = 0;
+  const drawn = [];
   for (const file of files) {
     const text = fs.readFileSync(file, 'utf8');
-    if (!text.includes("'@/experiments/")) continue;
+    if (!/'@\/(experiments|components\/pets\/room)\//.test(text)) continue;
     const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-    // the Labs components this file imports (capital first letter), other than the boundary itself
-    const labs = new Set();
-    for (const st of sf.statements) {
-      if (!ts.isImportDeclaration(st) || !st.moduleSpecifier.text.startsWith('@/experiments/') || !st.importClause?.namedBindings || !ts.isNamedImports(st.importClause.namedBindings)) continue;
-      for (const el of st.importClause.namedBindings.elements) if (/^[A-Z][a-z]/.test(el.name.text) && el.name.text !== 'ExperimentBoundary' && !el.isTypeOnly) labs.add(el.name.text);
-    }
+    const labs = labsIn(sf);
     const visit = node => {
       if ((ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) && ts.isIdentifier(node.tagName) && labs.has(node.tagName.text)) {
-        drawn++;
+        drawn.push(node.tagName.text);
         let up = node.parent;
-        let safe = false;
-        while (up && !safe) {
-          if (ts.isJsxElement(up) && up.openingElement.tagName.getText() === 'ExperimentBoundary') safe = true;
-          up = up.parent;
-        }
+        while (up && !(ts.isJsxElement(up) && up.openingElement.tagName.getText() === 'ExperimentBoundary')) up = up.parent;
         const line = sf.getLineAndCharacterOfPosition(node.getStart()).line + 1;
-        assert.ok(safe, `${path.relative(root, file)}:${line} draws <${node.tagName.text}> with no ExperimentBoundary round it`);
+        const where = `${path.relative(root, file)}:${line} draws <${node.tagName.text}>`;
+        assert.ok(up, `${where} with no ExperimentBoundary round it`);
+        // a page with a switch stands in for one of the app's own: nothing at all is no fallback for it
+        const given = Object.fromEntries(up.openingElement.attributes.properties.map(a => [a.name?.getText(), a.initializer?.getText()]));
+        assert.ok(given.fallback, `${where} in a boundary with no fallback`);
+        if (given.flag) assert.notEqual(given.fallback, '{null}', `${where}, and if it fails the page is empty`);
       }
       ts.forEachChild(node, visit);
     };
     visit(sf);
   }
-  assert.ok(drawn >= 5, `found ${drawn} Labs pages drawn by the app's own screens (the two Home pages, the two Pray pages, the dock)`);
+  // the two Home pages, the two Pray pages and the More wheel, the island in the Story tab and its bar, the nook as a room
+  const known = ['FeatureWheel', 'HoursHome', 'IslandBar', 'IslandHome', 'IslandWorld', 'PrayDrawer', 'PrayShelves', 'RoomOnMe'];
+  assert.deepEqual(known.filter(name => !drawn.includes(name)), [], `found only these Labs pages drawn by the app's own screens: ${drawn.join(', ')}`);
 });
 
 test('safety: a Labs page that fails gives way to the app\'s own page, and its switch goes off with a note', async () => {

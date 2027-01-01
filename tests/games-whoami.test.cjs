@@ -598,10 +598,23 @@ test('the clothes fit the people in the pack', () => {
   const lost = L.DRESSED.filter(name => !WHO.some(w => w.name === name));
   assert.ok(lost.length <= 5, `these have clothes of their own and are nobody in the pack: has a name changed? ${lost.join(', ')}`);
   // written out by hand: what is said about somebody does not always tell ("his men went straight to Huldah")
-  const women = new Set(['Eve', 'Sarah', 'Hagar', 'Rebekah', 'Rachel', 'Jochebed', 'Miriam', 'Rahab', 'Deborah', 'Ruth', 'Naomi', 'Hannah', 'Abigail', 'Queen of Sheba', 'Huldah', 'Esther', 'Mary, mother of Jesus', 'Elizabeth', 'Anna', 'Martha', 'Mary of Bethany', 'Mary Magdalene', 'Tabitha', 'Lydia', 'Priscilla', 'Phoebe', 'Rhoda', 'Monica', 'Brigid of Kildare', 'Joan of Arc', 'Th\u00e9r\u00e8se of Lisieux', 'Clare of Assisi', 'Mary of Egypt', 'Cecilia', 'Kateri Tekakwitha', 'Josephine Bakhita', 'Teresa of \u00c1vila', 'Catherine of Siena']);
+  const women = new Set(['Eve', 'Sarah', 'Hagar', 'Rebekah', 'Rachel', 'Jochebed', 'Miriam', 'Rahab', 'Deborah', 'Ruth', 'Naomi', 'Hannah', 'Abigail', 'Queen of Sheba', 'Huldah', 'Esther', 'Mary, mother of Jesus', 'Elizabeth', 'Anna', 'Martha', 'Mary of Bethany', 'Mary Magdalene', 'Tabitha', 'Lydia', 'Priscilla', 'Phoebe', 'Rhoda', 'Monica', 'Brigid of Kildare', 'Joan of Arc', 'Th\u00e9r\u00e8se of Lisieux', 'Clare of Assisi', 'Mary of Egypt', 'Cecilia', 'Kateri Tekakwitha', 'Josephine Bakhita', 'Teresa of \u00c1vila', 'Catherine of Siena', 'Shiphrah and Puah', 'Daughters of Zelophehad', 'Euodia and Syntyche', 'Jairus\u2019s daughter']);
   for (const name of L.DRESSED) {
     const look = L.lookOf(name);
-    if (women.has(name)) assert.ok(!look.beard && look.head.wear !== 'bald', `${name} is dressed as a man`);
-    else assert.ok(!['nun', 'veil'].includes(look.head.wear), `${name} is dressed as a woman`);
+    for (const one of [look, look.brother ?? look]) {
+      if (women.has(name)) assert.ok(!one.beard && one.head.wear !== 'bald', `${name} is dressed as a man`);
+      else assert.ok(!['nun', 'veil'].includes(one.head.wear), `${name} is dressed as a woman`);
+    }
   }
+});
+
+test('whoever is two or more is drawn as two, and nobody the Bible calls an Ethiopian is pale', () => {
+  for (const name of ['Cyril and Methodius', 'Shiphrah and Puah', 'Euodia and Syntyche', 'Daughters of Zelophehad', 'Shepherds of Bethlehem', 'Wise men from the east']) {
+    assert.ok(WHO.some(w => w.name === name), `${name} is in the pack`);
+    const { brother } = L.lookOf(name);
+    assert.ok(brother, `${name}: one person alone`);
+    // (the second one stands near the edge of the board, where a long staff would be cut off)
+    assert.ok(!['staff', 'crook', 'rod', 'ladder', 'banner', 'bow', 'cross', 'broom'].includes(brother.holds), `${name}: what the second one holds does not fit`);
+  }
+  for (const name of ['Man of Ethiopia', 'Ebed-melech']) assert.equal(L.lookOf(name).skin, 3, name);
 });

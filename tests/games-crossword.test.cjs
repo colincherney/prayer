@@ -414,6 +414,13 @@ test('play: the cursor', () => {
   const bare = [...cross.rows.join('')].findIndex(l => l === '.');
   for (const at of [bare, -1, 999, 1.5, NaN]) assert.equal(P.tap(p, at), p);
 
+  // a square where a finished word crosses one that is not belongs to the one that still needs it
+  let full = P.goTo(begin(cross), a);
+  for (const letter of a.answer) full = P.type(full, letter);
+  full = P.goTo(full, clues.find(c => c.way === 'across' && c !== a) ?? b);
+  assert.equal(P.currentClue(P.tap(full, both)).i, b.i, 'not the one that is finished');
+  for (const letter of b.answer) full = P.type(P.goTo(full, b), letter);
+
   // forward and back go round all of them
   const seen = [];
   p = begin(cross);
@@ -852,6 +859,17 @@ test('screen: each level can be picked before the first letter, and after it onl
   assert.deepEqual(await picks(P.type(P.startPlay(cross, 'hard'), 'Q')), ['close', 'easy', 'medium']);
   assert.deepEqual(await picks(P.type(P.startPlay(cross), 'Q')), ['close', 'easy'], 'not harder in the middle');
   assert.deepEqual(await picks(P.type(P.startPlay(cross, 'easy'), 'Q')), ['close']);
+});
+
+test('screen: on Hard a full puzzle that is not right says so, also when it is opened again the next time', async () => {
+  const cross = makeCross(LIST, 31);
+  const right = cross.rows.join('');
+  const at = [...right].findIndex(l => l !== '.');
+  const wrong = { ...P.startPlay(cross, 'hard'), letters: right.slice(0, at) + (right[at] === 'Q' ? 'X' : 'Q') + right.slice(at + 1) };
+  const { text } = await open(keep({ today: { day: TODAY, play: wrong }, more: null, on: 'today', used: [] }));
+  assert.ok(text.includes(P.onFull('hard')), text.slice(0, 300));
+  const half = P.type(P.startPlay(cross, 'hard'), 'Q');
+  assert.ok(!(await open(keep({ today: { day: TODAY, play: half }, more: null, on: 'today', used: [] }))).text.includes('something isn'));
 });
 
 test('screen: what an older build left behind does no harm', async () => {

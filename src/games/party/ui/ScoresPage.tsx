@@ -17,7 +17,7 @@ import { TINTS, type Party, type Room } from '../types';
 import { Board, Clearing, WIDE } from './Clearing';
 import { ScenePage } from './RoomFrame';
 import { callOut, playerName, Seat, seatAt } from './Seat';
-import { capital, headline, kindLines, oneMore, placed, podium, seedOf, type Placed } from './words';
+import { capital, headline, HOST_GONE, kindLines, oneMore, placed, podium, seedOf, type Placed } from './words';
 
 /** The third comes up on the hay first, then the second, and then the best. Each has this long, and falls for FALLS. */
 const FIRST_MS = 250;
@@ -60,6 +60,7 @@ export function ScoresPage({ party, room, onLeave }: { party: Party; room: Room;
   const others = room.players.filter(p => p.id !== me && !p.bot);
   const asked = isHost ? oneMore(others.filter(p => p.hops).map(playerName), others.length) : null;
   useSay(asked);
+  useSay(room.gone && HOST_GONE);
   useEffect(() => {
     if (asked) softHaptic();
   }, [asked]);
@@ -77,6 +78,11 @@ export function ScoresPage({ party, room, onLeave }: { party: Party; room: Room;
               <Button label="Pick another game" kind="quiet" onPress={() => act({ do: 'game', game: room.game })} style={{ flex: 1.9, paddingHorizontal: 8 }} />
               <Button label="Leave" kind="quiet" onPress={onLeave} style={{ flex: 1, paddingHorizontal: 8 }} />
             </View>
+          </View>
+        ) : room.gone ? (
+          <View style={{ gap: 8 }}>
+            <Text maxFontSizeMultiplier={1.3} accessibilityLiveRegion="polite" style={[styles.wait, { color: theme.inkSoft }]}>{HOST_GONE}</Text>
+            <Button label="Leave" game={room.game} onPress={onLeave} />
           </View>
         ) : (
           <View style={{ gap: 8 }}>

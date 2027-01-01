@@ -26,7 +26,7 @@ import { Bed, bedOf, MEET } from '@/games/mustard/Bed';
 import { Choose, LevelButton } from '@/games/mustard/Choose';
 import { BirdsCome, GardenFull } from '@/games/mustard/Endings';
 import { biggest, type Dir, DIRS, isFull, type Play, sideOf, STAGES, TOP } from '@/games/mustard/rules';
-import { Under, underHeight } from '@/games/mustard/Under';
+import { type Said, Under, underHeight } from '@/games/mustard/Under';
 import { useBeats } from '@/games/mustard/useBeats';
 import { useGardens } from '@/games/mustard/useGarden';
 import { EASE, gardenSaid, inTwo, LEVEL_SAYS, told } from '@/games/mustard/words';
@@ -57,6 +57,8 @@ function wayOf(dx: number, dy: number): Dir {
 
 const NUDGE: Record<Dir, { x: number; y: number }> = { left: { x: -5, y: 0 }, right: { x: 5, y: 0 }, up: { x: 0, y: -5 }, down: { x: 0, y: 5 } };
 
+const PLANTED: Said = ['A fresh garden. Want the old one?', 'Just take it back.'];
+
 export default function MustardGame() {
   const { theme } = useTheme();
   const { width, height, fontScale } = useWindowDimensions();
@@ -69,7 +71,8 @@ export default function MustardGame() {
   const [foot, setFoot] = useState(0);
   const [hop, setHop] = useState(0);
   const [cheer, setCheer] = useState(0);
-  const [fresh, setFresh] = useState(false);
+  // what to say about a garden that has just taken the place of another
+  const [fresh, setFresh] = useState<Said | null>(null);
   const [birds, setBirds] = useState<'no' | 'soon' | 'here'>('no');
   // the full garden that has been looked at for long enough
   const [seen, setSeen] = useState<Play['now'] | null>(null);
@@ -90,7 +93,7 @@ export default function MustardGame() {
         AccessibilityInfo.announceForAccessibility(`Nothing can slide ${dir}.`);
         return;
       }
-      setFresh(false);
+      setFresh(null);
       setChoosing(false);
       const full = isFull(step.play.now);
       const last = step.first && step.play.best === TOP;
@@ -116,21 +119,21 @@ export default function MustardGame() {
   // another garden comes into view: there is time to look at it, whatever state it is in
   const turn = () => {
     calm();
-    setFresh(false);
+    setFresh(null);
     setSeen(null);
   };
   const takeItBack = () => {
     if (!back()) return;
     calm();
     setChoosing(false);
-    setFresh(false);
+    setFresh(null);
     AccessibilityInfo.announceForAccessibility('Taken back.');
   };
   const startAgain = () => {
     if (!again()) return;
     calm();
     setChoosing(false);
-    setFresh(true);
+    setFresh(PLANTED);
     AccessibilityInfo.announceForAccessibility('A new garden, with two seeds in it.');
   };
   const pickLevel = (next: Level) => {
@@ -140,8 +143,11 @@ export default function MustardGame() {
   };
   const makeItEasier = () => {
     const done = EASE[level]?.done;
-    if (!done || !ease()) return;
+    const step = done ? ease() : null;
+    if (!done || !step) return;
     turn();
+    // (it has taken the place of the garden at that level, if there was one: that can be had back)
+    setFresh([done, step.play.past.length > 1 ? 'The garden that was here? Just take it back.' : 'Two of a kind join and grow.']);
     setChoosing(false);
     AccessibilityInfo.announceForAccessibility(done);
   };
@@ -197,7 +203,8 @@ export default function MustardGame() {
   const tall = bedOf(most).height;
   const spare = Math.max(0, room - tall - under);
   const gap = (share: number, most: number) => Math.round(Math.min(most, Math.max(6, spare * share)));
-  const [over, above, between] = [gap(0.26, 30), gap(0.26, 28), gap(0.14, 14)];
+  // (on an iPad the picture is drawn larger, and needs more room over the bed: the title would lie across its wall)
+  const [over, above, between] = [gap(0.26, width >= 700 ? 110 : 30), gap(0.26, 28), gap(0.14, 14)];
   // The pal stands on the far corner of the bed, as large as the room beside the title lets it be.
   const inset = small ? 5 : 12;
   const pal = Math.min(small ? 62 : 98, (width + bed.width) / 2 - inset - 28 - TITLE * scale);

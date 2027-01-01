@@ -20,7 +20,7 @@ import { Question } from './Question';
 import { RoomPage, useRoomSize } from './RoomFrame';
 import { callOut } from './Seat';
 import { TimeLine } from './TimeLine';
-import { answerWidth, gotIt, meFirst } from './words';
+import { answerWidth, forFun, gotIt, meFirst, TOO_LATE } from './words';
 
 type Asked = Extract<Stage, { at: 'ask' | 'shown' }>;
 
@@ -53,6 +53,9 @@ export function QuestionStage({ party, room, stage, onLeave }: { party: Party; r
   const canSkip = isHost && !out && room.code !== '' && mine !== undefined && waiting.size > 0;
 
   const right = out && ask.answer !== undefined && mine === ask.answer;
+  // In this round are the ones who were here when it began, and an answer is in once the host has it.
+  const late = stage.at === 'shown' && !(me in stage.gained);
+  const uncounted = out && mine !== undefined && !(me in picks);
   const winners = stage.at === 'shown' ? meFirst(room.players, me).filter(p => stage.gained[p.id] > 0) : [];
   const playing = stage.at === 'shown' ? Object.keys(stage.gained).length : 0;
   const news = out ? gotIt(winners.map(p => callOut(p, me)), playing) : waiting.size ? `${count - waiting.size} of ${count} have answered.` : 'Everyone is in.';
@@ -83,7 +86,7 @@ export function QuestionStage({ party, room, stage, onLeave }: { party: Party; r
           ) : (
             <View style={styles.both}>
               <Text maxFontSizeMultiplier={1.3} style={[styles.footText, { color: theme.inkSoft, flex: 1, textAlign: canSkip ? 'left' : 'center' }]}>
-                {out ? (last ? 'The scores are on their way.' : 'The next one is on its way.') : mine === undefined ? (ask.show === 'clues' ? 'Fewer clues, more points.' : 'Tap what you think.') : waiting.size ? 'Now we wait for the others.' : 'Let\u2019s see.'}
+                {late ? forFun(last) : uncounted ? TOO_LATE : out ? (last ? 'The scores are on their way.' : 'The next one is on its way.') : mine === undefined ? (ask.show === 'clues' ? 'Fewer clues, more points.' : 'Tap what you think.') : waiting.size ? 'Now we wait for the others.' : 'Let\u2019s see.'}
               </Text>
               {canSkip ? <Button label="Show it" kind="quiet" onPress={() => act({ do: 'next' })} style={{ paddingHorizontal: 20 }} /> : null}
             </View>

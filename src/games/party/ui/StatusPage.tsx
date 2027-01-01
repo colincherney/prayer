@@ -15,6 +15,8 @@ import { Gathering } from './Gathering';
 import { ScenePage, useRoomSize } from './RoomFrame';
 import { BOARD, troubleWords, type Trouble } from './words';
 
+/** When there is no fire to be seen. */
+const OUT: readonly Trouble[] = ['lost', 'closed', 'offline', 'shut'];
 /** The sentence and the two buttons: what has to fit under the clearing. */
 const BELOW = 276;
 
@@ -40,7 +42,7 @@ export function StatusPage({
   return (
     <ScenePage
       onBack={onBack}
-      scene={size => <Gathering {...size} below={BELOW} words={BOARD[what]} out={what === 'lost' || what === 'offline'} full={what === 'full'} />}
+      scene={size => <Gathering {...size} below={BELOW} words={BOARD[what]} out={OUT.includes(what)} full={what === 'full'} />}
       footer={
         <View style={{ gap: 6 }}>
           {onMain ? <Button label={onMain.label} onPress={onMain.press} /> : null}

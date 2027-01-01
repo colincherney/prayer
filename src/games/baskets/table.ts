@@ -4,7 +4,7 @@
 
 import type { Level } from '../level';
 import type { BasketsItem } from '../types';
-import { basketOf, easier, type Game, isBegun, isOver, namedIn, putIn, shuffled, unfilled, type Verdict } from './rules';
+import { basketOf, easier, type Game, isBegun, isOver, namedIn, putIn, shuffled, SPILLS, unfilled, type Verdict } from './rules';
 import { FOUR_PICKED, lookFor, sayAfter, sayEasier, TAP_FOUR, TOO_MANY } from './words';
 
 export type Table = {
@@ -37,6 +37,9 @@ export function linesOn(t: Table, item: BasketsItem): string[] {
   const named = namedIn(t.game);
   if (!t.said && t.picked.length === 4) return [FOUR_PICKED];
   if (named === null) return [t.said ?? TAP_FOUR];
+  // (what has to be heard is said by itself: with the name after it there would be no room for it)
+  const last = t.game.spilled.length === SPILLS[t.game.level] - 1;
+  if (t.said && t.shake.loaves.length && (t.said === TOO_MANY || last)) return [t.said];
   return lookFor(item.baskets[named].name, t.said ?? (isFresh(t) ? 'Tap four.' : null));
 }
 

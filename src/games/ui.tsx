@@ -166,7 +166,7 @@ export function Button({
         kind === 'main' ? { backgroundColor: c.main } : kind === 'quiet' ? { borderWidth: 1, borderColor: theme.line, backgroundColor: theme.surface } : null,
         style as ViewStyle,
       ]}>
-      <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.buttonText, { color: kind === 'main' ? c.on : kind === 'quiet' ? theme.ink : theme.inkSoft }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.buttonText, { color: kind === 'main' ? c.on : kind === 'quiet' ? theme.ink : theme.inkSoft }]}>{label}</Text>
     </PressScale>
   );
 }

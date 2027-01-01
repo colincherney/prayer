@@ -14,7 +14,7 @@ import { gameOf } from '../../list';
 import { gameColors, GF } from '../../ui';
 import type { PartyGame } from '../types';
 import { useRoomSize } from './RoomFrame';
-import { PARTY_GAMES, ROOM_LEVELS } from './words';
+import { nameThen, PARTY_GAMES, ROOM_LEVELS } from './words';
 
 const GAP = 7;
 /** Narrower than this and the longest name would not fit. */
@@ -41,7 +41,7 @@ export function GamePicker({ value, onPick }: { value: PartyGame; onPick: (game:
             key={id}
             haptic="select"
             accessibilityRole="radio"
-            accessibilityLabel={`${game.name}. ${game.line}`}
+            accessibilityLabel={nameThen(game.name, game.line)}
             accessibilityState={{ checked: on }}
             onPress={() => onPick(id)}
             style={{ width: tile, alignItems: 'center' }}>
@@ -66,7 +66,7 @@ export function GameCard({ game: id, level }: { game: PartyGame; level: Level })
   const game = gameOf(id)!;
   const line = level === 'medium' || id === 'potluck' ? game.line : `${LEVEL_NAMES[level]}. ${ROOM_LEVELS[id][level]}`;
   return (
-    <Animated.View key={`${id}.${line}`} entering={enterFade(260)} accessible accessibilityLabel={`We will play ${game.name}. ${line}`} style={[styles.card, small && styles.cardSmall, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+    <Animated.View key={`${id}.${line}`} entering={enterFade(260)} accessible accessibilityLabel={`We will play ${nameThen(game.name, line)}`} style={[styles.card, small && styles.cardSmall, { backgroundColor: theme.surface, borderColor: theme.line }]}>
       <GameArt id={id} size={small ? 48 : 56} />
       <View style={{ flex: 1 }}>
         <Text maxFontSizeMultiplier={1.3} style={[styles.cardName, small && styles.cardNameSmall, { color: theme.ink }]}>{game.name}</Text>

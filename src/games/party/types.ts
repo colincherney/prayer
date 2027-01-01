@@ -101,6 +101,8 @@ export type Room = {
   title?: string;
   /** Potluck: each person's cards. (A phone shows only its own.) */
   hands?: Record<string, string[]>;
+  /** Only ever on a guest's own phone: this is the last page, and the host is no longer there. */
+  gone?: true;
 };
 
 /** What somebody does. `round` is the round they saw when they did it: a tap that arrives late is dropped. */
@@ -135,7 +137,11 @@ export type PartyStatus =
   /** The room is full. */
   | 'full'
   /** The host's phone has gone, or the connection has. */
-  | 'lost';
+  | 'lost'
+  /** The host has closed it. */
+  | 'closed'
+  /** The server was there, and would not open a door. */
+  | 'shut';
 
 /** What useParty() gives a screen. */
 export type Party = {

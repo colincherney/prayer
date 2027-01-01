@@ -219,11 +219,14 @@ function createRuntime(report, onPass = () => {}) {
     if (typeof node === 'function') return; // a stand-in used as a child: draws nothing
     if (!React.isValidElement(node)) throw new Error(`Something that is not an element was drawn: ${Object.prototype.toString.call(node)} with keys ${Object.keys(node).slice(0, 5).join(', ')}`);
     const { type, props } = node;
+    // An element that comes back with another key is another one, also where it is the only child: the old one is closed
+    // and a new one begins, with nothing remembered.
+    const own = node.key != null ? `#${node.key}` : '';
     if (typeof type === 'function') {
-      const at = `${path}>${type.displayName || type.name || 'Anonymous'}`;
+      const at = `${path}>${type.displayName || type.name || 'Anonymous'}${own}`;
       if (type.prototype && type.prototype.isReactComponent) drawClass(type, props, at, seen, text);
       else drawComponent(type, props, at, seen, text);
-    } else if (typeof type === 'symbol' || typeof type === 'string') draw(props.children, `${path}>`, seen, text);
+    } else if (typeof type === 'symbol' || typeof type === 'string') draw(props.children, `${path}>${own}`, seen, text);
     else if (type == null) throw new Error('An element has no type: a component was imported under a name that does not exist');
     else throw new Error(`An element has a type this small React does not know: ${String(type.$$typeof || type)}`);
   }
@@ -281,7 +284,8 @@ function createRuntime(report, onPass = () => {}) {
     instances.clear();
   }
 
-  return { api, settle, unmount, isDirty: () => dirty, passes: () => pass };
+  // `here` is the one being drawn at this moment: the same one for as long as it stays on the screen
+  return { api, settle, unmount, isDirty: () => dirty, passes: () => pass, here: () => current };
 }
 
 module.exports = { createRuntime };

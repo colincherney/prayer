@@ -18,7 +18,7 @@ import { Board, Clearing, WIDE } from './Clearing';
 import { Gathering } from './Gathering';
 import { ScenePage } from './RoomFrame';
 import { Seat, seatAt } from './Seat';
-import { PARTY_GAMES } from './words';
+import { nameThen, PARTY_GAMES } from './words';
 
 /** The words, both ways in and the button: what has to fit under the clearing. */
 const BELOW = 312;
@@ -93,7 +93,7 @@ export function PickPage({ onPick, onBack }: { onPick: (game: PartyGame) => void
           const game = gameOf(id)!;
           return (
             <Animated.View key={id} entering={enterUp(i)}>
-              <PressScale accessibilityRole="button" accessibilityLabel={`${game.name}. ${game.line}`} onPress={() => onPick(id)} style={[styles.way, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+              <PressScale accessibilityRole="button" accessibilityLabel={nameThen(game.name, game.line)} onPress={() => onPick(id)} style={[styles.way, { backgroundColor: theme.surface, borderColor: theme.line }]}>
                 <GameArt id={id} size={48} />
                 <View style={{ flex: 1 }}>
                   <Text maxFontSizeMultiplier={1.3} style={[styles.title, { color: theme.ink }]}>{game.name}</Text>

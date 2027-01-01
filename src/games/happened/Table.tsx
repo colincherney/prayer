@@ -20,7 +20,7 @@ import { Card, HIT_MS, LEAVE_MS, type Side, STAMP_MS, TURN_MS } from './Card';
 import { Choose, LevelButton } from './Choose';
 import { inkFor, padColor } from './paper';
 import { FOOT, hasLine, layOut } from './place';
-import { goesOn, isOver, levelOf, missesLeft, type Round, rowAt } from './rules';
+import { isLong, isOver, levelOf, missesLeft, type Round, rowAt } from './rules';
 import { Onlooker, Street, usePhone } from './Street';
 import { NO, toldWords, whichOne, YES } from './words';
 
@@ -107,7 +107,7 @@ export function Table({ round, first, level, onSay, onLevel, onDone }: {
 
   const pick = (to: Level) => {
     // (new cards: everything on the table begins again)
-    if (!isOver(round) && !goesOn(round)) {
+    if (!round.said.length) {
       answered.current = -1;
       pull.set(0);
       puzzled.set(0);
@@ -176,6 +176,8 @@ export function Table({ round, first, level, onSay, onLevel, onDone }: {
   const shown = [3, 2, 1, 0].map(k => at + k).filter(i => i < round.cards.length);
 
   const over = !!told && last;
+  // (from here on a level that is picked is for the next round, and the cards on the table stay)
+  const later = over || isLong(round);
   return (
     <>
       {/* (Screen readers have the button every time. This is never `disabled`: everything inside it would count as disabled too.) */}
@@ -236,7 +238,7 @@ export function Table({ round, first, level, onSay, onLevel, onDone }: {
                       onPull={i === at ? pulled : undefined}
                     />
                   ))}
-                  {choosing ? <Choose level={over ? level : levelOf(round)} round={over ? undefined : round} onPick={pick} /> : null}
+                  {choosing ? <Choose level={later ? level : levelOf(round)} round={later ? undefined : round} onPick={pick} /> : null}
                 </View>
               </Animated.View>
             ) : null}

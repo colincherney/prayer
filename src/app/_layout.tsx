@@ -68,6 +68,7 @@ function RootStack() {
   const legalOk = isAccepted(useLegalRecord());
 
   const currentScreen = segments[0];
+  const onManna = segments.join('/') === 'games/manna';
   const invitedRoom = useInvitedRoom();
   const linkedDestination = currentScreen === 'prayerRequest' || currentScreen === 'explore' || currentScreen === 'biography'
     ? `/${currentScreen}` as const
@@ -146,9 +147,16 @@ function RootStack() {
       cancelled = true;
     };
   }, [signedInId, navSettled, accountTourPending, legalOk]);
-  // The morning nudge the phone sets for itself: filled up when the app opens, taken back when nobody is signed in.
+  // The morning nudge the phone sets for itself: filled up when the app opens, taken back when nobody is signed in. Again
+  // whenever it is taken out: days may have gone by, or notifications been allowed in the phone's own settings.
   useEffect(() => {
-    if (!loading) keepNudges(signedInId && !simple ? signedInId : '');
+    if (loading) return;
+    const who = signedInId && !simple ? signedInId : '';
+    keepNudges(who);
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') keepNudges(who);
+    });
+    return () => subscription.remove();
   }, [loading, signedInId, simple]);
 
   // The last response includes taps that launch the app. Wait for sign-in and navigation.
@@ -159,10 +167,12 @@ function RootStack() {
     handledNotification.current = request.identifier;
     const destination = notificationDestination(request.content.data);
     if (destination && (!simple || destination === '/' || destination === '/myPrayers')) {
-      router.push(destination);
+      // (when Manna is open already, a fresh one takes its place: today's word, and not two of them on top of each other)
+      if (destination === '/games/manna' && onManna) router.replace(destination);
+      else router.push(destination);
     }
     Notifications.clearLastNotificationResponseAsync().catch(() => {});
-  }, [notificationResponse, signedInId, navSettled, showAccountTour, router, simple]);
+  }, [notificationResponse, signedInId, navSettled, showAccountTour, router, simple, onManna]);
 
   return (
     <ThemeProvider value={(simple ? theme.isDark : colorScheme === 'dark') ? DarkTheme : DefaultTheme}>

@@ -173,7 +173,7 @@ export default function LanternLake() {
         setRequests(r.filter(q => !isReportedContentHidden('prayer', q.id)));
         setError(null);
       })
-      .catch(e => setError(e instanceof Error ? e.message : 'Please try again.'))
+      .catch(() => setError('Couldn’t load the prayers. Check your connection and try again.'))
       .finally(() => setLoading(false));
     return controller;
   }, [userId]);

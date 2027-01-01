@@ -92,9 +92,12 @@ export function RoomPage({
   children: React.ReactNode;
 }) {
   const { theme } = useTheme();
+  const { width } = useRoomSize();
   const insets = useSafeAreaInsets();
   const fonts = useGameFonts();
   if (!fonts) return <View style={{ flex: 1, backgroundColor: theme.bg }} />;
+  // the name of a story can be longer than the room between the two sides: it is set smaller, and on two lines at 320 wide
+  const long = title.length * 8.5 > width - 2 * SIDE;
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} />
@@ -102,7 +105,7 @@ export function RoomPage({
         <View style={styles.side}>
           <Back label="Leave" onPress={onBack} />
         </View>
-        <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.title, { color: theme.ink }]}>{title}</Text>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} numberOfLines={2} style={[styles.title, long && styles.long, { color: theme.ink }]}>{title}</Text>
         <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.side, styles.right, { color: theme.inkSoft }]}>{right}</Text>
       </View>
       <View style={[styles.column, { flex: 1, paddingBottom: footer ? 0 : insets.bottom + 12 }]}>{children}</View>
@@ -111,12 +114,16 @@ export function RoomPage({
   );
 }
 
+/** How wide the two ends of the bar at the top are. */
+const SIDE = 62;
+
 const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: WIDEST, alignSelf: 'center', paddingHorizontal: 16 },
   top: { flexDirection: 'row', alignItems: 'center' },
   corner: { position: 'absolute', left: 16 },
   back: { width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  side: { width: 62 },
+  side: { width: SIDE },
   title: { flex: 1, textAlign: 'center', fontFamily: GF.semi, fontSize: 18, lineHeight: 24 },
+  long: { fontSize: 15, lineHeight: 19 },
   right: { textAlign: 'right', fontFamily: GF.medium, fontSize: 15, lineHeight: 20 },
 });

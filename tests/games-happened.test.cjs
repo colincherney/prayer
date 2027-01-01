@@ -11,7 +11,7 @@ const words = load('src/games/happened/words.ts');
 const { FOOT, hang, hasLine, headOf, layOut } = load('src/games/happened/place.ts');
 const { stream } = load('src/games/day.ts');
 const { FACTS } = load('src/games/packs/fact.ts');
-const { answer, arrange, canBecome, cardId, changeLevel, deal, goesOn, isOver, levelOf, missedIn, missesLeft, readKept, ROUND, rowAt, scoreOf, startRound, topUp } = rules;
+const { answer, arrange, canBecome, cardId, changeLevel, deal, isLong, isOver, levelOf, missedIn, missesLeft, readKept, ROUND, rowAt, scoreOf, startRound, topUp } = rules;
 
 const card = (i, yes) => ({ say: `Card number ${i} says something.`, yes, why: `What happened with ${i}.`, ref: 'Genesis 1:1' });
 /** `t` true cards and `f` tall tales, in a settled order. */
@@ -391,13 +391,11 @@ test('in the middle of a round it can get easier, and never harder', () => {
       assert.equal(end[to === 'medium' ? 'best' : to], scoreOf(end.round));
     }
   }
-  // a long run at Hard has gone past ten: then the easier round is a new one
+  // a long run at Hard has gone past ten, and how far it got is its score: it stays, and the level is for the next round
   let run = startRound(fresh(), cards, next, 'hard');
   for (let i = 0; i < 14; i++) run = topUp(answer(run, run.round.cards[i].yes), cards, next);
-  assert.equal(goesOn(run.round), false);
-  const easy = changeLevel(run, 'easy', cards, next);
-  assert.equal(levelOf(easy.round), 'easy');
-  assert.equal(easy.round.said.length, 0);
+  assert.equal(isLong(run.round), true);
+  for (const to of ['easy', 'medium', 'hard']) assert.equal(changeLevel(run, to, cards, next), run);
 });
 
 /* ------------------------------ the words ------------------------------ */

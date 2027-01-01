@@ -157,6 +157,11 @@ export function PartyPages({ party, asked, onExit }: { party: Party; asked: Aske
     about(next, typed);
     join(next);
   };
+  /** Once more and no oftener: the server counts the letters that nobody answers to, and after a while it stops looking. */
+  const once = (next: string) => {
+    toCode(next);
+    setMisses(ASK_AGAIN);
+  };
   /** For this there has to be no connection at all. */
   const toPals = () => {
     if (picked) return practice(picked);
@@ -186,10 +191,12 @@ export function PartyPages({ party, asked, onExit }: { party: Party; asked: Aske
       return <JoinPage looking={status === 'finding'} nobody={status === 'nobody' ? code : null} onCode={next => toCode(next, true)} onStop={leave} onBack={back} />;
     }
     if (status === 'finding' || askAgain || (call && !begun)) return <StatusPage what={misses || askAgain ? 'asking' : 'finding'} code={isHost ? null : code} onOther={{ label: 'Never mind', press: out }} onBack={out} />;
-    if (status === 'nobody' && code) return <StatusPage what="nobody" code={code} onMain={{ label: 'Try again', press: () => toCode(code) }} onOther={{ label: 'Start a room instead', press: toOpen }} onBack={out} />;
+    if (status === 'nobody' && code) return <StatusPage what="nobody" code={code} onMain={{ label: 'Try again', press: () => once(code) }} onOther={{ label: 'Start a room instead', press: toOpen }} onBack={out} />;
     if (status === 'full') return <StatusPage what="full" code={code} onMain={{ label: 'Start another room', press: toOpen }} onOther={{ label: 'Try a different code', press: toJoin }} onBack={out} />;
+    if (status === 'closed') return <StatusPage what="closed" code={code} onMain={{ label: 'Start a new room', press: toOpen }} onOther={{ label: 'Play with the pals', press: toPals }} onBack={out} />;
+    const again = () => (isHost || !code ? toOpen() : toCode(code));
+    if (status === 'shut') return <StatusPage what="shut" code={code} onMain={{ label: 'Play with the pals', press: toPals }} onOther={{ label: 'Try again', press: again }} onBack={out} />;
     if (status === 'lost' || status === 'nobody') {
-      const again = () => (isHost || !code ? toOpen() : toCode(code));
       if (!met) return <StatusPage what="offline" code={code} onMain={{ label: 'Try again', press: again }} onOther={{ label: 'Play with the pals', press: toPals }} onBack={out} />;
       return isHost || !code ? (
         // (there is nothing to press that helps: it comes back by itself, or it does not)

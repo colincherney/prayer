@@ -7,6 +7,7 @@ const path = require('node:path');
 const { setImmediate: turn } = require('node:timers/promises');
 const { test } = require('node:test');
 const ts = require('typescript');
+const { load: loadGame } = require('./helpers/gamesLoad.cjs');
 const { createRuntime } = require('./helpers/tinyReact.cjs');
 
 const ROOT = path.join(__dirname, '..');
@@ -125,15 +126,44 @@ test('deleting the account clears the phone, except the answer about age, how th
   const real = run('src/lib/localCache.ts', { [STORAGE]: module });
   await real.preloadLocal();
   const own = run('src/lib/ownWords.ts', { [STORAGE]: module, './localCache': real });
-  const { clearThisPhone } = run('src/lib/clearPhone.ts', { [STORAGE]: module, './localCache': real, './ownWords': own });
+  const forget = run('src/lib/forget.ts', {});
+  let gone = 0;
+  forget.onForget(() => gone++);
+  const { clearThisPhone } = run('src/lib/clearPhone.ts', { [STORAGE]: module, './forget': forget, './localCache': real, './ownWords': own });
   await clearThisPhone('anna');
   assert.deepEqual([...store.keys()].sort(), stays.sort());
+  assert.equal(gone, 1, 'and what was read from it is let go');
   assert.equal(real.readLocal(LOCAL_KEYS.groupPages), undefined, 'gone from memory too');
   assert.deepEqual(real.readLocal(LOCAL_KEYS.legal), {});
 
   // a phone that cannot be read does not stop anything: the account is gone by then
   const broken = { default: { ...module.default, getAllKeys: async () => { throw new Error('no'); } }, __esModule: true };
-  await run('src/lib/clearPhone.ts', { [STORAGE]: broken, './localCache': real, './ownWords': own }, { console: { warn() {} } }).clearThisPhone('anna');
+  await run('src/lib/clearPhone.ts', { [STORAGE]: broken, './forget': forget, './localCache': real, './ownWords': own }, { console: { warn() {} } }).clearThisPhone('anna');
+});
+
+test('a deleted account takes its ticks and its answers about the games along, also without closing the app', async () => {
+  const day = new Date().toLocaleDateString('en-CA');
+  const { store, module } = phoneStorage();
+  store.set('saint.games.played', JSON.stringify({ manna: day })).set('saint.games.nudge', JSON.stringify({ who: 'anna', asked: true, times: 3, last: day }));
+  const seen = [];
+  const useSyncExternalStore = (listen, get) => (listen(() => {}), get());
+  const forget = run('src/lib/forget.ts', {});
+  const stubs = { react: { useEffect: f => void f(), useSyncExternalStore, useCallback: f => f, useRef: x => ({ current: x }), useState: x => [x, () => {}] }, 'react-native': { Platform: { OS: 'ios' } }, [STORAGE]: module, '@/lib/forget': forget };
+  const saved = loadGame('src/games/saved.ts', stubs);
+  const nudge = loadGame('src/games/nudge.ts', stubs);
+  const look = async () => {
+    saved.usePlayed();
+    nudge.useNudge('anna');
+    await turn();
+    await turn();
+    seen.push([saved.usePlayed().manna === day, nudge.useNudge('anna').asked]);
+  };
+  await look();
+  store.clear();
+  await look();
+  forget.forgetAll();
+  await look();
+  assert.deepEqual(seen, [[true, true], [true, true], [false, false]]);
 });
 
 /* ------------------------------ a phone two people use ------------------------------ */

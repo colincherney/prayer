@@ -5,6 +5,7 @@
 // the page round it: the title, the score, what is said, and how a game ends.
 // It does not use GamePage, because the sky goes all the way up behind the title; it is laid out to match.
 
+import { Stack } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -143,7 +144,7 @@ export default function ArkGame() {
   const { petId } = usePetChoice();
   const makeCrew = useCrew(petId);
   const { level, setLevel } = useLevel('ark');
-  const { value: bests, save } = useSaved(keyOf('ark'), readBests);
+  const { value: bests, ready, save } = useSaved(keyOf('ark'), readBests);
   const best = bests[level];
 
   // One unit of the game is this many dp, so that every phone plays the same game.
@@ -181,6 +182,8 @@ export default function ArkGame() {
   useEffect(() => {
     before.current = bests;
   }, [bests]);
+  /** This game has gone past the best there was. */
+  const beaten = useRef(false);
   const warned = useRef(false);
   const blown = useRef(false);
 
@@ -199,6 +202,12 @@ export default function ArkGame() {
           if (ten) prayerHaptic();
           else if (how === 'snug') authHaptic('select');
           else softHaptic();
+          // written down as it happens: whoever leaves in the middle keeps it
+          if (how !== 'slid' && pile.aboard > before.current[n.level]) {
+            beaten.current = true;
+            before.current = { ...before.current, [n.level]: pile.aboard };
+            save(before.current);
+          }
           if (pile.over) {
             setStage('ending');
             setSay('');
@@ -216,12 +225,9 @@ export default function ArkGame() {
         else if (n.kind === 'still') setStill(true);
         else if (n.kind === 'over') {
           markPlayed('ark');
-          const better = n.score > before.current[n.level];
-          if (better) {
-            save({ ...before.current, [n.level]: n.score });
-            authHaptic('success');
-          }
-          setRecord(better);
+          if (beaten.current) authHaptic('success');
+          setRecord(beaten.current);
+          setStill(false);
           setStage('over');
         }
       }
@@ -239,7 +245,9 @@ export default function ArkGame() {
     world.set(next);
     if (next.news.length) scheduleOnRN(hear, next.news);
   }, false);
-  const running = fonts && showing && !asleep && !still;
+  // (Everybody can only have finished waving once a game is over: the last word of one can still come in when the next has
+  // begun, and must not stop that.)
+  const running = fonts && ready && showing && !asleep && !(still && (stage === 'over' || stage === 'leaving'));
   useEffect(() => {
     frame.setActive(running);
   }, [frame, running]);
@@ -266,6 +274,7 @@ export default function ArkGame() {
     const timer = setTimeout(() => {
       const now = Date.now();
       const crew = makeCrew(now);
+      beaten.current = false;
       warned.current = false;
       world.set(launch(setting, crew, now));
       setGame(g => fresh(g.id + 1, crew));
@@ -311,6 +320,9 @@ export default function ArkGame() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
+      {/* On newer iPhones a swipe anywhere on a page can go back, and a thumb that slides while it taps would end the
+          game. Here only the edge of the screen does. */}
+      <Stack.Screen options={{ fullScreenGestureEnabled: false }} />
       <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} />
       <Animated.View style={[StyleSheet.absoluteFill, sight]}>
         <Scene

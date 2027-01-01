@@ -157,7 +157,7 @@ const STARS = [[262, 62, 1.1], [282, 58, 1.3], [298, 72, 1], [284, 78, 0.9], [30
 export const CrosswordScene = memo(function CrosswordScene({ height = 300, mood = 'play' }: SceneProps) {
   const won = mood === 'won';
   return (
-    <SceneFrame name="crossword" height={height} day={['#F2E1C4', '#F8EDD8']} night={['#19234A', '#252F58']} fade={0.3}>
+    <SceneFrame name="crossword" height={height} day={['#F2E1C4', '#F8EDD8']} night={['#19234A', '#252F58']} fade={0.3} most={1.4}>
       {({ dark }) => {
         const c = dark ? NIGHT : DAY;
         const p = paintFor(dark);

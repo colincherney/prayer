@@ -101,8 +101,11 @@ export default function CrosswordGame() {
   const done = !!play && isDone(play);
   const resting = done && !cheering;
   const clue = play ? currentClue(play) : null;
+  // Hard says nothing until it is full. So a full one that was left like that says it again when it is opened.
+  const [touched, setTouched] = useState(false);
+  const said = note ?? (play && !touched && !done && play.level === 'hard' && isFull(play) ? onFull('hard') : null);
 
-  useSay(note);
+  useSay(said);
   useClueAloud(play);
   useEffect(() => {
     if (!note) return;
@@ -126,6 +129,7 @@ export default function CrosswordGame() {
   const beat = useRef(0);
   const follow = (before: Play, after: Play, wrote: boolean) => {
     setNote(null);
+    setTouched(true);
     setPause(0);
     const id = ++beat.current;
     const jump: Record<number, Beat> = {};
@@ -169,14 +173,17 @@ export default function CrosswordGame() {
         if (wrote && !missed.length && !slips.length && currentClue(before).i === i) say(`${after.letters[before.at]}. Next, ${where}.`);
         else if (after.letters[after.at] === ' ' && before.letters[after.at] !== ' ') say(`Empty: ${where}.`);
       }
-      if (isFull(after) && (!isFull(before) || after.level !== before.level)) setNote(onFull(after.level));
+      // (on Hard also after each word that was written over: there is nothing else to tell that it is still not right)
+      const over = wrote && after.level === 'hard' && after.letters !== before.letters && currentClue(before).squares.at(-1) === before.at;
+      if (isFull(after) && (!isFull(before) || after.level !== before.level || over)) setNote(onFull(after.level));
     }
     if (Object.keys(jump).length) setBeats(b => ({ ...b, ...jump }));
   };
-  const change = (how: (p: Play) => Play, wrote = false) => {
-    if (done) return;
-    const was = game.act(how);
+  /** Returns whether anything came of it. */
+  const change = (how: (p: Play) => Play, wrote = false): boolean => {
+    const was = done ? null : game.act(how);
     if (was) follow(was.before, was.after, wrote);
+    return !!was;
   };
   // The tiles and the keys keep the same functions for good, and these find the newest one.
   const newest = useRef(change);
@@ -214,7 +221,7 @@ export default function CrosswordGame() {
   };
   const show = (how: (p: Play) => Play) => {
     setHelping(false);
-    change(how, true);
+    if (!change(how, true)) setNote('That word is all there already.');
   };
   /** Before anything is written it begins anew at that level. After that it can only get easier, and what is right shows at once. */
   const pickLevel = (level: Level) => {
@@ -234,6 +241,7 @@ export default function CrosswordGame() {
     setHelping(false);
     setChoosing(false);
     setNote(null);
+    setTouched(false);
     setBeats({});
     setWon(null);
     setJoy(0);
@@ -310,7 +318,7 @@ export default function CrosswordGame() {
                 <LevelPanel play={play} height={barHeight(small, fontScale) + space + keys} onPick={pickLevel} onClose={() => setChoosing(false)} />
               ) : (
                 <>
-                  <ClueBar play={play} clue={clue} note={note} small={small} tones={tones} onStep={by => change(p => step(p, by))} onList={() => setListing(true)} />
+                  <ClueBar play={play} clue={clue} note={said} small={small} tones={tones} onStep={by => change(p => step(p, by))} onList={() => setListing(true)} />
                   <View style={{ height: space }} />
                   {helping ? (
                     <HelpPanel height={keys} small={small} onCheck={look} onLetter={() => show(showLetter)} onWord={() => show(showWord)} onClose={() => setHelping(false)} />

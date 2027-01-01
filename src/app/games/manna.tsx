@@ -3,7 +3,7 @@
 // another").
 // The rules are in src/games/manna/rules.ts, and the pieces of the page beside them.
 
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeOut, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -104,7 +104,9 @@ function Day({ day, isOld, onNew }: { day: string; isOld: boolean; onNew: () => 
 
   const busy = !!turning || !!after;
   const done = ready && isOver(round) && !busy;
-  const untouched = ready && !extra && round.rows.length === 0;
+  // (this does not wait for a word to be there: in the morning the store has gone on to the new day, and has none for the
+  // old one any more. A page that waited for it would stay empty.)
+  const untouched = kept.ready && !extra && !todays?.rows.length;
   const offering = ready && isOld && !untouched && !done && !busy && !stay;
   const covered = ready && !done && (!basket.value.seen || offering || help); // a card lies over the board
   const choosing = ready && !covered && !busy && !isOver(round) && !round.rows.length && !round.typing;
@@ -156,9 +158,16 @@ function Day({ day, isOld, onNew }: { day: string; isOld: boolean; onNew: () => 
   }, [touched]);
 
   const save = extra ? more.save : kept.save;
+  // The round as it is now. Two keys can come before the page has been drawn again, and the second goes on from the first.
+  const now = useRef(round);
+  useLayoutEffect(() => {
+    now.current = round;
+  }, [round]);
   const change = (next: Round) => {
     setTouched(n => n + 1);
-    if (next !== round) save(next);
+    if (next === now.current) return;
+    now.current = next;
+    save(next);
   };
   const closeHowTo = () => {
     setHelp(false);
@@ -172,36 +181,39 @@ function Day({ day, isOld, onNew }: { day: string; isOld: boolean; onNew: () => 
     else own.setLevel(next);
   };
   const onLetter = (letter: string) => {
-    if (!ready || offering) return;
+    const was = now.current;
+    if (!ready || offering || !was) return;
     if (covered) closeHowTo();
     // Whoever types the whole word in Easy begins with the letter that is there already. It nods, and is not put in twice.
-    if (isThere(round, letter) && !isOver(round) && nod.row !== round.rows.length) {
-      setNod(n => ({ row: round.rows.length, times: n.times + 1 }));
+    if (isThere(was, letter) && !isOver(was) && nod.row !== was.rows.length) {
+      setNod(n => ({ row: was.rows.length, times: n.times + 1 }));
       setTouched(n => n + 1);
       return;
     }
-    const next = typed(round, letter);
+    const next = typed(was, letter);
     change(next);
     // (the key that sends it lights up: whoever can't see that is told)
-    if (next !== round && isFull(next)) say(`${rowNow(next)}. Enter sends it.`);
+    if (next !== was && isFull(next)) say(`${rowNow(next)}. Enter sends it.`);
   };
   const onDelete = () => {
-    if (ready && !offering) change(rubbed(round));
+    if (ready && !offering && now.current) change(rubbed(now.current));
   };
   const onEnter = () => {
-    if (!ready || offering || turning || isOver(round)) return;
+    const was = now.current;
+    if (!ready || offering || turning || !was || isOver(was)) return;
     if (covered) {
       closeHowTo();
       return;
     }
-    const wrong = trouble(round, w => knows(w, pool.items));
+    if (was.rows.length > round.rows.length) return; // (sent this very moment, and the tiles do not turn yet)
+    const wrong = trouble(was, w => knows(w, pool.items));
     if (wrong) {
       authHaptic('error');
-      setShake(s => ({ row: round.rows.length, times: s.times + 1 }));
-      tell(troubleWords(round, wrong));
+      setShake(s => ({ row: was.rows.length, times: s.times + 1 }));
+      tell(troubleWords(was, wrong));
       return;
     }
-    const next = sent(round);
+    const next = sent(was);
     const last = isOver(next) ? verdict(next) : null;
     change(next);
     // written down at once, so that leaving while the tiles turn loses nothing
@@ -211,16 +223,16 @@ function Day({ day, isOld, onNew }: { day: string; isOld: boolean; onNew: () => 
     }
     setSays(null);
     setTurning({
-      row: round.rows.length,
+      row: was.rows.length,
       end: last ? (isWon(next) ? 'won' : 'lost') : null,
-      said: [sayRow(rowNow(round), answer), last?.head, last?.line].filter(Boolean).join(' '),
+      said: [sayRow(rowNow(was), answer), last?.head, last?.line].filter(Boolean).join(' '),
       remark: remark(next),
     });
   };
   const aid = round ? helpNow(round) : null;
   // The keys keep the same three functions for good, and these find the newest ones.
   const newest = useRef({ onLetter, onDelete, onEnter });
-  useEffect(() => {
+  useLayoutEffect(() => {
     newest.current = { onLetter, onDelete, onEnter };
   });
   const letterKey = useCallback((letter: string) => newest.current.onLetter(letter), []);
@@ -258,7 +270,7 @@ function Day({ day, isOld, onNew }: { day: string; isOld: boolean; onNew: () => 
   const share = () => round && shareWords(shareText(round, puzzleNumber(day), downloadUrl()));
 
   const size = room ? fit(room.width - 48, room.height - (picture ? 8 : small ? 12 : 36)) : null;
-  const card = { top: ground, room: (room?.height ?? 0) + under, small }; // where a card lies
+  const card = { top: ground, room: (room?.height ?? 0) + under, small: height / grown < 620 }; // where a card lies
   // After the day's own word the page itself says what comes next (After.tsx), and these two are quiet. After any other
   // word the next one comes first.
   const todaysOwn = !isOld && !extra;

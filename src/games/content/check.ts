@@ -123,7 +123,11 @@ const NEVER = `
   sex* lust lusts lusted lusting porn* erotic* nude* naked* breasts genital* penis vagina semen rape raped rapist incest* molest*
   whor* harlot* prostitut* fornicat* adulter* concubin* sodomy sodomite* circumcis* uncircumcis* foreskin*
   suicid* abort* behead* decapitat* disembowel* dismember* mutilat* massacre* genocid* tortur* gore gory corpse* strangl*
-  piss* bastard* shit shits shitty fuck* bitch* crap slut*
+  piss* bastard* shit shits shitty shithead* bullshit* horseshit* fuck* motherfuck* bitch* crap slut* asshole* arsehole* butthole* jackass*
+  badass* goddam* dammit damnit cunt* dick dicks dickhead* tits titties boob boobs nipple* testicl* turd turds poo boner boners horny
+  orgasm* orgy orgies masturbat* dildo* condom* stripper* hooker* pimp pimps wank* tosser* twat twats bollocks raping rapes bestial* pedo*
+  paedo* nigg* negro* fag fags faggot* dyke dykes homo homos queer queers tranny trannies kike kikes chink chinks gook gooks spic spics
+  wetback* midget* gypsy gypsies lynch lynched lynching swastika* holocaust kkk jihad* isis hamas taliban
 `;
 /** Not in our own words either. (The King James Bible has an ass in it, and it is a donkey.) */
 const NOT_OURS = `

@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { isDay, isRecord, parseSaved } from '@/experiments/saved';
+import { onForget } from '@/lib/forget';
 
 import { localDay } from './day';
 import type { GameId } from './list';
@@ -47,6 +48,11 @@ let played: Readonly<Record<string, string>> = {};
 let loading: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 const PLAYED = keyOf('played');
+onForget(() => {
+  played = {};
+  loading = null;
+  listeners.forEach(f => f());
+});
 
 /** Reads what was finished, once. If the phone could not read it, the next one to ask tries again. */
 function loadPlayed(): Promise<void> {

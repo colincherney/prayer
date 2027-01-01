@@ -107,7 +107,7 @@ export const BASKETS: readonly BasketsItem[] = [
     { name: 'Ways to grumble', words: ['Carp', 'Crab', 'Grouse', 'Beef'] },
   ], level: 1 },
   { baskets: [
-    { name: 'Weather, and not the good kind', words: ['Fog', 'Sleet', 'Drizzle', 'Breeze'] },
+    { name: 'Weather, and not the good kind', words: ['Fog', 'Sleet', 'Drizzle', 'Gale'] },
     { name: 'On the way out of Egypt', words: ['Red Sea', 'Manna', 'Quail', 'Pillar of fire'] },
     { name: 'There were twelve of them', words: ['Tribes', 'Apostles', 'Gates', 'Baskets'] },
     { name: 'Old words that moved into computers', words: ['Mouse', 'Cloud', 'Tablet', 'Cookie'] },
@@ -260,7 +260,7 @@ export const BASKETS: readonly BasketsItem[] = [
     { name: 'On a pizza', words: ['Pepperoni', 'Mushrooms', 'Pineapple', 'Peppers'] },
     { name: 'Shades of blue', words: ['Navy', 'Sky', 'Royal', 'Midnight'] },
     { name: 'At breakfast on the shore in John 21', words: ['Bread', 'Coals', 'Net', 'Boat'] },
-    { name: '\u201cOil\u201d goes after them', words: ['Olive', 'Baby', 'Snake', 'Fish'] },
+    { name: '\u201cOil\u201d goes after them', words: ['Olive', 'Motor', 'Snake', 'Fish'] },
   ] },
   { baskets: [
     { name: 'In the fruit bowl', words: ['Orange', 'Kiwi', 'Melon', 'Papaya'] },

@@ -52,6 +52,7 @@ export const ELSEWHERE: Record<string, string> = {
   letterShare: 'where Share a request leads',
   groupVillage: 'where Pray with group leads',
   curioCabinet: 'where the keepsake shelf on the Me tab leads',
+  nookRoom: 'the Prayer Nook on the Me tab, grown into a room',
 };
 
 /** The parts of the app that are always there. */

@@ -118,7 +118,7 @@ export const ANSWERS = {
 } as const;
 
 /** The one question about the morning nudge (nudge.ts), and what comes of it. */
-export function AskNudge({ answer, onYes, onNo }: { answer: keyof typeof ANSWERS | null; onYes: () => void; onNo: () => void }) {
+export function AskNudge({ answer, waiting, onYes, onNo }: { answer: keyof typeof ANSWERS | null; /** Yes was tapped, and the phone is being asked. */ waiting?: boolean; onYes: () => void; onNo: () => void }) {
   const { theme } = useTheme();
   useSay(answer && ANSWERS[answer]);
   return (
@@ -129,8 +129,8 @@ export function AskNudge({ answer, onYes, onNo }: { answer: keyof typeof ANSWERS
         <>
           <Text maxFontSizeMultiplier={1.3} style={[styles.question, { color: theme.ink }]}>Want a nudge when tomorrow{'\u2019'}s is ready?</Text>
           <View style={styles.answers}>
-            <Button label="No thanks" kind="plain" onPress={onNo} style={styles.answer} />
-            <Button label="Yes, mornings" kind="quiet" onPress={onYes} style={styles.answer} />
+            <Button label="No thanks" kind="plain" disabled={waiting} onPress={onNo} style={styles.answer} />
+            <Button label="Yes, mornings" kind="quiet" disabled={waiting} onPress={onYes} style={styles.answer} />
           </View>
         </>
       )}
@@ -161,6 +161,8 @@ export function After({
   const todays = useTodaysVerse(day);
   const nudge = useNudge(who);
   const [answer, setAnswer] = useState<keyof typeof ANSWERS | null>(null);
+  // The question is answered as soon as yes is tapped, and the answer comes a moment later: it stays up till then.
+  const [waiting, setWaiting] = useState(false);
   const [reading, setReading] = useState(false);
 
   // The day's word is finished: today's nudge is not needed any more, and the next ones are filled up.
@@ -181,7 +183,7 @@ export function After({
     if (step !== 'pray') router.replace(gameOf(step)!.route); // in the place of this one: Back leads out of the games, not through them
     else if (verse) prayWith(verse);
   };
-  const asking = game === 'manna' && !extra && CAN_NUDGE && !simple && !!who && (answer !== null || (nudge.ready && isAsking(nudge, day)));
+  const asking = game === 'manna' && !extra && CAN_NUDGE && !simple && !!who && (answer !== null || waiting || (nudge.ready && isAsking(nudge, day)));
 
   return (
     <View style={styles.all}>
@@ -195,7 +197,11 @@ export function After({
       {asking ? (
         <AskNudge
           answer={answer}
-          onYes={() => nudgeOn(who, EIGHT).then(on => setAnswer(on ? 'yes' : 'blocked'))}
+          waiting={waiting}
+          onYes={() => {
+            setWaiting(true);
+            nudgeOn(who, EIGHT).then(on => setAnswer(on ? 'yes' : 'blocked'));
+          }}
           onNo={() => {
             setAnswer('no');
             nudgeOff();

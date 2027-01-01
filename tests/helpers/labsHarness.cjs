@@ -123,6 +123,7 @@ function wordsIn(children, depth = 0) {
   return out;
 }
 
+const WAY_OUT = 'the back button on a sheet';
 /** Everything a finger (or the phone itself) can do to this element is noted, so a test can do it. */
 function noteTouch(env, name, props, children) {
   const touch = { nativeEvent: { locationX: 10, locationY: 10, pageX: 10, pageY: 10 } };
@@ -142,10 +143,10 @@ function noteTouch(env, name, props, children) {
     if (typeof props.onLongPress === 'function') env.touch.presses.push({ label: `${label} (held)`, press: () => props.onLongPress(touch) });
   }
   // the hardware back button on a sheet
-  if (name === 'Modal' && typeof props.onRequestClose === 'function') env.touch.presses.push({ label: 'the back button on a sheet', press: () => props.onRequestClose() });
+  if (name === 'Modal' && typeof props.onRequestClose === 'function') env.touch.presses.push({ label: WAY_OUT, press: () => props.onRequestClose() });
   // what the phone does by itself once the element is on screen
-  if (typeof props.onLayout === 'function') env.touch.autos.push({ label: `${name} laid out`, run: () => props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: env.width, height: Math.round(env.height * 0.4) } } }) });
-  if (typeof props.onContentSizeChange === 'function') env.touch.autos.push({ label: `${name} content measured`, run: () => props.onContentSizeChange(env.width, env.height * 2) });
+  if (typeof props.onLayout === 'function') env.touch.autos.push({ of: env.here(), what: 'laid out', run: () => props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: env.width, height: Math.round(env.height * 0.4) } } }) });
+  if (typeof props.onContentSizeChange === 'function') env.touch.autos.push({ of: env.here(), what: 'content measured', run: () => props.onContentSizeChange(env.width, env.height * 2) });
 }
 
 /**
@@ -496,6 +497,17 @@ function makeMocks(env, R) {
     'expo-keep-awake': { __esModule: true, activateKeepAwakeAsync: async () => {}, deactivateKeepAwake: async () => {}, useKeepAwake: () => {} },
     'expo-haptics': { __esModule: true, impactAsync: async () => {}, notificationAsync: async () => {}, selectionAsync: async () => {}, ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy', Soft: 'soft', Rigid: 'rigid' }, NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' } },
     '@/components/saint/GroupKit': { __esModule: true, PressScale: view('PressScale') },
+    // The app's own Bible, with the place it was opened at and the way back. It is a page of its own over the one that
+    // opened it: while it is there, nothing under it can be touched.
+    '@/components/saint/BiblePassageReader': {
+      __esModule: true,
+      BiblePassageReader: ({ references, onClose, backLabel = 'Back to Quests' }) => {
+        if (!Array.isArray(references) || !references.length) env.problem(`the Bible was opened at no place: ${JSON.stringify(references)}`);
+        if (env.touch) env.touch.presses.length = env.touch.inputs.length = 0;
+        const { Modal, Pressable, Text } = reactNative;
+        return React.createElement(Modal, { onRequestClose: onClose }, React.createElement(Text, null, references.join(', ')), React.createElement(Pressable, { accessibilityLabel: backLabel, onPress: onClose }, React.createElement(Text, null, backLabel)));
+      },
+    },
     '@/components/saint/authHaptics': { __esModule: true, authHaptic: () => {}, softHaptic: () => {}, prayerHaptic: () => {} },
     // Sound and haptic settings (src/lib/sounds.ts): everything on, and a screen's own music button plays.
     '@/lib/sounds': {
@@ -698,6 +710,7 @@ function makeWorld(env) {
         },
       )
     : null;
+  env.here = runtime ? runtime.here : () => null;
   const R = runtime ? runtime.api : Object.assign({}, React, { __esModule: true, useSyncExternalStore: (sub, get, server) => React.useSyncExternalStore(sub, get, server || get) });
   R.default = R;
   const mocks = makeMocks(env, R);
@@ -771,14 +784,15 @@ function makeWorld(env) {
         if (runtime.isDirty()) text = runtime.settle(element);
         await arrive();
       };
-      // What the phone does by itself as soon as something is on screen (measuring it), once for each thing.
-      const measured = new Set();
+      // What the phone does by itself as soon as something is on screen (measuring it), once for each thing. What comes
+      // later is measured when it comes: a page that waits for that before it shows its words would stay empty.
+      const measured = { 'laid out': new Set(), 'content measured': new Set() };
       const measure = async () => {
         for (let round = 0; round < 4; round++) {
-          const todo = env.touch.autos.filter(a => !measured.has(a.label));
+          const todo = env.touch.autos.filter(a => !measured[a.what].has(a.of));
           if (!todo.length) return;
           for (const a of todo) {
-            measured.add(a.label);
+            measured[a.what].add(a.of);
             a.run();
           }
           if (runtime.isDirty()) text = runtime.settle(element);
@@ -809,6 +823,8 @@ function makeWorld(env) {
             const times = pressed.get(b.key) || 0;
             if (times < 3 && (!next || times < (pressed.get(next.key) || 0))) next = b;
           }
+          // (whoever has done everything on a sheet can still leave it, however often that was)
+          next ??= all.find(b => b.label === WAY_OUT);
           if (!next) break;
           pressed.set(next.key, (pressed.get(next.key) || 0) + 1);
           did.push(`press "${next.label}"`);

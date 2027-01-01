@@ -68,8 +68,8 @@ export function Stage(props: Props) {
       style={{ flex: 1 }}
       onLayout={e => {
         const { width, height } = e.nativeEvent.layout;
-        // (once it is finished the room is bigger, and the board stays as it was)
-        setRoom(had => (had && (resting || (had.width === width && had.height === height)) ? had : { width, height }));
+        // (once it is finished the room is taller, and the board stays as it was, unless the iPad is turned)
+        setRoom(had => (had && had.width === width && (resting || had.height === height) ? had : { width, height }));
       }}>
       {/* not before the room is known: everything in it starts from where it stands */}
       {room ? <Laid {...props} room={room} /> : null}

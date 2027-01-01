@@ -241,9 +241,12 @@ test('every pal has its four, or is on the list of those still to come', () => {
 
 const AT_REST = { o: 1, tx: 0, ty: 0, rot: 0, s: 1, sx: 1, sy: 1 };
 const PROPS = Object.keys(AT_REST);
-const casts = [1, 2, 3].flatMap(stage => [false, true].map(night => ({ stage, night })));
+const called = ({ stage, night, form }) => `stage ${stage}${form ? ` as ${form}` : ''}${night ? ' at night' : ''}`;
+/** How each pal can lie there: every age, by day and at night. The Beloved has a second look at her last, with parts of its own. */
+const castsOf = id => [1, 2, 3, ...(id === 'beloved' ? ['spirit'] : [])].flatMap(age => [false, true].map(night => (age === 'spirit' ? { stage: 3, night, form: age } : { stage: age, night })));
+const byDay = id => castsOf(id).filter(cast => !cast.night);
 const each = f => {
-  for (const id of pals) for (const kind of KINDS) for (const cast of casts) f(id, MOMENTS[id][kind], cast, `${id} ${kind}, stage ${cast.stage}${cast.night ? ' at night' : ''}`);
+  for (const id of pals) for (const kind of KINDS) for (const cast of castsOf(id)) f(id, MOMENTS[id][kind], cast, `${id} ${kind}, ${called(cast)}`);
 };
 /** Every Bit in some drawing, with the Bits inside it. */
 function bits(node) {
@@ -294,14 +297,16 @@ test('what is drawn for a moment comes out of nothing and is gone when it ends',
 });
 
 test('a moment only names parts its pal has', () => {
-  each((id, moment, { stage, night }, name) => {
+  each((id, moment, cast, name) => {
     const asked = new Set();
     const act = { part: part => (asked.add(part), null), looks: null, since: 0 };
-    drawPal({ id, stage, eyes: night ? 'sleep' : 'open', act });
-    const unknown = Object.keys(moment.scene({ stage, night }).parts ?? {}).filter(part => !asked.has(part));
-    // (a part may only come with age: then some other stage has it)
+    drawPal({ id, ...cast, eyes: cast.night ? 'sleep' : 'open', act });
+    const named = Object.keys(moment.scene(cast).parts ?? {});
+    const unknown = named.filter(part => !asked.has(part));
+    assert.ok(named.some(part => asked.has(part)), `${name}: nothing it moves is there`);
+    // (a part may only come with age, or belong to the other look: then that one has it)
     const ever = new Set();
-    for (const s of [1, 2, 3]) drawPal({ id, stage: s, eyes: 'open', act: { ...act, part: part => (ever.add(part), null) } });
+    for (const other of byDay(id)) drawPal({ id, ...other, eyes: 'open', act: { ...act, part: part => (ever.add(part), null) } });
     assert.deepEqual(unknown.filter(part => !ever.has(part)), [], `${name}: no such part`);
   });
 });
@@ -311,14 +316,22 @@ test('a moment only names parts its pal has', () => {
 const W = 210;
 const H = (W * NOOK_BOX.h) / NOOK_BOX.w;
 const matrix = split.viewBoxMatrix(`${NOOK_BOX.x} ${NOOK_BOX.y} ${NOOK_BOX.w} ${NOOK_BOX.h}`, W, H, false);
+/**
+ * Every layer, by the way to it. (Its own key only tells it from the layers beside it: a loop with nothing but another
+ * loop inside, like the sword's breath round its wing, has the same key as what it holds.)
+ */
 function layersOf(tree) {
   const out = new Map();
-  const walk = list => list.forEach(l => {
-    out.set(l.key, l);
-    if (l.layers) walk(l.layers);
-    (l.twins ?? []).forEach(twin => (out.set(twin.key, { ...twin, kind: 'move', mover: l.mover }), walk(twin.layers)));
+  const add = (name, l) => {
+    assert.ok(!out.has(name), `two layers are called ${name}`);
+    out.set(name, l);
+    if (l.layers) walk(l.layers, name);
+  };
+  const walk = (list, inside) => list.forEach(l => {
+    add(`${inside}/${l.key}`, l);
+    (l.twins ?? []).forEach(twin => add(`${inside}/${twin.key}`, { ...twin, kind: 'move', mover: l.mover }));
   });
-  walk(split.splitDrawing(tree, matrix, W, H).layers);
+  walk(split.splitDrawing(tree, matrix, W, H).layers, '');
   return out;
 }
 const count = node => {
@@ -331,23 +344,23 @@ const changes = ({ preset }) => preset.poses.some(pose => Object.keys(pose).some
 
 test('resting, a pal breathes and blinks and does nothing else', () => {
   for (const id of pals) {
-    for (const stage of [1, 2, 3]) {
-      const layers = [...layersOf(drawPal({ id, stage, eyes: 'open' })).values()];
-      assert.deepEqual(layers.filter(l => l.kind === 'live'), [], `${id} ${stage} repaints itself`);
+    for (const cast of byDay(id)) {
+      const layers = [...layersOf(drawPal({ id, ...cast, eyes: 'open' })).values()];
+      assert.deepEqual(layers.filter(l => l.kind === 'live'), [], `${id}, ${called(cast)}: repaints itself`);
       const moving = layers.filter(l => l.kind === 'move' && changes(l.mover));
-      assert.ok(moving.length >= 2 && moving.length <= 3, `${id} ${stage}: ${moving.length} things move while it rests`);
+      assert.ok(moving.length >= 2 && moving.length <= 3, `${id}, ${called(cast)}: ${moving.length} things move while it rests`);
     }
   }
 });
 
 test('a moment moves the parts that are there, mounts a few more, and repaints nothing', () => {
   for (const id of pals) {
-    for (const stage of [1, 2, 3]) {
-      const resting = [...layersOf(drawPal({ id, stage, eyes: 'open' })).keys()];
+    for (const cast of byDay(id)) {
+      const resting = [...layersOf(drawPal({ id, ...cast, eyes: 'open' })).keys()];
       for (const kind of KINDS) {
-        const scene = MOMENTS[id][kind].scene({ stage, night: false });
-        const name = `${id} ${kind}, stage ${stage}`;
-        const layers = layersOf(drawPal({ id, stage, eyes: 'open', scene }));
+        const scene = MOMENTS[id][kind].scene(cast);
+        const name = `${id} ${kind}, ${called(cast)}`;
+        const layers = layersOf(drawPal({ id, ...cast, eyes: 'open', scene }));
         assert.deepEqual([...layers.values()].filter(l => l.kind === 'live'), [], `${name}: repaints`);
         const extra = count([scene.behind, scene.front, scene.onHead]);
         assert.ok(extra <= 30, `${name}: ${extra} shapes more`);

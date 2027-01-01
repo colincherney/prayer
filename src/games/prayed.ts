@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
 import { isDay } from '@/experiments/saved';
+import { onForget } from '@/lib/forget';
 import { localDay } from '@/lib/quests';
 
 import type { AVerse } from './prayLine';
@@ -25,6 +26,12 @@ let last = '';
 let asked = false;
 const listeners = new Set<() => void>();
 const tell = () => listeners.forEach(f => f());
+onForget(() => {
+  handed = null;
+  last = '';
+  asked = false;
+  tell();
+});
 
 /** Call when a verse out of a game has been prayed. Kept on the phone only. */
 export function markPrayed(ref: string, on = localDay()): void {

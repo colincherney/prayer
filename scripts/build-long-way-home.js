@@ -972,9 +972,11 @@ main.insertBefore(fsb,main.firstChild);H.classList.add('lwhHasFs')}
 try{(function(){var t=document.getElementById('ts');if(!t)return;var was=null;
 var tell=function(){var on=!t.classList.contains('off');if(on!==was){was=on;post({t:'title',on:on})}};
 new MutationObserver(tell).observe(t,{attributes:true,attributeFilter:['class']});tell()})()}catch(e){}
-// ok: the game got as far as drawing its title screen. If it didn't, the app says so instead of showing a blank page.
+// ok: the game got as far as drawing its title screen, or went straight past it (opened for the games: see isleBoot)
+// and drew the island. (It is past the title before it draws anything, so that alone says nothing.)
+// If it didn't, the app says so instead of showing a blank page.
 var ts=document.getElementById('ts');
-post({t:'ready',ok:!!(ts&&ts.firstElementChild)});
+post({t:'ready',ok:!!(ts&&(ts.firstElementChild||(ts.classList.contains('off')&&document.getElementById('world').firstElementChild)))});
 })();
 </script>`;
 swap('</script>\n</body>', `</script>\n${tail}\n</body>`, 'end of body');

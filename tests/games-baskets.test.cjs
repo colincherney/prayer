@@ -264,6 +264,20 @@ test('easy always has the name of one basket, until only four are left', () => {
   for (const level of ['medium', 'hard']) assert.equal(R.namedIn(R.newGame(A, 1, level)), null);
 });
 
+test('easy has room for what has to be heard: the last warning and the end stand there by themselves', () => {
+  let t = T.layTable(R.newGame(A, 1, 'easy'));
+  const most = R.SPILLS.easy;
+  const wrong = [];
+  for (let a = 0; a < 4; a++) for (let b = 4; b < 8; b++) for (let c = 8; c < 12; c++) wrong.push([a, b, c, 12]);
+  for (let n = 1; n <= most; n++) {
+    t = T.intoBasket(tapAll(t, ...wrong[n - 1])).table;
+    assert.equal(t.game.spilled.length, n);
+    const lines = T.linesOn(t, A);
+    if (n === most - 1) assert.deepEqual(lines, [t.said], `spill ${n} of ${most}`);
+    else if (n < most) assert.ok(lines.every(l => l.includes('On the ark')), lines.join());
+  }
+});
+
 test('hard never says that it was close', () => {
   let t = T.layTable(R.newGame(A, 1, 'hard'));
   for (const pick of [[0, 1, 2, 4], [0, 1, 2, 5], [0, 1, 2, 6]]) {

@@ -45,6 +45,7 @@ import { useAuth } from '@/lib/auth';
 import { router } from '@/lib/nav';
 import { usePetChoice } from '@/lib/pet';
 import { useSay, useSayStep } from '@/lib/say';
+import { sendErrorWords } from '@/lib/sendError';
 import { supabase } from '@/lib/supabase';
 
 const TOPICS = ['family', 'health', 'work', 'grief', 'gratitude', 'faith', 'relationships', 'something else'] as const;
@@ -279,7 +280,7 @@ export default function LetterShare() {
           ? 'We couldn’t send this the way it’s written. Please don’t stay alone with it.'
           : data?.reason === 'moderation_blocked'
             ? 'This prayer doesn’t fit our community guidelines. To keep everyone anonymous, avoid people’s names. Try "my friend" or "my brother" instead.'
-            : e?.message ?? 'Something went wrong. Please try again.',
+            : e ? await sendErrorWords(e) : 'Something went wrong. Please try again.',
       );
       return;
     }

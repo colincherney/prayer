@@ -1122,9 +1122,70 @@ describe('live rooms', () => {
     clock.run(1500);
     phones[0].live.close();
     clock.run(300);
-    assert.deepEqual(phones.slice(1).map(p => p.status), ['lost', 'lost', 'lost']);
+    assert.deepEqual(phones.slice(1).map(p => p.status), ['closed', 'closed', 'closed']);
     clock.run(9000);
     assert.equal(net.members.size + clock.left(), 0);
+  });
+
+  /** A room at its last page: everybody has tapped, or the host has gone on without them. */
+  function atTheEnd(clock, net, guests = 1) {
+    const phones = party(clock, net, 'happened', guests);
+    clock.run(1500);
+    phones[0].live.act({ do: 'start' });
+    for (let n = 0; n < 40 && phones[0].room.stage.at !== 'end'; n++) {
+      clock.run(400);
+      phones[0].live.act({ do: 'next' });
+    }
+    clock.run(400);
+    assert.deepEqual(phones.map(p => p.room.stage.at), phones.map(() => 'end'));
+    return phones;
+  }
+
+  test('the host goes home from the last page: the scores stay up for everybody else, and nothing is left running', () => {
+    const clock = makeClock();
+    const net = makeNet(clock);
+    const [host, ...guests] = atTheEnd(clock, net, 2);
+    const scores = guests.map(g => g.room.players);
+    host.live.close();
+    clock.run(300);
+    assert.deepEqual(guests.map(g => [g.status, g.room.gone]), [['in', true], ['in', true]]);
+    const said = net.log.length;
+    guests[0].live.act({ do: 'hop', id: guests[0].me });
+    clock.run(100);
+    assert.ok(!net.log.slice(said).some(m => m.event === 'act'), 'there is nobody to hop for');
+    clock.run(60_000);
+    assert.deepEqual(guests.map(g => [g.status, g.room.stage.at]), [['in', 'end'], ['in', 'end']]);
+    assert.deepEqual(guests.map(g => g.room.players), scores);
+    assert.equal(net.members.size + clock.left(), 0);
+  });
+
+  test('the host\u2019s phone goes dark on the last page: the scores stay, and when it is back the evening goes on', () => {
+    const clock = makeClock();
+    const net = makeNet(clock);
+    const [host, guest] = atTheEnd(clock, net);
+    const hostWire = [...net.members][0];
+    hostWire.drop();
+    clock.run(LOST_MS + 2000);
+    assert.deepEqual([guest.status, guest.room.stage.at, guest.room.gone], ['in', 'end', true]);
+    hostWire.connect();
+    clock.run(4500);
+    assert.deepEqual([guest.status, guest.room.gone], ['in', undefined], 'nobody says any more that the host has gone');
+    host.live.act({ do: 'again' });
+    clock.run(600);
+    assert.notEqual(guest.room.stage.at, 'end');
+    assert.equal(guest.room.stage.at, host.room.stage.at);
+  });
+
+  test('a server that will not open a room to anybody is not taken for a lost connection', () => {
+    const clock = makeClock();
+    const shut = (_code, on) => (clock.after(20, () => on.shut()), { send() {}, wake() {}, close() {} });
+    const host = makePhone();
+    host.live = hostLive({ game: 'happened', pal: 'dove', seed: 1, deal, openWire: shut, clock, ...host.on });
+    const guest = makePhone();
+    guest.live = guestLive({ code: 'KTRW', pal: 'lion', sealer: makeSealer(GUEST_KEYS), openWire: shut, ours, clock, ...guest.on });
+    clock.run(400);
+    assert.deepEqual([host.status, guest.status], ['shut', 'shut']);
+    assert.equal(clock.left(), 0);
   });
 
   test('the host\u2019s phone goes quiet: lost after twelve seconds, and found again when it is back', () => {
@@ -1239,7 +1300,7 @@ describe('live rooms', () => {
     clock.run((IDLE_MINUTES - 1) * 60_000);
     assert.deepEqual([host.status, guest.status], ['in', 'in']);
     clock.run(2 * 60_000);
-    assert.deepEqual([host.status, guest.status], ['out', 'lost']);
+    assert.deepEqual([host.status, guest.status], ['out', 'closed']);
     assert.equal(net.members.size + clock.left(), 0);
   });
 
@@ -1962,7 +2023,7 @@ describe('useParty', () => {
     assert.deepEqual([b.party.status, b.party.me], ['in', me], 'back in the same place');
     a.gone();
     b.run(500);
-    assert.deepEqual([b.party.status, b.party.room], ['lost', null]);
+    assert.deepEqual([b.party.status, b.party.room], ['closed', null]);
     b.gone();
     clock.run(1000);
     assert.equal(net.members.size + clock.left() + a.listeners.size + b.listeners.size, 0, 'nothing is left when the screens are gone');
@@ -2033,7 +2094,7 @@ describe('the channel', () => {
   /** Supabase's end of the line, as far as a broadcast channel needs it: in this process, with no network at all. */
   function makeServer() {
     const sockets = new Set();
-    /** The rooms there are, by their letters: what open_party() and find_party() keep (20270103_security_phone.sql). */
+    /** The rooms there are, by their letters: what open_party() and find_party() keep (20270103_party_rooms.sql). */
     const rooms = new Map();
     const server = { sockets, rooms, deaf: false, joins: 0, asked: [] };
     const reply = (s, [joinRef, ref, topic], response) => s.hear(JSON.stringify([joinRef, ref, topic, 'phx_reply', { status: response ? 'error' : 'ok', response: response ?? {} }]));
@@ -2157,10 +2218,30 @@ describe('the channel', () => {
     assert.deepEqual(server.asked, ['open_party', 'find_party', 'find_party'], 'the server is asked once for each time somebody comes, and not after a lost connection');
 
     host.live.close();
-    await until(() => guest.status === 'lost', 'the guest to hear that it is over');
+    await until(() => guest.status === 'closed', 'the guest to hear that it is over');
     guest.live.close();
     assert.deepEqual([host.supabase.getChannels(), guest.supabase.getChannels()], [[], []]);
     for (const p of [host, guest]) await p.supabase.realtime.disconnect();
+  });
+
+  test('a server without the room functions: that is heard once, at once, and it is not asked again', async () => {
+    const server = makeServer();
+    const asked = [];
+    server.fetch = async url => {
+      asked.push(String(url).split('/rest/v1/rpc/')[1]);
+      return new Response(JSON.stringify({ code: 'PGRST202', message: 'no function' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+    };
+    for (const which of ['hostWire', 'guestWire']) {
+      asked.length = 0;
+      const phone = person(server);
+      const heard = [];
+      const wire = phone[which]('KTRW', { up: () => heard.push('up'), down: () => heard.push('down'), none: () => heard.push('none'), shut: () => heard.push('shut'), heard: () => heard.push('heard') });
+      await later(2300);
+      assert.deepEqual(heard, ['shut']);
+      assert.equal(asked.length, 1);
+      wire.close();
+      await phone.supabase.realtime.disconnect();
+    }
   });
 
   test('no connection: the phone says so, and leaves nothing behind', async () => {

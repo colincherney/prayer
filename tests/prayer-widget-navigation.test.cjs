@@ -11,9 +11,12 @@ function navigation() {
   let cursor = 0;
   const hooks = [];
   const effects = [];
+  const cleanups = new Map();
   const redirects = [];
+  const awake = new Set();
+  const nudged = [];
   const router = {
-    replace: route => redirects.push(route),
+    replace: route => redirects.push(state.notification ? `in its place ${route}` : route),
     push: route => redirects.push(route),
     dismissTo: route => redirects.push(route),
   };
@@ -27,7 +30,10 @@ function navigation() {
       const previous = hooks[index];
       if (!previous || dependencies.some((value, i) => !Object.is(value, previous[i]))) {
         hooks[index] = dependencies;
-        effects.push(effect);
+        effects.push(() => {
+          cleanups.get(index)?.();
+          cleanups.set(index, effect());
+        });
       }
     },
   };
@@ -37,7 +43,7 @@ function navigation() {
   const dependencies = {
     react,
     'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
-    'react-native': { LogBox: { ignoreLogs() {} }, Appearance: { getColorScheme: () => 'light' }, Platform: { OS: 'android' }, useColorScheme: () => 'light' },
+    'react-native': { AppState: { addEventListener: (_what, f) => (awake.add(f), { remove: () => void awake.delete(f) }) }, LogBox: { ignoreLogs() {} }, Appearance: { getColorScheme: () => 'light' }, Platform: { OS: 'android' }, useColorScheme: () => 'light' },
     'expo-router': { useSegments: () => state.segments, useRouter: () => router, Stack: { Screen: noop, Protected: noop } },
     'expo-notifications': {
       useLastNotificationResponse: () => state.notification && {
@@ -56,7 +62,7 @@ function navigation() {
     '@/components/pets/registry': { PETS: [] },
     '@/lib/notificationDestination': { notificationDestination: data => data },
     '@/lib/legal': { isAccepted: () => true, useLegalRecord: () => ({}) },
-    '@/games/nudge': { keepNudges() {} },
+    '@/games/nudge': { keepNudges: who => void nudged.push(who) },
   };
   const source = fs.readFileSync(path.join(__dirname, '../src/app/_layout.tsx'), 'utf8');
   const compiled = ts.transpileModule(source, {
@@ -74,7 +80,7 @@ function navigation() {
   return {
     render(screen, { signedIn = false, guest = false, loading = false, simple = false, notification = null, accountTourPending = false } = {}) {
       state = {
-        segments: [screen],
+        segments: screen.split('/'),
         auth: {
           session: guest ? guestSession : signedIn ? session : null,
           loading,
@@ -93,6 +99,12 @@ function navigation() {
       return [...redirects];
     },
     tourVisible: () => Boolean(tour),
+    /** The app is taken out again. Gives back for whom the morning nudges were looked at since the last time. */
+    takenOut() {
+      nudged.length = 0;
+      for (const f of [...awake]) f('active');
+      return [...nudged];
+    },
     openPlus() {
       tour.props.onGetPlus();
       return [...redirects];
@@ -190,4 +202,23 @@ test('the tour can finish and open the store in Simple mode, including after a g
   assert.deepEqual(nav.openPlus(), ['finish account tour', '/store']);
   nav.render('createAccount', newAccount);
   assert.deepEqual(nav.openPlus(), ['finish account tour', '/store']);
+});
+
+test('the morning nudge opens Manna, and not a second one on top of a Manna that is open', () => {
+  const nav = navigation();
+  assert.deepEqual(nav.render('(tabs)', { signedIn: true }), []);
+  assert.deepEqual(nav.render('games/crossword', { signedIn: true, notification: '/games/manna' }), ['/games/manna']);
+  const open = navigation();
+  assert.deepEqual(open.render('games/manna', { signedIn: true }), []);
+  assert.deepEqual(open.render('games/manna', { signedIn: true, notification: '/games/manna' }), ['in its place /games/manna']);
+});
+
+test('the morning nudges are looked at whenever the app is taken out, for whoever is signed in', () => {
+  const nav = navigation();
+  nav.render('(tabs)', { signedIn: true });
+  assert.deepEqual(nav.takenOut(), ['widget-user']);
+  nav.render('(tabs)', { signedIn: true, simple: true });
+  assert.deepEqual(nav.takenOut(), [''], 'once, and for nobody in Simple mode');
+  nav.render('(tabs)');
+  assert.deepEqual(nav.takenOut(), ['']);
 });

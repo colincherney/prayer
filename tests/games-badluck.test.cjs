@@ -11,6 +11,10 @@ const { test } = require('node:test');
 const { load } = require('./helpers/gamesLoad.cjs');
 const { makeWorld, root } = require('./helpers/labsHarness.cjs');
 
+const { FACTS } = load('src/games/packs/fact.ts');
+const H = load('src/games/happened/rules.ts');
+const { stream } = load('src/games/day.ts');
+
 const RealDate = Date;
 /**
  * Opens a game and does the steps, one after another. Each is followed by all that it set off (what is loaded, the
@@ -103,6 +107,8 @@ const KEPT = { today: 'saint.games.manna.today', basket: 'saint.games.manna', pl
 /** One letter after another, as a finger types them, and Enter if the word is sent. */
 const type = (word, send = true) => [...[...word].map(l => p => p.press(l)), ...(send ? [p => p.press('Enter')] : [])];
 const gotIt = p => p.press('Got it');
+/** The tiles have turned. The last row is looked at for a moment (AFTER in manna.tsx), and only then does the verse come. */
+const looked = () => {};
 
 test('Manna overnight: put away in the middle of a word at ten to midnight and taken out in the morning', async () => {
   const storage = {};
@@ -121,6 +127,7 @@ test('Manna overnight: put away in the middle of a word at ten to midnight and t
     p => (seen.under = p.kept(KEPT.today)),
     p => p.press('Finish this one first'),
     ...type('oud'),
+    looked,
     p => {
       seen.after = p.says();
       seen.end = p.names();
@@ -137,6 +144,8 @@ test('Manna overnight: put away in the middle of a word at ten to midnight and t
   assert.deepEqual(storage[KEPT.today] && JSON.parse(storage[KEPT.today]).rows.slice(0, 2), ['stone', 'cloud']);
   assert.equal(JSON.parse(storage[KEPT.played]).manna, '2027-01-02', 'yesterday’s word counts for yesterday');
   assert.equal(JSON.parse(storage[KEPT.basket]).gathered, 1);
+  assert.match(seen.after, /Isaiah 44:22/, 'the verse has come');
+  assert.match(seen.after, /Fresh manna is on the ground/);
   assert.doesNotMatch(seen.after, /tomorrow morning/, 'tomorrow is already here');
   assert.ok(seen.end.includes('Today’s word'), `the new word is one tap away: ${seen.end}`);
   assert.match(seen.next, /Manna 3 /);
@@ -167,6 +176,35 @@ test('Manna: nothing begun at midnight, so the new word simply takes its place',
   await open('manna', { at: '2027-01-02T23:59:30', storage: {} }, [gotIt, p => p.asleep('2027-01-03T06:00'), p => ((seen.says = p.says()), (seen.names = p.names()))]);
   assert.match(seen.says, /Manna 3 /);
   assert.ok(!seen.names.includes('Finish this one first'));
+  assert.ok(seen.names.includes('Enter'), `and there is a board to play on: ${seen.names}`);
+});
+
+test('Manna: letters that land before the page has been drawn again are all there, and so is an Enter', async () => {
+  const seen = {};
+  const at = word => p => [...word].forEach(l => p.press(l));
+  await open('manna', {}, [
+    gotIt,
+    at('sto'),
+    p => (seen.three = p.kept(KEPT.today).typing),
+    p => {
+      p.press('Delete');
+      at('one')(p);
+      p.press('Enter');
+      p.press('Enter'); // (and a second finger on it sends nothing more)
+    },
+    p => (seen.sent = p.kept(KEPT.today)),
+  ]);
+  assert.equal(seen.three, 'sto');
+  assert.deepEqual([seen.sent.rows, seen.sent.typing], [['stone'], '']);
+});
+
+test('the Games page, left open overnight with all three done, has new ones in the morning', async () => {
+  const day = '2027-01-02';
+  const storage = { [KEPT.played]: JSON.stringify({ manna: day, crossword: day, whoami: day }) };
+  const seen = {};
+  await open('index', { at: `${day}T21:30`, storage }, [p => (seen.evening = p.says()), p => p.asleep('2027-01-03T07:10'), p => (seen.morning = p.says())]);
+  assert.match(seen.evening, /That\u2019s today\u2019s three/);
+  assert.doesNotMatch(seen.morning, /That\u2019s today\u2019s three/, seen.morning);
 });
 
 test('Manna: closed while the last tiles turn, and Enter under two fingers', async () => {
@@ -199,7 +237,7 @@ test('Manna: the clock is set back after the word was found', async () => {
 test('Manna: no room left on the phone', async () => {
   const storage = {};
   const seen = {};
-  await open('manna', { at: '2027-01-02T10:00', storage }, [p => p.full(true), gotIt, ...type('stone'), ...type('cloud'), p => (seen.says = p.says())]);
+  await open('manna', { at: '2027-01-02T10:00', storage }, [p => p.full(true), gotIt, ...type('stone'), ...type('cloud'), looked, p => (seen.says = p.says())]);
   assert.match(seen.says, /Isaiah 44:22/, 'the word can still be played to the end');
   assert.equal(storage[KEPT.today], undefined);
 });
@@ -222,4 +260,20 @@ test('Manna: what the phone kept is broken or from another build', async () => {
     assert.ok(seen.names.includes('Enter') || seen.names.includes('Share'), `something to do for ${raw}: ${seen.names}`);
   }
 });
+/* ------------------------------ Did That Happen? ------------------------------ */
+
+test('a long run at Hard is still there after another level has been tapped', async () => {
+  const KEY = 'saint.games.happened';
+  let run = H.startRound(H.readKept(null), FACTS, stream(6), 'hard');
+  for (let i = 0; i < 13; i++) run = H.topUp(H.answer(run, run.round.cards[i].yes), FACTS, stream(i));
+  const storage = { [KEY]: JSON.stringify(run), [`${KEY}.level`]: '"hard"' };
+  const seen = {};
+  await open('happened', { storage }, [p => p.press(/^How hard: Hard/), p => p.press(/^Medium/), p => (seen.menu = p.says()), p => p.press('Back to the cards')]);
+  const kept = H.readKept(JSON.parse(storage[KEY]));
+  assert.equal(kept.round.said.length, 13);
+  assert.equal(H.levelOf(kept.round), 'hard');
+  assert.equal(JSON.parse(storage[`${KEY}.level`]), 'medium', 'the next round is played at the level that was picked');
+  assert.match(seen.menu, /For your next round\./);
+});
+
 module.exports = { open };

@@ -91,13 +91,17 @@ export type Trouble =
   | 'full'
   /** You were in it, and now there is nothing to hear. */
   | 'lost'
+  /** You were in it, and the host has closed it. */
+  | 'closed'
   /** It never got as far as a room. */
   | 'offline'
+  /** It did not either, and that is the server's doing. */
+  | 'shut'
   /** You are in it, and there is a line on this page that your app does not have. */
   | 'newer';
 
 /** What the board says. */
-export const BOARD: Readonly<Record<Trouble, string>> = { finding: 'One moment', asking: 'One moment', nobody: 'Nobody home', full: 'Full house', lost: 'The fire is out', offline: 'No connection', newer: 'A new page' };
+export const BOARD: Readonly<Record<Trouble, string>> = { finding: 'One moment', asking: 'One moment', nobody: 'Nobody home', full: 'Full house', lost: 'The fire is out', closed: 'The fire is out', offline: 'No connection', shut: 'Not just now', newer: 'A new page' };
 
 /** And the one sentence under it. `code`: the room that was looked for. Null for somebody opening a room of their own. */
 export function troubleWords(what: Trouble, code: string | null): string {
@@ -112,6 +116,10 @@ export function troubleWords(what: Trouble, code: string | null): string {
       return 'Eight is as many as fit round one fire, and they got there first.';
     case 'lost':
       return code ? 'We have lost the host. If they come back, so do you.' : 'Your internet wandered off. If it comes back, so does the room.';
+    case 'closed':
+      return 'The host has closed the room. Thank you for coming.';
+    case 'shut':
+      return 'Rooms for friends are not working just now. It is not your internet, and the pals are ready to play.';
     case 'offline':
       return 'We could not get through. Is your internet on?';
     case 'newer':
@@ -121,6 +129,17 @@ export function troubleWords(what: Trouble, code: string | null): string {
 
 /** Under the four letters, when nobody answers to them. They may be wrong, or the friend may have put the phone down. */
 export const noRoom = (code: string): string => `Nobody answers to ${code}. Check the letters, and that your friend has the room open.`;
+
+/** On the last page, once the host is no longer there. */
+export const HOST_GONE = 'The host has gone home. Good game.';
+
+/** What a game is called and a sentence after it, as it is read out. Two of them already end in a question mark. */
+export const nameThen = (name: string, line: string): string => `${name}${/[?!.]$/.test(name) ? '' : '.'} ${line}`;
+
+/** Under a question somebody was not in, or answered too late: why there are no points for it. `last`: there are no more. */
+export const forFun = (last: boolean): string => `You came in halfway, so that one was for fun.${last ? '' : ' The next one counts.'}`;
+export const TOO_LATE = 'Your answer came a moment too late to count.';
+export const voteTooLate = (last: boolean): string => `Your vote came too late for this one.${last ? '' : ' The next one counts.'}`;
 
 /* ------------------------------ who is who ------------------------------ */
 

@@ -3,7 +3,7 @@
 // messages.ts; this file only finds the channel, opens it, keeps it open, and closes it.
 //
 // The four letters are not the channel's name. There are so few of them that a program could try them all in minutes, and
-// walk into every room there is. So they only open a door on the server (20270103_security_phone.sql): whoever opens a room
+// walk into every room there is. So they only open a door on the server (20270103_party_rooms.sql): whoever opens a room
 // is given a channel with a long name made by chance, whoever comes with the right letters is told the name, and wrong
 // letters are counted. Only somebody who is signed in gets onto such a channel, and there is none without a door.
 //
@@ -23,7 +23,12 @@ const REOPEN_MS = 2000;
 const PULSE_MS = 2500;
 
 /** Asks the server for the channel behind a code. An answer with no name in it: there is no way in with this one. */
-type Door = (code: string) => PromiseLike<{ data: unknown; error: unknown }>;
+type Door = (code: string) => PromiseLike<{ data: unknown; error: unknown; status?: number }>;
+/**
+ * Whether the server answered, and said no. Then asking again helps nobody, and it is not the connection. (With no answer
+ * at all the status is 0. A login that is just being renewed, a slow answer and a crowd pass by themselves.)
+ */
+const refused = (status = 0): boolean => status >= 400 && status < 500 && ![401, 408, 429].includes(status);
 
 const through =
   (door: Door): OpenWire =>
@@ -45,8 +50,9 @@ const through =
       if (closed) return;
       try {
         if (!name) {
-          const { data, error } = await door(code);
+          const { data, error, status } = await door(code);
           if (closed) return;
+          if (error && refused(status)) return on.shut();
           if (error) throw error;
           if (typeof data !== 'string' || !data) return on.none();
           name = data;

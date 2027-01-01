@@ -40,6 +40,9 @@ const wordsHeight = (small: boolean, scale: number) => Math.ceil((small ? styles
 /** How tall all of it is, without the gaps, for a row of stages this big. */
 export const underHeight = (chip: number, small: boolean, scale: number) => rowHeight(chip) + wordsHeight(small, scale);
 
+/** Two short lines. */
+export type Said = readonly [string, string];
+
 /** This garden so far, and the best there ever was at this level. Or what to do, the first time. */
 export const Under = memo(function Under({
   level,
@@ -57,8 +60,8 @@ export const Under = memo(function Under({
   level: Level;
   now: number;
   best: number;
-  /** A new garden has just been planted over an old one. */
-  fresh: boolean;
+  /** What to say first about a garden that has just taken the place of another. */
+  fresh: Said | null;
   small: boolean;
   scale: number;
   /** How big each stage of the row is, and how wide the row. */
@@ -77,7 +80,7 @@ export const Under = memo(function Under({
   }, [now, best, fresh]);
   const grown = !said.fresh && said.best > 0;
   const [one, two] = said.fresh
-    ? ['A fresh garden. Want the old one?', 'Just take it back.']
+    ? said.fresh
     : grown
       ? ['So far: ', level === 'medium' ? 'Best ever: ' : `Best on ${LEVEL_NAMES[level]}: `]
       : [Platform.OS === 'web' ? 'Swipe, or use the arrow keys.' : 'Swipe any way you like.', 'Two of a kind join and grow.'];

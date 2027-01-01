@@ -427,3 +427,15 @@ test('every change is checked: a page it does not fit is refused', () => {
   assert.match(words[0], /i\+=1;[\s\S]*\?24:18\)/);
   assert.match(words[1], /i\+=2;[\s\S]*\?48:36\)/);
 });
+
+/* ------------------------------ whether it came up ------------------------------ */
+test('the page says it is ready with its title up, and also when it goes straight past it to the games', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/lib/longWayHomeHtml.ts'), 'utf8');
+  const rule = html.match(/post\(\{t:'ready',ok:(.+?)\}\)/)[1];
+  const ok = (title, island, ...classes) => vm.runInNewContext(rule, { ts: { firstElementChild: title, classList: { contains: c => classes.includes(c) } }, document: { getElementById: id => (id === 'world' ? { firstElementChild: island } : null) } });
+  assert.equal(ok({}, null), true, 'the title is drawn');
+  assert.equal(ok(null, {}, 'off'), true, 'there is no title, because it was opened for the games');
+  assert.equal(ok(null, null, 'off'), false, 'past the title, and then the island did not come');
+  assert.equal(ok(null, {}), false, 'nothing came');
+  assert.equal(vm.runInNewContext(rule, { ts: null }), false);
+});
