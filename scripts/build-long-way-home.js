@@ -319,6 +319,21 @@ swap(
   'the words under the title screen',
 );
 if (!html.includes('function finishType(')) throw new Error('build-long-way-home: finishType is gone from the design page (the title screen verse uses it)');
+// ---------------------------------------------------------------- party mode
+// The rooms where friends play together (src/app/games/party.tsx) are for everybody, and nobody found them: they were
+// behind a button in one of the games. So the way in is on the page itself now. On the title screen it stands beside
+// Begin; on the island it has half of the strip at the bottom (see the end of the page). In the middle of a chapter
+// there is none, so that nobody walks out of a duel with a slip of the thumb. The app opens the rooms ({ t: 'party' })
+// over this page, which waits as it was.
+const PARTY_ICON =
+  '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3.5 20.5 8.2 8.4l7.4 7.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12.5 7.5c.2-2 1.4-3.6 3.5-4M16.5 11.5c2-.2 3.6-1.4 4-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="11" cy="3.4" r="1.4" fill="currentColor"/><circle cx="20.6" cy="13" r="1.4" fill="currentColor"/><circle cx="18" cy="6" r="1.4" fill="currentColor"/></svg>';
+swap('<button class="go" id="tsGo">', '<div class="lwhways"><button class="go" id="tsGo">', 'the two ways in');
+swap(
+  "'Begin'}</button><button class=\"pal2\" id=\"tsPal\">",
+  `'Begin'}</button><button class="go lwhpm" id="tsParty">${PARTY_ICON}Party mode</button></div><button class="pal2" id="tsPal">`,
+  'party mode on the title screen',
+);
+swap("$('tsPal').onclick=openPalPicker;", "$('tsPal').onclick=openPalPicker;$('tsParty').onclick=()=>{window.__lwhPost&&window.__lwhPost({t:'party'})};", 'party mode on the title screen (pressed)');
 // ---------------------------------------------------------------- music as loud as the app's
 // The game's own music was far quieter than the music the rest of the app plays (the user, 2026-12-08): three times
 // the level, as a first guess (not measured: tune this number by ear). Sound effects are left as they were.
@@ -425,7 +440,8 @@ if (!html.includes('<div class="tools">') || !html.includes('<p class="note">') 
 // coming back from a game, and which.
 //   __lwhStore        the save (see above)
 //   __lwhPost(msg)    a message to the app: save, tap (a tick under the thumb), ready, error, full (asks the app to
-//                     go into or out of full screen), game (a game's portal was stepped through)
+//                     go into or out of full screen), game (a game's portal was stepped through), party (Party mode
+//                     was pressed)
 //   __lwhPause(bool)  nobody is looking (true), or somebody is again (false): see "asleep", below.
 //
 // Asleep. A page that nobody is looking at does nothing at all: it draws nothing, counts nothing and makes no sound, so
@@ -613,6 +629,16 @@ html.lwhPaused *,html.lwhPaused *::before,html.lwhPaused *::after{animation-play
 .lwhdock{position:fixed;z-index:20;left:0;right:0;bottom:0;box-sizing:border-box;height:calc(40px + var(--lwh-bottom,0px));margin:0;padding:0 14px var(--lwh-bottom,0px);display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--navy);color:#cfdcf5;font:600 13px/1 'Playfair Display',serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
 .lwhdock svg{display:block;flex:none}
 .lwhdock:active{background:var(--card)}
+.lwhways{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 10px}
+.ts .lwhpm{display:flex;align-items:center;gap:8px;padding:0 20px 0 16px;background:var(--frame);color:#1b2340;border-color:#fff;box-shadow:0 4px 0 var(--ui2)}
+/* (a picture on the title screen fills it: this one is only an icon) */
+.ts .lwhpm svg{position:static;display:block;flex:none;width:20px;height:20px}
+/* (two rows of them on the narrowest phone leave no room for everything) */
+@media (max-width:345px){.ts .in{padding-bottom:13px}.ts .t{margin:7px 0 4px}.ts .s{margin-bottom:9px}.ts .lwhways{gap:9px 8px}.ts .lwhways .go{min-height:42px;padding:0 16px;font-size:16px}.ts .pal2{margin-top:9px;min-height:36px}.ts .tap{display:none}}
+/* on the island the strip is shared: party mode on the left, the options on the right */
+.lwhparty{display:none;left:0;right:50%;border-right:1px solid var(--line);background:linear-gradient(var(--on),var(--on)) top/100% 40px no-repeat var(--navy);color:var(--ink)}
+html.lwhHome:not(.lwhFull) .lwhparty{display:flex}
+html.lwhHome:not(.lwhFull) #lwhDock{left:50%}
 .jr .themes{background:var(--navy)}
 .track{background:var(--navy)}
 .acts.cmd .btn:not(:disabled):hover,.acts.pick .btn:hover{background:var(--card)}
@@ -795,7 +821,13 @@ bd.appendChild(hint);bd.appendChild(tools);if(note)bd.appendChild(note);
 sheet.appendChild(hd);sheet.appendChild(bd);
 var d=mk('button','lwhdock','<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 6h6M15 6h2M3 14h2M11 14h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="6" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="14" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Options</span>');
 d.type='button';d.id='lwhDock';d.setAttribute('aria-haspopup','dialog');d.setAttribute('aria-expanded','false');
-document.body.appendChild(d);document.body.appendChild(shade);document.body.appendChild(sheet);
+// party mode, beside it while you are on the island (not under the title screen, which has a button of its own)
+var pm=mk('button','lwhdock lwhparty',${JSON.stringify(PARTY_ICON)}+'<span>Party mode</span>');
+pm.type='button';pm.id='lwhParty';pm.onclick=function(){post({t:'party'})};
+var sbs=document.getElementById('stagebtns'),tsc=document.getElementById('ts');
+var home=function(){H.classList.toggle('lwhHome',!!(sbs&&sbs.classList.contains('on')&&(!tsc||tsc.classList.contains('off'))))};
+[sbs,tsc].forEach(function(e){if(e)new MutationObserver(home).observe(e,{attributes:true,attributeFilter:['class']})});home();
+document.body.appendChild(pm);document.body.appendChild(d);document.body.appendChild(shade);document.body.appendChild(sheet);
 // open: the sheet is up. panel: the journal or the pal chooser has it. viaList: that was opened from the list of
 // options (so closing it goes back to the list) and not from somewhere in the game (the title screen's pal button).
 var open=false,panel=false,viaList=false,hintT=0;

@@ -136,7 +136,8 @@ function Cloth({ height, lift, lifted, misses, out }: { height: number; lift: Sh
   );
 }
 
-function Guest({ name, height, lifted, misses, out }: { name: string; height: number; lifted: boolean; misses: number; out: number }) {
+/** Somebody under their cloth, by themselves. */
+export function Guest({ name, height, lifted, misses, out }: { name: string; height: number; lifted: boolean; misses: number; out: number }) {
   const { theme } = useTheme();
   const reduce = useReducedMotion();
   const standing = useMemo(() => person(lookOf(name)), [name]);

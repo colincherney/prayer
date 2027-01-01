@@ -3,7 +3,7 @@
 // top and the foot on every page, so that nothing moves when one turns into the next.
 
 import React from 'react';
-import { ScrollView, StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressScale } from '@/components/saint/GroupKit';
@@ -11,18 +11,19 @@ import { BackIcon } from '@/components/saint/Icons';
 import { useTheme } from '@/components/saint/theme';
 
 import { GF, useGameFonts } from '../../ui';
+import { More } from './More';
 
 /** Nothing gets wider than this on a tablet. */
 const WIDEST = 520;
 /**
- * How wide the page is, and the things on it can be; how much of its height is clear of the clock and the home bar; and
- * whether this is one of the smallest phones.
+ * How wide the page is, and the things on it can be; how much of its height is clear of the clock and the home bar; whether
+ * this is one of the small phones (an iPhone SE is); and how large its owner has set the letters.
  */
-export function useRoomSize(): { page: number; width: number; clear: number; small: boolean } {
-  const { width, height } = useWindowDimensions();
+export function useRoomSize(): { page: number; width: number; clear: number; small: boolean; big: number } {
+  const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const page = Math.min(width, WIDEST);
-  return { page, width: page - 32, clear: height - insets.top - insets.bottom, small: height < 640 };
+  return { page, width: page - 32, clear: height - insets.top - insets.bottom, small: height < 700, big: fontScale || 1 };
 }
 
 function Back({ label, onPress }: { label: string; onPress: () => void }) {
@@ -63,10 +64,10 @@ export function ScenePage({
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} />
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false} contentContainerStyle={{ flexGrow: 1, paddingBottom: footer ? 12 : insets.bottom + 24 }}>
+      <More bounces={false} air={footer ? undefined : 24} foot={footer ? 0 : insets.bottom} inside={{ flexGrow: 1, paddingBottom: footer ? 12 : insets.bottom + 24 }}>
         <View style={{ alignItems: 'center' }}>{scene({ width: page, sky: insets.top })}</View>
         <View style={[styles.column, { flexGrow: 1 }]}>{children}</View>
-      </ScrollView>
+      </More>
       {onBack ? (
         <View style={[styles.corner, { top: insets.top + 6 }]}>
           <Back label={backLabel} onPress={onBack} />
@@ -82,6 +83,7 @@ export function RoomPage({
   right,
   onBack,
   footer,
+  low,
   children,
 }: {
   title: string;
@@ -89,6 +91,8 @@ export function RoomPage({
   right: string;
   onBack: () => void;
   footer?: React.ReactNode;
+  /** Less air round the foot, where every point counts. */
+  low?: boolean;
   children: React.ReactNode;
 }) {
   const { theme } = useTheme();
@@ -109,7 +113,7 @@ export function RoomPage({
         <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.side, styles.right, { color: theme.inkSoft }]}>{right}</Text>
       </View>
       <View style={[styles.column, { flex: 1, paddingBottom: footer ? 0 : insets.bottom + 12 }]}>{children}</View>
-      {footer ? <View style={[styles.column, { paddingTop: 8, paddingBottom: insets.bottom + 12 }]}>{footer}</View> : null}
+      {footer ? <View style={[styles.column, { paddingTop: low ? 6 : 8, paddingBottom: insets.bottom + (low ? 10 : 12) }]}>{footer}</View> : null}
     </View>
   );
 }

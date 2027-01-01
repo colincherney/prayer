@@ -27,7 +27,7 @@
 import { ASLEEP_MS, CLOCK, timers, type Clock } from './clock';
 import { newRoom, wanted, type Deal } from './engine';
 import { forScreen, newCode, readAct, readRoom, readSeal } from './messages';
-import { follows, isKey, makeSealer, randomNumber, type Seal, type Sealer } from './seal';
+import { follows, isKey, randomNumber, startSealer, type Seal, type Sealer } from './seal';
 import { IDLE_MINUTES, openTable, type Table } from './table';
 import { ROOM_MAX, type Act, type PartyGame, type PartyStatus, type Room } from './types';
 
@@ -43,6 +43,8 @@ export type Wire = {
 export type OpenWire = (
   code: string,
   on: {
+    /** The server has answered, and there is a way in. Now it is only a matter of getting onto the channel. */
+    found: () => void;
     /** It is open, or open again. */
     up: () => void;
     /** It is down for now. It comes back by itself when it can. */
@@ -66,7 +68,8 @@ export type Live = {
 };
 /** How it tells the screen. */
 export type Tell = {
-  onRoom: (room: Room, me: string) => void;
+  /** `up`: how long the page that is up had been so by then, in milliseconds. Somebody may come to it late. */
+  onRoom: (room: Room, me: string, up: number) => void;
   /**
    * 'in' (again), 'nobody', 'full', 'shut', 'closed', or 'lost', which may turn into 'in' again when the connection or the
    * host comes back. A room that nobody has touched for half an hour is closed: 'out' for its host.
@@ -76,6 +79,8 @@ export type Tell = {
 
 /** The host sends the room at least this often. */
 export const BEAT_MS = 3000;
+/** A page that has only just come is sent once more this soon, for whoever missed it. */
+const SURE_MS = 700;
 /** Changes that come quicker than this go out together. */
 const GATHER_MS = 110;
 /**
@@ -83,22 +88,36 @@ const GATHER_MS = 110;
  * and seldom the rest of the time (each word said on the channel goes to everybody, and is counted).
  */
 const HERE_MS = { wanted: 4500, idle: 12_000 };
-/** After this much silence from a guest the others no longer wait for them. */
+/**
+ * After this much silence from a guest the others no longer wait for them. Somebody with nothing to do may have been quiet
+ * for longer than that when the next question comes up: so they are given a moment to say that they are there, and once more
+ * if that was lost on the way.
+ */
 const AWAY_MS = { wanted: 11_000, idle: 28_000 };
-/** After this much silence from the host the room is lost. */
+const TURNED_MS = 6000;
+/**
+ * After this much silence from the host something is wrong. Most often they are only answering a message, or sending the
+ * invitation to somebody else: so the page stays up for this long before it gives way to one that says the room is lost.
+ */
 export const LOST_MS = 12_000;
+export const HOLD_MS = 45_000;
 /** A lost room is still listened for, for this long. The host may only have answered the door. */
 const HOPE_MS = 180_000;
 /** And for this long after somebody has said that it is closed, in case it was not the host who said so. */
 const CLOSED_MS = 8000;
-/** A guest sends the same thing again after this long, this many times. */
+/** A guest sends the same thing again after this long, this many times. What can still count then goes on at the slower beat. */
 const AGAIN_MS = 1200;
 const TRIES = 7;
-/** How long it may take to get onto the channel, and then to hear from the host. */
+/**
+ * How long it may take until the server answers at all, then to get onto the channel (a server that nobody has used for a
+ * while has to wake up first: that is no reason to ask people whether their internet is on), and then to hear from the host,
+ * whose phone is often still in the chat that the letters were sent from.
+ */
 const CONNECT_MS = 9000;
-export const FIND_MS = 6000;
-/** Before opening a code: how long to listen for somebody who is using it already. */
-const LISTEN_MS = 1000;
+const ONTO_MS = 20_000;
+export const FIND_MS = 20_000;
+/** How long a host who has been heard may take to let somebody in. */
+const ENTER_MS = 9000;
 const CODES_TO_TRY = 6;
 /** Somebody else who claims to be the host within this long of a guest coming in means neither can be trusted. */
 const DOUBT_MS = 4500;
@@ -107,6 +126,8 @@ const TICK_MS = 500;
 const LOOK_MS = 2000;
 /** How many messages a chain is good for: a long evening of rooms from a host, and of taps from a guest. */
 const HOST_KEYS = 6000;
+/** So many of them are made at once, with a breath in between. */
+const KEYS_AT_ONCE = 600;
 export const GUEST_KEYS = 800;
 /**
  * A pal that is poked hops at once on its own phone, as often as anybody likes. The others are told of so many at once
@@ -117,20 +138,36 @@ const HOPS_A_SECOND = 0.7;
 const KEYS_TO_PLAY = 300;
 /** So many messages from a guest may have got lost (or found the room full) before one that gets through. */
 const UNHEARD = 150;
+const HOUR_MS = 3_600_000;
 
-/** Lets through `burst` at once and `each` a second after that. */
-function gate(clock: Clock, burst: number, each: number): () => boolean {
+/** Lets through `burst` at once and `each` a second after that. Something may count for more than one. */
+function gate(clock: Clock, burst: number, each: number): (cost?: number) => boolean {
   let left = burst;
   let at = clock.now();
-  return () => {
+  return (cost = 1) => {
     const now = clock.now();
     left = Math.min(burst, left + ((now - at) / 1000) * each);
     at = now;
-    if (left < 1) return false;
-    left -= 1;
+    if (left < cost) return false;
+    left -= cost;
     return true;
   };
 }
+/**
+ * Whether to look at a key at all. That is work, one step for each key it claims to be further along, and nobody may make
+ * this phone do a lot of it: so many near ones a second, and for the far ones so many steps.
+ */
+export function keyGate(clock: Clock, burst: number, each: number): (later: Seal, earlier: Seal, most: number) => boolean {
+  const near = gate(clock, burst, each);
+  const far = gate(clock, HOST_KEYS, 1500);
+  return (later, earlier, most) => {
+    const steps = later.n - earlier.n;
+    // (one that is too far along to be true costs nothing, and takes nothing from the real one)
+    if (!(steps > 0 && steps <= most)) return false;
+    return steps <= NEAR ? near() : far(steps);
+  };
+}
+const NEAR = 60;
 const isIn = (room: Room, id: string): boolean => room.players.some(p => p.id === id);
 /** Part of a message, whatever it turns out to be. */
 const part = (payload: unknown, name: string): unknown => (payload && typeof payload === 'object' ? (payload as Record<string, unknown>)[name] : undefined);
@@ -149,67 +186,78 @@ export function hostLive({
   onStatus,
 }: Tell & { game: PartyGame; pal: string; seed: number; deal: Deal; openWire: OpenWire; clock?: Clock; random?: () => number }): Live {
   const timer = timers(clock);
-  /** Checking a key is work, and nobody may make this phone do a lot of it. */
-  const work = gate(clock, 100, 50);
+  const work = keyGate(clock, 100, 50);
   const hops = gate(clock, HOPS_AT_ONCE, HOPS_A_SECOND);
   const answers = gate(clock, 4, 2);
   const newcomers = gate(clock, 12, 2);
   /** For each guest: the last key they used, when they were last heard, and how much they may still do. */
   const guests = new Map<string, { last: Seal; heard: number; may: () => boolean }>();
-  let sealer: Sealer;
+  let sealer: Sealer | null = null;
   let me = '';
+  /** The code that is ours, once we are on its channel. */
+  let ours: string | null = null;
   let wire: Wire | null = null;
   let table: Table | null = null;
   let up = false;
   let sentAt = 0;
   let lookAt = 0;
   let codes = 0;
+  const pageOf = ({ round, stage }: Room) => `${round}.${stage.at}`;
+  /** The page that is up, since when, and the last one that was sent. */
+  let page = '';
+  let turnedAt = 0;
+  let sentPage = '';
   let ended = false;
 
   function end(status: PartyStatus | null) {
     if (ended) return;
     ended = true;
     timer.end();
-    const seal = table ? sealer.next() : null;
+    const seal = table ? sealer!.next() : null;
     table?.close();
     if (seal) wire?.send('bye', { ...seal });
     wire?.close();
     if (status) onStatus(status);
   }
 
-  /** Tries a code. Nobody may be using it already. */
+  /** Tries a code. The server gives it to nobody else from then on, or says that somebody has it already. */
   function tryCode() {
     wire?.close();
     wire = null;
     up = false;
     if (++codes > CODES_TO_TRY) return end('shut');
     const code = newCode(random);
-    let taken = false;
     timer.wait('connect', CONNECT_MS, () => end('lost'));
     wire = openWire(code, {
+      found: () => {
+        if (!table) timer.wait('connect', ONTO_MS, () => end('lost'));
+      },
       up: () => {
         up = true;
         if (table) return backUp();
-        timer.stop('connect');
-        wire?.send('who', {});
-        timer.set('listen', LISTEN_MS, () => (taken ? tryCode() : begin(code)));
+        ours = code;
+        begin();
       },
       down: () => {
         up = false;
-        if (table && !timer.has('down') && !timer.has('hope')) timer.set('down', LOST_MS, goneDown);
+        if (!table) ours = null;
+        else if (!timer.has('down') && !timer.has('hope')) timer.set('down', LOST_MS, goneDown);
       },
       none: tryCode,
       shut: () => end('shut'),
       heard: (event, payload) => {
         if (table) hear(event, payload);
-        else if (event === 'room') taken = true;
       },
     });
   }
 
-  function begin(code: string) {
-    table = openTable({ room: newRoom({ code, game, host: me, pal, seed }), deal, clock, onChange: changed, onIdle: () => end('out') });
-    onRoom(forScreen(table.room(), me), me);
+  /** As soon as there is a channel, and the keys to speak on it with. */
+  function begin() {
+    if (table || !ours || !sealer) return;
+    timer.stop('connect');
+    me = sealer.id;
+    table = openTable({ room: newRoom({ code: ours, game, host: me, pal, seed }), deal, clock, onChange: changed, onIdle: () => end('out') });
+    show();
     onStatus('in');
     send();
     lookAt = clock.now();
@@ -217,14 +265,18 @@ export function hostLive({
   }
 
   function send() {
-    const seal = sealer.next();
+    const seal = sealer!.next();
     // (after a few hours the keys run out, and it is bedtime)
     if (!seal || !table) return end('out');
     sentAt = clock.now();
     timer.stop('gather');
-    wire?.send('room', { ...seal, room: table.room() });
-    timer.set('beat', BEAT_MS, send);
+    const room = table.room();
+    wire?.send('room', { ...seal, room, up: Math.round(table.up()) });
+    const isNew = pageOf(room) !== sentPage;
+    sentPage = pageOf(room);
+    timer.set('beat', isNew ? SURE_MS : BEAT_MS, send);
   }
+  const show = () => table && onRoom(forScreen(table.room(), me), me, table.up());
   /** Sends the room very soon, together with whatever else is about to happen to it. */
   function soon() {
     if (timer.has('gather')) return;
@@ -233,7 +285,9 @@ export function hostLive({
     else timer.set('gather', wait, send);
   }
   function changed(room: Room) {
-    onRoom(forScreen(room, me), me);
+    if (pageOf(room) !== page) turnedAt = clock.now();
+    page = pageOf(room);
+    show();
     soon();
   }
 
@@ -245,7 +299,7 @@ export function hostLive({
     lookAt = now;
     for (const { id, here } of table!.room().players) {
       const g = guests.get(id);
-      if (g && here && now - g.heard > AWAY_MS[wanted(table!.room(), id) ? 'wanted' : 'idle']) table!.act({ do: 'here', id, here: false }, me);
+      if (g && here && now - g.heard > AWAY_MS[now - turnedAt > TURNED_MS && wanted(table!.room(), id) ? 'wanted' : 'idle']) table!.act({ do: 'here', id, here: false }, me);
     }
     timer.set('look', LOOK_MS, look);
   }
@@ -262,7 +316,7 @@ export function hostLive({
     if (timer.has('hope')) {
       timer.stop('hope');
       table?.resume();
-      onRoom(forScreen(table!.room(), me), me);
+      show();
       onStatus('in');
     }
     send();
@@ -290,7 +344,8 @@ export function hostLive({
       if (answers()) soon();
       return;
     }
-    if (!work() || !follows(seal, known?.last ?? { n: 0, key: act.id }, UNHEARD)) return;
+    const last = known?.last ?? { n: 0, key: act.id };
+    if (!work(seal, last, UNHEARD) || !follows(seal, last, UNHEARD)) return;
     const before = table!.room();
     if (known) {
       known.last = seal;
@@ -313,11 +368,16 @@ export function hostLive({
     table?.act({ do: 'here', id, here: true }, me);
   }
 
-  // (a moment later, so that the page can say that it is looking first: making the keys takes a blink)
+  // (a moment later, so that the page can say that it is looking first. The keys are made while the server is being asked)
+  const makeKeys = startSealer(HOST_KEYS);
+  const more = () => {
+    sealer = makeKeys(KEYS_AT_ONCE);
+    if (sealer) begin();
+    else timer.set('keys', 0, more);
+  };
   timer.set('keys', 30, () => {
-    sealer = makeSealer(HOST_KEYS);
-    me = sealer.id;
     tryCode();
+    timer.set('keys', 0, more);
   });
 
   return {
@@ -372,15 +432,17 @@ export function guestLive({
   clock?: Clock;
 }): Live {
   const timer = timers(clock);
-  /** Checking a key is work, and nobody may make this phone do a lot of it. The first one from a host is the most. */
-  const work = gate(clock, 60, 30);
+  const work = keyGate(clock, 60, 30);
   const hops = gate(clock, HOPS_AT_ONCE, HOPS_A_SECOND);
+  /** The first key from a host is the most work of all. */
   const meet = gate(clock, 5, 1);
   const me = sealer.id;
   let host: { id: string; last: Seal; since: number; at: number } | null = null;
   /** The newest room there has been, without anything of mine that it does not know of yet, and the message it was in. */
   let room: Room | null = null;
   let roomText = '';
+  /** When the page that is up came up on the host's phone. */
+  let began = 0;
   let status: PartyStatus = 'finding';
   /** What this person did last, until the room shows it (or it no longer matters). */
   let pending: { act: Act; seal: Seal; tries: number } | null = null;
@@ -402,21 +464,30 @@ export function guestLive({
     onStatus(next);
   }
   function lose(hope: number, as: 'lost' | 'closed' = 'lost') {
+    gone = undefined;
     become(as);
     timer.set('hope', hope, () => end(null));
   }
   /**
-   * The same on the last page. Everything that is on it is here already, so it stays up. A host who has only gone quiet is listened
-   * for as long as their room can live without them: between two games people put their phones down for a while.
+   * There is nothing to hear from the host, and the page stays up. In a game that is only for a while. On the last page
+   * everything there is to see is here already, so the host is listened for as long as their room can live without them:
+   * between two games people put their phones down.
    */
-  let quiet = false;
-  function stay(gone: 'home' | 'quiet') {
-    quiet = true;
-    onRoom({ ...room!, gone }, me);
-    if (gone === 'home') timer.set('hope', CLOSED_MS, () => end(null));
-    else timer.set('hope', IDLE_MINUTES * 60_000, () => end('lost'));
+  let gone: Room['gone'];
+  function stay(how: 'home' | 'quiet') {
+    gone = how;
+    show();
+    if (how === 'home') timer.set('hope', CLOSED_MS, () => end(null));
+    else if (atTheEnd()) timer.set('hope', IDLE_MINUTES * 60_000, () => end('lost'));
+    else timer.wait('hope', HOLD_MS, () => lose(HOPE_MS));
   }
   const atTheEnd = () => status === 'in' && room?.stage.at === 'end';
+  /** The room as this person sees it. */
+  function show() {
+    if (!room) return;
+    const mine = withMine(room, pending?.act ?? null, me);
+    onRoom(gone ? { ...mine, gone } : mine, me, clock.now() - began);
+  }
 
   function say(act: Act) {
     const seal = sealer.next();
@@ -426,21 +497,20 @@ export function guestLive({
   }
   function again() {
     if (!pending) return;
-    if (pending.tries >= TRIES) {
-      // It never got there. It is taken back, so that they can try again if there is still time.
+    // (a tap shows from the moment it is made and cannot be made twice, so it is sent for as long as it can still count)
+    if (pending.tries >= TRIES && !(room && withMine(room, pending.act, me) !== room)) {
       pending = null;
-      if (room && status === 'in') onRoom(room, me);
       return;
     }
     pending.tries++;
     saidAt = clock.now();
     wire.send('act', { ...pending.seal, act: pending.act });
-    timer.set('again', AGAIN_MS, again);
+    timer.set('again', pending.tries < TRIES ? AGAIN_MS : BEAT_MS, again);
   }
   /** A hop is said once and then forgotten. If nobody heard it, it was only a hop. */
   function hop() {
     const at = room?.stage.at;
-    if (status !== 'in' || quiet || (at !== 'lobby' && at !== 'end') || pending || sealer.left() < KEYS_TO_PLAY || !hops()) return;
+    if (status !== 'in' || gone || (at !== 'lobby' && at !== 'end') || pending || sealer.left() < KEYS_TO_PLAY || !hops()) return;
     saidAt = clock.now();
     wire.send('act', { ...sealer.next()!, act: { do: 'hop', id: me } });
   }
@@ -457,7 +527,7 @@ export function guestLive({
     if (!seal) return;
     const now = clock.now();
     if (event === 'bye') {
-      if (!host || status === 'lost' || status === 'closed' || !work() || !follows(seal, host.last, reach(now))) return;
+      if (!host || status === 'lost' || status === 'closed' || !work(seal, host.last, reach(now)) || !follows(seal, host.last, reach(now))) return;
       host = { ...host, last: seal, at: now };
       if (atTheEnd()) stay('home');
       else lose(CLOSED_MS, 'closed');
@@ -472,27 +542,28 @@ export function guestLive({
       if (now - host.since < DOUBT_MS && (!meet() || follows(seal, start, HOST_KEYS))) end('lost');
       return;
     }
-    if (host ? !work() || !follows(seal, host.last, reach(now)) : !meet() || !follows(seal, start, HOST_KEYS)) return;
+    if (host ? !work(seal, host.last, reach(now)) || !follows(seal, host.last, reach(now)) : !meet() || !follows(seal, start, HOST_KEYS)) return;
     host = { id: from, last: seal, since: host?.since ?? now, at: now };
     heardAt = now;
     timer.stop('find');
     // There is a host: it should not take long to be let in. When it does, their phone has been put down since (they are in
     // the chat, sending the invitation to somebody else), and it is worth asking again.
-    if (status === 'finding' && !timer.has('enter')) timer.wait('enter', CONNECT_MS, () => end('nobody'));
+    if (status === 'finding' && !timer.has('enter')) timer.wait('enter', ENTER_MS, () => end('nobody'));
     // Most of them only say that nothing has changed. One that makes no sense to this phone is passed over: what is up
     // stays up until the next.
     const text = JSON.stringify(sent);
     const next = text === roomText ? room : readRoom(sent, code, me, ours);
-    if (next) take(next, text);
+    if (next) take(next, text, part(payload, 'up'));
   }
   /** The most keys that the host can have used since the last one that was heard. */
   const reach = (now: number): number => Math.min(HOST_KEYS, 60 + Math.ceil((now - (host?.at ?? now)) / 1000) * 10);
 
   /** A room from the host, newer than any before it. */
-  function take(next: Room, text: string) {
+  function take(next: Room, text: string, up: unknown) {
     // (the host was thought to be gone, and is not)
-    const news = text !== roomText || quiet;
-    quiet = false;
+    const news = text !== roomText || !!gone;
+    gone = undefined;
+    began = clock.now() - (typeof up === 'number' && up > 0 && up < HOUR_MS ? up : 0);
     room = next;
     roomText = text;
     timer.stop('hope');
@@ -508,7 +579,7 @@ export function guestLive({
       return become('finding');
     }
     timer.stop('enter');
-    if (news || status !== 'in') onRoom(withMine(next, pending?.act ?? null, me), me);
+    if (news || status !== 'in') show();
     become('in');
   }
 
@@ -526,16 +597,16 @@ export function guestLive({
       saidAt = now;
       wire.send('here', { id: me });
     }
-    if (status === 'in' && !quiet && now - heardAt > LOST_MS) {
-      if (atTheEnd()) stay('quiet');
-      else lose(HOPE_MS);
-    }
+    if (status === 'in' && !gone && now - heardAt > LOST_MS) stay('quiet');
     timer.set('tick', TICK_MS, tick);
   }
 
   timer.wait('find', CONNECT_MS, () => end('lost'));
   timer.set('tick', TICK_MS, tick);
   const wire = openWire(code, {
+    found: () => {
+      if (!host) timer.wait('find', ONTO_MS, () => end('lost'));
+    },
     up: () => {
       // on the channel: now it is for the host to answer
       if (!host) timer.wait('find', FIND_MS, () => end('nobody'));
@@ -557,7 +628,7 @@ export function guestLive({
       // the first tap counts, and one that can do nothing is not worth sending
       if (pending || withMine(room, mine, me) === room) return;
       say(mine);
-      if (pending) onRoom(withMine(room, mine, me), me);
+      if (pending) show();
     },
     sleep: () => {},
     wake: () => {

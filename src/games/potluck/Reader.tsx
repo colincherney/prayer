@@ -3,13 +3,13 @@
 // and so is the button.
 
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import React from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/components/saint/theme';
 
 import type { Party } from '../party/types';
+import { More } from '../party/ui/More';
 import { useRoomSize } from '../party/ui/RoomFrame';
 import { Button, GF } from '../ui';
 import { fill, longest } from './fill';
@@ -32,32 +32,19 @@ export function Round({
 }: {
   top?: React.ReactNode;
   foot: React.ReactNode;
-  /** How far down the page something is that should be in view now. The page is scrolled to it if it has to be. */
+  /** How far down the page something is that should be in view now. The page goes there if it has to, and back up afterwards. */
   showing?: number;
   children: React.ReactNode;
 }) {
   const { theme } = useTheme();
   const { small } = useRoomSize();
-  const reduce = useReducedMotion();
-  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const [tall, setTall] = useState(0);
-  const y = showing === undefined || !tall ? 0 : Math.max(0, showing - tall);
-  useEffect(() => {
-    if (y > 0) scroll.current?.scrollTo({ y, animated: !reduce });
-  }, [y, reduce]);
   return (
     <View style={styles.page}>
       {top ? <View style={[styles.top, small && { paddingTop: 5 }]}>{top}</View> : null}
       <View style={styles.middle}>
-        <ScrollView
-          ref={scroll}
-          onLayout={e => setTall(e.nativeEvent.layout.height)}
-          style={styles.scroll}
-          contentContainerStyle={[styles.inside, small && styles.insideTight]}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled">
+        <More showing={showing} head air={small ? MELT_TIGHT : MELT} inside={[styles.inside, small && styles.insideTight]}>
           {children}
-        </ScrollView>
+        </More>
         <LinearGradient pointerEvents="none" colors={[`${theme.bg}00`, theme.bg]} style={[styles.melt, small && { height: MELT_TIGHT }]} />
       </View>
       <View style={styles.foot}>{foot}</View>
@@ -72,8 +59,10 @@ export function Reader({
   roomFor,
   width,
   seconds,
+  up,
   waits,
   live,
+  close,
 }: {
   line: string;
   card: string | null;
@@ -81,17 +70,20 @@ export function Reader({
   roomFor: readonly string[];
   width: number;
   seconds?: number;
+  up?: number;
   waits?: boolean;
   /** The card in it is the one that was tapped, and not one that is being read out to everybody. */
   live?: boolean;
+  /** There is so much on the table that the line gives some of its room away. */
+  close?: boolean;
 }) {
   const { small } = useRoomSize();
   // (somebody who has set bigger letters gets them, but a long line gives a little back, or there is no room for the cards)
   const grown = useGrown();
   const most = longest(line, roomFor);
-  const size = sizeFor(most === null ? line.length : fill(line, most).length, (width - 40) / grown, small ? { most: 19, least: 16 / Math.sqrt(grown) } : undefined);
+  const size = sizeFor(most === null ? line.length : fill(line, most).length, (width - 40) / grown, small || close ? { most: small && close ? 17.5 : 19, least: 16 / Math.sqrt(grown) } : undefined);
   return (
-    <Paper big seconds={seconds} waits={waits}>
+    <Paper big seconds={seconds} up={up} waits={waits}>
       <Sentence line={line} card={card} size={size} roomFor={roomFor} live={live} />
     </Paper>
   );
@@ -123,7 +115,6 @@ const styles = StyleSheet.create({
   // (drawn over what scrolls, for its shadow)
   top: { paddingTop: 10, zIndex: 1 },
   middle: { flexGrow: 1, flexShrink: 1, flexBasis: 0, marginHorizontal: -SIDE },
-  scroll: { flex: 1 },
   // (the padding at the foot is where it melts: what fits on the page is not touched by it)
   inside: { flexGrow: 1, paddingHorizontal: SIDE, paddingTop: 14, paddingBottom: MELT, gap: 16 },
   insideTight: { paddingTop: 8, paddingBottom: MELT_TIGHT - 2, gap: 12 },

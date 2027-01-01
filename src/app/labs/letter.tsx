@@ -42,6 +42,7 @@ import { EnvelopeBack, EnvelopeFlap, EnvelopeFront, WaxSeal } from '@/experiment
 import { type Box, FOLD, stageFor } from '@/experiments/letter/fold';
 import { BackButton, LF, useLabFonts } from '@/experiments/ui';
 import { useAuth } from '@/lib/auth';
+import { circleName } from '@/lib/circleName';
 import { router } from '@/lib/nav';
 import { usePetChoice } from '@/lib/pet';
 import { useSay, useSayStep } from '@/lib/say';
@@ -96,7 +97,8 @@ export default function LetterShare() {
   const { width: W, height: H } = useWindowDimensions();
   const reduced = useReducedMotion();
   const { name: petName } = usePetChoice();
-  const { groupId, groupName } = useLocalSearchParams<{ groupId?: string; groupName?: string }>();
+  const { groupId } = useLocalSearchParams<{ groupId?: string }>();
+  const groupName = circleName(groupId, session?.user.id);
 
   const [text, setText] = useState('');
   const [topic, setTopic] = useState<(typeof TOPICS)[number]>('family');

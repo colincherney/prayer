@@ -1,10 +1,11 @@
 // The middle of a question: what is asked, and then what the answer was. Each game keeps the thing it is known by when
 // you play it alone: the paper card that turns over, the somebody under a cloth with five candles, and the little puppet
-// theatre. It takes up all the room that is left between the clock line and the answers, and it scrolls if it has to.
+// theatre. It takes up all the room that is left between the clock line and the answers, and where that is
+// not enough it scrolls, and says so.
 
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown, FadeInUp, LinearTransition, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, ZoomIn } from 'react-native-reanimated';
 
 import { DURATION, EASE_IN_OUT, EASE_OUT, enterFade } from '@/components/saint/motion';
 import { useTheme } from '@/components/saint/theme';
@@ -16,16 +17,16 @@ import { SHUT_MS, Stage as Theatre } from '../../emoji/Stage';
 import { inkFor, Paper, Stamp } from '../../happened/paper';
 import { evenWidth, fitSize } from '../../happened/words';
 import { GF, type GameColors } from '../../ui';
-import { Stage as Cloth } from '../../whoami/Stage';
 import type { Ask } from '../types';
+import { More } from './More';
 import { useRoomSize } from './RoomFrame';
+import { UnderTheCloth } from './UnderTheCloth';
 import { toYou } from './words';
 
-/** How much of the page goes to everything but the middle, when there are four answers, and another row of them. */
-const AROUND = 424;
-const ROW = 70;
-/** Room for what the theatre is followed by: the longest sentence there is, and where to read about it. */
-const UNDER = 96;
+/** Room for what the theatre is followed by: the longest sentence there is, where to read about it, and the air round it. */
+const UNDER = 108;
+/** The air over and under what is in the middle, and the shelf the theatre stands on. */
+const AIR = 22;
 
 export type Shown = {
   ask: Ask;
@@ -38,25 +39,30 @@ export type Shown = {
   /** How I did in each round so far, for the lamps of the theatre. */
   marks: readonly (Mark | null)[];
   color: GameColors;
+  /** How high the middle is, as far as can be told before it is drawn. */
+  middle: number;
+  /** Who had it right, where the page has no line of its own for that. */
+  news?: string;
 };
 
 export function Question(q: Shown) {
   if (q.ask.show === 'words') return <Card {...q} />;
+  if (q.ask.show === 'clues') return <UnderTheCloth ask={q.ask} round={q.round} out={q.out} color={q.color} middle={q.middle} news={q.news} />;
   return (
-    <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={[styles.middle, q.ask.show === 'emoji' && { justifyContent: 'center' }]}>
-      {q.ask.show === 'clues' ? <UnderTheCloth {...q} /> : <Pictures {...q} />}
-    </ScrollView>
+    <More inside={[styles.middle, { justifyContent: 'center' }]}>
+      <Pictures {...q} />
+    </More>
   );
 }
 
 /** The sentence with the answer, and where to read about it. */
 function Why({ ask, late = 0 }: { ask: Ask; late?: number }) {
   const { theme } = useTheme();
-  const { width, small } = useRoomSize();
+  const { width, small, big } = useRoomSize();
   return (
     <Animated.View entering={FadeInDown.duration(DURATION.enter).delay(late).easing(EASE_OUT)} style={{ alignItems: 'center' }}>
-      {ask.why ? <Text maxFontSizeMultiplier={1.4} style={[styles.why, small && styles.whySmall, { color: theme.ink, maxWidth: evenWidth(ask.why, small ? 14 : 16.5, width) }]}>{ask.why}</Text> : null}
-      {ask.ref ? <Text maxFontSizeMultiplier={1.4} style={[styles.ref, small && styles.refSmall, { color: theme.inkSoft }]}>{ask.ref}</Text> : null}
+      {ask.why ? <Text maxFontSizeMultiplier={1.3} style={[styles.why, small && styles.whySmall, { color: theme.ink, maxWidth: evenWidth(ask.why, (small ? 14 : 16.5) * Math.min(big, 1.3), width) }]}>{ask.why}</Text> : null}
+      {ask.ref ? <Text maxFontSizeMultiplier={1.3} style={[styles.ref, small && styles.refSmall, { color: theme.inkSoft }]}>{ask.ref}</Text> : null}
     </Animated.View>
   );
 }
@@ -66,7 +72,7 @@ function Why({ ask, late = 0 }: { ask: Ask; late?: number }) {
 /** A paper card with the line on its front. It turns over, and on its back is what really happened. */
 function Card({ ask, round, rounds, out, mine }: Shown) {
   const { theme } = useTheme();
-  const { width, clear, small } = useRoomSize();
+  const { width, clear, small, big } = useRoomSize();
   const reduce = useReducedMotion();
   const ink = inkFor(theme);
   const turn = useSharedValue(out ? 1 : 0);
@@ -96,7 +102,7 @@ function Card({ ask, round, rounds, out, mine }: Shown) {
               <View style={{ transform: [{ rotate: '-3deg' }] }}>
                 <Stamp yes={ask.answer === 0} size={small ? 15 : 19} ink={ink} />
               </View>
-              <Text maxFontSizeMultiplier={1.25} style={[styles.why, small && styles.whySmall, { color: ink.words, maxWidth: evenWidth(ask.why ?? '', small ? 14 : 16.5, width - 56) }]}>{ask.why}</Text>
+              <Text maxFontSizeMultiplier={1.25} style={[styles.why, small && styles.whySmall, { color: ink.words, maxWidth: evenWidth(ask.why ?? '', (small ? 14 : 16.5) * Math.min(big, 1.25), width - 56) }]}>{ask.why}</Text>
               <Text maxFontSizeMultiplier={1.25} style={[styles.ref, { color: ink.soft, marginTop: small ? -3 : -6 }]}>{ask.ref}</Text>
             </ScrollView>
           ) : null}
@@ -106,75 +112,26 @@ function Card({ ask, round, rounds, out, mine }: Shown) {
   );
 }
 
-/* ------------------------------ Who Am I? ------------------------------ */
-
-const still = () => {};
-
-/** Somebody under a cloth, and the clues, the newest on top. With the answer the cloth flies off. */
-function UnderTheCloth({ ask, round, out, mine, color }: Shown) {
-  const { theme } = useTheme();
-  const { clear, small } = useRoomSize();
-  const lines = ask.lines ?? [];
-  const name = out && ask.answer !== undefined ? ask.options[ask.answer] : '';
-  const tall = small ? 56 : Math.min(128, Math.max(76, clear - 640 - (ask.options.length > 4 ? ROW : 0)));
-  return (
-    <>
-      {/* The stage is the one you play on alone. Here a whole room is looking, so there is nothing on it to tap, and it says what there is to see in its own words. */}
-      <View accessible accessibilityRole="image" accessibilityLabel={out ? name : `Somebody under a cloth. ${lines.length} of 5 candles lit.`} style={{ alignItems: 'center', marginTop: small ? 0 : 8, marginBottom: small ? 5 : 12 }}>
-        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ width: '100%', maxWidth: 360 }}>
-          <Cloth key={round} name={name} tall={tall} out={lines.length} misses={0} lifted={out} won={out && mine === ask.answer} nudges={0} onPoke={still} />
-        </View>
-      </View>
-      {out ? (
-        <Animated.View entering={FadeInDown.duration(DURATION.enter).delay(620).easing(EASE_OUT)} style={{ marginTop: small ? 0 : 4 }}>
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[styles.name, small && styles.nameSmall, { color: theme.ink }]}>{name}</Text>
-          <Why ask={ask} />
-        </Animated.View>
-      ) : (
-        <View style={{ gap: small ? 6 : 8 }}>
-          {lines
-            .map((text, i) => ({ text, n: i + 1 }))
-            .reverse()
-            .map(({ text, n }) => {
-              const newest = n === lines.length;
-              return (
-                <Animated.View
-                  key={n}
-                  entering={FadeInUp.duration(DURATION.enter).easing(EASE_OUT)}
-                  layout={LinearTransition.duration(DURATION.enter).easing(EASE_OUT)}
-                  accessible
-                  accessibilityLabel={`Clue ${n}. ${text}`}
-                  style={[styles.clue, small && styles.clueSmall, { backgroundColor: theme.surface, borderColor: newest ? color.main : theme.line }]}>
-                  <Text maxFontSizeMultiplier={1.3} style={[styles.clueN, { color: newest ? color.ink : theme.inkSoft }]}>{n}</Text>
-                  <Text maxFontSizeMultiplier={1.3} style={[styles.clueText, small && styles.clueTextSmall, { color: newest ? theme.ink : theme.inkSoft }]}>{text}</Text>
-                </Animated.View>
-              );
-            })}
-        </View>
-      )}
-    </>
-  );
-}
-
 /* ------------------------------ Emoji Stories ------------------------------ */
 
 /** The pictures, in the puppet theatre where there is room for one, and on the page itself on a short phone. */
-function Pictures({ ask, round, out, marks }: Shown) {
+function Pictures({ ask, round, out, marks, middle }: Shown) {
   const { theme } = useTheme();
-  const { width, clear, small } = useRoomSize();
-  const around = AROUND + (ask.options.length > 4 ? ROW : 0);
-  const theatre = clear >= around + UNDER + 120;
+  const { width, small, big } = useRoomSize();
+  const under = Math.round(UNDER * Math.min(big, 1.3));
+  const room = middle - AIR - under;
+  const theatre = room >= 120;
   const list = split(ask.text);
   const told = `${list.length} little pictures: ${list.join(' ')}`;
   return (
     <>
       {theatre ? (
-        <Curtain round={round} text={ask.text} label={told} lit={out} marks={marks} w={width} h={Math.min(236, clear - around - UNDER)} />
+        <Curtain round={round} text={ask.text} label={told} lit={out} marks={marks} w={width} h={Math.min(236, room)} />
       ) : (
         <Loose key={round} list={list} label={told} w={width - 8} h={small ? 62 : 84} />
       )}
       {/* both sentences take the same place, so that the pictures keep theirs */}
-      <View style={{ minHeight: theatre ? UNDER - 12 : undefined, justifyContent: 'center', marginTop: theatre ? 6 : 4 }}>
+      <View style={{ minHeight: theatre ? under - 12 : undefined, justifyContent: 'center', marginTop: theatre ? 6 : 4 }}>
         {out ? <Why ask={ask} late={160} /> : <Text maxFontSizeMultiplier={1.3} style={[styles.hint, { color: theme.inkSoft }]}>Which story is this?</Text>}
       </View>
     </>
@@ -222,12 +179,5 @@ const styles = StyleSheet.create({
   whySmall: { fontSize: 14, lineHeight: 19 },
   ref: { fontFamily: GF.semi, fontSize: 14.5, lineHeight: 20, textAlign: 'center', marginTop: 4 },
   refSmall: { fontSize: 13.5, lineHeight: 18, marginTop: 1 },
-  name: { fontFamily: GF.bold, fontSize: 29, lineHeight: 38, textAlign: 'center', marginBottom: 4 },
-  nameSmall: { fontSize: 21, lineHeight: 26, marginBottom: 0 },
   hint: { fontFamily: GF.medium, fontSize: 16, lineHeight: 22, textAlign: 'center' },
-  clue: { flexDirection: 'row', gap: 12, borderRadius: 16, borderWidth: 1.5, paddingVertical: 10, paddingHorizontal: 14 },
-  clueSmall: { paddingVertical: 6, paddingHorizontal: 11, gap: 9, borderRadius: 13 },
-  clueN: { fontFamily: GF.bold, fontSize: 15, lineHeight: 23, minWidth: 9 },
-  clueText: { flex: 1, fontFamily: GF.semi, fontSize: 16.5, lineHeight: 23 },
-  clueTextSmall: { fontSize: 15, lineHeight: 20 },
 });

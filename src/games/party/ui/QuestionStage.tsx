@@ -16,22 +16,26 @@ import { gameOf } from '../../list';
 import { Button, GF, RIGHT, useGameColors, WRONG } from '../../ui';
 import type { Ask, Party, Room, Stage } from '../types';
 import { Bench } from './Bench';
+import { ANSWER_GROWS, answerText, ASIDE, type Page, pageFor } from './place';
 import { Question } from './Question';
 import { RoomPage, useRoomSize } from './RoomFrame';
 import { callOut } from './Seat';
 import { TimeLine } from './TimeLine';
-import { answerWidth, forFun, gotIt, meFirst, TOO_LATE } from './words';
+import { answerWidth, forFun, gotIt, meFirst, TOO_LATE, WAITS_FOR_HOST } from './words';
 
 type Asked = Extract<Stage, { at: 'ask' | 'shown' }>;
 
 export function QuestionStage({ party, room, stage, onLeave }: { party: Party; room: Room; stage: Asked; onLeave: () => void }) {
   const { theme } = useTheme();
   const c = useGameColors(room.game);
-  const { me, isHost, act } = party;
+  const { me, isHost, act, up } = party;
   const { ask, picks } = stage;
   const { round } = room;
   const out = stage.at === 'shown';
   const last = round >= room.rounds;
+  const { clear, width, big } = useRoomSize();
+  // who gets how much of the page: the clues of Who Am I? need the most, and there the rest makes room for them
+  const page = pageFor({ clear, width, big, answers: ask.options.length, labels: ask.options, clues: ask.show === 'clues' });
 
   // What I tapped shows at once, before the host's phone has heard of it. Somebody who came in halfway through is not
   // in this round, and can still play along on their own screen.
@@ -46,11 +50,11 @@ export function QuestionStage({ party, room, stage, onLeave }: { party: Party; r
   if (out && mine !== undefined && ask.answer !== undefined && !marks[round - 1]) setMarks(Array.from({ length: room.rounds }, (_, i) => (i === round - 1 ? (mine === ask.answer ? 'right' : 'wrong') : (marks[i] ?? null))));
 
   const answered = (id: string) => id in picks || (id === me && mine !== undefined);
-  const waiting = new Set(room.players.filter(p => p.here && asked.ids.includes(p.id) && !answered(p.id)).map(p => p.id));
+  const waiting = room.players.filter(p => p.here && asked.ids.includes(p.id) && !answered(p.id)).length;
   const count = room.players.filter(p => asked.ids.includes(p.id) && (p.here || answered(p.id))).length;
 
   // The host need not wait for the last few. (The pals are never slow once you have answered.)
-  const canSkip = isHost && !out && room.code !== '' && mine !== undefined && waiting.size > 0;
+  const canSkip = isHost && !out && room.code !== '' && mine !== undefined && waiting > 0;
 
   const right = out && ask.answer !== undefined && mine === ask.answer;
   // In this round are the ones who were here when it began, and an answer is in once the host has it.
@@ -58,7 +62,7 @@ export function QuestionStage({ party, room, stage, onLeave }: { party: Party; r
   const uncounted = out && mine !== undefined && !(me in picks);
   const winners = stage.at === 'shown' ? meFirst(room.players, me).filter(p => stage.gained[p.id] > 0) : [];
   const playing = stage.at === 'shown' ? Object.keys(stage.gained).length : 0;
-  const news = out ? gotIt(winners.map(p => callOut(p, me)), playing) : waiting.size ? `${count - waiting.size} of ${count} have answered.` : 'Everyone is in.';
+  const news = out ? gotIt(winners.map(p => callOut(p, me)), playing) : waiting ? `${count - waiting} of ${count} have answered.` : 'Everyone is in.';
   useSay(out ? `${ask.answer === undefined ? '' : `The answer: ${ask.options[ask.answer]}. `}${ask.why ?? ''} ${news}` : ask.show === 'clues' ? ask.lines?.[ask.lines.length - 1] : ask.show === 'words' ? ask.text : 'Which story is this?');
   useEffect(() => {
     if (!out) softHaptic();
@@ -74,30 +78,32 @@ export function QuestionStage({ party, room, stage, onLeave }: { party: Party; r
     act({ do: 'pick', id: me, round, option });
   };
 
+  const told = late ? forFun(last) : uncounted ? TOO_LATE : out ? (last ? 'The scores are on their way.' : 'The next one is on its way.') : mine === undefined ? (ask.show === 'clues' ? 'Fewer clues, more points.' : 'Tap what you think.') : !waiting ? 'Let\u2019s see.' : page.news ? 'Now we wait for the others.' : news;
   return (
     <RoomPage
-      title={gameOf(room.game)!.name}
+      low={page.low}
+      title={room.gone ? WAITS_FOR_HOST : gameOf(room.game)!.name}
       right={`${round} of ${room.rounds}`}
       onBack={onLeave}
       footer={
-        <View style={styles.foot}>
+        <View style={[styles.foot, page.low && { minHeight: 44 }]}>
           {out && isHost ? (
             <Button label={last ? 'See the scores' : 'Next'} game={room.game} onPress={() => act({ do: 'next' })} />
           ) : (
             <View style={styles.both}>
               <Text maxFontSizeMultiplier={1.3} style={[styles.footText, { color: theme.inkSoft, flex: 1, textAlign: canSkip ? 'left' : 'center' }]}>
-                {late ? forFun(last) : uncounted ? TOO_LATE : out ? (last ? 'The scores are on their way.' : 'The next one is on its way.') : mine === undefined ? (ask.show === 'clues' ? 'Fewer clues, more points.' : 'Tap what you think.') : waiting.size ? 'Now we wait for the others.' : 'Let\u2019s see.'}
+                {told}
               </Text>
               {canSkip ? <Button label="Show it" kind="quiet" onPress={() => act({ do: 'next' })} style={{ paddingHorizontal: 20 }} /> : null}
             </View>
           )}
         </View>
       }>
-      <TimeLine key={round} seconds={stage.at === 'ask' ? stage.seconds : 1} running={!out} color={c.main} />
-      <Question ask={ask} round={round} rounds={room.rounds} out={out} mine={mine} marks={Array.from({ length: room.rounds }, (_, i) => marks[i] ?? null)} color={c} />
-      <Options ask={ask} out={out} mine={mine} onPick={choose} />
-      <Text maxFontSizeMultiplier={1.3} numberOfLines={2} accessibilityLiveRegion="polite" style={[styles.news, { color: out ? theme.ink : theme.inkSoft }]}>{news}</Text>
-      <Bench players={room.players} me={me} waiting={out ? null : waiting} gained={stage.at === 'shown' ? stage.gained : undefined} />
+      <TimeLine key={round} seconds={stage.at === 'ask' ? stage.seconds : 1} up={up} waits={isHost} running={!out} color={c.main} />
+      <Question ask={ask} round={round} rounds={room.rounds} out={out} mine={mine} marks={Array.from({ length: room.rounds }, (_, i) => marks[i] ?? null)} color={c} middle={page.middle} news={page.news ? undefined : news} />
+      <Options ask={ask} out={out} mine={mine} page={page} onPick={choose} />
+      {page.news ? <Text maxFontSizeMultiplier={1.3} numberOfLines={2} accessibilityLiveRegion="polite" style={[styles.news, { color: out ? theme.ink : theme.inkSoft }]}>{news}</Text> : null}
+      <Bench players={room.players} me={me} answered={out ? null : new Set(room.players.map(p => p.id).filter(answered))} gained={stage.at === 'shown' ? stage.gained : undefined} pal={page.pal} />
     </RoomPage>
   );
 }
@@ -108,9 +114,9 @@ export function QuestionStage({ party, room, stage, onLeave }: { party: Party; r
  * Two by two, so that the longest stories fit on the smallest phone and there is room for the question over them. There
  * are four of them, or as few as two and as many as six, by how hard the room has it. An odd one out stands in the middle.
  */
-function Options({ ask, out, mine, onPick }: { ask: Ask; out: boolean; mine: number | undefined; onPick: (i: number) => void }) {
-  const { width, small } = useRoomSize();
-  const gap = small ? 7 : 10;
+function Options({ ask, out, mine, page, onPick }: { ask: Ask; out: boolean; mine: number | undefined; page: Page; onPick: (i: number) => void }) {
+  const { width } = useRoomSize();
+  const { gap } = page;
   const half = (width - gap) / 2;
   const rows = Array.from({ length: Math.ceil(ask.options.length / 2) }, (_, r) => ask.options.slice(r * 2, r * 2 + 2));
   return (
@@ -120,7 +126,7 @@ function Options({ ask, out, mine, onPick }: { ask: Ask; out: boolean; mine: num
           {row.map((label, k) => {
             const i = r * 2 + k;
             const state = out ? (i === ask.answer ? 'right' : i === mine ? 'wrong' : 'dim') : mine === undefined ? 'open' : i === mine ? 'picked' : 'dim';
-            return <Option key={i} label={label} state={state} wide={half} onPress={() => onPick(i)} />;
+            return <Option key={i} label={label} state={state} wide={half} high={page.option} onPress={() => onPick(i)} />;
           })}
         </View>
       ))}
@@ -132,9 +138,9 @@ function Options({ ask, out, mine, onPick }: { ask: Ask; out: boolean; mine: num
  * The games' answer button (`Choice` in src/games/ui.tsx), in the party's sizes. Here the right answer and your own
  * stay as bright as they were when they can no longer be tapped, for a whole room is reading them.
  */
-function Option({ label, state, wide, onPress }: { label: string; state: 'open' | 'picked' | 'right' | 'wrong' | 'dim'; wide: number; onPress: () => void }) {
+function Option({ label, state, wide, high, onPress }: { label: string; state: 'open' | 'picked' | 'right' | 'wrong' | 'dim'; wide: number; high: number; onPress: () => void }) {
   const { theme } = useTheme();
-  const { small } = useRoomSize();
+  const { big } = useRoomSize();
   const reduce = useReducedMotion();
   const x = useSharedValue(0);
   useEffect(() => {
@@ -143,11 +149,10 @@ function Option({ label, state, wide, onPress }: { label: string; state: 'open' 
   const shake = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   const edge = state === 'right' ? RIGHT : state === 'wrong' ? WRONG : state === 'picked' ? theme.accent : theme.line;
   const fill = state === 'right' ? `${RIGHT}30` : state === 'wrong' ? `${WRONG}24` : state === 'picked' ? `${theme.accent}1F` : theme.surface;
-  // (a story's whole title has to fit in half the width: "The boy with the loaves and fishes")
-  const size = (small ? 15.5 : 17) - (label.length > 26 ? 2 : label.length > 19 ? 1 : 0);
+  const { size, lead, pad } = answerText(label, high);
   const face = (
-    <View style={[styles.option, { minHeight: small ? 48 : 60, paddingVertical: small ? 5 : 8, borderColor: edge, backgroundColor: fill, opacity: state === 'dim' ? 0.55 : 1 }]}>
-      <Text maxFontSizeMultiplier={1.2} adjustsFontSizeToFit numberOfLines={3} style={[styles.optionText, { fontSize: size, lineHeight: size * 1.3, color: theme.ink, maxWidth: answerWidth(label, size, wide - 22) }]}>{label}</Text>
+    <View style={[styles.option, { minHeight: high, paddingVertical: pad, borderColor: edge, backgroundColor: fill, opacity: state === 'dim' ? 0.55 : 1 }]}>
+      <Text maxFontSizeMultiplier={ANSWER_GROWS} adjustsFontSizeToFit numberOfLines={3} style={[styles.optionText, { fontSize: size, lineHeight: lead, color: theme.ink, maxWidth: answerWidth(label, size * Math.min(big, ANSWER_GROWS), wide - ASIDE) }]}>{label}</Text>
     </View>
   );
   return (

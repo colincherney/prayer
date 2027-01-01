@@ -21,7 +21,7 @@ export function roomCode(raw: unknown): string | null {
  * and it says that the app is for adults: a message like this is soon passed on in a family's chat.
  */
 export const inviteText = (code: string, app: string): string =>
-  `${code}\n\nCome and play. In Saint Central, open Games, tap Join a room, and type those four letters. No names, just pals. For adults, 18 and up.\n\nGet the app: ${app}`;
+  `${code}\n\nCome and play. In Saint Central, open Story, tap Party mode, then Join with a code, and type those four letters. No names, just pals. For adults, 18 and up.\n\nGet the app: ${app}`;
 
 /** Opens the app in that room, from anything that can open a link: a web page, a QR code, an iMessage app. */
 export const roomLink = (code: string): string => `prayer://games/party?code=${code}`;

@@ -4,6 +4,7 @@ import { AppState, Platform } from 'react-native';
 import 'react-native-url-polyfill/auto';
 
 import { noteRequests } from './freshness';
+import { calm, LINE } from './line';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
@@ -32,6 +33,8 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     detectSessionInUrl: false,
   },
   global: { fetch: noteRequests(send) },
+  // (the library makes its sockets with `new`, which takes what the function gives back)
+  realtime: { ...LINE, transport: calm((url, protocols) => new WebSocket(url, protocols)) as unknown as typeof WebSocket },
 });
 
 /**

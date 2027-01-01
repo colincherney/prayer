@@ -277,7 +277,7 @@ function pages(n) {
   }
   return all;
 }
-const partyOf = (room, me, more) => ({ status: 'in', room, me, isHost: me === 'p0', open() {}, join() {}, practice() {}, act() {}, leave() {}, ...more });
+const partyOf = (room, me, more) => ({ status: 'in', room, me, isHost: me === 'p0', up: 0, open() {}, join() {}, practice() {}, act() {}, leave() {}, ...more });
 const PHONES = [
   { name: 'iPhone 14, light', width: 390, height: 844, top: 47, bottom: 34, dark: false, reduced: false },
   { name: 'iPhone SE, dark, reduced motion', width: 320, height: 568, top: 20, bottom: 0, dark: true, reduced: true },
@@ -300,8 +300,8 @@ for (const phone of PHONES) {
 }
 
 /** What a page says once it has settled, and what was done to the room while `presses` things on it were pressed. */
-async function see(room, me, { presses = 0, asked = {}, ...more } = {}) {
-  const w = makeWorld({ ...PHONES[0], questsDone: 1, event: false, data: 'empty', tiny: true });
+async function see(room, me, { presses = 0, asked = {}, phone = PHONES[0], ...more } = {}) {
+  const w = makeWorld({ ...phone, questsDone: 1, event: false, data: 'empty', tiny: true });
   const { PartyPages } = w.load(PAGES);
   const acts = [];
   const note = what => (...args) => void acts.push([what, ...args]);
@@ -334,7 +334,7 @@ async function follow(steps) {
     const [i, next] = hooks.useState(0);
     hooks.useEffect(() => {
       if (i >= steps.length - 1) return;
-      const t = setTimeout(() => next(i + 1), 1);
+      const t = setTimeout(() => next(i + 1), steps[i].after ?? 1);
       return () => clearTimeout(t);
     }, [i]);
     const { room = null, me = '', status = room ? 'in' : 'out', isHost = me === 'p0', ...asked } = steps[i];
@@ -349,13 +349,24 @@ const NOBODY = { code: 'KTRW', tap: '1', status: 'nobody' };
 
 test('when nobody answers to an invitation, the friend is asked again before anybody reads that nobody is there', async () => {
   // (the letters of an invitation are right: it is the phone that sent it that is asleep)
-  const once = await follow([{ code: 'KTRW', tap: '1', status: 'out' }, NOBODY]);
+  const once = await follow([{ code: 'KTRW', tap: '1', status: 'out' }, { ...NOBODY, after: 700 }, { ...NOBODY, status: 'finding' }]);
+  assert.deepEqual(once.acts, [['join', 'KTRW'], ['join', 'KTRW']]);
   assert.doesNotMatch(once.text, /Nobody is in the room/);
-  assert.match(once.text, /phone may be asleep/);
+  assert.match(once.text, /No answer from KTRW yet. Your friend\u2019s phone may be asleep/);
   const often = await follow([NOBODY]);
-  assert.deepEqual(often.acts, [['join', 'KTRW'], ['join', 'KTRW'], ['join', 'KTRW']]);
+  assert.deepEqual(often.acts, [['join', 'KTRW'], ['join', 'KTRW']]);
   assert.match(often.text, /Nobody is in the room KTRW just now/);
   assert.match(often.text, /Try again/);
+});
+
+test('after a while the page says what it may be, and nothing that it cannot know', () => {
+  assert.equal(W.troubleWords('finding', 'KTRW', true), 'No answer from KTRW yet. Your friend\u2019s phone may be asleep.');
+  assert.equal(W.troubleWords('finding', null, true), 'Still finding some letters. This can take a few seconds.');
+});
+
+test('letters that were typed are looked for once: the server counts those that no room has', async () => {
+  const pages = fs.readFileSync(PAGES, 'utf8');
+  assert.match(pages, /const askAgain = status === 'nobody' && !!code && !byHand && misses < ASK_AGAIN;/);
 });
 
 test('the same invitation works a second time', async () => {
@@ -460,10 +471,15 @@ test('the code hangs over the fire with the words it is read out with', async ()
 
 test('the host picks how hard it is, for the whole room, and everybody sees it', async () => {
   const at = (game, level) => roomOf(3, { game, ...(level ? { level } : null) });
-  const host = await see(at('happened'), 'p0');
+  const phone = { ...PHONES[0], name: 'iPhone 17 Pro Max', width: 440, height: 956, top: 62 };
+  const host = await see(at('happened'), 'p0', { phone });
   assert.match(host.text, /Easy/);
   assert.match(host.text, /Is it in the Bible, or is it a tall tale\?/);
-  assert.match((await see(at('happened', 'hard'), 'p0')).text, /The sly ones/);
+  assert.match((await see(at('happened', 'hard'), 'p0', { phone })).text, /The sly ones/);
+  // on a lower phone the choices come first: what a level means is told once it is picked
+  const low = await see(at('happened'), 'p0');
+  assert.match(low.text, /EasyMediumHard/);
+  assert.doesNotMatch(low.text, /Is it in the Bible/);
   // nothing to be good at, nothing to pick
   assert.doesNotMatch((await see(at('potluck'), 'p0')).text, /Medium/);
   // a guest has nothing to pick, and reads what was picked when it is not the game as it always is
@@ -495,7 +511,8 @@ test('on the last page the host reads who would like one more', async () => {
   // (here a pal is its colour only)
   assert.match((await see(end({ p1: 1 }), 'p0')).text, /The blue wants one more\./);
   assert.match((await see(end({ p1: 1, p2: 3 }), 'p0')).text, /Everybody wants one more\./);
-  const { acts, text } = await see(end({}), 'p1', { presses: 1 });
+  // (the first thing to press is the arrow: there is more on the page than is in sight)
+  const { acts, text } = await see(end({}), 'p1', { presses: 2 });
   assert.deepEqual(acts, [['act', { do: 'hop', id: 'p1' }]]);
   assert.match(text, /The host can see you hopping/);
 });
@@ -541,4 +558,36 @@ test('leaving asks first in the middle of a game, and not before or after one', 
   };
   assert.equal(await asks(roomOf(1)), false);
   assert.equal(await asks(roomOf(3)), true);
+});
+
+test('Who Am I? has both of its choices in the waiting room: open on a phone with room, behind one button on a small one', async () => {
+  const room = roomOf(3, { game: 'whoami' });
+  assert.match((await see(room, 'p0')).text, /EasyMediumHard.*Everybody.*Only the Bible/);
+  const small = { ...PHONES[0], name: 'iPhone SE', width: 375, height: 667, top: 20, bottom: 0 };
+  const shut = (await see(room, 'p0', { phone: small })).text;
+  assert.match(shut, /Medium, everybody/);
+  assert.doesNotMatch(shut, /EasyMediumHard/);
+  // pressed, it opens both rows in place of the games and what stands over them
+  const open = await see(room, 'p0', { phone: small, presses: 30 });
+  assert.ok(open.acts.some(a => a[1]?.do === 'level'), 'a level can be picked there');
+  assert.match(open.text, /Medium, only the Bible/, 'and who may come, and then it is shut again');
+});
+
+test('while the host is away every page says who it waits for, and nobody is called slow for it', async () => {
+  const quiet = more => roomOf(3, { gone: 'quiet', ...more });
+  assert.match((await see(quiet({}), 'p1')).text, /cannot hear the host/);
+  for (const [game, ask] of asks) assert.match((await see(quiet({ game, stage: { at: 'ask', ask, picks: {}, seconds: 20 } }), 'p1')).text, /Waiting for the host/, game);
+});
+
+test('somebody who is away is not said to have answered, and my own pal is always there', () => {
+  const w = makeWorld({ ...PHONES[0], questsDone: 1, event: false, data: 'empty' });
+  const { seatWords } = w.load(path.join(root, 'src/games/party/ui/Bench.tsx'));
+  const [me, other] = people(2).map(p => ({ ...p, here: false }));
+  const asking = { waiting: true, out: false, won: 0 };
+  assert.match(seatWords(other, 'p0', asking), /, away$/);
+  assert.doesNotMatch(seatWords(me, 'p0', asking), /away|answered/);
+  assert.match(seatWords({ ...other, here: true }, 'p0', { ...asking, waiting: false }), /, has answered$/);
+  // the page itself: only who is in the host's list of answers, or has tapped here, is not waited for any more
+  const stage = fs.readFileSync(path.join(root, 'src/games/party/ui/QuestionStage.tsx'), 'utf8');
+  assert.match(stage, /answered=\{out \? null : new Set\(room\.players\.map\(p => p\.id\)\.filter\(answered\)\)\}/);
 });

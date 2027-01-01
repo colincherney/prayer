@@ -4,7 +4,7 @@
 // day. Ids are `pet:<pet id>`, `room:<room name>`, `trinket:<trinket id>`, `scene:<scene id>` and `item:<decoration id>`. See supabase/migrations/20261030_content_releases.sql.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { COLLECTION_RELEASES } from '@/components/pets/collectionData';
@@ -103,6 +103,9 @@ export function isEventOnAtLaunch(id: string): boolean {
   return inWindow((preloadedWindows ?? BUNDLED_WINDOWS)[id]);
 }
 
+/** Coming back to the app this soon after the last answer asks for nothing: a glance at another app is not a new day. */
+const FRESH_MS = 60_000;
+
 const CACHE_KEY = 'releases.released';
 const WINDOWS_KEY = 'releases.windows';
 
@@ -165,6 +168,9 @@ export const ReleasesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
    */
   const [unlocks, setUnlocks] = useState<{ allPets: boolean; dev: boolean }>({ allPets: false, dev: false });
 
+  /** When the server last answered. */
+  const answeredAt = useRef(0);
+
   const refresh = useCallback(async () => {
     const [{ data, error }, win, own] = await Promise.all([
       supabase.from('content_releases').select('id'),
@@ -188,6 +194,7 @@ export const ReleasesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       AsyncStorage.setItem(WINDOWS_KEY, JSON.stringify(byId)).catch(() => {});
     }
     if (error || !data) return;
+    answeredAt.current = Date.now();
     const ids = data.map(r => r.id as string);
     setReleased(new Set(ids));
     AsyncStorage.setItem(CACHE_KEY, JSON.stringify(ids)).catch(() => {});
@@ -205,7 +212,9 @@ export const ReleasesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     })();
     // Check again whenever the app comes back to the front, so a release shows up on the day without a restart.
     const sub = AppState.addEventListener('change', state => {
-      if (state === 'active') refresh();
+      const ago = Date.now() - answeredAt.current;
+      // (less than nothing: the phone's clock was set back)
+      if (state === 'active' && (ago < 0 || ago > FRESH_MS)) refresh();
     });
     // And on sign-in or sign-out, since what an account has unlocked is per account.
     let userId: string | null | undefined;
@@ -214,9 +223,11 @@ export const ReleasesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (nextId !== userId) {
         // Another account: drop the last one's unlocks at once, then load this one's (outside the callback, where
         // Supabase calls can stall).
-        if (userId !== undefined) setUnlocks({ allPets: false, dev: false });
+        const first = userId === undefined;
+        if (!first) setUnlocks({ allPets: false, dev: false });
         userId = nextId;
-        setTimeout(() => refresh(), 0);
+        // (who is signed in on opening the app: that is what the first refresh above asks for already)
+        if (!first || event !== 'INITIAL_SESSION') setTimeout(() => refresh(), 0);
       } else if (event === 'SIGNED_IN') {
         setTimeout(() => refresh(), 0);
       }

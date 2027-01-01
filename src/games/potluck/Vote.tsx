@@ -93,10 +93,11 @@ export function Vote({
   const skip = toCome.length ? skipper(party) : undefined;
 
   const columns = width > 460 ? 3 : 2;
-  const [pad, gap] = small ? [8, 7] : [12, 10];
+  const close = cards.length > columns * 3;
+  const [pad, gap] = small || close ? [8, 7] : [12, 10];
   const wide = (width - pad * 2 - gap * (columns - 1)) / columns;
   const rows = Array.from({ length: Math.ceil(cards.length / columns) }, (_, r) => cards.slice(r * columns, r * columns + columns));
-  // with four cards or fewer there is room on the cloth for larger ones
+  // with four cards or fewer there is room on the cloth for larger ones, and a full table has to be in sight all at once
   const large = rows.length < 3 && !small;
   // where each row ends, so that on a small phone the page follows the cards as they are turned
   const [ends, setEnds] = useState<readonly number[]>([]);
@@ -108,7 +109,7 @@ export function Vote({
   return (
     <Round
       showing={reading}
-      top={<Reader line={stage.line} card={card} roomFor={cards} width={width} seconds={stage.seconds} waits={party.isHost} live={read} />}
+      top={<Reader line={stage.line} card={card} roomFor={cards} width={width} seconds={stage.seconds} up={party.up} waits={party.isHost} live={read} close={close} />}
       foot={
         voted !== undefined ? (
           <FootNote onSkip={skip}>{toCome.length ? `Your vote is in. ${waitingFor(toCome.map(playerName))}` : 'All the votes are in.'}</FootNote>
@@ -133,6 +134,7 @@ export function Vote({
                     card={text}
                     width={wide}
                     large={large}
+                    close={close}
                     up={i < turned}
                     mine={i === own}
                     state={voted === i ? 'voted' : voted === undefined && picked === i ? 'picked' : 'open'}
@@ -159,6 +161,7 @@ const TableCard = memo(function TableCard({
   card,
   width,
   large,
+  close,
   up,
   mine,
   state,
@@ -168,6 +171,7 @@ const TableCard = memo(function TableCard({
   card: string;
   width: number;
   large: boolean;
+  close: boolean;
   up: boolean;
   mine: boolean;
   state: 'open' | 'picked' | 'voted';
@@ -199,21 +203,23 @@ const TableCard = memo(function TableCard({
     onPick?.(i);
   };
   const words = tidyCard(card);
-  const size = letterSize(words, width - 26, grown, large);
+  const { small } = useRoomSize();
+  const size = Math.min(letterSize(words, width - 26, grown, large), close && small ? 15 : 99);
   const note = mine ? 'yours' : state === 'voted' ? 'your vote' : null;
   const on = state !== 'open';
   const label = note ? `${words}, ${note}` : words;
   const face = (
     <Paper
+      close={close}
       style={[
         styles.sheet,
         { borderColor: on ? c.main : theme.line, borderWidth: on ? 2 : StyleSheet.hairlineWidth, margin: on ? 0 : 2 - StyleSheet.hairlineWidth },
         // your own lies a little in the shade
         mine && { backgroundColor: theme.bgSoft },
       ]}>
-      <Text maxFontSizeMultiplier={1.3} style={[styles.card, { fontSize: size, lineHeight: size * 1.3, color: mine ? theme.inkSoft : theme.ink }]}>{words}</Text>
+      <Text maxFontSizeMultiplier={1.3} style={[styles.card, { fontSize: size, lineHeight: size * (close ? 1.22 : 1.3), color: mine ? theme.inkSoft : theme.ink }]}>{words}</Text>
       {note ? (
-        <View style={styles.noteRow}>
+        <View style={[styles.noteRow, close && { marginTop: 1 }]}>
           {mine ? null : (
             <Svg width={12} height={12} viewBox="0 0 24 24">
               <Path d={HEART} fill={c.main} />

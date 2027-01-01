@@ -63,14 +63,14 @@ export function Choices({ level, begun, onLevel, onWho }: { level: Level; begun?
 }
 
 /** What the choices are now, in a few words at the top of the page. A tap opens them. */
-export function ChoicesButton({ level, open, onPress }: { level: Level; open: boolean; onPress: () => void }) {
+export function ChoicesButton({ level, open, onPress, style }: { level: Level; open: boolean; onPress: () => void; style?: StyleProp<ViewStyle> }) {
   const { only } = useOnlyBible();
   const words = `${LEVEL_NAMES[level]}, ${only ? 'only the Bible' : 'everybody'}`;
-  return <TopButton label={words} said={`How hard, and who may come. Now: ${words}`} open={open} onPress={onPress} />;
+  return <TopButton label={words} said={`How hard, and who may come. Now: ${words}`} open={open} onPress={onPress} style={style} />;
 }
 
 /** A quiet button in the top right corner. With `open`, it has an arrow that says which way it goes. */
-export function TopButton({ label, said, open, onPress }: { label: string; said?: string; open?: boolean; onPress: () => void }) {
+export function TopButton({ label, said, open, onPress, style }: { label: string; said?: string; open?: boolean; onPress: () => void; style?: StyleProp<ViewStyle> }) {
   const { theme } = useTheme();
   return (
     <PressScale
@@ -78,7 +78,7 @@ export function TopButton({ label, said, open, onPress }: { label: string; said?
       accessibilityLabel={said ?? label}
       accessibilityState={open === undefined ? undefined : { expanded: open }}
       onPress={onPress}
-      style={[styles.top, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+      style={[styles.top, { backgroundColor: theme.surface, borderColor: theme.line }, style]}>
       <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.topText, { color: theme.ink }]}>{label}</Text>
       {open === undefined ? null : (
         <Svg width={11} height={7} viewBox="0 0 11 7" style={open ? { transform: [{ rotate: '180deg' }] } : undefined}>

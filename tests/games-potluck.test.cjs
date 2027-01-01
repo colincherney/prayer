@@ -249,7 +249,7 @@ const ROOMS = {
 const partyOf = (room, isHost = true) => {
   const acts = [];
   const nothing = () => {};
-  return { acts, party: { status: 'in', room, me: 'p0', isHost, open: nothing, join: nothing, practice: nothing, act: a => void acts.push(a), leave: nothing } };
+  return { acts, party: { status: 'in', room, me: 'p0', isHost, up: 0, open: nothing, join: nothing, practice: nothing, act: a => void acts.push(a), leave: nothing } };
 };
 const STAGE = path.join(root, 'src/games/party/ui/PotluckStage.tsx');
 
@@ -309,7 +309,11 @@ test('nothing keeps the phone busy: the steam settles, only your own pal breathe
   for (const [file, text] of Object.entries(src)) assert.ok(!/withRepeat\(|useFrameCallback\(|requestAnimationFrame\(/.test(text), file);
   for (const [file, text] of Object.entries(src)) for (const [, when] of text.matchAll(/useLoop\([^;]*useMotionEnabled\((\w+)\)/g)) assert.equal(when, 'rising', `${file}: a loop that never ends`);
   for (const [file, text] of Object.entries(src)) for (const [pet] of text.matchAll(/<Pet [^>]*>/g)) assert.match(pet, /animated=\{(mine|false|crowd === 1)\}/, `${file}: ${pet}`);
-  assert.match(src['Paper.tsx'], /if \(!showing\) return;[\s\S]*setInterval[\s\S]*clearInterval/);
+  // (the line that shows the time is the same one in every party game)
+  assert.match(src['Paper.tsx'], /useTimeLeft\(/);
+  const line = fs.readFileSync(path.join(root, 'src/games/party/ui/useTimeLeft.ts'), 'utf8');
+  assert.match(line, /if \(!showing \|\| !running\) return;[\s\S]*setInterval[\s\S]*clearInterval/);
+  assert.ok(!/withTiming\(|withRepeat\(/.test(line), 'it takes small steps, and is not drawn sixty times a second');
 });
 
 test('a whole round: you lay a card, it is marked as yours, and it cannot be voted for', async () => {

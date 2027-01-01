@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, View } from 'react-native';
 
 import { useTheme } from '@/components/saint/theme';
+import { useSay } from '@/lib/say';
 
 import { gameOf } from '../../list';
 import { markPlayed } from '../../saved';
@@ -20,7 +21,7 @@ import { ScoresPage } from './ScoresPage';
 import { PickPage, StartPage } from './StartPage';
 import { StatusPage } from './StatusPage';
 import { WaitingRoom } from './WaitingRoom';
-import { leaving, PARTY_GAMES } from './words';
+import { leaving, PARTY_GAMES, WAITS_FOR_HOST } from './words';
 
 /** What the page was opened with. */
 export type Asked = {
@@ -37,10 +38,11 @@ export type Asked = {
 };
 
 /**
- * The letters of an invitation are right. When nobody answers to them it is the host's phone that is asleep, or still
- * in the chat the invitation was sent from: so it is asked this many times more, before anybody reads "nobody".
+ * The letters of an invitation are right. If nobody answers to them it is most often the host's phone that is asleep: so it
+ * is asked this many times more, before anybody reads "nobody". Letters that were typed may be wrong, and the server counts
+ * those that no room has: they are looked for once.
  */
-const ASK_AGAIN = 2;
+const ASK_AGAIN = 1;
 const ASK_AGAIN_MS = 500;
 
 export function PartyPages({ party, asked, onExit }: { party: Party; asked: Asked; onExit: () => void }) {
@@ -223,12 +225,13 @@ export function PartyPages({ party, asked, onExit }: { party: Party; asked: Aske
 
 function InRoom({ party, room, onLeave }: { party: Party; room: Room; onLeave: () => void }) {
   const { stage, game } = room;
+  useSay(room.gone && stage.at !== 'lobby' && stage.at !== 'end' && WAITS_FOR_HOST);
   if (stage.at === 'lobby') return <WaitingRoom party={party} room={room} onLeave={onLeave} />;
   if (stage.at === 'newer') return <StatusPage what="newer" code={null} onOther={{ label: 'Leave', press: onLeave }} onBack={onLeave} />;
   const potluck = stage.at === 'lay' || stage.at === 'vote' || stage.at === 'won';
   if (potluck || game === 'crossroads') {
     return (
-      <RoomPage title={room.title ?? gameOf(game)!.name} right={stage.at === 'end' ? '' : `${room.round} of ${room.rounds}`} onBack={onLeave}>
+      <RoomPage title={room.gone && stage.at !== 'end' ? WAITS_FOR_HOST : (room.title ?? gameOf(game)!.name)} right={stage.at === 'end' ? '' : `${room.round} of ${room.rounds}`} onBack={onLeave}>
         {potluck ? <PotluckStage party={party} /> : <RoadStage party={party} />}
       </RoomPage>
     );

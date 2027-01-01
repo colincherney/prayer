@@ -29,6 +29,7 @@ export function Levels({
   level,
   onPick,
   says,
+  brief,
   off,
   style,
 }: {
@@ -37,6 +38,8 @@ export function Levels({
   onPick: (next: Level) => void;
   /** What each one means in this game: one short line, up to about 70 letters. */
   says: Readonly<Record<Level, string>>;
+  /** Without that line, where there is no room for it. A screen reader says it all the same. */
+  brief?: boolean;
   /** Levels that can't be picked now (a puzzle that has begun can only get easier, say). */
   off?: readonly Level[];
   style?: StyleProp<ViewStyle>;
@@ -68,7 +71,7 @@ export function Levels({
           );
         })}
       </View>
-      <Text maxFontSizeMultiplier={1.4} accessibilityLiveRegion="polite" style={[styles.says, { color: theme.inkSoft }]}>{says[level]}</Text>
+      {brief ? null : <Text maxFontSizeMultiplier={1.4} accessibilityLiveRegion="polite" style={[styles.says, { color: theme.inkSoft }]}>{says[level]}</Text>}
     </View>
   );
 }

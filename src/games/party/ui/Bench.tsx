@@ -25,32 +25,42 @@ const DROP_MS = 260;
 export function Bench({
   players,
   me,
-  waiting,
+  answered,
   gained,
+  pal,
 }: {
   players: readonly Player[];
   me: string;
-  /** Who has not answered yet. Null once the answer is out. */
-  waiting: ReadonlySet<string> | null;
+  /** Who has answered. (Somebody whose phone is away is not waited for, and has not answered either.) Null once the answer is out. */
+  answered: ReadonlySet<string> | null;
   /** What each person won by this answer, once it is out. */
   gained?: Record<string, number>;
+  /** How big everyone is, where the page has reckoned that out (place.ts). */
+  pal?: number;
 }) {
   const { width, small } = useRoomSize();
+  const most = pal ?? (small ? 46 : 56);
   const c = useClearing();
-  const cell = Math.min(small ? 52 : 64, (width - 8) / players.length);
+  const cell = Math.min(most < 50 ? 52 : 64, (width - 8) / players.length);
   return (
     <View style={[styles.row, { backgroundColor: c.ground }]}>
       {meFirst(players, me).map(p => (
-        <Place key={p.id} player={p} me={me} cell={cell} small={small} waiting={!!waiting?.has(p.id)} out={!waiting} won={gained?.[p.id] ?? 0} />
+        <Place key={p.id} player={p} me={me} cell={cell} most={most} waiting={!!answered && !answered.has(p.id)} out={!answered} won={gained?.[p.id] ?? 0} />
       ))}
     </View>
   );
 }
 
-function Place({ player: p, me, cell, small, waiting, out, won }: { player: Player; me: string; cell: number; small: boolean; waiting: boolean; out: boolean; won: number }) {
+/** What a screen reader says of a seat. Somebody who is away has not answered, and on your own phone you are never away. */
+export function seatWords(p: Player, me: string, { waiting, out, won }: { waiting: boolean; out: boolean; won: number }): string {
+  const now = out ? `, ${p.score} points${won ? `, ${won} of them just now` : ''}` : waiting ? '' : ', has answered';
+  return `${capital(callOut(p, me))}${p.here || p.id === me ? '' : ', away'}${now}`;
+}
+
+function Place({ player: p, me, cell, most, waiting, out, won }: { player: Player; me: string; cell: number; most: number; waiting: boolean; out: boolean; won: number }) {
   const c = useClearing();
   const reduce = useReducedMotion();
-  const size = Math.min(small ? 46 : 56, cell * 1.3);
+  const size = Math.min(most, cell * 1.3);
   const mine = p.id === me;
   // It hops when its person answers, and again when it has won something. The points are in the score from the moment
   // they drop into it.
@@ -63,11 +73,11 @@ function Place({ player: p, me, cell, small, waiting, out, won }: { player: Play
   }, [out, won, reduce]);
   const score = now.landed ? p.score : p.score - won;
 
-  const said = `${capital(callOut(p, me))}${p.here ? '' : ', away'}${out ? `, ${p.score} points${won ? `, ${won} of them just now` : ''}` : waiting ? '' : ', has answered'}`;
+  const said = seatWords(p, me, { waiting, out, won });
   return (
     <View accessible accessibilityLabel={said} style={{ width: cell, alignItems: 'center' }}>
       <View style={{ width: size, height: seatHeight(size) }}>
-        <Seat pal={p.pal} tint={p.tint} size={size} bare={waiting} faint={!p.here} hop={now.hop} />
+        <Seat pal={p.pal} tint={p.tint} size={size} bare={waiting} faint={!p.here && !mine} hop={now.hop} />
         {out && won > 0 ? <Points n={won} reduce={reduce} /> : null}
       </View>
       <Text maxFontSizeMultiplier={1.1} numberOfLines={1} style={[styles.under, { color: c.ink, fontFamily: mine ? GF.bold : GF.medium }]}>{out ? score : mine ? 'you' : '\u00A0'}</Text>

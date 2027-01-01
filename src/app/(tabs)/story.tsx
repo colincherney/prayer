@@ -560,6 +560,9 @@ function StoryScreen({ bar }: { bar?: React.ReactNode }) {
     } else if (msg.t === 'games') {
       // They were sent to the games' side in the middle of a chapter, which is not to be thrown away: the list, then.
       if (focused.current) router.push('/games');
+    } else if (msg.t === 'party') {
+      // Party mode, on the title screen or beside the options: a room to play in with friends.
+      if (focused.current) router.push('/games/party');
     } else if (msg.t === 'full') {
       // the page's full-screen button
       setFull(msg.on === true && focused.current);
@@ -739,13 +742,20 @@ function StoryScreen({ bar }: { bar?: React.ReactNode }) {
       <Text accessibilityRole="header" style={styles.spoken}>
         The Long Way Home. An illustrated story game. Its scenes are pictures with motion and are not yet described for
         screen readers. Praying, groups, the Bible, your nook and settings are on the other tabs and do not depend on it.
-        The games on its island are also in a list, behind the Games button.
+        The games on its island are also in a list, behind the Games button, and Party mode is for playing them with friends.
       </Text>
       <Pressable
         onPress={() => router.push('/games')}
         accessibilityRole="button"
         accessibilityLabel="Games"
         accessibilityHint="Opens the list of games"
+        style={styles.spoken}
+      />
+      <Pressable
+        onPress={() => router.push('/games/party')}
+        accessibilityRole="button"
+        accessibilityLabel="Party mode"
+        accessibilityHint="Play the games with friends, each on your own phone"
         style={styles.spoken}
       />
       {fullNow ? null : bar}

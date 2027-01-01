@@ -58,6 +58,8 @@ export type RoomAct =
   | Act
   /** Who Am I?: the next clue comes out. */
   | { do: 'clue' }
+  /** On to the next page because the time is up, and not because the host wanted to. */
+  | { do: 'next'; late: true }
   /** Somebody's phone has gone quiet, or is back. */
   | { do: 'here'; id: string; here: boolean }
   /** The host wants to stay on this page a while longer: it waits for their Next (table.ts). */
@@ -271,10 +273,13 @@ function goOn(h: HostRoom): HostRoom {
   return stage.at === 'ask' ? reveal(h) : stage.at === 'lay' ? turnOver(h) : stage.at === 'vote' ? count(h) : h;
 }
 
-/** A page is over: who let it go by, and who did not. */
-function missed(h: HostRoom): HostRoom['missed'] {
+/**
+ * A page is over: who let it go by, and who did not. Nobody has let it go by when the host ended it (`late` is false): they
+ * were still thinking, and get the whole time again on the next.
+ */
+function missed(h: HostRoom, late: boolean): HostRoom['missed'] {
   const out = { ...h.missed };
-  for (const p of h.room.players) if (!p.bot && p.here && h.playing.includes(p.id)) out[p.id] = wanted(h.room, p.id) ? (out[p.id] ?? 0) + 1 : 0;
+  for (const p of h.room.players) if (!p.bot && p.here && h.playing.includes(p.id)) out[p.id] = wanted(h.room, p.id) ? (out[p.id] ?? 0) + (late ? 1 : 0) : 0;
   return out;
 }
 
@@ -288,7 +293,7 @@ function tally(n: number, choices: Record<string, number>): number[] {
 }
 
 /** The answer comes out. */
-function reveal(h: HostRoom): HostRoom {
+function reveal(h: HostRoom, late = false): HostRoom {
   const { stage, game, players } = h.room;
   if (stage.at !== 'ask') return h;
   const { ask, picks } = stage;
@@ -298,7 +303,7 @@ function reveal(h: HostRoom): HostRoom {
     const most = Math.max(...votes);
     const level = votes.flatMap((n, i) => (n === most ? [i] : []));
     const chosen = level[Math.floor(roll(h, 1)() * level.length)];
-    return changed(h, { stage: { at: 'shown', ask, picks, gained: {}, chosen } }, { missed: missed(h) });
+    return changed(h, { stage: { at: 'shown', ask, picks, gained: {}, chosen } }, { missed: missed(h, late) });
   }
   const gained: Record<string, number> = {};
   for (const id of h.playing) gained[id] = 0;
@@ -309,21 +314,21 @@ function reveal(h: HostRoom): HostRoom {
     const early = game === 'whoami' ? 10 * ((ask.lines?.length ?? 0) - (h.cluesAt[id] ?? 0) + 1) : 50 - 10 * place;
     gained[id] = 100 + Math.min(50, Math.max(0, early));
   });
-  return changed(h, { players: withScores(players, gained), stage: { at: 'shown', ask, picks, gained } }, { missed: missed(h) });
+  return changed(h, { players: withScores(players, gained), stage: { at: 'shown', ask, picks, gained } }, { missed: missed(h, late) });
 }
 
 /** Potluck: the cards are turned over, in an order that says nothing about who laid which. */
-function turnOver(h: HostRoom): HostRoom {
+function turnOver(h: HostRoom, late = false): HostRoom {
   const { stage } = h.room;
   if (stage.at !== 'lay') return h;
   const table = mixed(h.laid, roll(h, 2));
-  const next = changed(h, { stage: { at: 'vote', line: stage.line, table, votes: {}, seconds: SECONDS.vote * h.pace } }, { missed: missed(h) });
+  const next = changed(h, { stage: { at: 'vote', line: stage.line, table, votes: {}, seconds: SECONDS.vote * h.pace } }, { missed: missed(h, late) });
   // nobody laid anything, or there is nobody who could vote
   return goOn(next);
 }
 
 /** Potluck: the votes are counted. */
-function count(h: HostRoom): HostRoom {
+function count(h: HostRoom, late = false): HostRoom {
   const { stage, players } = h.room;
   if (stage.at !== 'vote') return h;
   const { line, table, votes } = stage;
@@ -332,7 +337,7 @@ function count(h: HostRoom): HostRoom {
   const gained: Record<string, number> = {};
   for (const id of h.playing) gained[id] = 0;
   table.forEach((t, i) => (gained[t.by] = (gained[t.by] ?? 0) + 100 * got[i]));
-  return changed(h, { players: withScores(players, gained), stage: { at: 'won', line, table, votes, winners: most ? got.flatMap((n, i) => (n === most ? [i] : [])) : [], gained } }, { missed: missed(h) });
+  return changed(h, { players: withScores(players, gained), stage: { at: 'won', line, table, votes, winners: most ? got.flatMap((n, i) => (n === most ? [i] : [])) : [], gained } }, { missed: missed(h, late) });
 }
 
 /** On to the next round, or to the last page. */
@@ -415,13 +420,15 @@ export function step(h: HostRoom, act: RoomAct, from: string, deal?: Deal): Host
     case 'clue':
       if (!isHost || stage.at !== 'ask' || stage.ask.show !== 'clues' || h.clues >= (stage.ask.lines?.length ?? 0)) return h;
       return changed(h, {}, { clues: h.clues + 1 });
-    case 'next':
+    case 'next': {
       if (!isHost) return h;
-      if (stage.at === 'ask') return reveal(h);
-      if (stage.at === 'lay') return turnOver(h);
-      if (stage.at === 'vote') return count(h);
+      const late = 'late' in act;
+      if (stage.at === 'ask') return reveal(h, late);
+      if (stage.at === 'lay') return turnOver(h, late);
+      if (stage.at === 'vote') return count(h, late);
       if (stage.at === 'shown' || stage.at === 'won') return onward(h);
       return h;
+    }
     default:
       return h;
   }

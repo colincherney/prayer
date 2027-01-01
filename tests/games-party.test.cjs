@@ -15,7 +15,7 @@ const { turns } = load('src/games/party/bots.ts');
 const { LINGER, LINGER_ROAD, IDLE_MINUTES } = load('src/games/party/table.ts');
 const { readingTime } = load('src/games/potluck/words.ts');
 const { practiceLive } = load('src/games/party/practice.ts');
-const { hostLive, guestLive, GUEST_KEYS, LOST_MS, FIND_MS } = load('src/games/party/live.ts');
+const { hostLive, guestLive, keyGate, GUEST_KEYS, LOST_MS, HOLD_MS, FIND_MS } = load('src/games/party/live.ts');
 const { readRoom: readAs, readAct, readSeal, newCode, cleanCode, CODE_LETTERS, knownPal } = load('src/games/party/messages.ts');
 const { makeSealer, follows } = load('src/games/party/seal.ts');
 const { ROOM_MAX, TINTS } = load('src/games/party/types.ts');
@@ -381,7 +381,7 @@ describe('coming and going', () => {
     const page = (...who) => {
       for (const x of who) h = go(h, move(h, x, next), x);
       const { at } = h.room.stage;
-      if (at === 'lay' || at === 'vote') h = go(h, { do: 'next' }, HOST);
+      if (at === 'lay' || at === 'vote') h = go(h, { do: 'next', late: true }, HOST);
       return [HOST, id(0), id(1), id(2)].map(x => h.missed[x] ?? 0);
     };
     assert.deepEqual(page(HOST, id(0)), [0, 0, 1, 0]);
@@ -389,6 +389,10 @@ describe('coming and going', () => {
     h = go(h, { do: 'next' }, HOST);
     assert.deepEqual(page(HOST), [0, 1, 3, 0]);
     assert.deepEqual(page(HOST, id(1)), [0, 2, 0, 0], 'somebody is back from the kitchen');
+    h = go(h, { do: 'next' }, HOST);
+    h = go(h, move(h, HOST, next), HOST);
+    h = go(h, { do: 'next' }, HOST);
+    assert.equal(h.missed[id(0)], 2, 'the host did not wait, so nobody let anything go by');
     h = go(h, { do: 'here', id: id(0), here: false }, HOST);
     h = go(h, { do: 'here', id: id(0), here: true }, HOST);
     assert.equal(h.missed[id(0)], 0, 'a phone that was locked and is not any more is in somebody\u2019s hand');
@@ -801,6 +805,13 @@ function makeNet(clock, { lose = 0, double = 0, slow = 60, seed = 1 } = {}) {
         close: () => void members.delete(me),
       };
     },
+    /** For a host: the server gives each code to one room only (open_party in the migration). */
+    hostWire: (code, on) => {
+      if (![...members].some(m => m.code === code)) return net.openWire(code, on);
+      net.refused = code;
+      const off = clock.after(40, on.none);
+      return { send() {}, wake() {}, close: off };
+    },
   };
   return net;
 }
@@ -809,7 +820,7 @@ function makeNet(clock, { lose = 0, double = 0, slow = 60, seed = 1 } = {}) {
 function makePhone() {
   const phone = { status: 'finding', room: null, me: '', history: ['finding'] };
   phone.on = {
-    onRoom: (r, me) => ((phone.room = r), (phone.me = me)),
+    onRoom: (r, me, up) => ((phone.room = r), (phone.me = me), (phone.up = up), phone.rooms?.push(r)),
     onStatus: s => ((phone.status = s), phone.history.push(s)),
   };
   return phone;
@@ -817,7 +828,7 @@ function makePhone() {
 function party(clock, net, game = 'happened', guests = 0, seed = 3, hostClock = clock) {
   const host = makePhone();
   const roll = stream(seed + 100);
-  host.live = hostLive({ game, pal: 'dove', seed, deal, openWire: net.openWire, clock: hostClock, random: roll, ...host.on });
+  host.live = hostLive({ game, pal: 'dove', seed, deal, openWire: net.hostWire, clock: hostClock, random: roll, ...host.on });
   for (let i = 0; i < 20 && host.status === 'finding'; i++) clock.run(500);
   assert.equal(host.status, 'in');
   const phones = [host];
@@ -961,30 +972,204 @@ describe('live rooms', () => {
     assert.ok(phones[0].room.players.every(p => !p.hops));
   });
 
-  test('a tap that never gets there is taken back, so that they can try again', () => {
+  test('a tap is sent until it gets there, for as long as the room is waiting for it', () => {
+    for (const away of [3000, 10_000, 14_000]) {
+      const clock = makeClock();
+      const net = makeNet(clock);
+      const [host, guest] = party(clock, net, 'potluck', 1);
+      clock.run(1000);
+      host.live.act({ do: 'start' });
+      clock.run(500);
+      assert.equal(guest.room.hands[guest.me].length, HAND);
+      // what the guest says is lost, and what the host says arrives
+      const hostWire = [...net.members][0];
+      const { heard } = hostWire.on;
+      hostWire.on.heard = () => {};
+      guest.live.act({ do: 'lay', id: guest.me, round: 1, card: 2 });
+      const laid = () => [guest.room.stage.laid.includes(guest.me), guest.room.hands[guest.me].length];
+      assert.deepEqual(laid(), [true, HAND - 1]);
+      clock.run(away);
+      assert.deepEqual(laid(), [true, HAND - 1], 'the page does not take back what they did, as they cannot do it again');
+      hostWire.on.heard = heard;
+      clock.run(2600);
+      assert.ok(host.room.stage.laid.includes(guest.me), `after ${away} ms`);
+    }
+  });
+
+  test('once the room no longer waits for a tap it is not sent any more', () => {
     const clock = makeClock();
     const net = makeNet(clock);
-    const [host, guest] = party(clock, net, 'potluck', 1);
+    const [host, guest] = party(clock, net, 'happened', 1);
     clock.run(1000);
     host.live.act({ do: 'start' });
     clock.run(500);
-    const hand = guest.room.hands[guest.me];
-    assert.equal(hand.length, HAND);
-    // what the guest says is lost, and what the host says arrives
     const hostWire = [...net.members][0];
     const { heard } = hostWire.on;
-    hostWire.on.heard = () => {};
-    guest.live.act({ do: 'lay', id: guest.me, round: 1, card: 2 });
-    assert.deepEqual([guest.room.stage.laid.includes(guest.me), guest.room.hands[guest.me].length], [true, HAND - 1]);
-    clock.run(9500);
-    assert.deepEqual([guest.room.stage.laid.includes(guest.me), guest.room.hands[guest.me]], [false, hand]);
-    hostWire.on.heard = heard;
-    guest.live.act({ do: 'lay', id: guest.me, round: 1, card: 3 });
-    clock.run(500);
-    assert.ok(host.room.stage.laid.includes(guest.me));
+    hostWire.on.heard = (event, payload) => event !== 'act' && heard(event, payload);
+    guest.live.act({ do: 'pick', id: guest.me, round: 1, option: 1 });
+    clock.run(25_000);
+    assert.equal(guest.room.stage.at, 'shown');
+    const said = net.log.length;
+    clock.run(5000);
+    assert.equal(net.log.slice(said).filter(m => m.event === 'act').length, 0);
   });
 
-  test('a code nobody has: "nobody" after six seconds', () => {
+  test('a friend who had nothing to do for a while is not taken for gone when the next question comes', () => {
+    for (let quiet = 9500; quiet <= 13_000; quiet += 250) {
+      const clock = makeClock();
+      const net = makeNet(clock, { slow: 300, seed: quiet });
+      const [host, guest] = party(clock, net, 'happened', 1);
+      clock.run(1500);
+      host.live.act({ do: 'start' });
+      clock.run(1000);
+      host.live.act({ do: 'pick', id: host.me, round: 1, option: 0 });
+      guest.live.act({ do: 'pick', id: guest.me, round: 1, option: 0 });
+      clock.run(quiet);
+      assert.equal(host.room.stage.at, 'shown');
+      host.rooms = [];
+      guest.rooms = [];
+      host.live.act({ do: 'next' });
+      clock.run(6000);
+      assert.deepEqual([host.room.stage.at, guest.room.stage.at], ['ask', 'ask']);
+      for (const r of [...host.rooms, ...guest.rooms]) assert.ok(r.players.every(p => p.here), `after ${quiet} ms`);
+    }
+  });
+  test('somebody who went away while an answer was up is not waited for long', () => {
+    const clock = makeClock();
+    const net = makeNet(clock);
+    const [host, guest] = party(clock, net, 'whoami', 1);
+    clock.run(1500);
+    host.live.act({ do: 'start' });
+    clock.run(1000);
+    for (const p of [host, guest]) p.live.act({ do: 'pick', id: p.me, round: 1, option: 0 });
+    clock.run(400);
+    [...net.members][1].up = false;
+    clock.run(12_000);
+    host.live.act({ do: 'next' });
+    clock.run(300);
+    host.live.act({ do: 'pick', id: host.me, round: 2, option: 0 });
+    clock.run(8000);
+    assert.equal(host.room.stage.at, 'shown');
+  });
+
+  test('a host who shows the answer before everybody has tapped does not make the next questions shorter', () => {
+    for (const game of ['whoami', 'happened', 'emoji']) {
+      const clock = makeClock();
+      const net = makeNet(clock);
+      const [host] = party(clock, net, game, 1);
+      clock.run(1500);
+      host.live.act({ do: 'start' });
+      for (let round = 1; round <= 3; round++) {
+        clock.run(2500);
+        host.live.act({ do: 'pick', id: host.me, round, option: 0 });
+        clock.run(1000);
+        if (round === 3) break;
+        host.live.act({ do: 'next' });
+        clock.run(1000);
+        host.live.act({ do: 'next' });
+      }
+      clock.run((host.room.stage.seconds - 5) * 1000);
+      assert.deepEqual([host.room.round, host.room.stage.at], [3, 'ask'], `${game}: the friend is still thinking`);
+    }
+  });
+
+  test('a host who looks away for a moment takes nothing off the others\u2019 pages', () => {
+    for (const away of [9000, 14_000, 25_000]) {
+      const clock = makeClock();
+      const net = makeNet(clock);
+      const own = pocketClock(clock);
+      const host = makePhone();
+      host.live = hostLive({ game: 'whoami', pal: 'dove', seed: 3, deal, openWire: net.hostWire, clock: own, random: stream(5), ...host.on });
+      clock.run(1000);
+      const guest = come(clock, net, host.room.code);
+      clock.run(1500);
+      host.live.act({ do: 'start' });
+      clock.run(5000);
+      const hostWire = [...net.members][0];
+      own.sleep();
+      hostWire.up = false;
+      for (let i = 0; i < away / 500; i++) {
+        clock.run(500);
+        assert.deepEqual([guest.status, guest.room?.stage.at], ['in', 'ask'], `${away} ms away`);
+      }
+      assert.equal(guest.room.gone, away > LOST_MS ? 'quiet' : undefined);
+      // what they tap in the meantime still counts
+      guest.live.act({ do: 'pick', id: guest.me, round: 1, option: 0 });
+      assert.equal(guest.room.gone, away > LOST_MS ? 'quiet' : undefined);
+      hostWire.up = true;
+      own.wake();
+      host.live.wake();
+      clock.run(2500);
+      assert.deepEqual([guest.status, guest.room.gone, host.room.stage.picks[guest.me]], ['in', undefined, 0]);
+    }
+  });
+
+  test('the line on a question begins where the time is, and not at the start, for whoever gets to it late', () => {
+    const clock = makeClock();
+    const net = makeNet(clock);
+    const [host, guest, late] = party(clock, net, 'whoami', 2);
+    clock.run(1500);
+    const wire = [...net.members][2];
+    wire.up = false;
+    host.live.act({ do: 'start' });
+    clock.run(300);
+    assert.ok(guest.up < 400 && host.up < 50, `${host.up}, ${guest.up}`);
+    clock.run(7700);
+    wire.up = true;
+    late.live.wake();
+    clock.run(400);
+    assert.equal(late.room.stage.at, 'ask');
+    assert.ok(Math.abs(late.up - 8200) < 400, `${late.up} ms of it are over`);
+    const again = come(clock, net, host.room.code);
+    clock.run(1000);
+    assert.ok(Math.abs(again.up - 8600) < 300, `${again.up} ms were over when they got in`);
+  });
+
+  test('a new page that one phone did not hear of comes again in less than a second', () => {
+    const clock = makeClock();
+    const net = makeNet(clock);
+    const [host, guest] = party(clock, net, 'happened', 1);
+    clock.run(4000);
+    const wire = [...net.members][1];
+    const { heard } = wire.on;
+    let lost = 0;
+    wire.on.heard = (event, payload) => (payload.room?.stage.at === 'ask' && !lost++ ? undefined : heard(event, payload));
+    host.live.act({ do: 'start' });
+    clock.run(1000);
+    assert.deepEqual([lost > 0, guest.room.stage.at], [true, 'ask']);
+  });
+
+  test('the host is still in the chat where the letters were sent: a friend who types them waits, and is let in by themselves', () => {
+    const clock = makeClock();
+    const net = makeNet(clock);
+    const [host] = party(clock, net, 'whoami');
+    const [asleep] = [...net.members];
+    asleep.up = false;
+    const guest = come(clock, net, host.room.code);
+    clock.run(13_000);
+    assert.equal(guest.status, 'finding');
+    asleep.up = true;
+    clock.run(4000);
+    assert.equal(guest.status, 'in');
+  });
+
+  test('a tap that waits for a host who is away is not said over and over as fast as at first', () => {
+    const clock = makeClock();
+    const net = makeNet(clock);
+    const [host, guest] = party(clock, net, 'whoami', 1);
+    clock.run(1000);
+    host.live.act({ do: 'start' });
+    clock.run(1500);
+    const [asleep] = [...net.members];
+    asleep.up = false;
+    const from = net.log.length;
+    guest.live.act({ do: 'pick', id: guest.me, round: 1, option: 0 });
+    clock.run(20_000);
+    const said = net.log.slice(from).filter(m => m.event === 'act').length;
+    assert.ok(said >= 9 && said <= 13, `${said} times in twenty seconds`);
+  });
+
+  test('a code nobody answers to: "nobody", but not before a phone in another app has had time to come back', () => {
     const clock = makeClock();
     const net = makeNet(clock);
     const guest = come(clock, net, 'KTRW');
@@ -1241,7 +1426,7 @@ describe('live rooms', () => {
     assert.equal(clock.left(), 0);
   });
 
-  test('the host\u2019s phone goes quiet: lost after twelve seconds, and found again when it is back', () => {
+  test('the host\u2019s phone goes quiet: the page waits for it, then the room is lost, and found again when it is back', () => {
     const clock = makeClock();
     const net = makeNet(clock);
     const [host, guest] = party(clock, net, 'happened', 1);
@@ -1251,13 +1436,14 @@ describe('live rooms', () => {
     const hostWire = [...net.members][0];
     hostWire.drop();
     clock.run(LOST_MS - 3500);
-    assert.equal(guest.status, 'in');
+    assert.deepEqual([guest.status, guest.room.gone], ['in', undefined]);
     clock.run(4500);
-    assert.equal(guest.status, 'lost');
+    assert.deepEqual([guest.status, guest.room.gone], ['in', 'quiet']);
     clock.run(3000);
     assert.equal(host.status, 'lost', 'the host is told too, and the game waits');
     const at = host.room.v;
-    clock.run(30_000);
+    clock.run(HOLD_MS);
+    assert.equal(guest.status, 'lost');
     assert.equal(host.room.v, at);
     hostWire.connect();
     clock.run(4500);
@@ -1300,7 +1486,7 @@ describe('live rooms', () => {
     clock.run(1500);
     const asleep = [...net.members][1];
     asleep.up = false;
-    clock.run(32_000);
+    clock.run(LOST_MS + HOLD_MS + 5000);
     assert.equal(guest.status, 'lost');
     assert.equal(host.room.players[1].here, false);
     host.live.act({ do: 'start' });
@@ -1341,7 +1527,7 @@ describe('live rooms', () => {
     const [first] = party(clock, net, 'happened', 0, 42);
     const [second] = party(clock, net, 'happened', 0, 42); // (the same dice, so it tries the same code first)
     assert.deepEqual([first.status, second.status], ['in', 'in']);
-    assert.ok(net.log.some(m => m.event === 'who' && m.code === first.room.code));
+    assert.equal(net.refused, first.room.code, 'it was asked for, and the server said no');
     assert.notEqual(first.room.code, second.room.code);
     assert.equal(net.members.size, 2);
   });
@@ -1530,6 +1716,25 @@ describe('strangers on the channel', () => {
     assert.deepEqual(phones.map(p => p.status), ['in', 'in', 'in']);
     clock.run(4000);
     assert.deepEqual(phones.map(p => p.status), ['in', 'in', 'in']);
+  });
+
+  test('a flood of keys from far ahead is hardly any work, and does not keep out a host who is back after a while', () => {
+    const clock = makeClock();
+    const look = keyGate(clock, 60, 30);
+    const last = { n: 10, key: '' };
+    let steps = 0;
+    const flood = (n, most) => {
+      for (let i = 0; i < 400; i++) if (look({ n, key: '' }, last, most)) steps += n - 10;
+    };
+    flood(1800, 1810);
+    clock.run(1000);
+    flood(1800, 1810);
+    assert.ok(steps <= 6000 + 1500, `${steps} steps`);
+    clock.run(4000);
+    flood(5000, 1810);
+    assert.ok(look({ n: 1800, key: '' }, last, 1810), 'what cannot be true is not counted');
+    assert.ok(look({ n: 12, key: '' }, last, 1810), 'and the next key never waits for the far ones');
+    assert.ok(!look({ n: 10, key: '' }, last, 1810) && !look({ n: NaN, key: '' }, last, 1810));
   });
 
   test('somebody who never stops talking does not stop the game', () => {
@@ -2120,6 +2325,26 @@ describe('useParty', () => {
     }
   });
 
+  test('a look at the time is not an absence: only after one is the line looked after', async () => {
+    const clock = makeClock();
+    const net = makeNet(clock);
+    const a = app(clock, net);
+    a.party.open('happened');
+    a.run(1500);
+    const [wire] = net.members;
+    const went = (...states) => {
+      const [woken, said] = [wire.woken, net.log.length];
+      for (const s of states) typeof s === 'number' ? clock.run(s) : a.state(s);
+      return [wire.woken - woken, net.log.length - said];
+    };
+    a.run(2900);
+    assert.deepEqual(went('inactive', 50, 'active', 20, 'inactive', 10, 'active'), [0, 0]);
+    assert.equal(went('inactive', 4000, 'active')[0], 1);
+    assert.equal(went('inactive', 5, 'background', 5, 'active')[0], 1);
+    assert.equal(went('active')[0], 0);
+    a.gone();
+  });
+
   test('a practice room: it starts at once, stops while the app is away, and needs no connection', () => {
     const clock = makeClock();
     const net = makeNet(clock);
@@ -2167,6 +2392,8 @@ describe('useParty', () => {
 
 describe('the channel', () => {
   const { createClient } = require('@supabase/supabase-js');
+  // (how soon a dead line is found and a cut one mended: the app's own settings)
+  const { LINE, calm } = load('src/lib/line.ts');
   // the library leaves long timers behind when it is done: they are not to keep the tests from ending
   const { setTimeout: real } = globalThis;
   before(() => void (globalThis.setTimeout = (...args) => real(...args).unref()));
@@ -2184,7 +2411,7 @@ describe('the channel', () => {
     const sockets = new Set();
     /** The rooms there are, by their letters: what open_party() and find_party() keep (20270103_party_rooms.sql). */
     const rooms = new Map();
-    const server = { sockets, rooms, deaf: false, joins: 0, asked: [] };
+    const server = { sockets, rooms, deaf: false, joins: 0, asked: [], lines: 0, /** how many joins are still turned away: it is waking up */ asleep: 0, joinedAt: [], /** how long a heartbeat waits for its answer */ slow: 0, /** how long it takes to open a line, and to hang up */ far: 0 };
     const reply = (s, [joinRef, ref, topic], response) => s.hear(JSON.stringify([joinRef, ref, topic, 'phx_reply', { status: response ? 'error' : 'ok', response: response ?? {} }]));
     server.fetch = async (url, { body }) => {
       if (server.down) throw new TypeError('no connection');
@@ -2200,32 +2427,40 @@ describe('the channel', () => {
         this.topics = new Map();
         this.bufferedAmount = 0;
         sockets.add(this);
+        server.lines++;
         setTimeout(() => {
-          if (server.down) return this.close();
+          if (server.down || server.cut-- > 0) return this.close();
+          if (this.readyState !== 0) return;
           this.readyState = 1;
           this.onopen?.();
-        }, 5);
+        }, 5 + 2 * server.far);
       }
       hear(data) {
         setTimeout(() => {
-          if (this.readyState === 1 && !server.deaf) this.onmessage?.({ data });
+          if (this.readyState === 1 && !server.deaf && !this.dead) this.onmessage?.({ data });
         }, 2);
       }
       send(data) {
-        if (server.deaf) return;
+        if (server.deaf || this.dead) return;
         if (typeof data === 'string') {
           const m = JSON.parse(data);
           const [joinRef, , topic, event] = m;
           if (event === 'phx_join') {
             server.joins++;
+            server.joinedAt.push(Date.now());
             server.config = m[4].config;
+            if (server.asleep > 0) {
+              server.asleep--;
+              return reply(this, m, { reason: 'MissingPartition' });
+            }
             // the two rules on realtime.messages: somebody who is signed in, and a room that has a door
             const may = m[4].config.private && m[4].access_token === 'somebody' && [...rooms.values()].includes(topic.replace('realtime:', ''));
             if (!may) return reply(this, m, { reason: 'Unauthorized' });
             this.topics.set(topic, joinRef);
           }
           if (event === 'phx_leave') this.topics.delete(topic);
-          if (event === 'phx_join' || event === 'phx_leave' || event === 'heartbeat') reply(this, m);
+          if (event === 'heartbeat') setTimeout(() => reply(this, m), server.slow);
+          else if (event === 'phx_join' || event === 'phx_leave') reply(this, m);
           return;
         }
         // a broadcast, packed as realtime-js packs it, and handed on as the server does
@@ -2239,17 +2474,20 @@ describe('the channel', () => {
         for (const other of sockets) if (other !== this && other.topics.has(topic)) other.hear(new Uint8Array(out).buffer);
       }
       close() {
-        if (this.readyState === 3) return;
-        this.readyState = 3;
+        if (this.readyState >= 2) return;
+        this.readyState = server.far ? 2 : 3;
         sockets.delete(this);
-        setTimeout(() => this.onclose?.({ code: 1000 }), 1);
+        setTimeout(() => {
+          this.readyState = 3;
+          this.onclose?.({ code: 1000 });
+        }, 1 + server.far);
       }
     };
     return server;
   }
   /** `who`: the login they send along. Nobody who has none gets in. (makePhone's callbacks write to the object they were made with.) */
   function person(server, who = 'somebody') {
-    const supabase = createClient('http://localhost:1', 'public-key', { accessToken: async () => who, global: { fetch: server.fetch }, realtime: { transport: server.Socket } });
+    const supabase = createClient('http://localhost:1', 'public-key', { accessToken: async () => who, global: { fetch: server.fetch }, realtime: { ...LINE, transport: calm((...args) => new server.Socket(...args)) } });
     return Object.assign(makePhone(), { supabase, ...load('src/games/party/wire.ts', { '@/lib/supabase': { supabase } }) });
   }
 
@@ -2292,7 +2530,7 @@ describe('the channel', () => {
     server.deaf = true;
     await later(50);
     const joins = server.joins;
-    guest.live.wake();
+    afterSleep(guest.live);
     setTimeout(() => (server.deaf = false), 2700);
     await until(() => server.joins > joins, 'the guest to connect again');
     await until(() => guest.supabase.getChannels()[0]?.state === 'joined', 'the channel to be open again');
@@ -2310,6 +2548,160 @@ describe('the channel', () => {
     guest.live.close();
     assert.deepEqual([host.supabase.getChannels(), guest.supabase.getChannels()], [[], []]);
     for (const p of [host, guest]) await p.supabase.realtime.disconnect();
+  });
+
+  const opens = (server, host, game = 'happened') => {
+    host.live = hostLive({ game, pal: 'dove', seed: 1, deal, openWire: host.hostWire, ...host.on });
+    return until(() => host.status === 'in', 'the room to open');
+  };
+  const comes = (host, guest) => {
+    guest.sealer = makeSealer(GUEST_KEYS);
+    guest.live = guestLive({ code: host.room.code, pal: 'lion', sealer: guest.sealer, openWire: guest.guestWire, ours, ...guest.on });
+    return until(() => guest.status === 'in', 'the guest to get in');
+  };
+  /** The phone comes back after a minute in which nothing ran, as far as it can tell. */
+  const afterSleep = live => {
+    const { now } = Date;
+    Date.now = () => now() + 60_000;
+    live.wake();
+    Date.now = now;
+  };
+  const goes = async (...people) => {
+    for (const p of people) {
+      p.live.close();
+      await p.supabase.realtime.disconnect();
+    }
+  };
+
+  test('a room is open as soon as the server has answered: nobody is kept waiting for nothing', async () => {
+    const server = makeServer();
+    const host = person(server);
+    const from = Date.now();
+    await opens(server, host);
+    assert.ok(Date.now() - from < 800, `${Date.now() - from} ms`);
+    await goes(host);
+  });
+
+  test('the first room after a quiet hour: the server is still waking up, and is asked again at once', async () => {
+    const server = makeServer();
+    server.asleep = 2;
+    const host = person(server);
+    await opens(server, host);
+    const gaps = server.joinedAt.slice(1).map((t, i) => t - server.joinedAt[i]);
+    assert.equal(gaps.length, 2, 'asked three times');
+    assert.ok(gaps[0] < 700 && gaps[1] < 950, `${gaps} ms between them (the library alone waits for one second, and then for two)`);
+    assert.deepEqual(host.history, ['finding', 'in'], 'and no page ever said that there is no connection');
+    assert.deepEqual(server.asked, ['open_party'], 'for one and the same room');
+    const guest = person(server);
+    await comes(host, guest);
+    await goes(host, guest);
+  });
+
+  test('coming back to the app, even twice in a row on a slow line, never hangs up a line that is fine', async () => {
+    const server = makeServer();
+    const [host, guest] = [person(server), person(server)];
+    await opens(server, host);
+    await comes(host, guest);
+    const lines = server.lines;
+    server.slow = 400;
+    for (const [back, wait] of [[live => live.wake(), 60], [live => live.wake(), 200], [afterSleep, 80], [afterSleep, 300], [afterSleep, 900]]) {
+      back(guest.live);
+      await later(wait);
+      assert.equal(guest.supabase.getChannels()[0].state, 'joined');
+    }
+    await later(2800);
+    assert.equal(server.lines, lines, 'it is the same line');
+    assert.deepEqual(guest.history, ['finding', 'in']);
+    await goes(host, guest);
+  });
+
+  test('the library\u2019s own heartbeat, due just after coming back, does not hang up a line that is fine', async () => {
+    const server = makeServer();
+    const [host, guest] = [person(server), person(server)];
+    await opens(server, host);
+    await comes(host, guest);
+    const lines = server.lines;
+    server.slow = 350;
+    const line = guest.supabase.realtime.socketAdapter.getSocket();
+    clearTimeout(line.heartbeatTimer);
+    line.heartbeatTimer = setTimeout(() => line.sendHeartbeat(), 150);
+    afterSleep(guest.live);
+    await later(1200);
+    assert.equal(server.lines, lines, 'it is the same line');
+    assert.deepEqual(guest.history, ['finding', 'in']);
+    await goes(host, guest);
+  });
+
+  test('a far and slow line that was hung up is opened once, and not torn down again while it opens', async () => {
+    for (const far of [150, 600]) {
+      const server = makeServer();
+      const [host, guest] = [person(server), person(server)];
+      await opens(server, host);
+      await comes(host, guest);
+      const [lines, joins] = [server.lines, server.joins];
+      server.far = far;
+      // (as the library does when a heartbeat has had no answer)
+      const line = guest.supabase.realtime.socketAdapter.getSocket();
+      line.pendingHeartbeatRef = '999';
+      line.heartbeatTimeout();
+      await until(() => server.joins > joins && guest.supabase.getChannels()[0]?.state === 'joined', 'the guest to be back', 9000);
+      await later(1300);
+      assert.deepEqual([server.lines - lines, server.joins - joins], [1, 1], `one new line, and one question to be let in (${far} ms away)`);
+      server.far = 0;
+      await goes(host, guest);
+    }
+  });
+
+  test('a line that dies without a word is found and mended before anybody is told that the fire is out', async () => {
+    const server = makeServer();
+    const [host, guest] = [person(server), person(server)];
+    await opens(server, host);
+    await comes(host, guest);
+    const [hostLine, guestLine] = [...server.sockets];
+    // first the guest's, while the host plays on
+    guestLine.dead = true;
+    host.live.act({ do: 'start' });
+    await until(() => guest.room.stage.at === 'ask', 'the guest to be back on a new line', 11_500);
+    hostLine.dead = true;
+    await until(() => ![...server.sockets].includes(hostLine), 'the host to hang up the dead line', 11_500);
+    await until(() => host.supabase.getChannels()[0]?.state === 'joined', 'the host to be back');
+    assert.deepEqual([host.history, guest.history], [['finding', 'in'], ['finding', 'in']], 'nobody was told of it');
+    await goes(host, guest);
+  });
+
+  test('a message that the library itself trips over is passed over, and the room goes on', async () => {
+    const server = makeServer();
+    const [host, guest] = [person(server), person(server)];
+    await opens(server, host);
+    await comes(host, guest);
+    const topic = guest.supabase.getChannels()[0].topic;
+    const name = Buffer.from(topic);
+    const trips = ['{', '[1,2', 'null', JSON.stringify([null, null, topic, 'broadcast', null]), new Uint8Array([4, name.length, 1, 0, 1, ...name, 120, 123]).buffer, new Uint8Array([4]).buffer, new Uint8Array(0).buffer];
+    let fell = 0;
+    const fall = () => fell++;
+    process.on('uncaughtException', fall);
+    for (const s of server.sockets) for (const data of trips) s.hear(data);
+    await later(80);
+    process.off('uncaughtException', fall);
+    assert.equal(fell, 0);
+    assert.equal(server.lines, 2, 'on the same line');
+    host.live.act({ do: 'start' });
+    await until(() => guest.room?.stage.at === 'ask', 'the first question');
+    await goes(host, guest);
+  });
+
+  test('a cut line is mended within seconds, also when the first tries come to nothing', async () => {
+    const server = makeServer();
+    const [host, guest] = [person(server), person(server)];
+    await opens(server, host);
+    await comes(host, guest);
+    server.cut = 3;
+    const from = Date.now();
+    [...server.sockets][0].close();
+    await until(() => server.cut <= 0 && host.supabase.getChannels()[0]?.state === 'joined', 'the host to be back', 11_000);
+    assert.ok(Date.now() - from < 7000, `${Date.now() - from} ms`);
+    assert.deepEqual([host.history, guest.history], [['finding', 'in'], ['finding', 'in']]);
+    await goes(host, guest);
   });
 
   test('a server without the room functions: that is heard once, at once, and it is not asked again', async () => {
