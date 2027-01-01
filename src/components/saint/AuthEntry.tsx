@@ -5,6 +5,7 @@ import { BackHandler, Keyboard, StyleSheet, useWindowDimensions, View } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { passwordProblem, PASSWORD_REQUIREMENTS, type EmailCodeKind, useAuth } from '@/lib/auth';
+import { useSayStep } from '@/lib/say';
 
 import { AuthButton, AuthModeSwitch, type AuthMode } from './AuthControls';
 import { AuthCredentials } from './AuthField';
@@ -88,6 +89,7 @@ export function AuthEntry({ initialMode = null }: { initialMode?: AuthMode | nul
 
   const step = codeKind ? 'code' : mode === null ? 'welcome' : 'credentials';
   const passwordHint = password ? passwordIssue : PASSWORD_REQUIREMENTS;
+  useSayStep(codeKind ? `Check your inbox. We sent a code to ${cleanEmail}.` : mode === null ? 'A place to pray together.' : newAccount ? 'Create your account.' : 'Welcome back. Log in.');
 
   return (
     <AuthScreen immersive step={step} onBack={mode ? goBack : undefined}>

@@ -1,18 +1,6 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { View } from 'react-native';
-import Animated, {
-  cancelAnimation,
-  Easing,
-  interpolate,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
-
-import { useMotionEnabled } from '@/components/pets/anim';
+import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, {
   Circle,
   Defs,
@@ -26,6 +14,10 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg';
+
+import { paceFor, sway, useLoop, useMotionEnabled } from '@/components/pets/anim';
+
+import { CarryOn, WarmGlow } from './SceneParticles';
 
 function seeded(seed: number) {
   let s = seed;
@@ -45,6 +37,9 @@ type Firefly = {
   tx: number;
   ty: number;
   pulse: number;
+  /** A round is a wait and then the flight: how much of it is the wait, as the stretch in which nothing moves. */
+  wait: readonly [number, number];
+  pace: 60 | 30 | 15;
 };
 
 function buildSeeded() {
@@ -58,16 +53,24 @@ function buildSeeded() {
       o: 0.4 + rand() * 0.6,
     };
   });
-  const fireflies: Firefly[] = Array.from({ length: 14 }, () => ({
-    x: 6 + rand() * 88,
-    y: 50 + rand() * 32,
-    size: 2.4 + rand() * 1.6,
-    duration: 7 + rand() * 7,
-    delay: rand() * 12,
-    tx: (rand() - 0.5) * 80,
-    ty: -40 - rand() * 60,
-    pulse: 1.4 + rand() * 1.6,
-  }));
+  const fireflies: Firefly[] = Array.from({ length: 14 }, () => {
+    const f = {
+      x: 6 + rand() * 88,
+      y: 50 + rand() * 32,
+      size: 2.4 + rand() * 1.6,
+      duration: 7 + rand() * 7,
+      delay: rand() * 12,
+      tx: (rand() - 0.5) * 80,
+      ty: -40 - rand() * 60,
+      pulse: 1.4 + rand() * 1.6,
+    };
+    return {
+      ...f,
+      wait: [0, f.delay / (f.delay + f.duration)] as const,
+      // as often as it has to move for nobody to see it step: how far it goes in a second, and how fast it lights up
+      pace: paceFor(Math.hypot(f.tx, f.ty) / f.duration, 0.95 / (0.15 * f.duration) + (0.35 * Math.PI) / 2 / f.pulse),
+    };
+  });
   return { stars, fireflies };
 }
 
@@ -78,52 +81,21 @@ const FLARE_STARS: Array<[number, number]> = [
   [40, 260],
 ];
 
-// One firefly — a small glowing dot that drifts upward + pulses in brightness.
-// Mirrors the CSS `firefly-drift` + `firefly-pulse` animations in the design.
-const FireflyDot: React.FC<{ f: Firefly }> = ({ f }) => {
-  const drift = useSharedValue(0);
-  const pulse = useSharedValue(0);
-  // Rests off-screen, under Reduce Motion, and behind a full-screen moment.
-  const focused = useMotionEnabled(true);
-
-  useEffect(() => {
-    if (!focused) return;
-    drift.set(
-      withRepeat(
-        withSequence(
-          withDelay(
-            f.delay * 1000,
-            withTiming(1, { duration: f.duration * 1000, easing: Easing.linear }),
-          ),
-          withTiming(0, { duration: 0 }),
-        ),
-        -1,
-      ),
-    );
-    pulse.set(
-      withRepeat(
-        withTiming(1, { duration: f.pulse * 1000, easing: Easing.inOut(Easing.sin) }),
-        -1,
-        true,
-      ),
-    );
-    return () => {
-      cancelAnimation(drift);
-      cancelAnimation(pulse);
-    };
-  }, [drift, pulse, f.delay, f.duration, f.pulse, focused]);
-
+// One firefly — a small bright dot that waits a while, drifts upward and pulses in brightness.
+// Mirrors the CSS `firefly-drift` + `firefly-pulse` animations in the design. (It had a shadow for a glow. Spread so
+// thin round so small a dot it came to 3% of light at the most, and the phone had to draw it again on every frame.)
+const FireflyDot: React.FC<{ f: Firefly; moving: boolean }> = ({ f, moving }) => {
+  const seconds = f.delay + f.duration;
+  // While it waits, its loop stands still and nobody is woken.
+  const round = useLoop(seconds * 1000, 0, moving, 0, f.pace, f.wait);
   const animatedStyle = useAnimatedStyle(() => {
-    const d = drift.get();
-    // Fade in at 15% and out after 85% — same shape as the CSS keyframes.
-    const driftOpacity = interpolate(d, [0, 0.15, 0.85, 1], [0, 0.95, 0.95, 0]);
-    const brightness = interpolate(pulse.get(), [0, 1], [0.65, 1]);
+    const p = round.get();
+    const d = (p - f.wait[1]) / (1 - f.wait[1]);
+    if (d <= 0) return { opacity: 0 };
     return {
-      opacity: driftOpacity * brightness,
-      transform: [
-        { translateX: interpolate(d, [0, 1], [0, f.tx]) },
-        { translateY: interpolate(d, [0, 1], [0, f.ty]) },
-      ],
+      // Fade in at 15% and out after 85% — same shape as the CSS keyframes.
+      opacity: interpolate(d, [0, 0.15, 0.85, 1], [0, 0.95, 0.95, 0]) * (0.65 + 0.35 * sway((p * seconds) / (2 * f.pulse))),
+      transform: [{ translateX: d * f.tx }, { translateY: d * f.ty }],
     };
   });
 
@@ -139,9 +111,6 @@ const FireflyDot: React.FC<{ f: Firefly }> = ({ f }) => {
           height: f.size,
           borderRadius: f.size / 2,
           backgroundColor: '#fff4a8',
-          shadowColor: '#f5d36a',
-          shadowOpacity: 0.9,
-          shadowRadius: 8,
         },
         animatedStyle,
       ]}
@@ -149,34 +118,9 @@ const FireflyDot: React.FC<{ f: Firefly }> = ({ f }) => {
   );
 };
 
-// Pulsing warm window of the hut in the canopy.
-const HutWindowGlow: React.FC = () => {
-  const t = useSharedValue(0);
-  // Rests off-screen, under Reduce Motion, and behind a full-screen moment.
-  const focused = useMotionEnabled(true);
-  useEffect(() => {
-    if (!focused) return;
-    t.set(
-      withRepeat(
-        withTiming(1, { duration: 2500, easing: Easing.inOut(Easing.sin) }),
-        -1,
-        true,
-      ),
-    );
-    return () => cancelAnimation(t);
-  }, [t, focused]);
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(t.get(), [0, 1], [0.85, 1]),
-  }));
-  return (
-    <Animated.View
-      style={[{ width: 8, height: 8, backgroundColor: '#f5b96a' }, animatedStyle]}
-    />
-  );
-};
-
 export const RainforestVigilScene: React.FC = () => {
   const { stars, fireflies } = useMemo(buildSeeded, []);
+  const moving = useMotionEnabled(true);
 
   return (
     <View
@@ -485,16 +429,18 @@ export const RainforestVigilScene: React.FC = () => {
           left: `${((120 - 4) / 402) * 100}%`,
           top: `${((584 - 4) / 874) * 100}%`,
         }}>
-        <HutWindowGlow />
+        <WarmGlow width={8} height={8} seconds={2.5} />
       </View>
 
       {/* Fireflies — drift upward + pulse brightness */}
       <View
         style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}
         pointerEvents="none">
-        {fireflies.map((f, i) => (
-          <FireflyDot key={i} f={f} />
-        ))}
+        <CarryOn>
+          {fireflies.map((f, i) => (
+            <FireflyDot key={i} f={f} moving={moving} />
+          ))}
+        </CarryOn>
       </View>
     </View>
   );

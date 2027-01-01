@@ -16,12 +16,14 @@ import {
   isAccepted,
   markUnderMinimum,
   MINIMUM_AGE,
+  recheckOsAge,
   requestOsAgeRange,
   syncLegalAcceptance,
+  tellBigChange,
   useLegalRecord,
 } from '@/lib/legal';
 import { supabase } from '@/lib/supabase';
-import { useSay } from '@/lib/say';
+import { useSay, useSayStep } from '@/lib/say';
 
 export const LEGAL_URLS = {
   terms: 'https://saintcentral.app/terms',
@@ -57,6 +59,14 @@ export function LegalGate() {
   useEffect(() => {
     if (accepted && userId) syncLegalAcceptance(userId).catch(() => {});
   }, [accepted, userId]);
+  // Somebody who is in already: where an age law applies to them, the phone is asked once too, and Apple tells them of a
+  // big change to the app. Anywhere else nothing is shown.
+  useEffect(() => {
+    if (accepted) recheckOsAge().catch(() => {}).then(tellBigChange).catch(() => {});
+  }, [accepted]);
+
+  // (not when the app opens on it: then the phone reads the page itself)
+  useSayStep(record.underMinimum && `Sorry, not yet. Saint Central is for people ${MINIMUM_AGE} and older.`);
 
   if (accepted) return null;
   return (
@@ -68,11 +78,14 @@ export function LegalGate() {
 
 function GateFlow() {
   const styles = useThemedStyles(makeStyles);
-  const [step, setStep] = useState<Step>('checking');
-  const [band, setBand] = useState<AgeBand | null>(null);
-  const [source, setSource] = useState<AgeSource>('self');
+  // Somebody who agreed to an older version has told us that they are 18: they see the papers again, not the birthday question.
+  const before = useLegalRecord();
+  const again = before.ageBand === '18_plus';
+  const [step, setStep] = useState<Step>(again ? 'consent' : 'checking');
+  const [band, setBand] = useState<AgeBand | null>(again ? '18_plus' : null);
+  const [source, setSource] = useState<AgeSource>((again && before.ageSource) || 'self');
   const [slow, setSlow] = useState(false);
-  const asked = useRef(false);
+  const asked = useRef(again);
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -114,11 +127,13 @@ function GateFlow() {
       });
   }, []);
 
+  useSayStep(step === 'age' ? 'Welcome to Saint Central. Before you start, when were you born?' : step === 'consent' && 'A few things first. Two boxes to agree to.');
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       {step === 'checking' ? (
         <View style={styles.center}>
-          <ActivityIndicator />
+          <ActivityIndicator accessibilityLabel="One moment" />
           {slow ? (
             <Pressable accessibilityRole="button" onPress={() => setStep('age')} style={styles.skip}>
               <Text style={styles.link}>Continue without sharing</Text>
@@ -128,7 +143,7 @@ function GateFlow() {
       ) : step === 'age' ? (
         <AgeStep onDone={b => { setBand(b); setSource('self'); setStep('consent'); }} />
       ) : (
-        <ConsentStep onAccept={() => band && acceptLegal(band, source)} />
+        <ConsentStep again={again} onAccept={() => band && acceptLegal(band, source)} />
       )}
     </SafeAreaView>
   );
@@ -188,7 +203,7 @@ function AgeStep({ onDone }: { onDone: (band: AgeBand) => void }) {
           />
         </View>
       </View>
-      {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
       <Text style={styles.small}>We only keep your age range, not your birthday.</Text>
       <Pressable
         accessibilityRole="button"
@@ -201,10 +216,13 @@ function AgeStep({ onDone }: { onDone: (band: AgeBand) => void }) {
   );
 }
 
-function Check({ checked, onToggle, label, children }: {
+function Check({ checked, onToggle, label, links, children }: {
   checked: boolean;
   onToggle: () => void;
+  /** Every word beside the box, because VoiceOver and TalkBack read this in its place. Nobody can agree to what they never hear. */
   label: string;
+  /** The links among those words. A screen reader can't get at them inside the box, so it offers them as actions. */
+  links: { name: string; url: string }[];
   children: React.ReactNode;
 }) {
   const { theme } = useTheme();
@@ -214,6 +232,8 @@ function Check({ checked, onToggle, label, children }: {
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
       accessibilityLabel={label}
+      accessibilityActions={links.map(link => ({ name: link.url, label: `Open the ${link.name}` }))}
+      onAccessibilityAction={event => open(event.nativeEvent.actionName)}
       onPress={onToggle}
       style={styles.checkRow}>
       <View style={[styles.box, checked && { backgroundColor: theme.accent, borderColor: theme.accent }]}>
@@ -224,7 +244,7 @@ function Check({ checked, onToggle, label, children }: {
   );
 }
 
-function ConsentStep({ onAccept }: { onAccept: () => void }) {
+function ConsentStep({ again, onAccept }: { again: boolean; onAccept: () => void }) {
   const styles = useThemedStyles(makeStyles);
   const [terms, setTerms] = useState(false);
   const [health, setHealth] = useState(false);
@@ -232,13 +252,18 @@ function ConsentStep({ onAccept }: { onAccept: () => void }) {
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <Text accessibilityRole="header" style={styles.title}>A few things first</Text>
+      <Text accessibilityRole="header" style={styles.title}>{again ? 'Our papers have changed' : 'A few things first'}</Text>
       <Text style={styles.body}>
-        Saint Central is anonymous. No names appear on prayers or notes. To run it, we store what you share. Here is
-        what you&apos;re agreeing to.
+        {again ? 'Please have a look at them, and agree once more to go on. ' : null}
+        Saint Central is anonymous: we never ask your name, and nobody in the app can see who wrote a prayer or a note.
+        To run it, we store what you share. Here is what you&apos;re agreeing to.
       </Text>
 
-      <Check checked={terms} onToggle={() => setTerms(v => !v)} label="I am 18 or older, and I agree to the Terms of Use and Privacy Policy">
+      <Check
+        checked={terms}
+        onToggle={() => setTerms(v => !v)}
+        label="I am 18 or older, and I agree to the Terms of Use and have read the Privacy Policy."
+        links={[{ name: 'Terms of Use', url: LEGAL_URLS.terms }, { name: 'Privacy Policy', url: LEGAL_URLS.privacy }]}>
         <Text style={styles.checkText}>
           I am 18 or older, and I agree to the{' '}
           <Text style={styles.link} onPress={() => open(LEGAL_URLS.terms)}>Terms of Use</Text>
@@ -250,11 +275,13 @@ function ConsentStep({ onAccept }: { onAccept: () => void }) {
       <Check
         checked={health}
         onToggle={() => setHealth(v => !v)}
-        label="I consent to Saint Central processing health and faith information I choose to share">
+        label="My prayers may mention health, faith or other sensitive things. I consent to Saint Central storing and processing that information only to show my prayers to the people I choose, keep the community safe (an AI service from another company, OpenAI, reads what I post before others see it), and send me the notifications I turn on, as described in the Consumer Health Data Privacy Policy. It’s never sold or used for ads. I can withdraw this consent anytime by deleting my account."
+        links={[{ name: 'Consumer Health Data Privacy Policy', url: LEGAL_URLS.health }]}>
         <Text style={styles.checkText}>
           My prayers may mention health, faith or other sensitive things. I consent to Saint Central storing and
-          processing that information only to show my prayers to the people I choose, keep the community safe
-          (including automated moderation), and send me the notifications I turn on, as described in the{' '}
+          processing that information only to show my prayers to the people I choose, keep the community safe (an AI
+          service from another company, OpenAI, reads what I post before others see it), and send me the notifications I
+          turn on, as described in the{' '}
           <Text style={styles.link} onPress={() => open(LEGAL_URLS.health)}>Consumer Health Data Privacy Policy</Text>.
           It’s never sold or used for ads. I can withdraw this consent anytime by deleting my account.
         </Text>

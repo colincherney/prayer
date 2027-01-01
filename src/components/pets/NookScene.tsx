@@ -1,6 +1,7 @@
-import React, { createContext, useContext } from 'react';
-import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
-import {
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, { cancelAnimation, Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Svg, {
   Circle,
   Defs,
   Ellipse,
@@ -16,7 +17,8 @@ import {
 import { LayeredSvg } from './LayeredSvg';
 import { ArtPiece, ArtScene, ArtSpace, hasArtPiece, hasArtScene } from './NookArt';
 import { CollectionDecorPiece, isCollectionDecor } from './collectionDecor';
-import { FadeInG, FlowPath, Fx, SoftGlow, TravelDot, TwinkleDot, TwinkleStar } from './Fx';
+import { Fx, FxLoop, PetMotion, SmoothMotion, SoftGlow, TwinkleDot, TwinkleStar, type Preset } from './Fx';
+import { useLoop, useMotionEnabled } from './anim';
 import { SceneId } from './nookData';
 import { markArt } from './svgSplit';
 
@@ -28,6 +30,16 @@ export const NOOK_H = 440;
  * units), instead of drawing at 342x440 and being stretched, which blurred pets and art and made each frame scale.
  */
 export const NookScale = createContext(1);
+
+/** A drawing over the whole nook, in the nook's own units. */
+function NookSheet({ children }: { children: React.ReactNode }) {
+  const px = useContext(NookScale);
+  return (
+    <LayeredSvg width={NOOK_W * px} height={NOOK_H * px} viewBox={`0 0 ${NOOK_W} ${NOOK_H}`} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+      {children}
+    </LayeredSvg>
+  );
+}
 
 /** The static-plus-twinkling backdrop for each scene. */
 export function SceneBackdrop({ scene, bg }: { scene: SceneId; bg: string }) {
@@ -192,76 +204,146 @@ const NODE_SPOTS: [number, number, number, number][] = [
 
 /** The prayer web: a mandala that gains rings with prayers offered, plus the four flows from the corner stats. */
 /** The great web (rings, spokes and the twinkles on them) and the prayer lights (lines and travelling lights), each optional. */
+// This used to be one drawing, and the dashes marching through it repainted all of it, the size of the nook, 60 times a
+// second. Now every moving part is a picture painted once and then only slid or faded.
 export function PrayerWeb({ level, web = true, lights = true }: { level: 1 | 2 | 3 | 4; web?: boolean; lights?: boolean }) {
   const px = useContext(NookScale);
-  const opacity = level === 1 ? 0.2 : level === 2 ? 0.28 : 0.36;
-  const width = level >= 3 ? 1.3 : 1;
   return (
-    <LayeredSvg width={NOOK_W * px} height={NOOK_H * px} viewBox={`0 0 ${NOOK_W} ${NOOK_H}`} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
-      <Defs>
-        <RadialGradient id="webglow">
-          <Stop offset="0" stopColor="#F2C462" stopOpacity={0.45} />
-          <Stop offset="1" stopColor="#F2C462" stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      {lights && level >= 4 && (
-        <Fx kind="bigglow">
-          <Circle cx={171} cy={230} r={210} fill="url(#webglow)" />
-        </Fx>
-      )}
-      {web ? (
-        <>
-          <Fx kind="shimmer">
-            <G fill="none" stroke="#8FC6A9" strokeOpacity={opacity} strokeWidth={width}>
-              <FadeInG>
-                <Path d={WEB_SPOKES} />
-              </FadeInG>
-              <FadeInG delay={350}>
-                <Path d={RINGS[0]} />
-              </FadeInG>
-              <FadeInG delay={700}>
-                <Path d={RINGS[1]} />
-              </FadeInG>
-              <FadeInG delay={1050}>
-                <Path d={RINGS[2]} />
-              </FadeInG>
-            </G>
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: NOOK_W * px, height: NOOK_H * px }}>
+      {lights && level >= 4 ? (
+        <NookSheet>
+          <Defs>
+            <RadialGradient id="webglow">
+              <Stop offset="0" stopColor="#F2C462" stopOpacity={0.45} />
+              <Stop offset="1" stopColor="#F2C462" stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Fx kind="bigglow">
+            <Circle cx={171} cy={230} r={210} fill="url(#webglow)" />
           </Fx>
-          {level >= 2 && (
-            <G fill="#DDF3E8">
-              {NODE_SPOTS.map(([x, y, r, d], i) => (
-                <TwinkleDot key={i} cx={x} cy={y} r={r} delay={d} />
-              ))}
-            </G>
-          )}
-          {level >= 3 &&
-            PLUS_SPOTS.map(([x, y], i) => (
-              <G key={i} transform={`translate(${x} ${y})`}>
-                <Fx kind="twinkle" delay={(i % 3) * 700}>
-                  <Path d="M-5 0 L5 0 M0 -6 L0 6" stroke="#F2C462" strokeWidth={1.6} strokeLinecap="round" />
-                </Fx>
-              </G>
-            ))}
-        </>
+        </NookSheet>
       ) : null}
-      {lights ? (
-        <>
-          <FlowPath d="M74 52 L171 230" stroke="#8FC6A9" />
-          <FlowPath d="M268 52 L171 230" stroke="#8FC6A9" />
-          <FlowPath d="M74 388 L171 230" stroke="#8FC6A9" />
-          <FlowPath d="M268 388 L171 230" stroke="#8FC6A9" />
-          <TravelDot from={[74, 52]} to={[171, 230]} fill="#F2C462" />
-          {level >= 2 && (
-            <>
-              <TravelDot from={[268, 52]} to={[171, 230]} fill="#F2C462" delay={750} />
-              <TravelDot from={[74, 388]} to={[171, 230]} fill="#F2C462" delay={1500} />
-              <TravelDot from={[268, 388]} to={[171, 230]} fill="#F2C462" delay={2250} />
-            </>
-          )}
-        </>
-      ) : null}
-    </LayeredSvg>
+      {web ? <GreatWeb level={level} /> : null}
+      {lights ? <PrayerLights level={level} /> : null}
+    </View>
   );
+}
+
+const WEB_LINES = [WEB_SPOKES, ...RINGS];
+/** The web comes up ring by ring, each a little after the one inside it. */
+const WEB_FADE_MS = 2600;
+const WEB_FADE_GAP = 350;
+/** When all of it is there it becomes one picture: just as its shimmer (4000 ms) comes round, so nothing jumps. */
+const WEB_SETTLED_MS = 4000;
+
+function GreatWeb({ level }: { level: 1 | 2 | 3 | 4 }) {
+  const showing = useMotionEnabled(true);
+  const [settled, setSettled] = useState(!showing);
+  useEffect(() => {
+    if (settled) return;
+    const timer = setTimeout(() => setSettled(true), showing ? WEB_SETTLED_MS : 0);
+    return () => clearTimeout(timer);
+  }, [settled, showing]);
+  const drawn = (lines: string[]) => (
+    <NookSheet>
+      <Fx kind="shimmer">
+        <G fill="none" stroke="#8FC6A9" strokeOpacity={level === 1 ? 0.2 : level === 2 ? 0.28 : 0.36} strokeWidth={level >= 3 ? 1.3 : 1}>
+          {lines.map(d => <Path key={d} d={d} />)}
+        </G>
+      </Fx>
+    </NookSheet>
+  );
+  return (
+    <>
+      {settled ? drawn(WEB_LINES) : WEB_LINES.map((d, i) => <ComeUp key={d} delay={i * WEB_FADE_GAP}>{drawn([d])}</ComeUp>)}
+      {level >= 2 ? (
+        <NookSheet>
+          <G fill="#DDF3E8">
+            {NODE_SPOTS.map(([x, y, r, d], i) => (
+              <TwinkleDot key={i} cx={x} cy={y} r={r} delay={d} />
+            ))}
+          </G>
+          {level >= 3 ? PLUS_SPOTS.map(([x, y], i) => (
+            <G key={i} transform={`translate(${x} ${y})`}>
+              <Fx kind="twinkle" delay={(i % 3) * 700}>
+                <Path d="M-5 0 L5 0 M0 -6 L0 6" stroke="#F2C462" strokeWidth={1.6} strokeLinecap="round" />
+              </Fx>
+            </G>
+          )) : null}
+        </NookSheet>
+      ) : null}
+    </>
+  );
+}
+
+/** Fades what is in it up once. */
+function ComeUp({ delay, children }: { delay: number; children: React.ReactNode }) {
+  const shown = useSharedValue(0);
+  useEffect(() => {
+    shown.set(withDelay(delay, withTiming(1, { duration: WEB_FADE_MS, easing: Easing.out(Easing.quad) })));
+    return () => cancelAnimation(shown);
+  }, [shown, delay]);
+  const style = useAnimatedStyle(() => ({ opacity: shown.get() }));
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, style]}>{children}</Animated.View>;
+}
+
+/** The corner stats, where the prayer lights come from, and the middle of the web, where they go. */
+const LIGHT_FROM: [number, number][] = [[74, 52], [268, 52], [74, 388], [268, 388]];
+const LIGHT_TO: [number, number] = [171, 230];
+/** A light's way to the middle in three seconds, fading in and out. (Steady going with an eased fade: the fade is written out in short straight pieces.) */
+const LIGHT_WAYS: Preset[] = LIGHT_FROM.map(([x, y]) => {
+  const fade = [[0, 0], [0.0825, 0.1464], [0.165, 0.5], [0.2475, 0.8536], [0.33, 1], [0.5, 1], [0.66, 1], [0.745, 0.8536], [0.83, 0.5], [0.915, 0.1464], [1, 0]];
+  return { dur: 3000, linear: true, rest: 0.5, stops: fade.map(([at]) => at), poses: fade.map(([at, o]) => ({ o, tx: (LIGHT_TO[0] - x) * at, ty: (LIGHT_TO[1] - y) * at })) };
+});
+
+/** The travelling is what this piece is, so it goes on in the decorator too, where everything else holds still. */
+function PrayerLights({ level }: { level: 1 | 2 | 3 | 4 }) {
+  return (
+    <PetMotion.Provider value>
+      <MarchingLines />
+      {/* A light that crosses the nook steps visibly at 30 a second, so these run at 60. */}
+      <SmoothMotion.Provider value>
+        <NookSheet>
+          {LIGHT_FROM.slice(0, level >= 2 ? 4 : 1).map(([x, y], i) => (
+            <FxLoop key={i} preset={LIGHT_WAYS[i]} delay={i * 750}>
+              <Circle cx={x} cy={y} r={3} fill="#F2C462" />
+            </FxLoop>
+          ))}
+        </NookSheet>
+      </SmoothMotion.Provider>
+    </PetMotion.Provider>
+  );
+}
+
+/** One dash and the gap after it, in nook units: how far the dashes march before they are where they started. */
+const DASH = 12;
+const DASH_MS = 1400;
+/** Half a dash's width: its round end sticks out of the line by this much. */
+const DASH_CAP = 0.75;
+
+/** The dashes marching to the middle: each line is a strip of dashes painted once, sliding along behind a slot. */
+function MarchingLines() {
+  const px = useContext(NookScale);
+  const p = useLoop(DASH_MS, 0, useMotionEnabled(true), 0, false);
+  const march = useAnimatedStyle(() => ({ transform: [{ translateX: DASH * px * p.get() }] }));
+  const deep = Math.ceil(DASH_CAP * 2 * px) + 2;
+  return LIGHT_FROM.map(([x, y]) => {
+    const [dx, dy] = [LIGHT_TO[0] - x, LIGHT_TO[1] - y];
+    const long = Math.hypot(dx, dy);
+    const strip = long + DASH + DASH_CAP * 2;
+    return (
+      <View key={`${x} ${y}`} pointerEvents="none" style={{
+        position: 'absolute', left: (x - DASH_CAP) * px, top: y * px - deep / 2, width: (long + DASH_CAP * 2) * px, height: deep, overflow: 'hidden',
+        transformOrigin: [DASH_CAP * px, deep / 2, 0], transform: [{ rotate: `${(Math.atan2(dy, dx) * 180) / Math.PI}deg` }],
+      }}>
+        <Animated.View style={[{ position: 'absolute', left: -DASH * px, top: 0, width: strip * px, height: deep }, march]}>
+          <Svg width={strip * px} height={deep} viewBox={`${-DASH - DASH_CAP} ${-deep / 2 / px} ${strip} ${deep / px}`}>
+            <Path d={`M${-DASH} 0 L${long} 0`} stroke="#8FC6A9" strokeWidth={DASH_CAP * 2} strokeOpacity={0.65} strokeLinecap="round" strokeDasharray={`3 ${DASH - 3}`} />
+          </Svg>
+        </Animated.View>
+      </View>
+    );
+  });
 }
 
 const BATS: [number, number, number, number][] = [
@@ -581,9 +663,9 @@ type EffectsProps = { warmLight: boolean; easterSet: boolean; sanctuarySet: bool
 
 /** Whole-nook effects that are not tied to one piece: warm light motes, drifting petals, set-bonus sparks. */
 export function NookEffects({ warmLight, easterSet, sanctuarySet }: EffectsProps) {
-  const px = useContext(NookScale);
+  if (!warmLight && !easterSet && !sanctuarySet) return null;
   return (
-    <LayeredSvg width={NOOK_W * px} height={NOOK_H * px} viewBox={`0 0 ${NOOK_W} ${NOOK_H}`} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+    <NookSheet>
       {warmLight && (
         <G fill="#FFE08A">
           <Fx kind="mote"><Circle cx={132} cy={262} r={2} /></Fx>
@@ -608,7 +690,7 @@ export function NookEffects({ warmLight, easterSet, sanctuarySet }: EffectsProps
           <Fx kind="spark" delay={2000}><Circle cx={11} cy={160} r={1.6} /></Fx>
         </G>
       )}
-    </LayeredSvg>
+    </NookSheet>
   );
 }
 

@@ -8,6 +8,7 @@ import { Appearance, AppState, LogBox, Platform, useColorScheme } from 'react-na
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AccountTour } from '@/components/saint/AccountTour';
+import { keepNudges } from '@/games/nudge';
 import { installMemoryPressureHandler } from '@/lib/memoryPressure';
 import { AppearanceModeProvider, preloadAppearanceMode } from '@/components/saint/appearanceMode';
 import { AppDisplayProvider, useAppDisplay } from '@/components/saint/appDisplay';
@@ -34,6 +35,7 @@ import { WinterGate } from '@/components/winter/WinterGate';
 import { DropGate } from '@/components/drops/DropGate';
 import { LegalGate } from '@/components/saint/LegalGate';
 import { isAccepted, useLegalRecord } from '@/lib/legal';
+import { roomHref, RoomsOpenProvider, useInvitedRoom } from '@/lib/roomLinks';
 
 // Supabase reports a stale saved login before it signs out on its own (handled in lib/auth); don't flash it in dev.
 LogBox.ignoreLogs(['Invalid Refresh Token']);
@@ -60,35 +62,40 @@ function RootStack() {
   const fontsLoaded = useSaintFonts();
   const notificationResponse = useNotificationResponse();
   const handledNotification = useRef<string | null>(null);
-  const pendingWidgetDestination = useRef<'/prayerRequest' | '/explore' | '/biography' | null>(null);
+  // What a widget or an invitation to a game room opened, kept for when the welcome and sign-in are done.
+  const pendingDestination = useRef<'/prayerRequest' | '/explore' | '/biography' | ReturnType<typeof roomHref> | null>(null);
   // Age band + Terms + health-data consent come before anything else (src/lib/legal.ts).
   const legalOk = isAccepted(useLegalRecord());
 
   const currentScreen = segments[0];
-  const widgetDestination = currentScreen === 'prayerRequest' || currentScreen === 'explore' || currentScreen === 'biography'
+  const invitedRoom = useInvitedRoom();
+  const linkedDestination = currentScreen === 'prayerRequest' || currentScreen === 'explore' || currentScreen === 'biography'
     ? `/${currentScreen}` as const
-    : null;
+    : invitedRoom ? roomHref(invitedRoom) : null;
   const inAuth = currentScreen === 'auth';
   // On the right side of the sign-in wall: signed out on the auth screens, or signed in anywhere else.
   const navSettled = !loading && !session === inAuth;
-  // Let a linked widget destination open before the tour.
+  // Let what a widget or an invitation opened come before the tour.
   const showAccountTour = legalOk && navSettled && fontsLoaded && accountTourPending &&
     (currentScreen === '(tabs)' || currentScreen === 'createAccount');
 
   useEffect(() => {
     if (loading) return;
     if (!session) {
-      if (widgetDestination) pendingWidgetDestination.current = widgetDestination;
-      if (!inAuth) router.replace('/auth');
+      if (linkedDestination) {
+        pendingDestination.current = linkedDestination;
+        // The link may have opened its page right over the welcome screen: go back to that one, not to a second.
+        router.dismissTo('/auth');
+      } else if (!inAuth) router.replace('/auth');
       return;
     }
-    if (pendingWidgetDestination.current) {
-      if (widgetDestination === pendingWidgetDestination.current) pendingWidgetDestination.current = null;
-      else router.replace(pendingWidgetDestination.current);
+    if (pendingDestination.current) {
+      if (linkedDestination === pendingDestination.current) pendingDestination.current = null;
+      else router.replace(pendingDestination.current);
     } else if (inAuth) {
       router.replace('/');
     }
-  }, [session, loading, widgetDestination, inAuth, router]);
+  }, [session, loading, linkedDestination, inAuth, router]);
 
   // Hide the native splash only once auth, fonts, and navigation are all
   // settled — so the splash transitions directly to a fully-rendered
@@ -139,6 +146,10 @@ function RootStack() {
       cancelled = true;
     };
   }, [signedInId, navSettled, accountTourPending, legalOk]);
+  // The morning nudge the phone sets for itself: filled up when the app opens, taken back when nobody is signed in.
+  useEffect(() => {
+    if (!loading) keepNudges(signedInId && !simple ? signedInId : '');
+  }, [loading, signedInId, simple]);
 
   // The last response includes taps that launch the app. Wait for sign-in and navigation.
   useEffect(() => {
@@ -212,6 +223,13 @@ function RootStack() {
   );
 }
 
+/** The game rooms stay shut until somebody is signed in and past the age and terms page (see useRoomsOpen). */
+function RoomsGate({ children }: { children: React.ReactNode }) {
+  const { session, loading } = useAuth();
+  const agreed = isAccepted(useLegalRecord());
+  return <RoomsOpenProvider value={!loading && !!session && agreed}>{children}</RoomsOpenProvider>;
+}
+
 export default function RootLayout() {
   // The splash stays up during these quick reads, so no screen ever draws the default pet first.
   const [preloaded, setPreloaded] = useState(false);
@@ -230,7 +248,9 @@ export default function RootLayout() {
           <PrayerRoomProvider>
             <AppearanceModeProvider>
               <AuthProvider>
-                <RootStack />
+                <RoomsGate>
+                  <RootStack />
+                </RoomsGate>
               </AuthProvider>
             </AppearanceModeProvider>
           </PrayerRoomProvider>

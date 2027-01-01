@@ -1,10 +1,12 @@
 import React from 'react';
-import Svg, { Circle, ClipPath, Defs, Ellipse, G, Path, Polygon, Rect, Text as SvgText } from 'react-native-svg';
+import { Circle, ClipPath, Defs, Ellipse, G, Path, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 
 import { CollectionDecorThumb, isCollectionDecor } from './collectionDecor';
 import { COLLECTION_SCENES } from './collectionData';
+import { LayeredSvg } from './LayeredSvg';
 import { ArtThumb, hasArtThumb } from './NookArt';
 import { hasNookImage, NookImage } from './NookImages';
+import { markArt } from './svgSplit';
 
 export type CosmeticKind = 'scene' | 'item' | 'bundle';
 
@@ -19,6 +21,7 @@ const STAR = 'M16 5 L18 14 L27 16 L18 18 L16 27 L14 18 L5 16 L14 14 Z';
 
 /** A small circular thumbnail of a nook scene, drawn from the same colors as the scene itself. */
 function SceneArt({ id }: { id: string }) {
+  'use no memo';
   const collection = COLLECTION_SCENES.find(sc => sc.id === id);
   if (collection) {
     // A light swatch in the scene's colours. Drawing the whole full-screen scene into every thumbnail made lists lag.
@@ -173,6 +176,7 @@ function SceneArt({ id }: { id: string }) {
 
 /** A small glyph for a piece of decor. Drawn on a transparent 32x32 canvas. */
 function ItemArt({ id }: { id: string }) {
+  'use no memo';
   if (hasArtThumb(id)) return <ArtThumb id={id} />;
   if (isCollectionDecor(id)) return <CollectionDecorThumb id={id} />;
   switch (id) {
@@ -418,7 +422,7 @@ export function CosmeticIcon({ kind, id, size = 28 }: Props) {
   }
   if (kind === 'scene') {
     return (
-      <Svg width={size} height={size} viewBox="0 0 32 32">
+      <LayeredSvg width={size} height={size} viewBox="0 0 32 32">
         <Defs>
           <ClipPath id={`clip-${id}`}>
             <Circle cx={16} cy={16} r={15.5} />
@@ -428,11 +432,11 @@ export function CosmeticIcon({ kind, id, size = 28 }: Props) {
           <SceneArt id={id} />
         </G>
         <Circle cx={16} cy={16} r={15.5} fill="none" stroke="#3A4C60" strokeWidth={1} />
-      </Svg>
+      </LayeredSvg>
     );
   }
   return (
-    <Svg width={size} height={size} viewBox="0 0 32 32">
+    <LayeredSvg width={size} height={size} viewBox="0 0 32 32">
       {kind === 'bundle' ? (
         <>
           <Circle cx={16} cy={16} r={14} fill="#F2C462" opacity={0.18} />
@@ -443,6 +447,9 @@ export function CosmeticIcon({ kind, id, size = 28 }: Props) {
       ) : (
         <ItemArt id={id} />
       )}
-    </Svg>
+    </LayeredSvg>
   );
 }
+
+// LayeredSvg may look inside these (they have no hooks), so a thumbnail that holds still brings no loops along.
+markArt(SceneArt, ItemArt);

@@ -11,7 +11,6 @@ import {
   AccessibilityInfo,
   Keyboard,
   KeyboardAvoidingView,
-  Linking,
   Platform,
   ScrollView,
   StatusBar,
@@ -36,6 +35,7 @@ import Svg, { Line } from 'react-native-svg';
 
 import { ScreenPet } from '@/components/pets/ScreenPet';
 import { authHaptic, prayerHaptic, softHaptic } from '@/components/saint/authHaptics';
+import { CrisisHelp } from '@/components/saint/CrisisHelp';
 import { PressScale } from '@/components/saint/GroupKit';
 import { useTheme } from '@/components/saint/theme';
 import { EnvelopeBack, EnvelopeFlap, EnvelopeFront, WaxSeal } from '@/experiments/letter/art';
@@ -44,6 +44,7 @@ import { BackButton, LF, useLabFonts } from '@/experiments/ui';
 import { useAuth } from '@/lib/auth';
 import { router } from '@/lib/nav';
 import { usePetChoice } from '@/lib/pet';
+import { useSay, useSayStep } from '@/lib/say';
 import { supabase } from '@/lib/supabase';
 
 const TOPICS = ['family', 'health', 'work', 'grief', 'gratitude', 'faith', 'relationships', 'something else'] as const;
@@ -101,6 +102,8 @@ export default function LetterShare() {
   const [toGod, setToGod] = useState(false);
   const [stage, setStage] = useState<Stage>('write');
   const [error, setError] = useState<string | null>(null);
+  useSay(error);
+  useSayStep(stage === 'sent' && 'Sent.');
   const [sensitive, setSensitive] = useState<string | null>(null);
   const [inputH, setInputH] = useState(RULE * 5);
   // Where the sheet was on the screen when "Seal and send" was pressed. While this is set, a still copy of the letter
@@ -249,6 +252,7 @@ export default function LetterShare() {
       return;
     }
     setError(null);
+    setSensitive(null);
     setStage('sealing');
     Keyboard.dismiss();
     AccessibilityInfo.announceForAccessibility('Sealing your letter.');
@@ -268,15 +272,17 @@ export default function LetterShare() {
     const { data, error: e } = await supabase.functions.invoke('submit-prayer', {
       body: { body, title, category: TOPIC_LABEL[topic], group_id: groupId ?? null },
     });
+    setSensitive(typeof data?.sensitive === 'string' ? data.sensitive : null);
     if (e || data?.ok === false) {
       backToWriting(
-        data?.reason === 'moderation_blocked'
-          ? 'This prayer doesn’t fit our community guidelines. To keep everyone anonymous, avoid people’s names. Try "my friend" or "my brother" instead.'
-          : e?.message ?? 'Something went wrong. Please try again.',
+        data?.sensitive === 'self-harm'
+          ? 'We couldn’t send this the way it’s written. Please don’t stay alone with it.'
+          : data?.reason === 'moderation_blocked'
+            ? 'This prayer doesn’t fit our community guidelines. To keep everyone anonymous, avoid people’s names. Try "my friend" or "my brother" instead.'
+            : e?.message ?? 'Something went wrong. Please try again.',
       );
       return;
     }
-    setSensitive(typeof data?.sensitive === 'string' ? data.sensitive : null);
     await folding;
     await riseAway();
     prayerHaptic();
@@ -302,20 +308,7 @@ export default function LetterShare() {
             </Text>
             <Text style={[styles.sentBody, { color: theme.muted, marginTop: 10 }]}>{petName} watched it all the way up.</Text>
           </Animated.View>
-          {sensitive === 'self-harm' ? (
-            <View style={[styles.crisis, { backgroundColor: theme.surface, borderColor: theme.line }]}>
-              <Text accessibilityRole="header" style={[styles.crisisTitle, { color: theme.ink }]}>You are not alone.</Text>
-              <Text style={[styles.sentBody, { color: theme.inkSoft, textAlign: 'left' }]}>
-                What you wrote sounds heavy. If you want to talk to someone right now, you don{'’'}t have to wait.
-              </Text>
-              <PressScale accessibilityRole="button" onPress={() => Linking.openURL('tel:988')} style={[styles.crisisBtn, { borderColor: theme.line }]}>
-                <Text style={[styles.crisisBtnText, { color: theme.ink }]}>Call 988, Suicide & Crisis Lifeline</Text>
-              </PressScale>
-              <PressScale accessibilityRole="button" onPress={() => Linking.openURL('sms:741741?body=HOME')} style={[styles.crisisBtn, { borderColor: theme.line }]}>
-                <Text style={[styles.crisisBtnText, { color: theme.ink }]}>Text HOME to 741741</Text>
-              </PressScale>
-            </View>
-          ) : null}
+          {sensitive === 'self-harm' ? <CrisisHelp style={{ marginTop: 26 }} /> : null}
         </ScrollView>
         <PressScale accessibilityRole="button" onPress={() => router.dismissAll()} style={[styles.send, { backgroundColor: theme.cardDark, marginHorizontal: 22 }]}>
           <Text style={[styles.sendText, { color: theme.cardDarkInk }]}>Return home</Text>
@@ -375,7 +368,7 @@ export default function LetterShare() {
                 {TOPICS.map(t => {
                   const on = topic === t;
                   return (
-                    <PressScale key={t} haptic="select" accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setTopic(t)}>
+                    <PressScale key={t} haptic="select" accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setTopic(t)}>
                       <Text style={[styles.topic, { color: on ? theme.ink : theme.muted }]}>{t}</Text>
                       <View style={{ height: 2, borderRadius: 1, marginTop: 3, backgroundColor: on ? theme.accent : 'transparent' }} />
                     </PressScale>
@@ -391,7 +384,7 @@ export default function LetterShare() {
                     key={String(g)}
                     haptic="select"
                     accessibilityRole="radio"
-                    accessibilityState={{ selected: on }}
+                    accessibilityState={{ checked: on }}
                     onPress={() => setToGod(g)}
                     style={[styles.where, { borderColor: on ? theme.accent : theme.line, backgroundColor: on ? theme.surface : 'transparent' }]}>
                     <Text style={[styles.whereTitle, { color: theme.ink }]}>
@@ -409,6 +402,7 @@ export default function LetterShare() {
                 {error}
               </Text>
             ) : null}
+            {error && sensitive === 'self-harm' ? <CrisisHelp /> : null}
             <PressScale
               haptic={null}
               accessibilityRole="button"
@@ -422,7 +416,7 @@ export default function LetterShare() {
       </KeyboardAvoidingView>
 
       {origin ? (
-        <Animated.View accessibilityViewIsModal style={[StyleSheet.absoluteFill, veilStyle]}>
+        <Animated.View accessible accessibilityViewIsModal accessibilityLabel="Sealing your letter" style={[StyleSheet.absoluteFill, veilStyle]}>
           <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: theme.bg }, groundStyle]} />
           <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: W / 2 - 132, bottom: insets.bottom + 26 }, petStyle]}>
             <ScreenPet size={84} watching />
@@ -510,10 +504,6 @@ const styles = StyleSheet.create({
   sendText: { fontFamily: LF.semi, fontSize: 16 },
   sentTitle: { fontFamily: LF.bold, fontSize: 40, marginTop: 16 },
   sentBody: { fontFamily: LF.medium, fontSize: 16, lineHeight: 24, textAlign: 'center', marginTop: 8 },
-  crisis: { marginTop: 26, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: 18, gap: 8 },
-  crisisTitle: { fontFamily: LF.semi, fontSize: 19 },
-  crisisBtn: { borderWidth: 1, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14 },
-  crisisBtnText: { fontFamily: LF.semi, fontSize: 14.5 },
 });
 
 // If this screen fails, the failure stays on this screen (src/experiments/safety.tsx).

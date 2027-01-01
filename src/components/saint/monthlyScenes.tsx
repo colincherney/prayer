@@ -1,13 +1,55 @@
 import React from 'react';
 import { View } from 'react-native';
-import { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { LayeredSvg } from '@/components/pets/LayeredSvg';
-import { DashFlow, Fx } from '@/components/pets/Fx';
+import { Fx, FxLoop, type Preset } from '@/components/pets/Fx';
+import { markArt } from '@/components/pets/svgSplit';
 
 // The 2027 monthly home scenes, converted from design/saint-central-home-2027 (Home2027Jan…Dec.dc.html, 390x844).
 // Each design shows that month's companion on its perch at the upper right; the companion is left out here and the
 // player's own sits on the perch instead (HomePet's spot for these rooms).
+
+type Spot = [x: number, y: number];
+/**
+ * Dashes that slide along a straight line and are only seen while they are on it. They look like a path with marching
+ * dashes, but those are painted again for every step, and this is painted once and then only moved behind a window.
+ * `dashes` are from and to, counted along the line from its start; `way` is how far along they are at each of `stops`.
+ */
+function Sliding({ id, from, to, dashes, width, stroke, strokeOpacity, dur, stops, way, seen }: {
+  id: string; from: Spot; to: Spot; dashes: [from: number, to: number][]; width: number; stroke: string; strokeOpacity?: number;
+  dur: number; stops: number[]; way: number[]; seen?: number[];
+}) {
+  'use no memo'; // so LayeredSvg can look inside (see svgSplit.ts)
+  const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const [ux, uy] = [(to[0] - from[0]) / long, (to[1] - from[1]) / long];
+  const at = (s: number) => `${from[0] + ux * s} ${from[1] + uy * s}`;
+  const preset: Preset = { dur, stops, poses: way.map((s, i) => ({ tx: ux * s, ty: uy * s, ...(seen && { o: seen[i] }) })), rest: 0, linear: true };
+  // (half a width more all round, for the round ends)
+  const [x, y, r] = [Math.min(from[0], to[0]), Math.min(from[1], to[1]), width / 2];
+  return (
+    <>
+      <Defs>
+        <ClipPath id={id}>
+          <Rect x={x - r} y={y - r} width={Math.abs(to[0] - from[0]) + width} height={Math.abs(to[1] - from[1]) + width} />
+        </ClipPath>
+      </Defs>
+      <G clipPath={`url(#${id})`}>
+        <FxLoop preset={preset}>
+          <Path d={dashes.map(([a, b]) => `M${at(a)} L${at(b)}`).join(' ')} stroke={stroke} strokeOpacity={strokeOpacity} strokeWidth={width} strokeLinecap="round" />
+        </FxLoop>
+      </G>
+    </>
+  );
+}
+markArt(Sliding);
+
+/** A gust: a dash of 20 every 80 along the line, blowing past at 40 a second. */
+function Gust(line: { id: string; from: Spot; to: Spot }) {
+  'use no memo';
+  return <Sliding {...line} dashes={[[0, 20], [-80, -60]]} width={1.6} stroke="#FFFFFF" strokeOpacity={0.7} dur={2000} stops={[0, 1]} way={[0, 80]} />;
+}
+markArt(Gust);
 
 /** January 2027: NEW YEAR · NEW MERCIES */
 export const Jan2027Scene: React.FC = () => (
@@ -476,11 +518,9 @@ export const Mar2027Scene: React.FC = () => (
       <Path d="M246 358 Q248 330 276 326 Q300 318 326 326 Q354 330 356 358 Z" fill="#7C766F" />
       <Path d="M256 334 Q280 322 300 326 Q320 320 344 332" stroke="#8DAA62" strokeWidth={5} fill="none" strokeLinecap="round" />
       <G transform="scale(1.625)">
-        <G stroke="#FFFFFF" strokeWidth={1.6} strokeLinecap="round" opacity={0.7}>
-          <DashFlow kind="streakH" d="M10 200 L70 194" />
-          <DashFlow kind="streakH" d="M150 230 L220 222" />
-          <DashFlow kind="streakH" d="M30 250 L80 246" />
-        </G>
+        <Gust id="hg1" from={[10, 200]} to={[70, 194]} />
+        <Gust id="hg2" from={[150, 230]} to={[220, 222]} />
+        <Gust id="hg3" from={[30, 250]} to={[80, 246]} />
       </G>
     </LayeredSvg>
   </View>
@@ -1166,7 +1206,8 @@ export const Jul2027Scene: React.FC = () => (
         <Fx kind="twinkleSoft">
           <Circle cx={209} cy={125} r={0.8} fill="#F2E9D8" />
         </Fx>
-        <DashFlow kind="shootH" d="M200 40 L150 70" stroke="#FFF1C4" strokeWidth={2} strokeLinecap="round" />
+        {/* a shooting star: it flies along and is gone within a second, every four seconds */}
+        <Sliding id="hshoot" from={[200, 40]} to={[150, 70]} dashes={[[-60, 0]]} width={2} stroke="#FFF1C4" dur={4000} stops={[0, 0.05, 0.25, 1]} way={[0, 24, 120, 120]} seen={[0, 1, 0, 0]} />
         <Path d="M0 420 Q60 400 120 414 Q180 396 240 416 L240 520 L0 520 Z" fill="#1A2A3A" />
         <Path d="M0 460 Q120 446 240 464 L240 520 L0 520 Z" fill="#22384A" />
         <Path d="M30 430 L30 470 M24 470 H36 M60 434 L60 470" stroke="#3A5068" strokeWidth={2} />

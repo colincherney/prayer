@@ -41,6 +41,7 @@ import { savePetName, usePetProgress, XP, XP_PER_LEVEL } from '@/lib/pet';
 import { useQuests } from '@/lib/quests';
 import { SKINS } from '@/components/winter/winterUi';
 import { useEvents } from '@/lib/winterEvent';
+import { useSayStep } from '@/lib/say';
 import { groupsRoute, othersRoute, questsRoute, shareRoute, useFlag } from '@/experiments/flags';
 import { FeatureWheel } from '@/experiments/pray/FeatureWheel';
 import { PrayDrawer } from '@/experiments/pray/PrayDrawer';
@@ -157,7 +158,8 @@ function ActionCell({ name, xp, label, onPress, icon, colW, orb, slot, primary, 
           onPress={onPress}
           haptic="press"
           accessibilityRole="button"
-          accessibilityLabel={label}
+          // (the two lines under it say the same again, so a screen reader is only given this)
+          accessibilityLabel={xp ? `${label}, ${xp.slice(1)}` : label}
           style={({ pressed }) => [
             styles.orb,
             {
@@ -183,13 +185,15 @@ function ActionCell({ name, xp, label, onPress, icon, colW, orb, slot, primary, 
         ) : null}
       </View>
       <Text
+        accessible={false}
+        importantForAccessibility="no"
         style={[styles.caption, { width: textW }]}
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.8}>
         {name}
       </Text>
-      <Text style={[styles.xpTag, { width: textW }]} numberOfLines={1}>
+      <Text accessible={false} importantForAccessibility="no" style={[styles.xpTag, { width: textW }]} numberOfLines={1}>
         {xp || ' '}
       </Text>
     </View>
@@ -390,6 +394,8 @@ function PrayLauncherContent() {
   }, [petScale, reduce, growth]);
   const growthStyle = useAnimatedStyle(() => ({ transform: [{ scale: growth.get() }] }));
 
+  useSayStep(leveledUp && `${name} reached level ${progress.level}!`);
+
   // Level-up toast: slides in over the first ~12% of 2.2s, holds, fades out by the end.
   const toastIn = useSharedValue(0);
   useEffect(() => {
@@ -456,7 +462,7 @@ function PrayLauncherContent() {
 
     heroNode = (
       <View style={{ width: D, height: nameTop + D * 0.3, alignSelf: 'center' }}>
-        <View style={[styles.lvRow, { height: lvH }]} pointerEvents="none">
+        <View accessible accessibilityLabel={`Level ${progress.level}`} style={[styles.lvRow, { height: lvH }]} pointerEvents="none">
           <Text style={[styles.lvLabel, { fontSize: D * 0.05 }]}>LV</Text>
           <Text style={[styles.lvNum, { fontSize: D * 0.12, lineHeight: D * 0.14 }]}>{progress.level}</Text>
         </View>
@@ -524,7 +530,9 @@ function PrayLauncherContent() {
           <View style={[styles.xpTrack, { width: D * 0.62, height: Math.max(5, D * 0.018) }]}>
             <XpFill pct={pct} color={THEME.accent} />
           </View>
-          <Text style={[styles.xpText, { fontSize: Math.max(12, D * 0.045) }]}>
+          <Text
+            accessibilityLabel={`${progress.xpInLevel} of ${XP_PER_LEVEL} XP to the next level. ${petStageName(petId, progress.stage)}`}
+            style={[styles.xpText, { fontSize: Math.max(12, D * 0.045) }]}>
             {progress.xpInLevel} / {XP_PER_LEVEL} XP · {petStageName(petId, progress.stage)}
           </Text>
         </View>

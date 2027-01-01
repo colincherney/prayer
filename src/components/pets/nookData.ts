@@ -32,6 +32,11 @@ export type NookState = {
   placementMode?: NookPlacementMode;
   /** 3 since the great web and the prayer lights became two removable pieces. Older saves had both built in. */
   v?: 3;
+  /**
+   * The same nook as a room you can look around in (pets/room/model.ts reads it, and it has a version number of its
+   * own). Everything above stays as it is beside it, for versions of the app that know nothing of rooms.
+   */
+  room?: unknown;
 };
 
 /** The light lines running to the centre, with the lights that travel along them. Drawn by NookView. */
@@ -60,7 +65,7 @@ export const DEFAULT_NOOK: NookState = {
 
 /** Turns anything read from storage into a valid NookState. Understands the older one-item-per-spot format. */
 export function migrateNook(raw: unknown): NookState {
-  const r = (raw ?? {}) as { scene?: SceneId; items?: unknown; offsets?: unknown; slots?: Record<string, string | null>; v?: number; layout?: NookLayoutId; placements?: Record<string, DecorSpotId>; placementMode?: NookPlacementMode };
+  const r = (raw ?? {}) as { scene?: SceneId; items?: unknown; offsets?: unknown; slots?: Record<string, string | null>; v?: number; layout?: NookLayoutId; placements?: Record<string, DecorSpotId>; placementMode?: NookPlacementMode; room?: unknown };
   const known = new Set(ROWS.flatMap(row => row.items.map(it => it.id)));
   let items: string[];
   if (Array.isArray(r.items)) items = r.items.filter((id): id is string => typeof id === 'string' && known.has(id));
@@ -79,7 +84,7 @@ export function migrateNook(raw: unknown): NookState {
     }
   }
   const scene = SCENES.some(sc => sc.id === r.scene) ? (r.scene as SceneId) : DEFAULT_NOOK.scene;
-  return arrangeNook({ scene, items, offsets, layout: r.layout, placements: r.placements, placementMode: r.placementMode, v: 3 });
+  return arrangeNook({ scene, items, offsets, layout: r.layout, placements: r.placements, placementMode: r.placementMode, v: 3, ...(r.room ? { room: r.room } : null) });
 }
 
 export type Box = { x: number; y: number; w: number; h: number };

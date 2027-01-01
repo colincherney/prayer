@@ -45,6 +45,10 @@ export type LegalRecord = {
   acceptedAt?: string;
   /** Accounts this acceptance has been saved to on the server. */
   syncedUsers?: string[];
+  /** When the phone was asked too, for somebody who had answered for themselves (recheckOsAge). */
+  osAskedAt?: string;
+  /** The last big change to the app that Apple told them about (tellBigChange). */
+  changeSeen?: string;
 };
 
 const listeners = new Set<() => void>();
@@ -79,7 +83,10 @@ export function markUnderMinimum(child: boolean) {
 }
 
 export function acceptLegal(ageBand: AgeBand, ageSource: AgeSource) {
+  const before = current();
   save({
+    // somebody new has never known the app without it
+    changeSeen: before.acceptedAt ? before.changeSeen : BIG_CHANGE.id,
     ageBand,
     ageSource,
     termsVersion: TERMS_VERSION,
@@ -103,6 +110,26 @@ export function ageRangeFromMonthYear(month: number, year: number, now = new Dat
 
 export type OsAgeResult = { band: '18_plus' | 'under'; child?: boolean; source: AgeSource } | null;
 
+/** Whether the phone has been asked since the app was opened, so that nobody sees Apple's sheet twice in a row. */
+let askedOs = false;
+
+/** The phone's own age feature. Null where it can't answer: the web, iOS before 26, Expo Go, an older build. */
+function ageRangeModule(): typeof import('expo-age-range') | null {
+  if (Platform.OS === 'web') return null;
+  if (Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) < 26) return null;
+  // Expo Go can't answer: it isn't this app, so it has neither the age-range entitlement nor a Play listing.
+  if (isRunningInExpoGo()) return null;
+  // An older build without the native module. Checked here because requiring a package whose native half is missing
+  // is reported as a fatal error (a red screen in development, a crash in a release) even from inside try/catch.
+  if (!requireOptionalNativeModule('ExpoAgeRange')) return null;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return require('expo-age-range');
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Asks the OS for the person's age range. Null when there's no usable signal (older iOS, declined, Expo Go, web),
  * and the app falls back to asking. On iOS before 26, Apple's framework answers "18+" for everyone, so we don't ask.
@@ -111,21 +138,9 @@ export type OsAgeResult = { band: '18_plus' | 'under'; child?: boolean; source: 
  * answers at all. Whoever calls it mustn't keep the person waiting on it (see GateFlow in LegalGate).
  */
 export async function requestOsAgeRange(): Promise<OsAgeResult> {
-  if (Platform.OS === 'web') return null;
-  if (Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) < 26) return null;
-  // Expo Go can't answer: it isn't this app, so it has neither the age-range entitlement nor a Play listing.
-  if (isRunningInExpoGo()) return null;
-  // An older build without the native module. Checked here because requiring a package whose native half is missing
-  // is reported as a fatal error (a red screen in development, a crash in a release) even from inside try/catch.
-  if (!requireOptionalNativeModule('ExpoAgeRange')) return null;
-  let AgeRange: typeof import('expo-age-range') | null = null;
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    AgeRange = require('expo-age-range');
-  } catch {
-    return null;
-  }
+  const AgeRange = ageRangeModule();
   if (!AgeRange) return null;
+  askedOs = true;
   try {
     if (Platform.OS === 'android') {
       const status = await AgeRange.requestAgeSignalsAccessAsync();
@@ -133,14 +148,51 @@ export async function requestOsAgeRange(): Promise<OsAgeResult> {
     }
     const result = await AgeRange.requestAgeRangeAsync({ threshold1: CHILD_AGE, threshold2: MINIMUM_AGE });
     const source: AgeSource = Platform.OS === 'android' ? 'google' : 'apple';
-    if (Platform.OS === 'ios' && !result.ageRangeDeclaration) return null;
     const { lowerBound, upperBound } = result;
+    // Under 18 counts however it comes: Apple says who declared an age only "when available", and California's law takes
+    // a range we were given as something we know, whether we use it or not (Civ. Code 1798.501(d)(2)(A)).
     if (upperBound != null && upperBound < MINIMUM_AGE) return { band: 'under', child: upperBound < CHILD_AGE, source };
+    // "18 or over" with nobody behind it is not taken for an answer: the person is asked.
+    if (Platform.OS === 'ios' && !result.ageRangeDeclaration) return null;
     if (lowerBound != null && lowerBound >= MINIMUM_AGE) return { band: '18_plus', source };
     return null;
   } catch {
     return null;
   }
+}
+
+/**
+ * Asks the phone for somebody who is in already on their own word: once, the first time the app opens where an age law
+ * applies to them. California wants everyone who had the app before 2027 asked by July 1, 2027 (Civ. Code 1798.502(b)).
+ * Only on iPhone, and only when Apple says such a law applies, so nobody else is shown anything. Under 18 closes the app,
+ * as it does at the first opening. Any other answer changes nothing.
+ */
+export async function recheckOsAge() {
+  const record = current();
+  if (Platform.OS !== 'ios' || askedOs || !isAccepted(record) || record.ageSource !== 'self' || record.osAskedAt) return;
+  const AgeRange = ageRangeModule();
+  if (!AgeRange || (await AgeRange.isEligibleForAgeFeaturesAsync()) !== true) return;
+  const result = await requestOsAgeRange();
+  if (result?.band === 'under') markUnderMinimum(!!result.child);
+  else save({ ...current(), osAskedAt: new Date().toISOString() });
+}
+
+/**
+ * A big change to the app. Where a law says that people have to be told of one (Texas was the first), Apple shows a notice
+ * of its own with these words, once. Change the id and the words for a release that changes what the app does or what it
+ * collects, and leave both alone for an ordinary one.
+ */
+export const BIG_CHANGE = {
+  id: '2027-01-games',
+  words: 'Saint Central now has small Bible games, and rooms where you can play with friends. No names are shown in a room, and nobody can type there.',
+};
+export async function tellBigChange() {
+  if (Platform.OS !== 'ios' || !isAccepted(current()) || current().changeSeen === BIG_CHANGE.id) return;
+  const AgeRange = ageRangeModule();
+  const needed = AgeRange && (await AgeRange.getRequiredRegulatoryFeaturesAsync());
+  if (!AgeRange || !needed?.includes('significantAppChangeRequiresAdultNotification')) return;
+  await AgeRange.showSignificantUpdateAcknowledgmentAsync(BIG_CHANGE.words);
+  save({ ...current(), changeSeen: BIG_CHANGE.id });
 }
 
 /** Saves this phone's acceptance to the signed-in account once. Quietly retries on a later launch if it fails. */

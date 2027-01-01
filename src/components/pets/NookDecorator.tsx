@@ -24,11 +24,14 @@ import { CloseIcon } from '@/components/saint/Icons';
 import { FONTS } from '@/components/saint/theme';
 import { itemProductId, owns, sceneProductId, unownedInNook } from '@/lib/store';
 import { useReleases } from '@/lib/releases';
+import { say, useSay } from '@/lib/say';
 
 import { CosmeticIcon } from './CosmeticIcon';
 import { NookStats, NookView } from './Nook';
 import { PetMotion } from './Fx';
+import { InFront } from './anim';
 import { ArtFullScene, ART_H, ART_TOP, ART_W, hasArtScene } from './NookArt';
+import { NOOK_H, NOOK_W } from './NookScene';
 import {
   isEasterSet,
   isSanctuarySet,
@@ -98,6 +101,9 @@ const NUDGES = [
   { label: 'Up', dx: 0, dy: -12 },
   { label: 'Down', dx: 0, dy: 12 },
 ] as const;
+const nameOf = (id: string) => ALL_ITEMS.find(item => item.id === id)?.name ?? id;
+const spotName = (spot: DecorSpotId) => (DECOR_SPOTS.find(s => s.id === spot)?.label ?? '').toLowerCase();
+const share = (at: number, of: number) => Math.round(Math.min(1, Math.max(0, at / of)) * 100);
 const PLACEMENT_MODES: { id: NookPlacementMode; label: string }[] = [
   { id: 'snap', label: 'Snap' },
   { id: 'free', label: 'Free move' },
@@ -216,7 +222,8 @@ export function NookDecorator({ nook, owned, stats, lighting, petId, petName, st
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { motionStyle, dismiss } = useNookTransition(onClose, true);
+  useSay(error);
+  const { motionStyle, dismiss, open } = useNookTransition(onClose, true);
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const deselectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchStart = useRef<{ x: number; y: number; t: number } | null>(null);
@@ -267,6 +274,7 @@ export function NookDecorator({ nook, owned, stats, lighting, petId, petName, st
   }, [claimTap]);
   const onMoveItem = useCallback((id: string, spot: DecorSpotId) => {
     claimTap();
+    say(`${nameOf(id)}, ${spotName(spot)}`);
     setSelected({ kind: 'item', id });
     commit(current => moveItemToSpot(current, id, spot));
   }, [commit, claimTap]);
@@ -278,10 +286,15 @@ export function NookDecorator({ nook, owned, stats, lighting, petId, petName, st
   /** The same move as a drag, in small steps, for anyone who can't hold and drag. */
   const nudge = (id: string, dx: number, dy: number) => {
     const at = placementForItem(draft, id);
-    onMoveItemFreely(id, { x: at.x + dx, y: at.y + dy });
+    const to = { x: at.x + dx, y: at.y + dy };
+    onMoveItemFreely(id, to);
+    // where it stands now, for whoever can't see it move (and the same place again when it can go no further)
+    const now = placementForItem(moveItemFreely(draft, id, to), id);
+    say(`${share(now.x, NOOK_W)} percent across, ${share(now.y, NOOK_H)} percent down`);
   };
   const undo = () => {
     setSelected(null);
+    say('Undone');
     setHistory(current => {
       if (current.past.length === 0) return current;
       return { now: current.past[current.past.length - 1], past: current.past.slice(0, -1) };
@@ -310,16 +323,23 @@ export function NookDecorator({ nook, owned, stats, lighting, petId, petName, st
 
   // Anything can be tried on, owned or not. Saving is what needs it to be yours.
   const tapScene = (id: string) => {
+    say(`${SCENES.find(s => s.id === id)!.name} is the backdrop${sceneOwned(id) ? '' : ', as a preview'}`);
     setSelected({ kind: 'scene', id });
     commit(current => current.scene === id ? current : { ...current, scene: SCENES.find(s => s.id === id)!.id });
   };
   const tapItem = (id: string) => {
     const isSelected = selected?.kind === 'item' && selected.id === id;
     if (has(id) && isSelected) {
+      say(`${nameOf(id)} taken out`);
       commit(current => toggleItem(current, id));
       setSelected(null);
     } else {
-      if (!has(id)) commit(current => toggleItem(current, id));
+      if (!has(id)) {
+        const next = toggleItem(draft, id);
+        const gone = draft.items.filter(other => !next.items.includes(other)).map(nameOf);
+        commit(current => toggleItem(current, id));
+        say(`${nameOf(id)} placed${freeMove ? '' : `, ${spotName(placementForItem(next, id).spot)}`}${gone.length ? `, instead of ${gone.join(' and ')}` : ''}. Move it or take it out at the bottom of the page`);
+      } else say(`${nameOf(id)} picked up. Move it or take it out at the bottom of the page`);
       setSelected({ kind: 'item', id });
     }
   };
@@ -329,16 +349,19 @@ export function NookDecorator({ nook, owned, stats, lighting, petId, petName, st
   const removeSelected = () => {
     if (selected?.kind !== 'item') return;
     const { id } = selected;
+    say(`${nameOf(id)} taken out`);
     commit(current => current.items.includes(id) ? toggleItem(current, id) : current);
     setSelected(null);
   };
   const resetPositions = () => {
     setMenuOpen(false);
+    say(freeMove ? 'Everything is back in its first place' : 'Arranged neatly');
     commit(current => arrangeNook({ ...current, placements: {}, offsets: {} }));
   };
   const clearNook = () => {
     setMenuOpen(false);
     setSelected(null);
+    say('The nook is empty now. Undo brings everything back');
     commit(current => current.items.length === 0 ? current : { ...current, items: [], placements: {}, offsets: {} });
   };
   const goStore = () => dismiss(() => onBrowse('/store'));
@@ -359,6 +382,7 @@ export function NookDecorator({ nook, owned, stats, lighting, petId, petName, st
       await onSave(draft);
       setSaving(false);
       setSaved(true);
+      say('Your nook is saved');
       savedTimer.current = setTimeout(() => dismiss(), 650);
     } catch {
       setError('Your changes could not be saved. Please try again.');
@@ -397,8 +421,10 @@ export function NookDecorator({ nook, owned, stats, lighting, petId, petName, st
   const drawsFullScene = hasArtScene(draft.scene) || has('prayerweb');
 
   return (
+    // The nook on the page behind is as alive as ever, and hidden: it stops while this is open.
+    <InFront on={open}>
     <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={() => { if (!busy) dismiss(); }}>
-      <Animated.View style={[styles.root, motionStyle]}>
+      <Animated.View onAccessibilityEscape={() => { if (!busy) dismiss(); }} style={[styles.root, motionStyle]}>
         <ClaimTap.Provider value={claimTap}>
         {/* Decorating is about placing things, so the scene, pieces and pet all hold still here. */}
         <PetMotion.Provider value={false}>
@@ -443,7 +469,7 @@ export function NookDecorator({ nook, owned, stats, lighting, petId, petName, st
             <Press onPress={() => dismiss()} disabled={busy} hitSlop={4} accessibilityLabel="Cancel decorating" style={[styles.control, styles.closeButton]}>
               <CloseIcon size={18} color={INK} />
             </Press>
-            <Press onPress={save} disabled={busy} hitSlop={4} accessibilityLabel={saved ? 'Saved' : 'Save your nook'}
+            <Press onPress={save} disabled={busy} hitSlop={4} accessibilityLabel={saved ? 'Saved' : 'Save your nook'} accessibilityState={{ busy: saving }}
               style={[styles.saveButton, saved && styles.saveDone, previews.length > 0 && styles.saveBlocked]}>
               {saving ? <ActivityIndicator size="small" color={BG} /> : <Text style={styles.saveText}>{saved ? 'Saved' : 'Save'}</Text>}
             </Press>
@@ -590,11 +616,11 @@ export function NookDecorator({ nook, owned, stats, lighting, petId, petName, st
           </Press>
 
           {error ? (
-            <Text accessibilityRole="alert" style={[styles.error, { top: partsTop }]}>{error}</Text>
+            <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.error, { top: partsTop }]}>{error}</Text>
           ) : null}
 
           {menuOpen ? (
-            <>
+            <View accessibilityViewIsModal onAccessibilityEscape={() => setMenuOpen(false)} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
               <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={() => setMenuOpen(false)} style={StyleSheet.absoluteFill} />
               <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(140)} style={[styles.menu, { top: barTop + 50 }]}>
                 <Press onPress={goStore} accessibilityRole="link" style={styles.menuRow}>
@@ -613,13 +639,14 @@ export function NookDecorator({ nook, owned, stats, lighting, petId, petName, st
                   ? 'Add any pieces you like, then hold and drag them anywhere. Select a covered piece from the parts list to bring it forward while editing.'
                   : 'Choose a piece and we\'ll place it for you. A new piece swaps into its spot. Hold a corner piece to switch sides.'}</Text>
               </Animated.View>
-            </>
+            </View>
           ) : null}
         </GestureHandlerRootView>
         </PetMotion.Provider>
         </ClaimTap.Provider>
       </Animated.View>
     </Modal>
+    </InFront>
   );
 }
 

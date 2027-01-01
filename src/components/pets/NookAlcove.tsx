@@ -138,14 +138,15 @@ export function NookAlcove({ frameWidth, archHeight, screenWidth, cloudColor, sp
                 over the page in a box of its own, so they're let go with the scene while you're on another tab. */}
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
               <FocusedOnly>
-                <Svg width={sceneWidth} height={sceneHeight}>
+                {/* nothing but a soft shade, so it is painted at half size and shown twice as large: a quarter of the memory */}
+                <Svg width={sceneWidth / 2} height={sceneHeight / 2} style={styles.soft}>
                   <Defs>
                     <RadialGradient id="alcoveVignette" cx="50%" cy="48%" r="72%">
                       <Stop offset="0.5" stopColor="#000" stopOpacity={0} />
                       <Stop offset="1" stopColor="#000" stopOpacity={0.5} />
                     </RadialGradient>
                   </Defs>
-                  <Rect width={sceneWidth} height={sceneHeight} fill="url(#alcoveVignette)" />
+                  <Rect width={sceneWidth / 2} height={sceneHeight / 2} fill="url(#alcoveVignette)" />
                 </Svg>
               </FocusedOnly>
             </View>
@@ -233,4 +234,5 @@ const styles = StyleSheet.create({
   bubbleTail: { position: 'absolute', left: 18, bottom: -8 },
   clouds: { position: 'absolute' },
   sparkle: { position: 'absolute' },
+  soft: { transform: [{ scale: 2 }], transformOrigin: [0, 0, 0] },
 });

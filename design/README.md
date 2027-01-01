@@ -10,7 +10,7 @@ code to ship.
 
 | File | What it is |
 |---|---|
-| `Main.dc.html` | Pray page ("How will you pray?"), Pokémon GO style: pet on a level arc, 6 round action buttons, XP and level-up animation |
+| `Main.dc.html` | Pray page ("How will you pray?"), pet on a level arc, 6 round action buttons, XP and level-up animation |
 | `Me.dc.html` | "Your walk" profile page: the pet nook (sleeping pet, prayer web, decor slots, scenes, time-of-day lighting, set bonuses) |
 | `Lamb.dc.html` | Pip the Lamb, 3 evolution stages |
 | `Dove.dc.html` | Olive the Dove, 3 evolution stages |

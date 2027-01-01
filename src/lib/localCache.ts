@@ -8,6 +8,7 @@ export const LOCAL_KEYS = {
   appDisplay: 'saint.appDisplay',
   nook: 'nook.v1',
   nookStats: 'nook.stats',
+  nookRoom: 'nook.room.v1',
   shelfPicks: 'keepsakes.shelf.v1',
   trinkets: 'trinkets.cache.v3',
   prayerStreakActivity: 'prayer.streakActivity',

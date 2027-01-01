@@ -173,11 +173,12 @@ export function useOwned() {
     return () => clearTimeout(expiryTimer.current);
   }, [expiresAt, ownershipUserId, userId]);
 
-  const refresh = useCallback(async () => {
+  /** `bought`: something may have been bought, restored or refunded just now, so the shop is asked again. */
+  const refresh = useCallback(async (bought = false) => {
     if (!session) return;
     const userId = session.user.id;
     if (!session.user.is_anonymous && purchasesAvailable) {
-      await syncSubscription(userId).catch(() => {});
+      await syncSubscription(userId, bought).catch(() => {});
     }
     try {
       const { data, error } = await supabase
@@ -205,7 +206,7 @@ export function useOwned() {
 
   useEffect(() => {
     const unsubscribe = onPurchaseUpdated(userId => {
-      if (userId === currentUser.current) refresh();
+      if (userId === currentUser.current) refresh(true);
     });
     return unsubscribe;
   }, [refresh]);
@@ -331,8 +332,8 @@ export function useStore() {
   /** Reloads what the user owns now, and again a few times, since the webhook records a purchase a moment later. */
   const refreshSoon = useCallback(() => {
     refreshTimers.current.forEach(clearTimeout);
-    refresh();
-    refreshTimers.current = [2000, 5000, 10000].map(ms => setTimeout(refresh, ms));
+    refresh(true);
+    refreshTimers.current = [2000, 5000, 10000].map(ms => setTimeout(() => refresh(true), ms));
   }, [refresh]);
 
   /** Buys a product through the app store (RevenueCat), then reloads what the user owns. */
@@ -350,7 +351,7 @@ export function useStore() {
           ? await presentSubscriptionPaywall(session.user.id)
           : await buyStoreProduct(session.user.id, product.storeProductId, product.interval !== null);
         if (result.ok) {
-          await refresh();
+          await refresh(true);
           refreshSoon();
           return result;
         }
@@ -373,7 +374,7 @@ export function useStore() {
     setRestoring(true);
     try {
       const result = await restoreStorePurchases(session.user.id);
-      if (result.ok) { await refresh(); refreshSoon(); }
+      if (result.ok) { await refresh(true); refreshSoon(); }
       return result;
     } finally {
       operationInProgress.current = false;

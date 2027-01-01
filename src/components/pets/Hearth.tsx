@@ -14,11 +14,14 @@ import Svg, {
 } from 'react-native-svg';
 
 import { FONTS } from '@/components/saint/theme';
+import { say } from '@/lib/say';
 
 import { Fx, PetMotion, SoftGlow } from './Fx';
+import { LayeredSvg } from './LayeredSvg';
 import { LyingPet, lyingFeetOffset, lyingHeight } from './LyingPets';
 import { PipStage } from './PipLamb';
 import { Pet, PetId } from './registry';
+import { markArt } from './svgSplit';
 
 // The group page's log cabin hearth (design/Group.dc.html). Every member's companion rests here, never a name.
 // The scene is drawn on a 342x320 artboard; pets are real pet components placed on top of it.
@@ -59,6 +62,7 @@ export const HEARTH_SEATS = SPOTS.length;
 const LOGS = [2, 30, 58, 86, 114, 142, 170, 198];
 
 function Room() {
+  'use no memo';
   return (
     <>
       <Rect width={W} height={256} fill="#3E2816" />
@@ -141,6 +145,7 @@ function Room() {
 }
 
 function Fire() {
+  'use no memo';
   return (
     <>
       <Path d="M259 244 C236 234 238 208 250 196 C250 210 256 212 258 204 C262 192 256 184 262 174 C272 188 284 204 280 224 C278 238 270 244 259 244 Z" fill="#E8873A" />
@@ -156,6 +161,7 @@ function Fire() {
 }
 
 function Floor() {
+  'use no memo';
   return (
     <>
       <Rect x={0} y={256} width={W} height={64} fill="#6E4A2E" />
@@ -174,6 +180,7 @@ function Floor() {
 /* ------------------------------ decor ------------------------------ */
 
 function Decor({ id }: { id: string }) {
+  'use no memo';
   switch (id) {
     case 'garland':
       return (
@@ -309,15 +316,17 @@ export function Hearth({ width, members, decor, flare = 0, onDoubleTap, toastTex
 
   useEffect(() => {
     if (!flare) return;
+    say(toastText);
     const on = setTimeout(() => setFlaring(true), 0);
     const off = setTimeout(() => setFlaring(false), 2600);
     return () => {
       clearTimeout(on);
       clearTimeout(off);
     };
-  }, [flare]);
+  }, [flare, toastText]);
 
   const seated = members.slice(0, SPOTS.length);
+  const up = HEARTH_DECOR.filter(d => decor.includes(d.id)).map(d => d.name);
   // Draw the pets that sit highest on the wall first, so the ones in front overlap them.
   const order = seated.map((m, i) => ({ m, i })).sort((a, b) => SPOTS[a.i].feet - SPOTS[b.i].feet);
 
@@ -331,16 +340,22 @@ export function Hearth({ width, members, decor, flare = 0, onDoubleTap, toastTex
   const body = (
     <View
       accessible
-      accessibilityLabel={`The group's hearth, where ${seated.length} companion${seated.length === 1 ? '' : 's'} rest by a crackling fire`}
+      accessibilityRole={onDoubleTap ? 'button' : 'image'}
+      accessibilityLabel={`The group's hearth, where ${seated.length} companion${seated.length === 1 ? ' rests' : 's rest'} by a crackling fire${up.length ? `. Around it: ${up.join(', ')}` : ''}`}
+      // Two quick taps can't be made with VoiceOver or TalkBack: there, a plain press opens the page.
+      accessibilityHint={onDoubleTap ? 'Opens the page where you decorate it' : undefined}
+      onAccessibilityTap={onDoubleTap}
+      accessibilityActions={onDoubleTap ? [{ name: 'activate', label: 'Decorate the hearth' }] : undefined}
+      onAccessibilityAction={onDoubleTap}
       style={[styles.frame, { width, height, borderRadius: 26 * Math.min(1, k + 0.2) }]}>
-      <Svg width={width} height={height} viewBox={`0 0 ${W} ${H}`} style={StyleSheet.absoluteFill}>
+      <LayeredSvg width={width} height={height} viewBox={`0 0 ${W} ${H}`} style={StyleSheet.absoluteFill}>
         <Room />
         <Fire />
         <Floor />
         {HEARTH_DECOR.filter(d => decor.includes(d.id)).map(d => (
           <Decor key={d.id} id={d.id} />
         ))}
-      </Svg>
+      </LayeredSvg>
 
       {order.map(({ m, i }) => {
         const spot = SPOTS[i];
@@ -368,7 +383,7 @@ export function Hearth({ width, members, decor, flare = 0, onDoubleTap, toastTex
       })}
 
       {/* fire glow over everything, plus the sleepy z's by the rug */}
-      <Svg width={width} height={height} viewBox={`0 0 ${W} ${H}`} style={StyleSheet.absoluteFill} pointerEvents="none">
+      <LayeredSvg width={width} height={height} viewBox={`0 0 ${W} ${H}`} style={StyleSheet.absoluteFill} pointerEvents="none">
         <Defs>
           <RadialGradient id="fireglow" cx={259} cy={214} r={200} gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor="#F2A93B" stopOpacity={0.5} />
@@ -379,7 +394,7 @@ export function Hearth({ width, members, decor, flare = 0, onDoubleTap, toastTex
         <Fx kind="fglow">
           <Rect width={W} height={H} fill="url(#fireglow)" />
         </Fx>
-      </Svg>
+      </LayeredSvg>
 
       {flaring ? (
         <View style={styles.toastWrap} pointerEvents="none">
@@ -393,6 +408,9 @@ export function Hearth({ width, members, decor, flare = 0, onDoubleTap, toastTex
   const still = <PetMotion.Provider value={false}>{body}</PetMotion.Provider>;
   return onDoubleTap ? <GestureDetector gesture={doubleTap}>{still}</GestureDetector> : still;
 }
+
+// LayeredSvg may look inside these (they have no hooks): held still, the hearth brings none of their loops along.
+markArt(Room, Fire, Floor, Decor);
 
 const styles = StyleSheet.create({
   frame: { overflow: 'hidden', borderWidth: 1, borderColor: '#3A2A1E', backgroundColor: '#3E2816' },

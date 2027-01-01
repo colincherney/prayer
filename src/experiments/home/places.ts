@@ -62,7 +62,7 @@ export type Place = {
 
 export const PLACES: Place[] = [
   // The chapel is the tallest building, so it stands at the back corner where it hides nothing.
-  { id: 'chapel', r: 0, c: 0, name: 'Pray right now', line: 'Be paired with someone and pray together. No names.', route: '/pair', tall: 88, lot: '' },
+  { id: 'chapel', r: 0, c: 0, name: 'Pray right now', line: 'Pray for someone’s intention, and leave yours. No names.', route: '/pair', tall: 88, lot: '' },
   { id: 'bell', r: 0, c: 2, name: 'Hill bell', line: 'Ring it morning, noon and evening.', route: '/labs/bells', flags: ['hillBell'], tall: 78, lot: 'tallolive' },
   { id: 'garden', r: 4, c: 0, name: 'Prayer garden', line: 'Your prayers, growing.', route: '/labs/garden', flags: ['prayerGarden'], tall: 32, lot: 'rose' },
   { id: 'candles', r: 2, c: 2, name: 'Candle wall', line: 'Light a candle and say why.', route: '/labs/candles', flags: ['candleWall'], tall: 40, lot: 'rose' },

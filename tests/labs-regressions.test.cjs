@@ -38,10 +38,13 @@ test('prayer sets: Listen waits for your place, and does not start over when onl
   assert.ok(!speaks[1].includes('nextPrayer'), 'choosing a different line for the beads ahead does not restart the prayer being read');
 });
 
-test("today's verse on Quests moves on every day, whether or not the game is ever opened", () => {
-  const card = read('src/experiments/verses/QuestVerse.tsx');
-  assert.match(card, /const turn = turnToday\(saved, today\);\s+if \(turn !== saved\) AsyncStorage\.setItem\(TURN_KEY, JSON\.stringify\(turn\)\)/, 'each new day\'s step is saved');
-  // What that saving does, with the real rule: five days of only looking at the Quests page.
+test('"Hide it in your heart" moves on to a new verse each day by itself', () => {
+  // The Quests page used to show this verse and move it on. It shows the day's Manna now (src/experiments/verses/
+  // QuestVerse.tsx), so the game is the only thing that does, each time it is opened on a new day.
+  const game = read('src/app/labs/verses.tsx');
+  assert.match(game, /const now = turnToday\(readTurn\(parseSaved\(v\)\), today\);\s+setTurn\(now\);\s+AsyncStorage\.setItem\(TURN_KEY, JSON\.stringify\(now\)\)/, 'each new day\'s step is saved');
+  assert.doesNotMatch(read('src/experiments/verses/QuestVerse.tsx'), /TURN_KEY|turnToday|setItem/, 'and the card does not touch it');
+  // What that saving does, with the real rule: five days of opening the game.
   const js = ts.transpileModule(read('src/experiments/verses/pick.ts'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
   const pick = {};
   new Function('exports', js)(pick);

@@ -1,15 +1,19 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, G, Image, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Circle, Defs, Ellipse, G, Image, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
+
+import { LayeredSvg } from '@/components/pets/LayeredSvg';
 
 import { DriftLayer, Star, Twinkles } from './SceneParticles';
+import { driftReaches, SkyAndLand, starsReach } from './SkyAndLand';
 
 // The Swamp King: a fen at dusk, where the Old King rises faintly out of the mire behind the hills. From the
 // swamp-king design pack (dusk violet sky, gold #C9A35A, wisp blue #6FC3FF). The player's own companion stands on the
 // mossy stump at the same spot as the other seasonal rooms (390x844 artboard, feet at 290, 318).
 //
-// Built like the winter scene: the sky and the land are still SVGs drawn once, and everything that moves (the mist,
-// the stars, the wisps over the water, the fireflies) is a plain view moved natively, so nothing ever redraws them.
+// Built like the winter scene: the sky and the land are still SVGs drawn once, no bigger than they need to be (SkyAndLand),
+// and everything that moves (the mist, the stars, the wisps over the water, the fireflies) is a plain view moved
+// natively, so nothing ever redraws them.
 
 const OLD_KING = require('../../../assets/images/swamp-king/vesper-3-old-king.png');
 
@@ -55,9 +59,9 @@ function Reeds({ x, base }: { x: number; base: number }) {
   );
 }
 
-const Sky = React.memo(function Sky() {
+function Sky() {
   return (
-    <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
+    <>
       <Defs>
         <LinearGradient id="skSky" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#1E2033" />
@@ -73,23 +77,26 @@ const Sky = React.memo(function Sky() {
       </Defs>
       <Rect width={W} height={H} fill="url(#skSky)" />
       <Circle cx={200} cy={440} r={150} fill="url(#skSun)" />
-    </Svg>
+    </>
   );
-});
+}
 
+/** A band of mist whose lowest point is 60 below `y`. */
 const Mist = React.memo(function Mist({ y, opacity }: { y: number; opacity: number }) {
   return (
-    <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
+    <LayeredSvg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} slice>
       <Path d={`M-40 ${y} C60 ${y - 26} 160 ${y + 16} 250 ${y - 10} C320 ${y - 30} 370 ${y} 430 ${y - 16} L430 ${y + 34} C350 ${y + 50} 260 ${y + 24} 170 ${y + 44} C90 ${y + 60} 20 ${y + 30} -40 ${y + 48} Z`} fill="#C9B8D8" opacity={opacity} />
-    </Svg>
+    </LayeredSvg>
   );
 });
 
-const Land = React.memo(function Land() {
+/** Where the Old King's crown begins: nothing of the land is higher. */
+const LAND_TOP = 236;
+function Land() {
   return (
-    <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
+    <>
       {/* the Old King rising out of the mire, faint, behind the hills */}
-      <Image href={OLD_KING} x={-14} y={236} width={200} height={254} opacity={0.32} preserveAspectRatio="xMidYMax meet" />
+      <Image href={OLD_KING} x={-14} y={LAND_TOP} width={200} height={254} opacity={0.32} preserveAspectRatio="xMidYMax meet" />
 
       {/* hills */}
       <Polygon points="-30,500 80,380 200,500" fill="#3B3348" />
@@ -124,22 +131,20 @@ const Land = React.memo(function Land() {
         <Rect x={338} y={330} width={14} height={20} rx={3} fill="#2A2A32" />
         <Circle cx={345} cy={340} r={5} fill="#6FC3FF" opacity={0.85} />
       </G>
-    </Svg>
+    </>
   );
-});
+}
+
+const BEHIND = [starsReach(STARS), driftReaches(300 + 60, 22)];
 
 export const SwampKingScene: React.FC = () => (
   <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} pointerEvents="none">
-    <Sky />
-    <Twinkles stars={STARS} />
-    <View style={StyleSheet.absoluteFill}>
+    <SkyAndLand sky={<Sky />} land={<Land />} top={LAND_TOP} behind={BEHIND}>
+      <Twinkles stars={STARS} />
       <DriftLayer reach={22} duration={30000} breathe={[0.5, 1]}>
         <Mist y={300} opacity={0.18} />
       </DriftLayer>
-    </View>
-    <View style={StyleSheet.absoluteFill}>
-      <Land />
-    </View>
+    </SkyAndLand>
     <View style={StyleSheet.absoluteFill}>
       <DriftLayer reach={-18} duration={24000} breathe={[0.4, 0.9]}>
         <Mist y={500} opacity={0.2} />

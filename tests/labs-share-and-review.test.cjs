@@ -183,7 +183,7 @@ test('review: the app asks only through Apple’s own box, after a wait, and nev
   assert.match(src, /requestReview\(\)/);
   assert.match(src, /isRunningInExpoGo\(\)\) return/, 'in Expo Go the box would be about Expo Go');
   // the good moments: a prayer said for someone, the day's quests done, a prayer set finished, a verse kept
-  for (const file of ['src/app/explore.tsx', 'src/app/quests.tsx', 'src/app/labs/beads.tsx', 'src/app/labs/verses.tsx']) {
+  for (const file of ['src/app/explore.tsx', 'src/lib/useQuestRoad.ts', 'src/app/labs/beads.tsx', 'src/app/labs/verses.tsx']) {
     assert.match(readFileSync(path.join(__dirname, '..', file), 'utf8'), /happyMoment\(\)/, `${file} no longer counts its good moment`);
   }
   const me = readFileSync(path.join(__dirname, '../src/app/(tabs)/me.tsx'), 'utf8');

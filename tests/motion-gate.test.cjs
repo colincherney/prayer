@@ -27,6 +27,7 @@ function load(start = 'active') {
       },
     },
     'react-native': {
+      Platform: { OS: 'ios' },
       AppState: appState,
     },
     'react-native-reanimated': {

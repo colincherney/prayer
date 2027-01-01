@@ -1,0 +1,60 @@
+// When you are not in a room, or not yet: still looking, nobody is in it, no place left, or the room has gone.
+// A word on the board, one plain sentence, and the button that helps.
+
+import React from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+
+import { enterFade } from '@/components/saint/motion';
+import { useTheme } from '@/components/saint/theme';
+import { useSay } from '@/lib/say';
+
+import { evenWidth } from '../../happened/words';
+import { Button, GF } from '../../ui';
+import { Gathering } from './Gathering';
+import { ScenePage, useRoomSize } from './RoomFrame';
+import { BOARD, troubleWords, type Trouble } from './words';
+
+/** The sentence and the two buttons: what has to fit under the clearing. */
+const BELOW = 276;
+
+export function StatusPage({
+  what,
+  code,
+  onMain,
+  onOther,
+  onBack,
+}: {
+  what: Trouble;
+  /** The code that was looked for. Null for somebody who was opening a room of their own. */
+  code: string | null;
+  /** The big button: look again, or start a room. Left out while still looking. */
+  onMain?: { label: string; press: () => void };
+  onOther: { label: string; press: () => void };
+  onBack: () => void;
+}) {
+  const { theme } = useTheme();
+  const { width } = useRoomSize();
+  const say = troubleWords(what, code);
+  useSay(say);
+  return (
+    <ScenePage
+      onBack={onBack}
+      scene={size => <Gathering {...size} below={BELOW} words={BOARD[what]} out={what === 'lost' || what === 'offline'} full={what === 'full'} />}
+      footer={
+        <View style={{ gap: 6 }}>
+          {onMain ? <Button label={onMain.label} onPress={onMain.press} /> : null}
+          <Button label={onOther.label} kind={onMain ? 'plain' : 'quiet'} onPress={onOther.press} />
+        </View>
+      }>
+      <Animated.View key={what} entering={enterFade(260)} style={styles.middle}>
+        <Text maxFontSizeMultiplier={1.4} accessibilityLiveRegion="polite" style={[styles.say, { color: theme.ink, maxWidth: evenWidth(say, 21, width - 20) }]}>{say}</Text>
+      </Animated.View>
+    </ScenePage>
+  );
+}
+
+const styles = StyleSheet.create({
+  middle: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 20, paddingHorizontal: 10 },
+  say: { fontFamily: GF.semi, fontSize: 21, lineHeight: 30, textAlign: 'center' },
+});

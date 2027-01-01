@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CosmeticIcon } from '@/components/pets/CosmeticIcon';
 import { NookView } from '@/components/pets/Nook';
+import { askToDecorate } from '@/components/pets/room/ask';
 import { DEFAULT_NOOK, isRug, ITEM_META, lightingForHour, NookState } from '@/components/pets/nookData';
 import { NOOK_H, NOOK_W } from '@/components/pets/NookScene';
 import { BackIcon } from '@/components/saint/Icons';
@@ -28,6 +29,7 @@ import { useAuth } from '@/lib/auth';
 import { usePetChoice } from '@/lib/pet';
 import { usingTestStore } from '@/lib/purchases';
 import { formatPrice, owns, PLUS_PRODUCT, Product, useStore } from '@/lib/store';
+import { useSay } from '@/lib/say';
 
 const NO_STATS = { offered: 0, shared: 0, sent: 0, received: 0 };
 
@@ -38,6 +40,11 @@ const RENEWAL_TERMS = (price: string) =>
   `Saint Central+ is ${price}, billed to your Apple ID. It renews automatically each month until you cancel, which you can do anytime in Settings › Apple ID › Subscriptions at least 24 hours before it renews.`;
 const LICENSE_NOTE =
   'Buying an item gives you a license to use it in Saint Central, not ownership of it. It stays on your account, but access depends on the app being available. See the Terms of Use.';
+
+/** The price as it is said: "$4.99/mo" would be read as "slash m o". */
+const saidPrice = (product: Product) => formatPrice(product).replace('/mo', ' a month').replace('/yr', ' a year');
+/** The renewal terms as they are said: the same words, without the signs that are read out by name. */
+const saidTerms = (product: Product) => RENEWAL_TERMS(saidPrice(product)).replace(/ › /g, ', ');
 
 /** A nook that shows off a product: scenes get a bare nook, decor goes in its spot, the bundle shows the Sanctuary set. */
 function showcaseNook(product: Product): NookState {
@@ -62,7 +69,7 @@ function ProductRow({ product, owned, onOpen }: RowProps) {
     <Pressable
       onPress={onOpen}
       accessibilityRole="button"
-      accessibilityLabel={`${product.name}, ${owned ? 'unlocked' : product.availableForPurchase ? formatPrice(product) : 'not available yet'}. Opens details.`}
+      accessibilityLabel={`${product.name}, ${owned ? 'unlocked' : product.availableForPurchase ? saidPrice(product) : 'not available yet'}. Opens details.`}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}>
       <View style={styles.swatch}>
         <CosmeticIcon kind={product.kind} id={product.id.split(':')[1] ?? product.id} size={34} />
@@ -120,9 +127,10 @@ function ProductDetail({ product, owned, busy, pricesLoading, needsAccount, onCl
       <Pressable
         onPress={onClose}
         accessible={false}
+        focusable={false}
         style={[styles.detail, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 }]}>
         {/* This view swallows touches so taps on the content itself don't close it. */}
-        <View style={styles.detailContent} onStartShouldSetResponder={() => true}>
+        <View style={styles.detailContent} onStartShouldSetResponder={() => true} onAccessibilityEscape={onClose}>
         <View style={styles.detailTop}>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={styles.backBtn}>
             <Text style={styles.closeX}>{'×'}</Text>
@@ -130,7 +138,8 @@ function ProductDetail({ product, owned, busy, pricesLoading, needsAccount, onCl
         </View>
         {product ? (
           <>
-            <View style={{ alignItems: 'center', marginTop: 8 }}>
+            {/* only a picture here: the things in it are not for pressing, and what it is stands under it */}
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignItems: 'center', marginTop: 8 }}>
               <NookView
                 nook={showcaseNook(product)}
                 stats={NO_STATS}
@@ -144,7 +153,7 @@ function ProductDetail({ product, owned, busy, pricesLoading, needsAccount, onCl
               <Text style={styles.detailKind}>
                 {product.kind === 'bundle' ? 'SAINT CENTRAL+' : product.kind === 'scene' ? 'SCENE' : (product.group ?? 'DECOR').toUpperCase()}
               </Text>
-              <Text style={styles.detailName}>{product.name}</Text>
+              <Text accessibilityRole="header" style={styles.detailName}>{product.name}</Text>
               <Text style={styles.detailBlurb}>
                 {product.kind === 'bundle'
                   ? 'Support us, the Saint Central team. Get every scene and decor piece, plus anything we add later. Praying and growing your companion always stay free.'
@@ -155,16 +164,24 @@ function ProductDetail({ product, owned, busy, pricesLoading, needsAccount, onCl
             </View>
             <View style={{ flex: 1 }} />
             {product.interval && product.availableForPurchase && !owned ? (
-              <Text style={styles.accountNote}>
+              <Text accessibilityLabel={saidTerms(product)} style={styles.accountNote}>
                 {RENEWAL_TERMS(formatPrice(product))}
               </Text>
             ) : !product.interval && product.availableForPurchase && !owned && !needsAccount ? (
               <Text style={styles.accountNote}>{LICENSE_NOTE}</Text>
             ) : null}
             {owned ? (
-              <View style={[styles.detailBtn, styles.detailBtnOwned]}>
-                <Text style={styles.detailOwnedText}>{product.kind === 'bundle' ? 'You are subscribed' : 'Unlocked'}</Text>
-              </View>
+              <>
+                <View style={[styles.detailBtn, styles.detailBtnOwned]}>
+                  <Text style={styles.detailOwnedText}>{product.kind === 'bundle' ? 'You are subscribed' : 'Unlocked'}</Text>
+                </View>
+                <Pressable
+                  onPress={() => { askToDecorate(); onClose(); router.back(); }}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.detailBtn, pressed && { opacity: 0.75 }]}>
+                  <Text style={styles.detailBtnText}>Put it in your nook</Text>
+                </Pressable>
+              </>
             ) : needsAccount ? (
               <>
                 <Text style={styles.accountNote}>
@@ -182,7 +199,8 @@ function ProductDetail({ product, owned, busy, pricesLoading, needsAccount, onCl
                 onPress={() => onBuy(product)}
                 disabled={busy || pricesLoading || !product.availableForPurchase}
                 accessibilityRole="button"
-                accessibilityLabel={product.availableForPurchase ? `Buy ${product.name} for ${formatPrice(product)}` : 'Not available yet'}
+                accessibilityLabel={product.availableForPurchase ? `Buy ${product.name} for ${saidPrice(product)}` : 'Not available yet'}
+                accessibilityState={{ busy: busy || pricesLoading }}
                 style={({ pressed }) => [styles.detailBtn, (pressed || busy || !product.availableForPurchase) && { opacity: 0.6 }]}>
                 {busy || pricesLoading ? (
                   <ActivityIndicator color={THEME.accentInk} />
@@ -210,6 +228,7 @@ export default function StoreScreen() {
   const { catalog, owned, loaded, buying, restoring, pricesLoading, priceError, retryPrices, buy, restore } = useStore();
   const { isGuest, session } = useAuth();
   const [selected, setSelected] = useState<Product | null>(null);
+  useSay(priceError);
 
   if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: THEME.bg }} />;
 
@@ -287,9 +306,13 @@ export default function StoreScreen() {
             }}
             disabled={buying !== null || restoring || (!hasPlus && !isGuest && !!session && pricesLoading)}
             accessibilityRole="button"
-            accessibilityLabel={!pricesLoading && !bundle.availableForPurchase && !hasPlus && !isGuest
-              ? 'Retry Saint Central+ checkout'
-              : 'Saint Central+, every scene and decor piece. Opens subscription checkout.'}
+            // what it costs and that it renews have to be heard before it is pressed, just as they are seen
+            accessibilityLabel={`Saint Central+. Every scene and decor piece. ${
+              buying === PLUS_PRODUCT ? 'Opening checkout'
+                : hasPlus ? 'You are subscribed. Thank you!'
+                  : isGuest ? 'Create an account to subscribe'
+                    : bundle.availableForPurchase ? `Subscribe for ${saidPrice(bundle)}. Renews until you cancel. Opens checkout`
+                      : pricesLoading ? 'Loading price' : 'Retry checkout'}`}
             style={({ pressed }) => [styles.bundle, pressed && { opacity: 0.9 }]}>
             <Text style={styles.bundleTag}>SAINT CENTRAL+</Text>
             <Text style={styles.bundleTitle}>Every scene and decor piece</Text>
@@ -305,11 +328,11 @@ export default function StoreScreen() {
         ) : null}
 
         {bundle && !hasPlus && !isGuest && bundle.availableForPurchase ? (
-          <Text style={[styles.accountNote, styles.renewalNote]}>{RENEWAL_TERMS(formatPrice(bundle))}</Text>
+          <Text accessibilityLabel={saidTerms(bundle)} style={[styles.accountNote, styles.renewalNote]}>{RENEWAL_TERMS(formatPrice(bundle))}</Text>
         ) : null}
 
         {bundle && priceError && !hasPlus && !isGuest ? (
-          <Text accessibilityRole="alert" style={[styles.accountNote, { marginHorizontal: 22, marginTop: 10 }]}>{priceError}</Text>
+          <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.accountNote, { marginHorizontal: 22, marginTop: 10 }]}>{priceError}</Text>
         ) : null}
 
         <Text accessibilityRole="header" style={styles.section}>SCENES</Text>

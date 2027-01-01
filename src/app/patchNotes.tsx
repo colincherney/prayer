@@ -14,6 +14,7 @@ import { PRAYER_ROOMS, PrayerRoomName } from '@/components/saint/prayerRoom';
 import { SafeAreaView } from '@/components/saint/SafeArea';
 import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
 import { useSaintFonts } from '@/components/saint/useFonts';
+import { GameArt } from '@/games/art';
 import { DropItem, loadDropHistory, markPatchNotesSeen, mondayOf } from '@/lib/drops';
 import { shortDate, useEvents } from '@/lib/winterEvent';
 import { PageLoader } from '@/components/saint/PageLoader';
@@ -27,6 +28,7 @@ function Thumb({ item }: { item: DropItem }) {
   if (item.kind === 'pet') return <Pet id={item.id as PetId} stage={1} size={THUMB} animated={false} />;
   if (item.kind === 'trinket') return <TrinketArt id={item.id as TrinketId} size={THUMB} animated={false} />;
   if (item.kind === 'item') return <DecorArt id={item.id} size={THUMB} />;
+  if (item.kind === 'place') return <GameArt id="manna" size={THUMB} />;
   if (item.kind === 'room') {
     const p = PRAYER_ROOMS[item.id as PrayerRoomName];
     return (

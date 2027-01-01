@@ -13,6 +13,7 @@ import { authHaptic } from '@/components/saint/authHaptics';
 import { EmailCodeStep } from '@/components/saint/EmailCodeStep';
 import { LegalLinks } from '@/components/saint/LegalLinks';
 import { passwordProblem, PASSWORD_REQUIREMENTS, useAuth } from '@/lib/auth';
+import { useSayStep } from '@/lib/say';
 
 /**
  * Turns an anonymous session into a real account without starting over: the same user, now with an email and
@@ -51,6 +52,7 @@ export default function CreateAccountScreen() {
   };
 
   const done = sentTo !== null && !isGuest;
+  useSayStep(done ? 'You’re all set. Your account is ready.' : sentTo ? `Check your inbox. We sent a code to ${sentTo}.` : 'Keep what you’ve built.');
 
   const goBack = () => router.back();
 

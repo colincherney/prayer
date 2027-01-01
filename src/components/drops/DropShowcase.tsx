@@ -18,6 +18,7 @@ import { getPet, Pet, PetId } from '@/components/pets/registry';
 import { ChristmasScene } from '@/components/saint/ChristmasScene';
 import { MONTHLY_SCENES } from '@/components/saint/monthlyScenes';
 import { MonthlyRoomName } from '@/components/saint/monthlyRooms';
+import { enterUp } from '@/components/saint/motion';
 import { PRAYER_ROOM_LABELS, PrayerRoomName } from '@/components/saint/prayerRoom';
 import { FONTS, mixColors } from '@/components/saint/theme';
 import { ThanksgivingScene } from '@/components/saint/ThanksgivingScene';
@@ -25,15 +26,21 @@ import { BelovedScene } from '@/components/saint/BelovedScene';
 import { SwampKingScene } from '@/components/saint/SwampKingScene';
 import { SwordScene } from '@/components/saint/SwordScene';
 import { WinterLordScene } from '@/components/saint/WinterLordScene';
+import { IslandPicture } from '@/games/scenes/IslandScene';
 import type { DropItem } from '@/lib/drops';
 import { shortDate } from '@/lib/winterEvent';
 
-// "What's new": everything that just dropped, one at a time, with one button ("Next", then "Done" on the last).
+// "What's new": everything that just dropped, one at a time, with one button ("Next", then "Done" on the last). A new
+// place to go (the games on Prayer Island) has a page of its own, always the last one, and its button takes you there.
 // Only the item on screen is drawn, so only one piece of art is ever animating.
 
 const INK = '#FBF4E6';
 const SOFT = 'rgba(251,244,230,0.74)';
 const GOLD = '#E9C46A';
+const NIGHT = '#0B1230';
+/** The water at the foot of the island's picture, which melts into it and carries on under the words. */
+const SEA = '#18324B';
+const SEA_CLEAR = 'rgba(24,50,75,0)';
 
 /** The home scene art for a wallpaper that can drop on a date. */
 function RoomScene({ room }: { room: PrayerRoomName }) {
@@ -48,6 +55,15 @@ function RoomScene({ room }: { room: PrayerRoomName }) {
 }
 
 export function copyFor(item: DropItem): { label: string; title: string; body: string; hue: string } {
+  if (item.kind === 'place') {
+    return {
+      label: 'NEW GAMES',
+      // (\u00a0 keeps a last word from standing alone on a narrow phone)
+      title: 'Prayer Island has\u00a0grown',
+      body: 'Its far side is full of little games\u00a0now.\nAnd there is fresh manna every\u00a0morning.',
+      hue: SEA,
+    };
+  }
   if (item.kind === 'pet') {
     const pet = getPet(item.id as PetId);
     const hue = COMPANION_INFO[pet.id].hue;
@@ -151,15 +167,61 @@ function Art({ item, maxHeight }: { item: DropItem; maxHeight: number }) {
   );
 }
 
-export function DropShowcase({ items, onDone }: { items: DropItem[]; onDone: () => void }) {
+/** `onGo`: they want to see the new place. */
+export function DropShowcase({ items, onDone, onGo }: { items: DropItem[]; onDone: () => void; onGo: () => void }) {
   return (
     <Modal visible={items.length > 0} animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={onDone}>
-      {items.length > 0 ? <Body items={items} onDone={onDone} /> : null}
+      {items.length > 0 ? <Body items={items} onDone={onDone} onGo={onGo} /> : null}
     </Modal>
   );
 }
 
-function Body({ items, onDone }: { items: DropItem[]; onDone: () => void }) {
+function Dots({ items, index }: { items: DropItem[]; index: number }) {
+  return (
+    <View style={styles.dots} accessibilityLabel={`${index + 1} of ${items.length}`}>
+      {items.map((it, i) => <View key={it.key} style={[styles.dot, i === index && styles.dotOn]} />)}
+    </View>
+  );
+}
+
+/** Prayer Island at dusk from one edge of the screen to the other, two lines, and the way there. */
+function PlacePage({ item, dots, onGo, onLater }: { item: DropItem; dots: React.ReactNode; onGo: () => void; onLater: () => void }) {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const copy = copyFor(item);
+  // The picture takes whatever the words leave, on any phone and with words of any size.
+  const [tall, setTall] = useState(0);
+  return (
+    <View style={[styles.root, { backgroundColor: SEA }]}>
+      <StatusBar barStyle="light-content" />
+      <View style={styles.view} onLayout={e => setTall(Math.round(e.nativeEvent.layout.height))}>
+        {tall ? (
+          <Animated.View entering={FadeIn.duration(450)}>
+            <IslandPicture width={width} height={tall} />
+          </Animated.View>
+        ) : null}
+        <LinearGradient pointerEvents="none" colors={[SEA_CLEAR, SEA]} style={styles.melt} />
+      </View>
+      <LinearGradient colors={[SEA, NIGHT]} style={[styles.place, { paddingBottom: insets.bottom + 10 }]}>
+        <Animated.View entering={enterUp(1)}>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={styles.title}>{copy.title}</Text>
+          {copy.body.split('\n').map(line => (
+            <Text key={line} maxFontSizeMultiplier={1.4} style={styles.placeLine}>{line}</Text>
+          ))}
+        </Animated.View>
+        <Pressable onPress={onGo} haptic="press" accessibilityRole="button" style={({ pressed }) => [styles.cta, styles.placeGo, pressed && { opacity: 0.88 }]}>
+          <Text maxFontSizeMultiplier={1.4} style={styles.ctaText}>Take me there</Text>
+        </Pressable>
+        <Pressable onPress={onLater} accessibilityRole="button" style={({ pressed }) => [styles.later, pressed && { opacity: 0.6 }]}>
+          <Text maxFontSizeMultiplier={1.4} style={styles.laterText}>Later</Text>
+        </Pressable>
+      </LinearGradient>
+      {dots ? <View pointerEvents="none" style={[styles.dotsOver, { top: insets.top + 43 }]}>{dots}</View> : null}
+    </View>
+  );
+}
+
+function Body({ items, onDone, onGo }: { items: DropItem[]; onDone: () => void; onGo: () => void }) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [index, setIndex] = useState(0);
@@ -168,18 +230,16 @@ function Body({ items, onDone }: { items: DropItem[]; onDone: () => void }) {
   const last = index >= items.length - 1;
   // Room for the art between the header and the words (the words and button take about 250 dp).
   const artMax = height - insets.top - insets.bottom - 330;
+  const dots = items.length > 1 ? <Dots items={items} index={index} /> : null;
 
+  if (item.kind === 'place') return <PlacePage item={item} dots={dots} onGo={onGo} onLater={onDone} />;
   return (
     <View style={styles.root}>
       <StatusBar barStyle="light-content" />
-      <LinearGradient colors={[mixColors(copy.hue, '#0B1230', 0.35), '#0B1230']} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={[mixColors(copy.hue, NIGHT, 0.35), NIGHT]} style={StyleSheet.absoluteFill} />
       <View style={[styles.header, { paddingTop: insets.top + 18 }]}>
         <Text style={styles.kicker}>WHAT&apos;S NEW · {shortDate(item.day).toUpperCase()}</Text>
-        {items.length > 1 ? (
-          <View style={styles.dots} accessibilityLabel={`${index + 1} of ${items.length}`}>
-            {items.map((it, i) => <View key={it.key} style={[styles.dot, i === index && styles.dotOn]} />)}
-          </View>
-        ) : null}
+        {dots}
       </View>
 
       <Animated.View key={`art-${item.key}`} entering={FadeIn.duration(450)} style={styles.artArea}>
@@ -202,14 +262,14 @@ function Body({ items, onDone }: { items: DropItem[]; onDone: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0B1230' },
+  root: { flex: 1, backgroundColor: NIGHT },
   header: { alignItems: 'center', gap: 10, paddingHorizontal: 24 },
   kicker: { fontFamily: FONTS.bodySemi, fontSize: 12, letterSpacing: 2.4, color: '#BFE6FF' },
   dots: { flexDirection: 'row', gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(251,244,230,0.25)' },
   dotOn: { backgroundColor: GOLD, width: 18 },
   artArea: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
-  phone: { borderRadius: 26, overflow: 'hidden', borderWidth: 3, borderColor: 'rgba(251,244,230,0.85)', backgroundColor: '#0B1230' },
+  phone: { borderRadius: 26, overflow: 'hidden', borderWidth: 3, borderColor: 'rgba(251,244,230,0.85)', backgroundColor: NIGHT },
   nook: { borderRadius: 22, overflow: 'hidden' },
   pedestal: { padding: 18, borderRadius: 999, backgroundColor: 'rgba(251,244,230,0.07)', alignItems: 'center', justifyContent: 'center' },
   stages: { flexDirection: 'row', gap: 14, marginTop: 10 },
@@ -221,4 +281,12 @@ const styles = StyleSheet.create({
   body: { fontFamily: FONTS.body, fontSize: 15.5, lineHeight: 22, color: SOFT, textAlign: 'center', marginBottom: 10 },
   cta: { height: 54, borderRadius: 27, backgroundColor: GOLD, alignItems: 'center', justifyContent: 'center' },
   ctaText: { fontFamily: FONTS.bodyBold, fontSize: 18, color: '#0F1834' },
+  view: { flex: 1, minHeight: 140, overflow: 'hidden' },
+  melt: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 48 },
+  place: { paddingHorizontal: 24, paddingTop: 10 },
+  placeLine: { fontFamily: FONTS.bodyMed, fontSize: 16.5, lineHeight: 24, color: 'rgba(251,244,230,0.86)', textAlign: 'center', marginTop: 6 },
+  placeGo: { marginTop: 24, width: '100%', maxWidth: 420, alignSelf: 'center' },
+  later: { minHeight: 48, minWidth: 120, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
+  laterText: { fontFamily: FONTS.bodySemi, fontSize: 16, color: INK },
+  dotsOver: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
 });

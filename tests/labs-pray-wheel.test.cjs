@@ -6,6 +6,7 @@ const path = require('node:path');
 const { test } = require('node:test');
 const ts = require('typescript');
 
+const { load } = require('./helpers/gamesLoad.cjs');
 const { makeWorld, atHour, root } = require('./helpers/labsHarness.cjs');
 
 const source = readFileSync(path.join(root, 'src/experiments/pray/wheel.ts'), 'utf8');
@@ -18,20 +19,22 @@ const wheel = mod.exports;
 
 // Every experiment's id, name and route, read out of flags.ts.
 const flagsFile = readFileSync(path.join(root, 'src/experiments/flags.ts'), 'utf8');
-const features = [...flagsFile.matchAll(/id: '([^']+)',\s*kind: '[^']+',\s*name: '((?:[^'\\]|\\.)+)',\s*blurb:\s*'(?:[^'\\]|\\.)+',\s*route: '([^']+)'/g)].map(m => ({ id: m[1], name: m[2], route: m[3] }));
+const experiments = [...flagsFile.matchAll(/id: '([^']+)',\s*kind: '[^']+',\s*name: '((?:[^'\\]|\\.)+)',\s*blurb:\s*'(?:[^'\\]|\\.)+',\s*route: '([^']+)'/g)].map(m => ({ id: m[1], name: m[2], route: m[3] }));
+// The menu is made from these, and the games' two rows.
+const features = [...experiments, ...wheel.GAME_ROWS];
 
 // The harness fixes the date in December (atHour).
 const DECEMBER = 11;
 const onWheel = wheel.wheelItems(features, DECEMBER);
 
 test('pray wheel: it holds the chosen few, each once, with a few words under its name', () => {
-  assert.ok(features.length >= 24, `read ${features.length} experiments out of flags.ts`);
+  assert.ok(experiments.length >= 24, `read ${experiments.length} experiments out of flags.ts`);
   assert.equal(onWheel.length, wheel.WHEEL_ORDER.length);
-  assert.deepEqual(wheel.WHEEL_ORDER, ['prayerBeads', 'breathPrayer', 'slowReading', 'candleWall', 'gratitudeJar', 'verseMemory', 'postcards'], 'the seven that were kept');
+  assert.deepEqual(wheel.WHEEL_ORDER, ['prayerBeads', 'breathPrayer', 'slowReading', 'candleWall', 'gratitudeJar', 'postcards', 'manna', 'games'], 'the six that were kept, and the games');
   assert.equal(new Set(onWheel.map(i => i.id)).size, onWheel.length, 'nothing is on the wheel twice');
   for (const item of onWheel) {
     const f = features.find(x => x.id === item.id);
-    assert.ok(f, `${item.id} is on the wheel but is not an experiment`);
+    assert.ok(f, `${item.id} is on the wheel but is neither an experiment nor one of the games' rows`);
     assert.equal(item.route, f.route);
     assert.equal(item.name, f.name);
     assert.ok(item.line.length >= 8, `${item.id} has no line under its name: add it to WHEEL_LINE in wheel.ts`);
@@ -45,10 +48,27 @@ test('pray wheel: it holds the chosen few, each once, with a few words under its
   assert.ok(!onWheel.some(i => i.id === 'prayerIsland'), 'Prayer island is back on the wheel');
 });
 
-test('pray wheel: the order names only experiments, each once, and gives the order of the wheel', () => {
+test('pray wheel: today\u2019s Manna is where the old verse game was, and one row leads to all the games', () => {
+  const { GAMES } = load('src/games/list.ts');
+  const manna = GAMES.find(g => g.id === 'manna');
+  assert.deepEqual(wheel.GAME_ROWS, [
+    { id: 'manna', name: manna.name, route: manna.route },
+    { id: 'games', name: 'Games', route: '/games' },
+  ], 'the same name and the same place as on the Games page');
+  assert.match(readFileSync(path.join(root, 'src/app/games/index.tsx'), 'utf8'), /<GamePage title="Games"/, 'and the page the last row opens is called what the row is');
+  // one door to each place, and none to the old game or to a page that is not there
+  assert.equal(new Set(onWheel.map(i => i.route)).size, onWheel.length);
+  assert.ok(!onWheel.some(i => i.id === 'verseMemory' || i.route === '/labs/verses'));
+  for (const { route } of onWheel) assert.ok(['.tsx', '/index.tsx'].some(end => existsSync(path.join(root, 'src/app', `${route}${end}`))), `${route} is not a page`);
+  // what is said of the old game in Labs is no longer that it is in this menu
+  const old = flagsFile.slice(flagsFile.indexOf("id: 'verseMemory'"), flagsFile.indexOf("id: 'lanternLake'"));
+  assert.doesNotMatch(old, /More on the Pray tab|Quests/);
+});
+
+test('pray wheel: the order names only what there is, each once, and gives the order of the wheel', () => {
   const known = new Set(features.map(f => f.id));
   assert.equal(new Set(wheel.WHEEL_ORDER).size, wheel.WHEEL_ORDER.length, 'no id is in WHEEL_ORDER twice');
-  for (const id of wheel.WHEEL_ORDER) assert.ok(known.has(id), `${id} is in WHEEL_ORDER but is not an experiment`);
+  for (const id of wheel.WHEEL_ORDER) assert.ok(known.has(id), `${id} is in WHEEL_ORDER but there is no such feature`);
   assert.deepEqual(Object.keys(wheel.WHEEL_LINE).sort(), [...wheel.WHEEL_ORDER].sort(), 'a line for each thing on the wheel, and no others');
   for (const id of Object.keys(wheel.WHEEL_MONTHS)) assert.ok(wheel.WHEEL_ORDER.includes(id), `${id} has months but is not on the wheel`);
   assert.deepEqual(onWheel.map(i => i.id), wheel.WHEEL_ORDER);
@@ -93,7 +113,8 @@ test('pray wheel: every row shows when they fit, the list is never taller than i
       assert.equal(scrolls, count > rows);
     }
   }
-  // the seven features of today all show on an ordinary phone, so nothing scrolls and nothing is left blank
+  // everything on it today shows on an ordinary phone (390 by 844 has room for ten rows), so nothing scrolls and nothing is left blank
+  assert.deepEqual(wheel.wheelLayout(480, onWheel.length), { rows: onWheel.length, height: onWheel.length * wheel.ROW, scrolls: false });
   assert.deepEqual(wheel.wheelLayout(400, 7), { rows: 7, height: 7 * wheel.ROW, scrolls: false });
   assert.deepEqual(wheel.wheelLayout(250, 7), { rows: 5, height: 5 * wheel.ROW, scrolls: true });
   assert.deepEqual(wheel.wheelLayout(NaN, 7), { rows: 3, height: 3 * wheel.ROW, scrolls: true });

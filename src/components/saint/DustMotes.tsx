@@ -1,8 +1,10 @@
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
-import Animated, { interpolate, SharedValue, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
+import Animated, { interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
 
-import { useMotionEnabled, useMotionTime } from '@/components/pets/anim';
+import { paceFor, useLoop, useMotionEnabled } from '@/components/pets/anim';
+
+import { CarryOn } from './SceneParticles';
 
 type DustMote = {
   startX: number;
@@ -13,6 +15,9 @@ type DustMote = {
   duration: number;
   delay: number;
   peakOpacity: number;
+  /** A round is a wait and then the drift: how much of it is the wait, as the stretch in which nothing moves. */
+  wait: readonly [number, number];
+  pace: 60 | 30 | 15;
 };
 
 function seededMotes(count: number, seed: number): DustMote[] {
@@ -21,22 +26,33 @@ function seededMotes(count: number, seed: number): DustMote[] {
     s = (s * 9301 + 49297) % 233280;
     return s / 233280;
   };
-  return Array.from({ length: count }, () => ({
-    startX: rand() * 100,
-    startY: 60 + rand() * 40,
-    size: 1.6 + rand() * 3,
-    tx: (rand() - 0.5) * 80,
-    ty: -260 - rand() * 200,
-    duration: 14000 + rand() * 22000,
-    delay: rand() * 30000,
-    peakOpacity: 0.4 + rand() * 0.5,
-  }));
+  return Array.from({ length: count }, () => {
+    const mote = {
+      startX: rand() * 100,
+      startY: 60 + rand() * 40,
+      size: 1.6 + rand() * 3,
+      tx: (rand() - 0.5) * 80,
+      ty: -260 - rand() * 200,
+      duration: 14000 + rand() * 22000,
+      delay: rand() * 30000,
+      peakOpacity: 0.4 + rand() * 0.5,
+    };
+    return {
+      ...mote,
+      wait: [0, mote.delay / (mote.delay + mote.duration)] as const,
+      // each moves as often as its own speed needs and no more
+      pace: paceFor((Math.hypot(mote.tx, mote.ty) * 1000) / mote.duration, (mote.peakOpacity * 10000) / mote.duration),
+    };
+  });
 }
 
-const Mote: React.FC<{ mote: DustMote; time: SharedValue<number> }> = ({ mote, time }) => {
+const Mote: React.FC<{ mote: DustMote; moving: boolean }> = ({ mote, moving }) => {
+  // A loop of its own, which stands still for as long as the mote waits: two in five do at any time, and wake nobody.
+  const round = useLoop(mote.delay + mote.duration, 0, moving, 0, mote.pace, mote.wait);
   const animatedStyle = useAnimatedStyle(() => {
-    // Each round is a wait, then the drift.
-    const p = Math.max(0, (time.get() % (mote.delay + mote.duration)) - mote.delay) / mote.duration;
+    const p = (round.get() - mote.wait[1]) / (1 - mote.wait[1]);
+    // While it waits it says only that it can't be seen: a place would be sent to the phone every time.
+    if (p <= 0) return { opacity: 0 };
     return {
       opacity: interpolate(p, [0, 0.1, 0.9, 1], [0, mote.peakOpacity, mote.peakOpacity, 0]),
       transform: [
@@ -78,16 +94,15 @@ export const DustMotes: React.FC<{ count?: number; seed?: number }> = ({
 }) => {
   const motes = useMemo(() => seededMotes(count, seed), [count, seed]);
   const reducedMotion = useReducedMotion();
-  // One clock for all of them. It carries on from where it paused when the screen comes back.
-  const time = useMotionTime(useMotionEnabled(true));
+  const moving = useMotionEnabled(true);
   if (reducedMotion) return null;
   return (
     <View
       pointerEvents="none"
       style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
-      {motes.map((m, i) => (
-        <Mote key={i} mote={m} time={time} />
-      ))}
+      <CarryOn>
+        {motes.map((m, i) => <Mote key={i} mote={m} moving={moving} />)}
+      </CarryOn>
     </View>
   );
 };

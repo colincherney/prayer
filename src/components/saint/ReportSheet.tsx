@@ -24,8 +24,12 @@ type Props = {
 };
 
 /**
- * Report something, hide everything from the person who wrote it, or both. Reports are anonymous and the author is
- * never shown: the server works out who wrote it.
+ * Report something, hide everything from the person who wrote it, or both. Whoever wrote it is never shown (the server works that
+ * out), and is not told who reported it. Hiding counts for the place it is done in (the wall, one circle, the notes you get,
+ * pairing): if it reached further, what vanishes elsewhere would tell you which other prayers are theirs.
+ *
+ * Whatever this sheet says we have to keep: an app that promised to throw bullies out, and did not, was sued for the promise
+ * (Estate of Bride v. Yolo, 9th Cir. 2024). So it says where a report goes, and no more.
  */
 export function ReportSheet(props: Props) {
   // A fresh sheet (no leftover reason or error) for each thing reported.
@@ -75,10 +79,10 @@ function ReportBody({ target, onClose, onDone }: Props) {
               <Text accessibilityRole="header" style={styles.title}>Thank you</Text>
               <Text style={styles.body}>
                 {reason
-                  ? 'Your report is anonymous. We review reports and remove anything that breaks our guidelines.'
-                  : `You won’t see posts from the person who wrote this ${noun} anymore. They aren’t told.`}
+                  ? 'It goes to the few people who look after Saint Central. We don’t tell anybody who sent it. It may be hidden until one of us has looked.'
+                  : `You won’t see anything here from the person who wrote this ${noun} anymore. They aren’t told.`}
                 {reason === 'self_harm'
-                  ? ' If someone is in immediate danger, call 911. For a crisis, call or text 988.'
+                  ? ' None of us can reach the person, and it can be hours before one of us sees this. If you know them and they’re in danger now, call 911. Anybody can call or text 988, for themselves or for someone else.'
                   : ''}
               </Text>
               <Pressable accessibilityRole="button" onPress={onClose} style={styles.primary}>
@@ -88,7 +92,7 @@ function ReportBody({ target, onClose, onDone }: Props) {
           ) : (
             <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
               <Text accessibilityRole="header" style={styles.title}>Report this {noun}</Text>
-              <Text style={styles.body}>Reports are anonymous. What’s wrong with it?</Text>
+              <Text style={styles.body}>What’s wrong with it? We don’t tell anybody who reported it.</Text>
               <View style={styles.reasons} accessibilityRole="radiogroup">
                 {REPORT_REASONS.map(r => {
                   const selected = reason === r.key;
@@ -106,13 +110,18 @@ function ReportBody({ target, onClose, onDone }: Props) {
               </View>
               {reason === 'copyright' ? (
                 <Text style={styles.body}>
-                  Reports are anonymous, so we can’t write back about this one. To ask us formally to remove your work, email saintcentral59@gmail.com with the subject “DMCA”: section 10 of the Terms says what to include.
+                  We can’t write back about a report. To ask us formally to remove your work, email saintcentral59@gmail.com with the subject “DMCA”: section 10 of the Terms says what to include.
+                </Text>
+              ) : null}
+              {reason === 'sexual' ? (
+                <Text style={styles.body}>
+                  If it shows you, or links to an intimate picture of you, email saintcentral59@gmail.com with the subject “Take it down”. We remove that within 48 hours.
                 </Text>
               ) : null}
               <View style={styles.hideRow}>
-                <Text style={styles.hideText}>Also hide everything from whoever wrote this</Text>
+                <Text style={styles.hideText}>Also hide everything here from whoever wrote this</Text>
                 <Switch
-                  accessibilityLabel="Also hide everything from whoever wrote this"
+                  accessibilityLabel="Also hide everything here from whoever wrote this"
                   value={hide}
                   onValueChange={setHide}
                   trackColor={{ true: theme.accent }}
@@ -127,7 +136,7 @@ function ReportBody({ target, onClose, onDone }: Props) {
                 {busy ? <ActivityIndicator color={theme.accentInk} /> : <Text style={styles.primaryText}>Send report</Text>}
               </Pressable>
               <Pressable accessibilityRole="button" disabled={busy} onPress={() => submit(true)} style={styles.secondary}>
-                <Text style={styles.secondaryText}>Just hide posts from this person</Text>
+                <Text style={styles.secondaryText}>Just hide this person here</Text>
               </Pressable>
               <Pressable accessibilityRole="button" onPress={onClose} style={styles.secondary}>
                 <Text style={[styles.secondaryText, { color: theme.muted }]}>Cancel</Text>

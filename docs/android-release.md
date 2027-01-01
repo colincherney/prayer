@@ -122,6 +122,8 @@ the emulator from a preview build: Home with the companion, Pray for others, a g
 > optional Saint Central+ subscription unlocks cosmetic decorations for your nook.
 >
 > Prayers and notes are moderated, and anything inappropriate can be reported from the app.
+>
+> For adults, 18 and over.
 
 Category: **Lifestyle**. Tags: prayer, Christian, faith.
 
@@ -136,8 +138,10 @@ Messaging, RevenueCat, Supabase, and that prayer and note text is checked by an 
 **App access:** Everything works as a guest; buying requires creating a free account in the app (email + code).
 Give reviewers a ready test account so they don't need a real inbox.
 
-**Target audience:** pick the age groups yourself. Including under-13s brings in Google's Families policy; since
-strangers can read each other's prayers (anonymously), 13+ or older is the usual choice.
+**Target audience:** **18 and over**, and no other group. The app has been for adults only since 8 December 2026, and an
+app where strangers share things anonymously may not be aimed at children on Google Play (Families policy). Where Google
+asks whether the listing could appeal to children without meaning to, the honest answer is yes: the pals are cartoon
+animals. Read there what follows from a yes. If the page offers a setting that keeps minors out, switch it on.
 
 **Content rating (IARC):** answer that users can share content with each other (prayers and notes, anonymous and
 moderated), that there's no sharing of location, and that there are digital purchases.

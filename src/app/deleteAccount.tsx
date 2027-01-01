@@ -9,8 +9,9 @@ import { SafeAreaView } from '@/components/saint/SafeArea';
 import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { forgetPhone, useAuth } from '@/lib/auth';
+import { clearThisPhone } from '@/lib/clearPhone';
 import { supabase } from '@/lib/supabase';
-import { useSay } from '@/lib/say';
+import { useSay, useSayStep } from '@/lib/say';
 
 /** Calls the delete-account function, turning its error replies into readable text. */
 async function deleteOnServer(code?: string): Promise<{ error: string | null }> {
@@ -43,12 +44,15 @@ export default function DeleteAccountScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useSay(error);
+  useSayStep(step === 'code' ? `We sent a code to ${email}. Enter it to delete your account for good.` : 'Delete your account?');
 
   if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: THEME.bg }} />;
 
   const finish = async () => {
+    const who = session?.user.id;
     await forgetPhone(email);
     await signOut();
+    await clearThisPhone(who);
     router.replace('/auth');
   };
 
@@ -101,6 +105,10 @@ export default function DeleteAccountScreen() {
           response. It can&apos;t be undone.
         </Text>
         <Text style={styles.body}>
+          Any group you started goes too, with everything people shared in it. So does what the app keeps only on this
+          phone: your gratitude jar, your own words in Slow reading and on candles, and your games.
+        </Text>
+        <Text style={styles.body}>
           Deleting your account doesn&apos;t cancel a Saint Central+ subscription. Cancel it first in Settings › Apple ID ›
           Subscriptions so you aren&apos;t charged again.
         </Text>
@@ -108,12 +116,14 @@ export default function DeleteAccountScreen() {
           <Text style={styles.body}>To make sure it&apos;s really you, we&apos;ll email a code to {email}.</Text>
         ) : null}
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
 
         <Pressable
           onPress={onContinue}
           disabled={busy}
           accessibilityRole="button"
+          accessibilityLabel={needsCode ? 'Email me a code' : 'Delete my account'}
+          accessibilityState={{ busy }}
           style={[styles.danger, busy && { opacity: 0.6 }]}>
           {busy ? (
             <ActivityIndicator color="#FFFFFF" />

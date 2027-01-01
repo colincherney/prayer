@@ -1493,10 +1493,42 @@ function parse(category: QuestCategory, letter: string, source: QuestSource, i: 
   return { id: `${letter}:${i + 1}`, category, tier: (m?.[1] as QuestTier | undefined) ?? 'n', text, reading: references.length ? references : undefined };
 }
 
-export const QUESTS: Quest[] = SOURCES.flatMap(({ category, letter, list }) => list.map((raw, i) => parse(category, letter, raw, i)));
+// The lists above are only read through as far as is needed: there are more than fourteen hundred quests, a day takes
+// five, and this file is read as the app starts. So nothing is put together here until somebody asks, and then only
+// the quest that was asked for.
 
-const BY_ID = new Map(QUESTS.map(q => [q.id, q]));
-export const questById = (id: string) => BY_ID.get(id);
+/** Which quests: the regular ones, the advanced, the special, or either of the last two (the day's bonus). */
+export type QuestTiers = QuestTier | 'bonus';
+
+const tierOf = (source: QuestSource): QuestTier => {
+  const raw = typeof source === 'string' ? source : source[0];
+  return raw.startsWith('(A)') ? 'A' : raw.startsWith('(S)') ? 'S' : 'n';
+};
+
+const places = new Map<string, number[]>();
+/** Where a category's quests of a kind stand in its list, in order. Looked up once. */
+function placesOf(category: QuestCategory, tiers: QuestTiers): number[] {
+  const key = `${category}|${tiers}`;
+  const known = places.get(key);
+  if (known) return known;
+  const found: number[] = [];
+  SOURCES.find(s => s.category === category)?.list.forEach((source, i) => {
+    const tier = tierOf(source);
+    if (tiers === 'bonus' ? tier !== 'n' : tier === tiers) found.push(i);
+  });
+  places.set(key, found);
+  return found;
+}
+
+/** How many quests of a kind a category has. */
+export const countIn = (category: QuestCategory, tiers: QuestTiers): number => placesOf(category, tiers).length;
+
+/** One of them, by its place among them (0 is the first). */
+export function questAt(category: QuestCategory, tiers: QuestTiers, at: number): Quest {
+  const { letter, list } = SOURCES.find(s => s.category === category)!;
+  const i = placesOf(category, tiers)[at];
+  return parse(category, letter, list[i], i);
+}
 
 /**
  * A quest the app's AI added to the ones above (src/lib/questAdditionRules.ts), as the guide hands it out. Its id is
@@ -1508,5 +1540,6 @@ export function addedQuest(n: number, category: QuestCategory, text: string): Qu
   return { id: `g:${n}`, category, tier: 'n', text, reading: ref ? [ref] : undefined };
 }
 
-export const questsIn = (category: QuestCategory, tier: 'n' | 'bonus') =>
-  QUESTS.filter(q => q.category === category && (tier === 'n' ? q.tier === 'n' : q.tier !== 'n'));
+/** All of them, put together afresh (for the tests, and for anything that really wants the whole list). */
+export const questsIn = (category: QuestCategory, tiers: QuestTiers): Quest[] =>
+  placesOf(category, tiers).map((_, at) => questAt(category, tiers, at));

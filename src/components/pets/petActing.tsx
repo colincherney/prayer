@@ -3,7 +3,7 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import { LayeredSvg } from './LayeredSvg';
-import { keyframe, useLoop, useMotionEnabled } from './anim';
+import { keyframe, stillStretches, useLoop, useMotionEnabled } from './anim';
 import { Fx, PetMotion, SoftGlow } from './Fx';
 import { getLook, LookDangle, LookPaws, LookPetId, LOOKS } from './petLooks';
 import type { PetId } from './registry';
@@ -145,8 +145,18 @@ export const PERSONALITY = Object.fromEntries([
   ...Object.entries(LOOKS).map(([id, look]) => [id, COMPANION_PERSONALITY[id as LookPetId] ?? OWN_PERSONALITY[look.movesLike]]),
 ]) as Record<PetId, Personality>;
 
+/** Never changes, so it stays out of the animated style (that one is sent to the phone whole, every time it wakes). */
+const FROM_FEET = { transformOrigin: '50% 100%' } as const;
+const stills = new WeakMap<Track, readonly number[] | null>();
+/** The stretches of a track in which the pal holds its pose, worked out once for each track. */
+function stillOf(track: Track) {
+  if (!stills.has(track)) stills.set(track, stillStretches(track));
+  return stills.get(track) ?? null;
+}
+
 function TrackView({ track, offset, scale, enabled, children }: { track: Track; offset: number; scale: number; enabled: boolean; children: React.ReactNode }) {
-  const p = useLoop(track.dur, offset % track.dur, enabled, 0);
+  // Most of a round is waiting for the next hop: the clock holds the value there, and the view is sent nothing.
+  const p = useLoop(track.dur, offset % track.dur, enabled, 0, undefined, stillOf(track));
   const style = useAnimatedStyle(() => {
     const { stops } = track;
     const v = (a: number[] | undefined, d: number) => (a ? keyframe(p.get(), stops, a) : d);
@@ -158,10 +168,9 @@ function TrackView({ track, offset, scale, enabled, children }: { track: Track; 
         { scaleX: v(track.sx, 1) },
         { scaleY: v(track.sy, 1) },
       ],
-      transformOrigin: '50% 100%',
     };
   });
-  return <Animated.View style={style}>{children}</Animated.View>;
+  return <Animated.View style={[FROM_FEET, style]}>{children}</Animated.View>;
 }
 
 /** Wraps a pet so it behaves like itself. `seat` offsets the timing so a room full of pets is never in step. */

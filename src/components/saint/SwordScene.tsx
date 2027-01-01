@@ -1,6 +1,6 @@
+import { Image } from 'expo-image';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Image } from 'react-native-svg';
 
 import { Star, Twinkles } from './SceneParticles';
 
@@ -8,8 +8,8 @@ import { Star, Twinkles } from './SceneParticles';
 // assets/images/gladi/sword-wallpaper.jpg, painted at the 390x844 artboard's shape). The player's own companion floats
 // at the same spot as the other seasonal rooms (feet at 290, 318), beside the sword's wings.
 //
-// The painting is drawn once; what moves (the stars, a glow round the sword's halo, the glints on the water) is
-// plain views moved natively, so nothing redraws it.
+// The painting is the picture itself (inside an SVG it took a second copy as big as the screen); what moves (the stars, a
+// glow round the sword's halo, the glints on the water) is plain views moved natively, so nothing redraws it.
 
 const WALLPAPER = require('../../../assets/images/gladi/sword-wallpaper.jpg');
 
@@ -26,17 +26,9 @@ const GLINTS: Star[] = [
 // the sword's halo, breathing
 const HALO: Star[] = [[195, 295, 3, 0], [120, 300, 2, 0.5], [270, 300, 2, 0.25]].map(([x, y, r, phase]) => [x / W, y / H, r, phase] as Star);
 
-const Painting = React.memo(function Painting() {
-  return (
-    <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
-      <Image href={WALLPAPER} x={0} y={0} width={W} height={H} preserveAspectRatio="xMidYMid slice" />
-    </Svg>
-  );
-});
-
 export const SwordScene: React.FC = () => (
   <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: '#0E2A3A' }]} pointerEvents="none">
-    <Painting />
+    <Image source={WALLPAPER} contentFit="cover" priority="high" accessible={false} style={StyleSheet.absoluteFill} />
     <Twinkles stars={STARS} color="#E6F8FF" />
     <Twinkles stars={HALO} duration={4000} color="#BFEAF6" />
     <Twinkles stars={GLINTS} duration={2800} color="#7FDDF2" />

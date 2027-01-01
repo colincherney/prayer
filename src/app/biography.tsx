@@ -25,6 +25,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { router } from '@/lib/nav';
+import { say } from '@/lib/say';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { JournalDesk, JournalEmptyArt, JournalFlourish } from '@/components/pets/JournalArt';
 import { useAppDisplay } from '@/components/saint/appDisplay';
@@ -495,8 +496,8 @@ function WheelItem({ item, index, scrollY, onPress }: {
   );
 }
 
-function WheelColumn({ items, selectedIdx, onSelect, flex = 1 }: {
-  items: string[]; selectedIdx: number;
+function WheelColumn({ label, items, selectedIdx, onSelect, flex = 1 }: {
+  label: string; items: string[]; selectedIdx: number;
   onSelect: (i: number) => void; flex?: number;
 }) {
   const { theme: THEME } = useTheme();
@@ -516,9 +517,24 @@ function WheelColumn({ items, selectedIdx, onSelect, flex = 1 }: {
   });
 
   return (
-    <View style={{ flex, height: WHEEL_H, overflow: 'hidden' }}>
+    // To VoiceOver and TalkBack a wheel is one thing that is turned a step at a time (swipe up or down), like the phone's
+    // own pickers, and not a list of up to 176 buttons to walk through. The rows inside stay for fingers.
+    <View
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={label}
+      accessibilityValue={{ text: items[selectedIdx] === '…' || items[selectedIdx] == null ? 'loading' : `${items[selectedIdx]}, ${selectedIdx + 1} of ${items.length}` }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={e => {
+        const step = e.nativeEvent.actionName === 'increment' ? 1 : e.nativeEvent.actionName === 'decrement' ? -1 : 0;
+        const next = Math.max(0, Math.min(selectedIdx + step, items.length - 1));
+        if (step && next !== selectedIdx) onSelect(next);
+      }}
+      style={{ flex, height: WHEEL_H, overflow: 'hidden' }}>
       <Animated.ScrollView
         ref={ref}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
         showsVerticalScrollIndicator={false}
         snapToInterval={WHEEL_ITEM_H}
         decelerationRate={0.985}
@@ -627,7 +643,7 @@ function VersePicker({ version, onConfirm, onClose }: {
     : '';
 
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: THEME.bg, zIndex: 30 }]}>
+    <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: THEME.bg, zIndex: 30 }]}>
       {/* Header */}
       <View style={[styles.vpHeader, { paddingTop: insets.top + 8, borderBottomColor: THEME.line }]}>
         <Pressable onPress={onClose} accessibilityRole="button" style={styles.textBtn}>
@@ -638,6 +654,7 @@ function VersePicker({ version, onConfirm, onClose }: {
           onPress={() => verseRef && previewText && onConfirm(verseRef, previewText)}
           disabled={!verseRef || !previewText}
           accessibilityRole="button"
+          accessibilityLabel={verseRef && previewText ? `Done, use ${verseRef}` : 'Done'}
           style={styles.textBtn}>
           <Text style={[styles.vpDone, { color: verseRef && previewText ? THEME.accent : THEME.muted }]}>Done</Text>
         </Pressable>
@@ -645,15 +662,15 @@ function VersePicker({ version, onConfirm, onClose }: {
 
       {/* Three wheels */}
       <View style={[styles.vpWheels, { borderTopColor: THEME.line, borderBottomColor: THEME.line }]}>
-        <WheelColumn flex={3} items={BOOKS} selectedIdx={bookIdx} onSelect={setBookIdx} />
+        <WheelColumn label="Book" flex={3} items={BOOKS} selectedIdx={bookIdx} onSelect={setBookIdx} />
         <View style={[styles.vpDivider, { backgroundColor: THEME.line }]} />
-        <WheelColumn flex={2} items={chapters.length ? chapters : ['…']} selectedIdx={chapterIdx} onSelect={setChapterIdx} />
+        <WheelColumn label="Chapter" flex={2} items={chapters.length ? chapters : ['…']} selectedIdx={chapterIdx} onSelect={setChapterIdx} />
         <View style={[styles.vpDivider, { backgroundColor: THEME.line }]} />
-        <WheelColumn flex={2} items={verseNums.length ? verseNums : ['…']} selectedIdx={verseIdx} onSelect={setVerseIdx} />
+        <WheelColumn label="Verse" flex={2} items={verseNums.length ? verseNums : ['…']} selectedIdx={verseIdx} onSelect={setVerseIdx} />
       </View>
 
-      {/* Column labels */}
-      <View style={styles.vpLabels}>
+      {/* Column labels: each wheel says its own name */}
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.vpLabels}>
         <Text style={[styles.vpLabel, { color: THEME.muted, flex: 3 }]}>Book</Text>
         <View style={{ flex: 2 }}>
           <Text style={[styles.vpLabel, { color: THEME.muted }]}>Chapter</Text>
@@ -675,7 +692,7 @@ function VersePicker({ version, onConfirm, onClose }: {
           <Text style={[styles.vpPreview, { color: THEME.ink }]}>"{previewText}"</Text>
         ) : (
           <Text style={[styles.vpPreview, { color: THEME.muted }]}>
-            Scroll to a verse to preview it here.
+            Turn the wheels to a verse to read it here.
           </Text>
         )}
       </ScrollView>
@@ -829,7 +846,7 @@ function NewEntryComposer({
           </PressScale>
 
           <Text style={[styles.composerQuote, { color: THEME.inkSoft }]}>
-            &ldquo;Write the vision; make it plain on tablets.&rdquo; Habakkuk 2:2
+            &ldquo;Write the vision, and make it plain.&rdquo; Habakkuk 2:2
           </Text>
           </>}
         </ScrollView>
@@ -839,7 +856,7 @@ function NewEntryComposer({
       {pickerOpen && (
         <VersePicker
           version={bibleVersion}
-          onConfirm={(ref, text) => { setVerseRef(ref); setVersePreviewText(text); setPickerOpen(false); }}
+          onConfirm={(ref, text) => { setVerseRef(ref); setVersePreviewText(text); setPickerOpen(false); say(`${ref} added to your entry`); }}
           onClose={() => setPickerOpen(false)}
         />
       )}
@@ -851,6 +868,7 @@ function NewEntryComposer({
 const CAL_MONTHS = ['January','February','March','April','May','June',
   'July','August','September','October','November','December'];
 const CAL_DAY_LABELS = ['S','M','T','W','T','F','S'];
+const CAL_WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
 function buildCalGrid(year: number, month: number): (number | null)[][] {
   const firstDay = new Date(year, month, 1).getDay();
@@ -906,14 +924,15 @@ function CalendarView({
   const pad = (n: number) => String(n).padStart(2, '0');
   const monthPrefix = `${calMonth.year}-${pad(calMonth.month + 1)}`;
 
-  const prevMonth = () => {
-    const d = new Date(calMonth.year, calMonth.month - 1, 1);
+  // The month button that was pressed looks the same afterwards, so the new month is said, with how much is in it.
+  const goMonth = (by: number) => {
+    const d = new Date(calMonth.year, calMonth.month + by, 1);
     setCalMonth({ year: d.getFullYear(), month: d.getMonth() });
+    const days = Object.keys(dayMap).filter(k => k.startsWith(`${d.getFullYear()}-${pad(d.getMonth() + 1)}`)).length;
+    say(`${CAL_MONTHS[d.getMonth()]} ${d.getFullYear()}, ${days === 0 ? 'no entries' : days === 1 ? 'one day with entries' : `${days} days with entries`}`);
   };
-  const nextMonth = () => {
-    const d = new Date(calMonth.year, calMonth.month + 1, 1);
-    setCalMonth({ year: d.getFullYear(), month: d.getMonth() });
-  };
+  const prevMonth = () => goMonth(-1);
+  const nextMonth = () => goMonth(1);
 
   // Which themes appear this month (for legend)
   const monthThemes = useMemo(() => {
@@ -931,7 +950,7 @@ function CalendarView({
           style={[styles.calNavBtn, { backgroundColor: THEME.bg, borderColor: THEME.line }]}>
           <BackIcon size={14} color={THEME.ink} />
         </Pressable>
-        <Text style={[styles.calMonthLabel, { color: THEME.ink }]}>
+        <Text accessibilityRole="header" accessibilityLabel={`${CAL_MONTHS[calMonth.month]} ${calMonth.year}`} style={[styles.calMonthLabel, { color: THEME.ink }]}>
           {CAL_MONTHS[calMonth.month]}{' '}
           <Text style={{ color: THEME.accent }}>{calMonth.year}</Text>
         </Text>
@@ -941,8 +960,8 @@ function CalendarView({
         </Pressable>
       </View>
 
-      {/* Day-of-week labels */}
-      <View style={styles.calDayLabels}>
+      {/* Day-of-week labels: single letters, so each day says its own weekday instead */}
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.calDayLabels}>
         {CAL_DAY_LABELS.map((l, i) => (
           <Text key={i} style={[styles.calDayLabel, { color: THEME.muted }]}>{l}</Text>
         ))}
@@ -966,9 +985,14 @@ function CalendarView({
                   style={styles.calCell}
                   accessible={!!info || isToday}
                   accessibilityRole="button"
-                  accessibilityLabel={`${CAL_MONTHS[calMonth.month]} ${day}${isToday ? ', today' : ''}${info ? `. You wrote about ${[...new Set(info.themes)].map(id => ENTRY_THEMES.find(t => t.id === id)?.label.toLowerCase() ?? 'life').join(', ')}` : '. Nothing written'}`}
+                  accessibilityLabel={`${CAL_WEEKDAYS[di]}, ${CAL_MONTHS[calMonth.month]} ${day}${isToday ? ', today' : ''}${info ? `. ${info.themes.length === 1 ? 'One entry' : `${info.themes.length} entries`}, about ${[...new Set(info.themes)].map(id => ENTRY_THEMES.find(t => t.id === id)?.label.toLowerCase() ?? 'life').join(', ')}` : '. Nothing written'}`}
+                  accessibilityHint={!info ? undefined : isSelected ? 'Shows every entry again' : 'Shows what you wrote this day, below the calendar'}
                   accessibilityState={{ selected: isSelected, disabled: !info }}
-                  onPress={() => info ? onDayPress(isSelected ? null : dateKey) : null}
+                  onPress={() => {
+                    if (!info) return;
+                    onDayPress(isSelected ? null : dateKey);
+                    say(isSelected ? 'Showing every entry again' : `${info.themes.length === 1 ? 'One entry' : `${info.themes.length} entries`} from ${CAL_MONTHS[calMonth.month]} ${day}, below the calendar`);
+                  }}
                   disabled={!info}>
                   <View style={[
                     styles.calDayCircle,
@@ -1002,7 +1026,7 @@ function CalendarView({
 
       {/* Legend — only shows categories present this month */}
       {monthThemes.length > 0 && (
-        <View style={[styles.calLegend, { borderTopColor: THEME.line }]}>
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.calLegend, { borderTopColor: THEME.line }]}>
           {monthThemes.map(t => (
             <View key={t.id} style={styles.calLegendItem}>
               <View style={[styles.calLegendDot, { backgroundColor: t.color }]} />

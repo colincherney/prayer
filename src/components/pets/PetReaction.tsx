@@ -13,6 +13,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { softHaptic } from '@/components/saint/authHaptics';
 
 import { FONTS } from '@/components/saint/theme';
+import { say } from '@/lib/say';
 
 import { keyframe } from './anim';
 import { PipStage } from './PipLamb';
@@ -317,6 +318,7 @@ export function TapPet({ id, stage, size, children, onTap }: Props) {
 
   const tap = () => {
     softHaptic();
+    say(r.text);
     onTap?.();
     if (clearTimer.current) clearTimeout(clearTimer.current);
     setShown(n => n + 1);

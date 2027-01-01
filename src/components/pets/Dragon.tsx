@@ -4,7 +4,7 @@ import React, { useContext } from 'react';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { Circle, Ellipse, G, Path, Polygon, Polyline } from 'react-native-svg';
 
-import { keyframe, useLoop, useMotionEnabled } from './anim';
+import { keyframe, paceFor, stillStretches, useLoop, useMotionEnabled } from './anim';
 import { Fx, PetMotion } from './Fx';
 import { PetFrame, PetProps } from './PetFrame';
 import { DragonExtras } from './PetExtras';
@@ -167,17 +167,22 @@ function Guardian() {
 // native transforms on the whole picture, which never redraws it.
 const BOB = { dur: 3200, stops: [0, 0.5, 1], ty: [0, -5, 0] };
 const EGG_WOBBLE = { dur: 2800, stops: [0, 0.8, 0.85, 0.9, 0.95, 1], rot: [0, 0, -5, 5, -3, 0] };
+// The egg sits still for 80% of its round: nothing is sent to the view then.
+const EGG_STILL = stillStretches(EGG_WOBBLE);
+/** Never changes, so it stays out of the animated style. */
+const EGG_PIVOT = { transformOrigin: '50% 92%' } as const;
 
 function BodyMotion({ stage, size, animated, children }: { stage: PipStage; size: number; animated: boolean; children: React.ReactNode }) {
   const allowed = useContext(PetMotion);
   const enabled = useMotionEnabled(animated && allowed);
   const egg = stage === 1;
-  const p = useLoop(egg ? EGG_WOBBLE.dur : BOB.dur, stage === 3 ? 1200 : 600, enabled, 0);
   const scale = size / 240;
+  // The bob is 5 points in 1.6 seconds (5 a second at its quickest): slow enough for 15 a second at any size the app draws.
+  const p = useLoop(egg ? EGG_WOBBLE.dur : BOB.dur, stage === 3 ? 1200 : 600, enabled, 0, egg ? undefined : paceFor(5 * scale), egg ? EGG_STILL : null);
   const style = useAnimatedStyle(() => (egg
-    ? { transform: [{ rotate: `${keyframe(p.get(), EGG_WOBBLE.stops, EGG_WOBBLE.rot)}deg` }], transformOrigin: '50% 92%' }
+    ? { transform: [{ rotate: `${keyframe(p.get(), EGG_WOBBLE.stops, EGG_WOBBLE.rot)}deg` }] }
     : { transform: [{ translateY: keyframe(p.get(), BOB.stops, BOB.ty) * scale }] }));
-  return <Animated.View style={style}>{children}</Animated.View>;
+  return <Animated.View style={egg ? [EGG_PIVOT, style] : style}>{children}</Animated.View>;
 }
 
 /** Selah the Sea Dragon: hatchling in an egg, young coil, grown guardian. */

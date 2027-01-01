@@ -18,7 +18,7 @@ import { GlobeIcon, LockIcon, UsersIcon } from '@/components/saint/Icons';
 import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { supabase } from '@/lib/supabase';
-import { useSay } from '@/lib/say';
+import { spelled, useSay, useSayStep } from '@/lib/say';
 
 export default function CreateGroupScreen() {
   const fontsLoaded = useSaintFonts();
@@ -32,6 +32,7 @@ export default function CreateGroupScreen() {
   const [error, setError] = useState<string | null>(null);
   useSay(error);
   const [created, setCreated] = useState<{ id: string; code: string | null } | null>(null);
+  useSayStep(created && `Your circle is open.${created.code ? ` The code to share is ${spelled(created.code)}.` : ''}`);
 
   if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: THEME.bg }} />;
 
@@ -90,7 +91,7 @@ export default function CreateGroupScreen() {
                   no names, only prayer.
                 </Text>
                 <View style={styles.codeBox}>
-                  <Text style={styles.codeText}>{created.code}</Text>
+                  <Text accessibilityLabel={`The code: ${spelled(created.code)}`} style={styles.codeText}>{created.code}</Text>
                 </View>
                 <Pressable accessibilityRole="button" onPress={onShareCode} style={styles.shareBtn}>
                   <Text style={styles.shareBtnText}>Share the code</Text>
@@ -139,7 +140,7 @@ export default function CreateGroupScreen() {
             accessibilityLabel="Group name"
             value={name}
             onChangeText={setName}
-            placeholder="e.g. St. Mary's Youth Group"
+            placeholder="e.g. St. Mary's Choir"
             placeholderTextColor={THEME.muted}
             maxLength={60}
             style={styles.input}

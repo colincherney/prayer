@@ -30,7 +30,7 @@ function load(file, stubs = {}) {
   return mod.exports;
 }
 
-const gen = load('supabase/functions/generate-quests/index.ts', { 'https://esm.sh/@supabase/supabase-js@2': { createClient() {} } });
+const gen = load('supabase/functions/generate-quests/index.ts', { 'https://esm.sh/@supabase/supabase-js@2.105.1': { createClient() {} } });
 const rules = load('src/lib/questAdditionRules.ts');
 const pool = load('src/lib/questPool.ts');
 const nothing = new Proxy(function () {}, { get: () => nothing, apply: () => nothing });

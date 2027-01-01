@@ -6,16 +6,24 @@
 // The design page stays untouched. Everything the phone needs is added here: the font is packed in (no network
 // needed), the layout fits a phone with a tab bar over it, the board takes finger drags, taps don't leave hover styles
 // behind, saving goes to the app instead of the browser, the whole game can be paused from outside, the island is
-// decorated with the Prayer Nook's own pieces, the page can be played full screen on its side, and the options (sound,
-// journal, prayer pal, back to the island, reset) are in a sheet that opens from the bottom of the screen instead of
-// in a row under the game. Every edit checks that the text it replaces is still there, so a changed design page fails
-// loudly instead of quietly shipping a half-patched game.
+// decorated with the Prayer Nook's own pieces and has a side for the games (src/games), the page can be played full
+// screen on its side, and the options (sound, journal, prayer pal, back to the island, reset) are in a sheet that
+// opens from the bottom of the screen instead of in a row under the game. Every edit checks that the text it replaces
+// is still there, so a changed design page fails loudly instead of quietly shipping a half-patched game.
+//
+// tests/games-island.test.cjs checks that the page in src/lib is what this makes now: run it again after changing
+// src/games/list.ts or src/games/art.json too.
 
 /* global __dirname */
 const fs = require('fs');
+const Module = require('module');
 const path = require('path');
+nookWithoutThePhone();
 const { islandKit } = require('./long-way-home-island');
 const { islandColours } = require('./long-way-home-colours');
+const { bigIsland, islandGames } = require('./long-way-home-games');
+const { islandScenery } = require('./long-way-home-scenery');
+const { coolPage } = require('./long-way-home-cool');
 
 const root = path.join(__dirname, '..');
 const SRC = path.join(root, 'design', 'the-long-way-home.html');
@@ -23,6 +31,27 @@ const OUT = path.join(root, 'src', 'lib', 'longWayHomeHtml.ts');
 const FONT_DIR = path.join(root, 'node_modules', '@expo-google-fonts', 'playfair-display');
 
 let html = fs.readFileSync(SRC, 'utf8').replace(/\r\n/g, '\n');
+
+/**
+ * The nook's drawing code, which nook-island-art.js runs, takes a few things from react-native since 2026-12-30
+ * (LayeredSvg.tsx, and the look at whether the app is put away in anim.ts). None of it is used for a still picture,
+ * but that script has no stand-in for it and stops there. So it is given one as it is loaded. (Once its STAND_INS list
+ * has a line for 'react-native', this does nothing and can go.)
+ */
+function nookWithoutThePhone() {
+  const file = path.join(__dirname, 'nook-island-art.js');
+  const code = fs.readFileSync(file, 'utf8');
+  const list = /const STAND_INS = \{\r?\n/;
+  if (require.cache[file] || /^\s*'react-native':/m.test(code)) return;
+  if (!list.test(code)) throw new Error('build-long-way-home: the list of stand-ins is gone from nook-island-art.js');
+  const phone = "  'react-native': { __esModule: true, AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) }, Platform: { OS: 'ios', select: o => o.ios }, StyleSheet: { create: s => s }, View: 'g' },\n";
+  const mod = new Module(file, module);
+  mod.filename = file;
+  mod.paths = module.paths;
+  require.cache[file] = mod;
+  mod._compile(code.replace(list, m => m + phone), file);
+  mod.loaded = true;
+}
 
 /** Replaces text that must appear exactly once. */
 function swap(from, to, what) {
@@ -125,11 +154,10 @@ const catalogue = [...catalogueText.matchAll(/([A-Za-z]+):\{n:'/g)].map(m => m[1
 const listed = /const CAT_ORDER=(\[[^\]]*\]);/.exec(html);
 const started = /const DEFAULT_ISLAND=(\{[^}]*\});/.exec(html);
 if (!catalogue.length || !listed || !started) throw new Error('build-long-way-home: the island catalogue changed in the design page');
-const island = islandKit({
-  catalogue,
-  order: JSON.parse(listed[1].replace(/'/g, '"')),
-  start: JSON.parse(started[1].replace(/'/g, '"')),
-});
+// (the island is bigger than the design page's, and the new land is planted: see long-way-home-games.js)
+const start = bigIsland(JSON.parse(started[1].replace(/'/g, '"')));
+const island = islandKit({ catalogue, order: JSON.parse(listed[1].replace(/'/g, '"')), start });
+swap(started[0], `const DEFAULT_ISLAND=${JSON.stringify(start)};`, 'the island a new player is given');
 // (Two worlds have that sky: the island, and the empty meadow behind the title screen, which has no scenery at all.)
 if (
   html.split("sky:'hub'").length !== 3 ||
@@ -328,15 +356,11 @@ if (['shake', 'numFx', 'showCast', 'tapFx'].some(name => !html.includes('functio
 }
 // ---------------------------------------------------------------- the Magi stands beside the gate, not in front of it
 // He stood on the tile straight in front of the gate in the middle of the island (7,7 with the gate on 6,6), so on the
-// board he was drawn over it. He's two tiles along now (7,9): still by the gate, with the gate in full view. A piece
-// somebody had already put on his new tile is moved to his old one, so nothing they placed is lost under him.
+// board he was drawn over it. He's two tiles along now (7,9): still by the gate, with the gate in full view. (A piece
+// somebody had already put on his new tile goes to his old one when their island is brought up to size: see isleGrow
+// in long-way-home-games.js. So do these two tiles, on the bigger island.)
 swap("elder:{r:7,c:7,kind:'elder',name:'The Magi'}", "elder:{r:7,c:9,kind:'elder',name:'The Magi'}", 'where the Magi stands');
 swap("['7,7',TAVERN.r+','+TAVERN.c,", "['7,9',TAVERN.r+','+TAVERN.c,", "the Magi's tile is kept clear");
-swap(
-  'N=HN;if(!SAVE.island){',
-  "N=HN;if(SAVE.island&&SAVE.island['7,9']&&!SAVE.island['7,7']){SAVE.island['7,7']=SAVE.island['7,9'];delete SAVE.island['7,9']}if(!SAVE.island){",
-  "a piece on the Magi's new tile",
-);
 // ---------------------------------------------------------------- walking, tile to tile
 // The pal crossed each tile as a move of its own: a hop, a stop, a hop. Every tile started from a standstill one frame
 // late (so the pal sat still for a frame at each tile), each hop was a sharp little bounce five or six times a second,
@@ -380,6 +404,12 @@ swap('function camOnPet(){const p=', 'function camOnPet(){window.__lwhHeld=false
   if (html.split(follow).length !== 3) throw new Error('build-long-way-home: the view following a walk changed in the design page');
   html = html.split(follow).join('if((N>7||window.__lwhE)&&!DECO.on&&!window.__lwhHeld)camTo(x,y-24)');
 }
+// ---------------------------------------------------------------- a bigger island, with a side for the games
+// The island is 19 tiles by 19 (it was 13), the story's sixteen portals are along the two edges at the back, and the
+// two at the front have a portal for each game in src/games/list.ts.
+islandGames(swap);
+// What makes the land worth walking about on: a lane, a party corner, a beach, things in the water, something to find.
+islandScenery(swap);
 if (!html.includes('.ring ellipse{animation:rg 7s linear infinite}')) {
   throw new Error('build-long-way-home: the ring under a duel changed in the design page (its pace is set in the style sheet below)');
 }
@@ -388,15 +418,45 @@ if (!html.includes('<div class="tools">') || !html.includes('<p class="note">') 
 }
 
 // ---------------------------------------------------------------- the app's side of the page
-// Runs before the game's own script. "__LWH_BOOT__" is replaced by the screen with { save, bottom, dev, nook, off, full }:
-// the save, the room to leave for the tab bar, whether testers' tools show, the locked nook pieces the player owns
-// (['*'] for all of them), the nook pieces that aren't out yet, and whether this screen can turn the page on its side.
+// Runs before the game's own script. "__LWH_BOOT__" is replaced by the screen with { save, bottom, dev, nook, off, full,
+// theme, done, at, game }: the save, the room to leave for the tab bar, whether testers' tools show, the locked nook
+// pieces the player owns (['*'] for all of them), the nook pieces that aren't out yet, whether this screen can turn the
+// page on its side, the app's colours, the daily games that are done for today, and (at: 'games') that the player is
+// coming back from a game, and which.
 //   __lwhStore        the save (see above)
 //   __lwhPost(msg)    a message to the app: save, tap (a tick under the thumb), ready, error, full (asks the app to
-//                     go into or out of full screen)
-//   __lwhPause(bool)  stops everything while nobody is looking: looping animations, the game's timers, its music.
-//                     A game left open on another tab, or with the app put away, costs no battery.
+//                     go into or out of full screen), game (a game's portal was stepped through)
+//   __lwhPause(bool)  nobody is looking (true), or somebody is again (false): see "asleep", below.
 //
+// Asleep. A page that nobody is looking at does nothing at all: it draws nothing, counts nothing and makes no sound, so
+// a game left open behind another tab, or with the app put away, costs no battery. It learns of it in two ways. The app
+// says so (__lwhPause) when another tab or another screen comes in front of this one, or another app in front of ours.
+// And the page sees it for itself, when the phone calls it hidden, in case the app's word comes late or not at all.
+// Whatever the game has waiting then (the loop clock, the typing of the words, a walk, the next blow in a duel) is taken
+// off the phone, not only passed over, and it is put back when somebody looks again, with the time it still had to wait.
+// A finger on the glass is somebody looking, whatever was said. On waking, the game is told (__lwhWoke). (Everything in the page that waits has to do so with
+// setTimeout, setInterval or requestAnimationFrame: these three are what is held here. What only moves is held by the
+// style sheet, under html.lwhPaused.)
+const sleeper = `var W=window,jobs={},ids=0,told=false,asleep=false,hd=null;
+var clock=function(){return performance.now()},sT=W.setTimeout,cT=W.clearTimeout,sI=W.setInterval,rF=W.requestAnimationFrame,cF=W.cancelAnimationFrame;
+function put(id){var j=jobs[id];j.at=clock();
+if(j.k==='frame')j.on=rF.call(W,function(t){delete jobs[id];j.f(t)});
+else if(j.k==='every'&&j.left===j.ms)j.on=sI.call(W,function(){j.at=clock();j.f()},j.ms);
+else j.on=sT.call(W,function(){if(j.k==='every'){j.left=j.ms;put(id)}else delete jobs[id];j.f()},j.left)}
+function take(id){var j=jobs[id];if(j.k==='frame'){cF.call(W,j.on);return}cT.call(W,j.on);j.left=Math.max(0,j.left-(clock()-j.at))}
+function job(k){return function(f,ms){if(typeof f!=='function')return 0;var a=Array.prototype.slice.call(arguments,2),id=++ids;ms=Math.max(0,+ms||0);
+jobs[id]={k:k,ms:ms,left:ms,f:k==='frame'?f:function(){f.apply(W,a)}};if(!asleep)put(id);return id}}
+W.setTimeout=job('once');W.setInterval=job('every');W.requestAnimationFrame=job('frame');
+W.clearTimeout=W.clearInterval=W.cancelAnimationFrame=function(id){var j=jobs[id];if(!j)return;delete jobs[id];if(!asleep)(j.k==='frame'?cF:cT).call(W,j.on)};
+try{hd=Object.getOwnPropertyDescriptor(Document.prototype,'hidden');Object.defineProperty(document,'hidden',{configurable:true,get:function(){return asleep||hidden()}})}catch(e){}
+function hidden(){try{return!!(hd&&hd.get&&hd.get.call(document))}catch(e){return false}}
+function look(){var s=told||hidden(),was=asleep;if(s!==was){asleep=s;document.documentElement.classList.toggle('lwhPaused',s);Object.keys(jobs).forEach(s?take:put)}
+ctxs.forEach(function(c){try{if(s)c.suspend();else if(c.state!=='closed')c.resume()}catch(e){}});
+if(was&&!s&&W.__lwhWoke)W.__lwhWoke()}
+W.__lwhPause=function(p){told=!!p;look()};
+document.addEventListener('visibilitychange',look);
+W.addEventListener('pointerdown',function(){if(!asleep)return;told=false;if(hidden())hd=null;look()},true);`;
+
 // The loop clock. The island has around 160 animations that loop for ever (glows, twinkles, ripples, breathing,
 // wings). Each one on its own makes the phone draw a new frame 60 times a second for as long as the game is open,
 // which is what warms a phone up. Here they are all held and moved forward together, LOOP_FPS times a second, so an
@@ -428,9 +488,9 @@ if(h.fast||!rainOnly)a.currentTime=h.t+(now-h.at);
 // anything unexpected: hand every animation back to the browser and stop
 off=true;try{document.getAnimations().forEach(function(a){if(held.get(a))a.play()})}catch(e2){}
 }
-if(rain&&!rainOnly&&!off)setTimeout(function(){if(!paused&&!off)run(true)},gap/2);
+if(rain&&!rainOnly&&!off)setTimeout(function(){if(!off)run(true)},gap/2);
 }
-si(function(){if(!paused&&!off)run(false)},gap);
+setInterval(function(){if(!off)run(false)},gap);
 })();`;
 const boot = `<script>
 window.__LWH="__LWH_BOOT__";
@@ -448,17 +508,14 @@ setItem:function(k,v){if(k!==KEY)return;saved=String(v);post({t:'save',v:saved})
 };
 var ctxs=[];
 ['AudioContext','webkitAudioContext'].forEach(function(n){var C=window[n];if(!C)return;var W=function(o){var c=o?new C(o):new C();ctxs.push(c);return c};W.prototype=C.prototype;window[n]=W});
-var paused=false;
-var si=window.setInterval;
-window.setInterval=function(f,ms){var a=Array.prototype.slice.call(arguments,2);return si(function(){if(!paused&&typeof f==='function')f.apply(window,a)},ms)};
-try{var hd=Object.getOwnPropertyDescriptor(Document.prototype,'hidden');Object.defineProperty(document,'hidden',{configurable:true,get:function(){return paused||!!(hd&&hd.get&&hd.get.call(document))}})}catch(e){}
+${sleeper}
 // The app's colours (the prayer room's wallpaper, or the chosen theme): the page's frame, panels and buttons take them.
 // The scenes themselves are paintings and keep their own colours.
 window.__lwhTheme=function(t){if(!t||typeof t!=='object')return;var s=document.documentElement.style;
 ['bg','card','line','on','navy','line2','ui','ui2','frame'].forEach(function(k){if(typeof t[k]==='string'&&/^#[0-9a-f]{6}$/i.test(t[k]))s.setProperty('--'+k,t[k])})};
 window.__lwhTheme(B.theme);
-window.__lwhPause=function(p){paused=!!p;document.documentElement.classList.toggle('lwhPaused',paused);ctxs.forEach(function(c){try{if(paused)c.suspend();else if(c.state!=='closed')c.resume()}catch(e){}})};
 ${loopClock}
+look();
 })();
 </script>`;
 swap('<title>The Long Way Home</title>', `<title>The Long Way Home</title>\n${boot}`, 'title tag');
@@ -921,6 +978,8 @@ post({t:'ready',ok:!!(ts&&ts.firstElementChild)});
 })();
 </script>`;
 swap('</script>\n</body>', `</script>\n${tail}\n</body>`, 'end of body');
+// last of all, so that the phone stays cool: the board in layers, and one beat in place of the loop clock (slower when calm)
+coolPage(swap);
 
 // ---------------------------------------------------------------- which companions the game knows
 const pals = /const PAL_ORDER=(\[[^\]]*\]);/.exec(html);
@@ -951,14 +1010,18 @@ const out = `// Made by scripts/build-long-way-home.js from design/the-long-way-
 /** The companions the game can draw; the app's current one is used when the player hasn't picked. */
 export const LONG_WAY_HOME_PALS: readonly string[] = ${JSON.stringify(palIds)};
 
-/** Swapped for the boot settings ({ save, bottom, dev, nook, off, full }) when the screen opens. */
+/** Swapped for the boot settings ({ save, bottom, dev, nook, off, full, theme, done, at, game }) when the screen opens. */
 export const LONG_WAY_HOME_BOOT_MARK = '"__LWH_BOOT__"';
 
 /** The whole page. It is plain ASCII on purpose (half the memory on the phone): what's swapped in should be too. */
 export const LONG_WAY_HOME_HTML: string = ${JSON.stringify(html)};
 `;
-fs.writeFileSync(OUT, out);
-console.log(
-  `Wrote ${path.relative(root, OUT)} (${(out.length / 1024).toFixed(0)} KB), companions: ${palIds.join(', ')}; ` +
-    `island: ${Object.keys(island.pieces).length} nook pieces and ${island.own.length} of its own (${(island.bytes / 1024).toFixed(0)} KB)`,
-);
+// (a test takes the page from here, to see that the one in src/lib is the same)
+module.exports = { html, out };
+if (require.main === module) {
+  fs.writeFileSync(OUT, out);
+  console.log(
+    `Wrote ${path.relative(root, OUT)} (${(out.length / 1024).toFixed(0)} KB), companions: ${palIds.join(', ')}; ` +
+      `island: ${Object.keys(island.pieces).length} nook pieces and ${island.own.length} of its own (${(island.bytes / 1024).toFixed(0)} KB)`,
+  );
+}

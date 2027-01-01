@@ -19,6 +19,7 @@ import {
   View,
 } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 import { EASE_OUT, enterFade, enterUp } from '@/components/saint/motion';
 import { authHaptic, prayerHaptic } from '@/components/saint/authHaptics';
 
@@ -51,7 +52,7 @@ import { refreshAllEvents } from '@/lib/winterEvent';
 import { PageLoader } from '@/components/saint/PageLoader';
 import { ReportSheet } from '@/components/saint/ReportSheet';
 import { isReportedContentHidden, type ReportTarget } from '@/lib/safety';
-import { useSay } from '@/lib/say';
+import { say, spelled, useSay } from '@/lib/say';
 
 type GroupInfo = {
   id: string;
@@ -88,6 +89,22 @@ function saveGroupPage(userId: string, id: string, page: Omit<SavedGroupPage, 'a
   writeForUser(LOCAL_KEYS.groupPages, userId, Object.fromEntries(kept));
 }
 
+/** The games' side of Prayer Island is a little fair: one of its tents, drawn like the other icons on this page. */
+function TentIcon({ color }: { color: string }) {
+  return (
+    <Svg width={18} height={18} viewBox="0 0 18 18">
+      <Path
+        d="M9 4.5 C 8 8, 5.5 10.5, 2.5 11.5 L 3.5 15.5 H 14.5 L 15.5 11.5 C 12.5 10.5, 10 8, 9 4.5 Z M9 4.5 V 2 L 11.5 3 L 9 4 M7 15.5 C 8 14, 8.7 12.5, 9 11 C 9.3 12.5, 10 14, 11 15.5"
+        stroke={color}
+        strokeWidth={1.4}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </Svg>
+  );
+}
+
 export default function GroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const fontsLoaded = useSaintFonts();
@@ -113,6 +130,8 @@ export default function GroupScreen() {
   // When a page was last opened from here, so a fast double tap doesn't stack the same page twice.
   const lastOpen = useRef(0);
   const praying = useRef(new Set<string>());
+  /** The prayer that could not be counted just now. */
+  const [prayErrorId, setPrayErrorId] = useState<string | null>(null);
 
   // Anonymous encouragement notes — one open composer at a time.
   const [noteFor, setNoteFor] = useState<string | null>(null);
@@ -280,10 +299,13 @@ export default function GroupScreen() {
     });
   };
 
+  const onPlay = () => openOnce(() => router.push('/games/party'));
+
   const onPray = async (prayer: GroupPrayer) => {
     // praying.current: two taps in the same frame can't record the same prayer twice
     if (!session || prayer.prayedByMe || prayer.mine || praying.current.has(prayer.id)) return;
     praying.current.add(prayer.id);
+    setPrayErrorId(null);
     prayerHaptic();
     // Optimistic
     setPrayers(prev =>
@@ -299,12 +321,15 @@ export default function GroupScreen() {
       action: 'prayed',
     });
     if (!e) {
+      say('Your prayer is counted.');
       refreshPrayerStreakActivity(session.user.id);
       refreshPrayerStreakWidget(session.user.id);
       refreshAllEvents(true).catch(() => {});
     }
     if (e) {
       authHaptic('error');
+      setPrayErrorId(prayer.id);
+      say('Couldn’t record your prayer. Try again.');
       praying.current.delete(prayer.id);
       setPrayers(prev =>
         prev.map(p =>
@@ -335,6 +360,7 @@ export default function GroupScreen() {
     }
     await load();
     setJoiningHere(false);
+    say('You’re in this circle now. You can share a prayer here.');
   };
 
   const onShareCode = () => {
@@ -394,6 +420,7 @@ export default function GroupScreen() {
       return;
     }
     authHaptic('success');
+    say('Your encouragement was delivered.');
     setNote('');
     setNoteFor(null);
     setNotesSent(prev => {
@@ -552,7 +579,10 @@ export default function GroupScreen() {
                 onDoubleTap={group.myRole ? openNook : undefined}
               />
             </View>
-            <Text style={styles.hearthNote}>
+            {/* (a double tap on these words does nothing, so they are not told to somebody who would try it: the hearth itself opens) */}
+            <Text
+              accessibilityLabel={`${hearthMembers.length} ${hearthMembers.length === 1 ? 'companion' : 'companions'} by the fire`}
+              style={styles.hearthNote}>
               {hearthMembers.length} {hearthMembers.length === 1 ? 'companion' : 'companions'} by the fire
               {hearthMembers.length > HEARTH_SEATS ? ` (${HEARTH_SEATS} fit at once)` : ''}
               {group.myRole ? ' · double-tap to decorate' : ''}
@@ -561,16 +591,29 @@ export default function GroupScreen() {
 
           <View style={styles.body}>
             {group.myRole ? (
-              <PressScale onPress={onShareToGroup} accessibilityRole="button" style={styles.shareBtn}>
-                <PenIcon size={18} color={onAccent} />
-                <Text style={styles.shareText}>Share a prayer with this circle</Text>
-              </PressScale>
+              <>
+                <PressScale onPress={onShareToGroup} accessibilityRole="button" style={styles.shareBtn}>
+                  <PenIcon size={18} color={onAccent} />
+                  <Text style={styles.shareText}>Share a prayer with this circle</Text>
+                </PressScale>
+                {/* The room knows nothing about this circle, and nobody in the circle is told that there is one. */}
+                <PressScale
+                  onPress={onPlay}
+                  accessibilityRole="button"
+                  accessibilityHint="Opens the game rooms. You send the code to your friends yourself."
+                  style={styles.playBtn}>
+                  <TentIcon color={THEME.inkSoft} />
+                  <Text style={styles.playText}>Play together</Text>
+                </PressScale>
+              </>
             ) : group.is_public ? (
               <>
                 <PressScale
                   onPress={onJoinHere}
                   disabled={joiningHere}
                   accessibilityRole="button"
+                  accessibilityLabel="Join this circle"
+                  accessibilityState={{ busy: joiningHere }}
                   style={styles.shareBtn}>
                   {joiningHere ? (
                     <ActivityIndicator size="small" color={onAccent} />
@@ -584,7 +627,7 @@ export default function GroupScreen() {
                 <Text style={styles.notMember}>
                   Then share prayers here and rest your companion by the fire. Still no names.
                 </Text>
-                {joinError ? <Text style={styles.joinErrorText}>{joinError}</Text> : null}
+                {joinError ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.joinErrorText}>{joinError}</Text> : null}
               </>
             ) : null}
 
@@ -653,6 +696,7 @@ export default function GroupScreen() {
                           </PressScale>
                         )}
                       </View>
+                      {prayErrorId === p.id ? <Text accessibilityRole="alert" style={styles.noteErrorText}>Couldn’t record your prayer. Try again.</Text> : null}
                       <Pressable
                         onPress={() => setReporting({ type: 'prayer', id: p.id })}
                         accessibilityRole="button"
@@ -695,6 +739,8 @@ export default function GroupScreen() {
                                 onPress={() => onSendNote(p)}
                                 disabled={!note.trim() || noteSending}
                                 accessibilityRole="button"
+                                accessibilityLabel={noteSending ? 'Sending' : 'Send'}
+                                accessibilityState={{ busy: noteSending }}
                                 style={[
                                   styles.sendNoteBtn,
                                   { backgroundColor: note.trim() && !noteSending ? THEME.accent : THEME.line },
@@ -713,7 +759,7 @@ export default function GroupScreen() {
                               </PressScale>
                             </View>
                           </View>
-                          {noteError ? <Text style={styles.noteErrorText}>{noteError}</Text> : null}
+                          {noteError ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.noteErrorText}>{noteError}</Text> : null}
                         </Animated.View>
                       ) : null}
                     </Animated.View>
@@ -775,7 +821,8 @@ export default function GroupScreen() {
                 onPress={onShareCode}
                 scaleTo={0.98}
                 accessibilityRole="button"
-                accessibilityLabel={`Group code ${group.invite_code}. Tap to share`}
+                accessibilityLabel={`Group code. ${spelled(group.invite_code)}`}
+                accessibilityHint="Shares it"
                 style={styles.settings}>
                 <View style={styles.codeRow}>
                   <View style={{ flex: 1 }}>
@@ -921,6 +968,17 @@ const makeStyles = (THEME: Theme) => {
     elevation: 3,
   },
   shareText: { fontFamily: FONTS.bodySemi, fontSize: 16, color: onAccent },
+  playBtn: {
+    alignSelf: 'center',
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 6,
+    marginBottom: -14,
+    paddingHorizontal: 18,
+  },
+  playText: { fontFamily: FONTS.bodySemi, fontSize: 15, color: THEME.inkSoft },
   notMember: {
     fontFamily: FONTS.body,
     fontSize: 14,

@@ -4,7 +4,7 @@ import React from 'react';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
-import { keyframe, useLoop, useMotionEnabled } from './anim';
+import { keyframe, stillStretches, useLoop, useMotionEnabled } from './anim';
 import { Fx } from './Fx';
 import { LayeredSvg } from './LayeredSvg';
 import { LambExtras } from './PetExtras';
@@ -51,6 +51,8 @@ const PIP_SCALE = 1.3;
 
 const HOP = { stops: [0, 0.7, 0.78, 0.86, 0.92, 1], vals: [0, 0, -14, 0, -5, 0] };
 const BOB = { stops: [0, 0.5, 1], vals: [0, -7, 0] };
+// Between hops the lamb stands still for 70% of the round: nothing is sent to the view then.
+const HOP_STILL = stillStretches({ stops: HOP.stops, ty: HOP.vals });
 
 const WING_PATH =
   'M66 112 C36 96 18 108 8 84 C26 88 30 74 46 84 C40 66 56 60 74 98 Z';
@@ -110,7 +112,8 @@ export function PipLamb({ stage, size = 220, animated = true }: PipLambProps) {
   const s = STAGE[stage];
 
   // Stage 1 hops; the others bob, staggered so side-by-side pets don't move in unison.
-  const move = useLoop(stage === 1 ? 2600 : 3200, stage === 3 ? 1200 : stage === 2 ? 600 : 0, enabled);
+  // The bob is 7 points in 1.6 seconds, under half a point a step at 15 a second, also on the page that asks for 60.
+  const move = useLoop(stage === 1 ? 2600 : 3200, stage === 3 ? 1200 : stage === 2 ? 600 : 0, enabled, 0, stage === 1 ? undefined : 15, stage === 1 ? HOP_STILL : null);
 
   const moveStyle = useAnimatedStyle(() => {
     const k = stage === 1 ? HOP : BOB;

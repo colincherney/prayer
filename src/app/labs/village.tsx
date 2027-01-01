@@ -217,7 +217,8 @@ export default function Lane() {
   const onCode = (t: string) => {
     const upper = t.toUpperCase();
     const fromMessage = upper.match(/CODE\s*:?\s*([A-Z0-9]{4,8})/);
-    setCode((fromMessage ? fromMessage[1] : upper).replace(/[^A-Z0-9]/g, '').slice(0, 6));
+    const first = upper.match(/^\s*([A-Z0-9]{6})\s/); // as in src/app/groups.tsx
+    setCode((fromMessage?.[1] ?? first?.[1] ?? upper).replace(/[^A-Z0-9]/g, '').slice(0, 8));
   };
 
   const join = async (opts: { code?: string; groupId?: string }) => {
@@ -230,7 +231,7 @@ export default function Lane() {
     if (e) {
       setError(e.message.includes('invalid_code')
         ? 'No door opens to that code. Check it with whoever shared it.'
-        : 'That door wouldn’t open. Check your connection and try again.');
+        : e.hint?.startsWith('too_many') ? e.message : 'That door wouldn’t open. Check your connection and try again.');
       return;
     }
     setCode('');

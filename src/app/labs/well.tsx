@@ -28,6 +28,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { petFeetOffset, ScreenPet } from '@/components/pets/ScreenPet';
 import { authHaptic, prayerHaptic, softHaptic } from '@/components/saint/authHaptics';
+import { TEXT_HOME } from '@/components/saint/CrisisHelp';
 import { PressScale } from '@/components/saint/GroupKit';
 import { Moon, NOOK, Stars } from '@/experiments/art';
 import { parseSaved } from '@/experiments/saved';
@@ -304,7 +305,7 @@ export default function TheWell() {
               <PressScale accessibilityRole="button" onPress={() => Linking.openURL('tel:988')} style={styles.helpBtn}>
                 <Text style={styles.helpBtnText}>Call 988, Suicide & Crisis Lifeline</Text>
               </PressScale>
-              <PressScale accessibilityRole="button" onPress={() => Linking.openURL('sms:741741?body=HOME')} style={styles.helpBtn}>
+              <PressScale accessibilityRole="button" onPress={() => Linking.openURL(TEXT_HOME)} style={styles.helpBtn}>
                 <Text style={styles.helpBtnText}>Text HOME to 741741</Text>
               </PressScale>
               <PressScale accessibilityRole="button" haptic="select" onPress={() => setHelp(false)} hitSlop={8} style={styles.linkHit}>

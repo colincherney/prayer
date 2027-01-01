@@ -13,6 +13,7 @@ import { FONTS, mixColors, Theme, useTheme, useThemedStyles } from '@/components
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { petProgressFromXp, usePetProgress, XP_PER_LEVEL } from '@/lib/pet';
 import { useReleases } from '@/lib/releases';
+import { TAB_ROLE } from '@/lib/roles';
 import { SKINS } from '@/components/winter/winterUi';
 import { sectionClaimNote, useClaimNotes } from '@/lib/claimNotes';
 import { longDate, PAL_EVENTS, phaseFor, realStart, useEvents, usePalStages } from '@/lib/winterEvent';
@@ -168,7 +169,7 @@ export default function PrayerPalsScreen() {
         ) : null}
 
         <Pressable onPress={() => router.push({ pathname: '/companion/[id]', params: { id: current.id } })}
-          accessibilityRole="button" accessibilityLabel={`${name}, level ${progress.level}, walking with you`} style={styles.hero}>
+          accessibilityRole="button" accessibilityLabel={`${name}, level ${progress.level}, walking with you. ${current.stages[progress.stage - 1]}. ${upcoming && nextStage ? `Becomes ${current.stages[upcoming]} at level ${nextStage}` : 'Fully grown and radiant'}`} style={styles.hero}>
           <LinearGradient colors={[mixColors(COMPANION_INFO[current.id].hue, '#FFFFFF', 0.12), mixColors(COMPANION_INFO[current.id].hue, '#000000', 0.35)]}
             start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
           <View style={styles.heroArt}>
@@ -186,14 +187,15 @@ export default function PrayerPalsScreen() {
         </Pressable>
 
         {live && liveSkin ? (
-          <Pressable onPress={() => router.push(liveSkin.route)} accessibilityRole="button" style={styles.winterRow}>
+          <Pressable onPress={() => router.push(liveSkin.route)} accessibilityRole="button"
+            accessibilityLabel={`${live.event.title}. ${liveStage >= 1 ? `Grow ${liveNames[0]} into ${liveNames[2]}` : `Meet ${liveNames[0]}`}`} style={styles.winterRow}>
             <Text style={styles.winterText}>{liveSkin.palLine === 'frostLord' ? '❄' : liveSkin.palLine === 'beloved' ? '♥' : liveSkin.palLine === 'gladi' ? '†' : '✦'} {live.event.title}</Text>
             <Text style={styles.winterSub}>{liveStage >= 1 ? `Grow ${liveNames[0]} into ${liveNames[2]}` : `Meet ${liveNames[0]}`}  ›</Text>
           </Pressable>
         ) : null}
 
         <View style={styles.metRow}>
-          <Text style={styles.metCount}>{metCount}<Text style={styles.metOf}> / {PETS.length} met</Text></Text>
+          <Text accessibilityLabel={`${metCount} of ${PETS.length} companions met`} style={styles.metCount}>{metCount}<Text style={styles.metOf}> / {PETS.length} met</Text></Text>
           <View style={styles.dots}>
             {PETS.map(def => (
               <View key={def.id} style={[styles.dot, released(def) && met(def.id) && { backgroundColor: def.id === petId ? theme.accent : mixColors(COMPANION_INFO[def.id].hue, '#FFFFFF', 0.35) }]} />
@@ -210,7 +212,7 @@ export default function PrayerPalsScreen() {
             <View key={group} style={styles.section}>
               <View style={styles.sectionHead}>
                 <Text accessibilityRole="header" style={styles.sectionTitle}>{GROUP_LABELS[group]}</Text>
-                <Text style={styles.sectionCount}>{groupMet} / {all.length}</Text>
+                <Text accessibilityLabel={`${groupMet} of ${all.length} met`} style={styles.sectionCount}>{groupMet} / {all.length}</Text>
               </View>
               {(() => {
                 const note = sectionClaimNote(group, claimNoteFor, all.map(def => def.id));
@@ -235,7 +237,7 @@ export default function PrayerPalsScreen() {
 
       <View style={[styles.filters, narrow && styles.filtersNarrow]} accessibilityRole="tablist">
         {FILTERS.map(f => (
-          <Pressable key={f.id} onPress={() => setFilter(f.id)} accessibilityRole="tab" accessibilityState={{ selected: filter === f.id }}
+          <Pressable key={f.id} onPress={() => setFilter(f.id)} accessibilityRole={TAB_ROLE} accessibilityState={{ selected: filter === f.id }}
             style={[styles.filter, narrow && styles.filterNarrow, filter === f.id && styles.filterOn]}>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.filterText, narrow && styles.filterTextNarrow, filter === f.id && styles.filterTextOn]}>{f.label.toUpperCase()}</Text>
           </Pressable>
