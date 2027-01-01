@@ -17,6 +17,7 @@ import { saveToCloud } from '@/lib/cloudProgress';
 import { LOCAL_KEYS, readLocal, writeLocal } from '@/lib/localCache';
 import { TRINKET_ORDER, TrinketStatus } from '@/lib/trinkets';
 
+import { InFront } from './anim';
 import { RARITY_COLOR, TrinketArt } from './Trinket';
 import { TRINKET_INFO, TrinketId } from './trinketArt';
 
@@ -67,7 +68,7 @@ function KeepsakePicker({ earned, picks, onToggle, onClose }: {
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close keepsake picker" style={styles.backdrop} onPress={onClose} />
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 18 }]} accessibilityViewIsModal>
+      <View style={[styles.sheet, { paddingBottom: insets.bottom + 18 }]} accessibilityViewIsModal onAccessibilityEscape={onClose}>
         <View style={styles.sheetHeading}>
           <Text accessibilityRole="header" style={styles.sheetTitle}>Your shelf</Text>
           <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Done">
@@ -185,7 +186,7 @@ export function KeepsakeShelf({ trinkets, onOpen }: Props) {
     };
 
   return (
-    <Pressable onLongPress={onOpen} accessible={false} onLayout={e => setShelfWidth(e.nativeEvent.layout.width)}>
+    <Pressable onLongPress={onOpen} accessible={false} focusable={false} onLayout={e => setShelfWidth(e.nativeEvent.layout.width)}>
       <View style={styles.heading}>
         <Text accessibilityRole="header" style={styles.title}>Keepsakes</Text>
         <View style={styles.headingActions}>
@@ -213,7 +214,7 @@ export function KeepsakeShelf({ trinkets, onOpen }: Props) {
           </View>
         ) : null}
       </View>
-      {picking ? <KeepsakePicker earned={earned} picks={picks} onToggle={toggle} onClose={() => setPicking(false)} /> : null}
+      {picking ? <InFront on><KeepsakePicker earned={earned} picks={picks} onToggle={toggle} onClose={() => setPicking(false)} /></InFront> : null}
     </Pressable>
   );
 }

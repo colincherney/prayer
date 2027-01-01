@@ -18,7 +18,7 @@ import {
   readKept,
   topOf,
 } from '@/lib/questAdditionRules';
-import { addedQuest, Quest, QuestCategory, questsIn } from '@/lib/questPool';
+import { addedQuest, countIn, Quest, questAt, QuestCategory } from '@/lib/questPool';
 import { saveToCloud } from '@/lib/cloudProgress';
 import { supabase } from '@/lib/supabase';
 
@@ -97,8 +97,10 @@ export function pickDaily(
     const had = kept[keptKey(cat, swaps)];
     if (had) return { ...had, slot: cat };
     const extra = added.filter(q => q.category === cat && q.tier === 'n');
-    const pool = extra.length ? [...questsIn(cat, 'n'), ...extra] : questsIn(cat, 'n');
-    const q = pool[hash(`${seed}|${day}|${cat}|${swaps}`) % pool.length];
+    // (the built-in ones first, then the added ones, as one long list)
+    const own = countIn(cat, 'n');
+    const at = hash(`${seed}|${day}|${cat}|${swaps}`) % (own + extra.length);
+    const q = at < own ? questAt(cat, 'n', at) : extra[at - own];
     return { ...q, slot: cat };
   });
   const hadBonus = kept[keptKey('bonus', rerolls.bonus ?? 0)];
@@ -106,11 +108,9 @@ export function pickDaily(
   // The bonus rotates through the categories; Sundays bring a special (S) challenge.
   const date = new Date(`${day}T12:00:00`);
   const cat = CATEGORIES[(date.getDay() + hash(seed)) % CATEGORIES.length];
-  const pool = questsIn(cat, 'bonus');
-  const sunday = date.getDay() === 0;
-  const preferred = pool.filter(q => (sunday ? q.tier === 'S' : q.tier === 'A'));
-  const from = preferred.length ? preferred : pool;
-  const bonus = from[hash(`${seed}|${day}|bonus|${rerolls.bonus ?? 0}`) % from.length];
+  const preferred = date.getDay() === 0 ? 'S' : 'A';
+  const from = countIn(cat, preferred) ? preferred : 'bonus';
+  const bonus = questAt(cat, from, hash(`${seed}|${day}|bonus|${rerolls.bonus ?? 0}`) % countIn(cat, from));
   return [...regular, { ...bonus, slot: 'bonus' }];
 }
 
@@ -272,6 +272,24 @@ export type CompleteResult = { ok: true; xp: number; journeySteps: number; rewar
 
 const acceptedKey = (day: string) => `quests.accepted.${day}`;
 const rerollKey = (day: string) => `quests.rerolls.${day}`;
+const OF_A_DAY = /^quests\.(?:accepted|rerolls)\.(\d{4}-\d{2}-\d{2})$/;
+let sweptFor = '';
+/**
+ * Each day's choices have names of their own on the phone, and nothing ever took them away again: a few more lines every
+ * day in the one file the phone reads at the start, and writes out again, for everything the app remembers. So once a
+ * day the ones from before yesterday go.
+ */
+async function sweepOldDays(today: string): Promise<void> {
+  if (sweptFor === today) return;
+  sweptFor = today;
+  const from = localDay(new Date(Date.parse(`${today}T12:00:00`) - 24 * 60 * 60 * 1000));
+  try {
+    const old = (await AsyncStorage.getAllKeys()).filter(key => (OF_A_DAY.exec(key)?.[1] ?? from) < from);
+    if (old.length) await AsyncStorage.multiRemove(old);
+  } catch {
+    // (another day, then)
+  }
+}
 /** How many times a day the guide will offer another path for one slot. */
 export const MAX_REROLLS = 2;
 
@@ -327,6 +345,7 @@ export function useQuests() {
       setRerolls({});
     }
     refreshAdded(store, today);
+    sweepOldDays(today);
     // Without a session the quests still show; they just can't be saved yet.
     if (!session) {
       setLoaded(true);
@@ -471,6 +490,9 @@ export function useQuests() {
 
   return {
     loaded,
+    /** The day all of this is for, and the quests taken on it, in the order they were taken. */
+    day,
+    accepted,
     quests,
     statusOf,
     rings,

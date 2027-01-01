@@ -34,7 +34,8 @@ function setup(name, { active = false, guest = false, upstreamError = false } = 
       } }) };
       return query;
     },
-    rpc: async (rpc, args) => { calls.push(['apply', rpc, args]); return { data: true }; },
+    // (how often RevenueCat may be asked has tests of its own: security-money.test.cjs)
+    rpc: async (rpc, args) => { if (rpc !== 'take_purchase_check') calls.push(['apply', rpc, args]); return { data: true }; },
   };
   const module = { exports: {} };
   new Function('require', 'module', 'exports', 'Deno', compile(`${name}/index.ts`))(

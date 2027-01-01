@@ -19,7 +19,7 @@ const { renderToStaticMarkup } = require('react-dom/server');
 const { createRuntime } = require('./tinyReact.cjs');
 
 const root = path.join(__dirname, '..', '..');
-const REAL = ['/src/experiments/', '/src/app/labs/', '/src/components/pets/nookData', '/src/lib/prayerStreak.'];
+const REAL = ['/src/experiments/', '/src/app/labs/', '/src/games/', '/src/app/games/', '/src/components/pets/nookData', '/src/lib/prayerStreak.'];
 
 // ---- a stand-in that accepts any use -------------------------------------------------------------------------------
 const EMPTY_LIST = new Set(['map', 'filter', 'slice', 'flatMap', 'concat', 'sort', 'reverse', 'keys', 'values', 'entries', 'split']);
@@ -397,7 +397,7 @@ function makeMocks(env, R) {
       if (env.touch && typeof props.onPress === 'function') noteTouch(env, `Svg.${name}`, props, null);
       return React.createElement(React.Fragment, null, props.children);
     };
-  const svgNames = ['Svg', 'G', 'Path', 'Rect', 'Circle', 'Ellipse', 'Line', 'Polygon', 'Polyline', 'Defs', 'ClipPath', 'LinearGradient', 'RadialGradient', 'Stop', 'Mask', 'Use', 'Symbol', 'Pattern', 'Image'];
+  const svgNames = ['Svg', 'G', 'Path', 'Rect', 'Circle', 'Ellipse', 'Line', 'Polygon', 'Polyline', 'Defs', 'ClipPath', 'LinearGradient', 'RadialGradient', 'Stop', 'Mask', 'Use', 'Symbol', 'Pattern', 'Image', 'SvgXml'];
   const svg = Object.fromEntries(svgNames.map(n => [n, svgTag(n)]));
   svg.Text = text('Svg.Text');
   svg.TSpan = text('Svg.TSpan');
@@ -507,8 +507,8 @@ function makeMocks(env, R) {
       useScreenMusic: hook(() => ({ playing: env.musicOff !== true, toggle() {} })),
     },
     '@/components/saint/FocusedOnly': { __esModule: true, FocusedOnly: p => React.createElement(React.Fragment, null, p.children) },
-    '@/components/saint/theme': { __esModule: true, useTheme: hook(() => ({ theme, name: env.dark ? 'navy' : 'cream' })), useThemedStyles: make => make(theme), mixColors: a => a, FONTS: record(k => `Font-${k}`) },
-    '@/components/pets/ScreenPet': { __esModule: true, ScreenPet: p => ((!Number.isFinite(p.size) || p.size <= 0) && env.problem(`<ScreenPet> size is ${p.size}`), null), petFeetOffset: size => 0.86 * ((size * 260) / 240), petHeight: size => (size * 260) / 240 },
+    '@/components/saint/theme': { __esModule: true, useTheme: hook(() => ({ theme, name: env.dark ? 'navy' : 'cream' })), useThemedStyles: make => make(theme), mixColors: a => a, relativeLuminance: hex => (parseInt(String(hex).slice(1, 3), 16) * 0.2126 + parseInt(String(hex).slice(3, 5), 16) * 0.7152 + parseInt(String(hex).slice(5, 7), 16) * 0.0722) / 255 || 0, FONTS: record(k => `Font-${k}`) },
+    '@/components/pets/ScreenPet': { __esModule: true, ScreenPet: p => ((!Number.isFinite(p.size) || p.size <= 0) && env.problem(`<ScreenPet> size is ${p.size}`), null), petFeetOffset: size => 0.86 * ((size * 260) / 240), petHeight: size => (size * 260) / 240, PopHearts: nothing },
     // The app's one clock (src/components/pets/anim.ts). Here a loop stands still part-way round, or at its rest when it
     // is off, so whatever is drawn from it is drawn and checked.
     '@/components/pets/anim': {
@@ -528,6 +528,10 @@ function makeMocks(env, R) {
       useOnShow: () => env.focused !== false,
       useMotionTime: on => R.useState(() => sv(on ? 300 : 0))[0],
       pauseBackgroundMotion: () => {},
+      sway: p => (1 - Math.cos(p * 2 * Math.PI)) / 2,
+      stillStretches: () => null,
+      InFront: p => React.createElement(React.Fragment, null, p.children),
+      Resting: p => React.createElement(React.Fragment, null, p.children),
       MotionClock: () => null,
       SmoothMotion: React.createContext(false),
     },
@@ -700,6 +704,7 @@ function makeWorld(env) {
   const cache = new Map();
   function load(file) {
     if (cache.has(file)) return cache.get(file).exports;
+    if (file.endsWith('.json')) return { __esModule: true, default: JSON.parse(fs.readFileSync(file, 'utf8')) };
     const mod = { exports: {} };
     cache.set(file, mod);
     const req = spec => {

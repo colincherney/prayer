@@ -16,6 +16,8 @@ import { useSaintFonts } from '@/components/saint/useFonts';
 import { useClaimNotes } from '@/lib/claimNotes';
 import { metDates, petProgressFromXp, usePetProgress, XP_PER_LEVEL } from '@/lib/pet';
 import { useReleases } from '@/lib/releases';
+import { TAB_ROLE } from '@/lib/roles';
+import { say, useSayStep } from '@/lib/say';
 import { usePalStage } from '@/lib/winterEvent';
 import { BelovedFormSwitch } from '@/components/winter/BelovedFormSwitch';
 
@@ -57,7 +59,10 @@ function EvolutionTab({ id, stage, name, styles }: { id: PetId; stage: 1 | 2 | 3
         {([1, 2, 3] as const).map(st => (
           <React.Fragment key={st}>
             {st > 1 ? <View style={styles.evoLine} /> : null}
-            <View style={[styles.evoCol, st === stage && styles.evoNow]}>
+            <View
+              accessible
+              accessibilityLabel={`${def.stages[st - 1]}, ${def.eventLine ? `stage ${st}` : `from level ${STAGE_LEVELS[st - 1]}`}${st === stage ? ', now' : ''}`}
+              style={[styles.evoCol, st === stage && styles.evoNow]}>
               {st === stage ? <Text style={styles.nowPill}>NOW</Text> : null}
               <View style={{ height: (EVO * 260) / 240, opacity: st > stage ? 0.45 : 1 }}>
                 {st <= mounted ? <Pet id={id} stage={st} size={EVO} /> : null}
@@ -116,6 +121,9 @@ export default function CompanionScreen() {
   const verseWraps = info.verse.text.length + 2 > (screenW - 44 - 32) / VERSE_CHAR_W;
   const heroH = HERO_H - (verseWraps ? LONG_VERSE_LIFT : 0);
 
+  // The arrows stay where they are while everything around them becomes the next companion.
+  useSayStep(`${name}, ${def.species}`);
+
   const go = (step: number) => {
     if (out.length < 2) return;
     const next = out[(Math.max(index, 0) + step + out.length) % out.length];
@@ -126,6 +134,7 @@ export default function CompanionScreen() {
     setWalking(true);
     await setPetId(id);
     setWalking(false);
+    say(`${def.name} is walking with you.`);
   };
 
   if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: theme.bg }} />;
@@ -170,7 +179,7 @@ export default function CompanionScreen() {
             <Text accessibilityRole="header" numberOfLines={1} style={styles.name}>{name}</Text>
             <View style={styles.badges}>
               <Text style={styles.badge}>{GROUP_BADGE[group]}</Text>
-              {stage === 3 ? <Text style={[styles.badge, styles.badgeGold]}>✦ RADIANT</Text> : null}
+              {stage === 3 ? <Text accessibilityLabel="Radiant" style={[styles.badge, styles.badgeGold]}>✦ RADIANT</Text> : null}
             </View>
           </View>
           <Text style={styles.species}>{def.species.toUpperCase()}</Text>
@@ -187,7 +196,7 @@ export default function CompanionScreen() {
 
           <View style={styles.tabs} accessibilityRole="tablist">
             {TABS.map(t => (
-              <Pressable key={t.id} onPress={() => setTab(t.id)} accessibilityRole="tab" accessibilityState={{ selected: tab === t.id }}
+              <Pressable key={t.id} onPress={() => setTab(t.id)} accessibilityRole={TAB_ROLE} accessibilityState={{ selected: tab === t.id }}
                 style={[styles.tab, tab === t.id && styles.tabOn]}>
                 <Text style={[styles.tabText, tab === t.id && styles.tabTextOn]}>{t.label}</Text>
               </Pressable>
@@ -198,11 +207,11 @@ export default function CompanionScreen() {
             <View style={{ gap: 12 }}>
               <Text style={styles.tagline}>{def.tagline}</Text>
               <View style={styles.pair}>
-                <View style={styles.fact}>
+                <View accessible style={styles.fact}>
                   <Text style={styles.factLabel}>HABITAT</Text>
                   <Text style={styles.factValue}>{info.habitat}</Text>
                 </View>
-                <View style={styles.fact}>
+                <View accessible style={styles.fact}>
                   <Text style={styles.factLabel}>LOVES</Text>
                   <Text style={styles.factValue}>{info.loves}</Text>
                 </View>
@@ -218,15 +227,15 @@ export default function CompanionScreen() {
           ) : (
             <View style={{ gap: 14 }}>
               <View style={styles.pair}>
-                <View style={styles.stat}>
+                <View accessible accessibilityLabel={`Level ${own.level}`} style={styles.stat}>
                   <Text style={styles.statValue}>{own.level}</Text>
                   <Text style={styles.statLabel}>LEVEL</Text>
                 </View>
-                <View style={styles.stat}>
+                <View accessible accessibilityLabel={`${xp} XP together`} style={styles.stat}>
                   <Text style={styles.statValue}>{xp}</Text>
                   <Text style={styles.statLabel}>XP TOGETHER</Text>
                 </View>
-                <View style={styles.stat}>
+                <View accessible accessibilityLabel={daysWalked ? `${daysWalked} ${daysWalked === 1 ? 'day' : 'days'} walked` : 'No days walked yet'} style={styles.stat}>
                   <Text style={styles.statValue}>{daysWalked ?? '—'}</Text>
                   <Text style={styles.statLabel}>DAYS WALKED</Text>
                 </View>

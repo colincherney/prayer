@@ -118,7 +118,7 @@ export const STORY_ROUTE = '/story';
 // for its name underneath.
 export const PLACES: WorldPlace[] = [
   // chapel hill
-  place('chapel', 2, 0, { name: 'Pray right now', line: 'Be paired with someone and pray together. No names.', route: '/pair', art: 'home', tall: 88 }),
+  place('chapel', 2, 0, { name: 'Pray right now', line: 'Pray for someone’s intention, and leave yours. No names.', route: '/pair', art: 'home', tall: 88 }),
   place('window', 5, -3, { name: 'Chapel window', line: 'Each person you pray for sets a piece of glass.', route: '/labs/glass', flag: 'stainedGlass', art: 'world', tall: 56 }),
   place('bell', 5, 3, { name: 'Hill bell', line: 'Ring it morning, noon and evening.', route: '/labs/bells', flag: 'hillBell', art: 'home', tall: 78 }),
   place('candles', 8, 0, { name: 'Candle wall', line: 'Light a candle and say why.', route: '/labs/candles', flag: 'candleWall', art: 'home', tall: 40 }),
@@ -168,6 +168,7 @@ export const ELSEWHERE: Record<string, string> = {
   letterShare: 'where Share a request leads',
   groupVillage: 'where Groups leads',
   curioCabinet: 'where Keepsakes leads',
+  nookRoom: 'the Prayer Nook on the Me tab, grown into a room',
 };
 
 /** Stepping stones from the chapel door down to the jetty, winding round whatever stands in the middle. */

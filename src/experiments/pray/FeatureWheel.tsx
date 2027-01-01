@@ -26,12 +26,15 @@ import { authHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
 import { EASE_OUT } from '@/components/saint/motion';
 import { FONTS, useTheme } from '@/components/saint/theme';
+import { NOOK } from '@/experiments/art';
 import { EXPERIMENTS } from '@/experiments/flags';
 import { LabPicture } from '@/experiments/labPictures';
 import { parseSaved, savedStrings } from '@/experiments/saved';
+import { GameArt } from '@/games/art';
 import { router } from '@/lib/nav';
+import { MENU_ROLE } from '@/lib/roles';
 
-import { ROW, startRow, type WheelItem, wheelItems, wheelLayout } from './wheel';
+import { GAME_ROWS, ROW, startRow, type WheelItem, wheelItems, wheelLayout } from './wheel';
 
 const OPENED_KEY = 'saint.labs.wheel.opened';
 /** The pill is as tall as the Quests badge above it. */
@@ -54,7 +57,7 @@ export function FeatureWheel({ top, bottomSpace }: { top: number; bottomSpace: n
   const [open, setOpen] = useState(false);
   const [areaH, setAreaH] = useState(0);
   const [opened, setOpened] = useState<string[]>([]);
-  const items = useMemo(() => wheelItems(EXPERIMENTS, new Date().getMonth()), []);
+  const items = useMemo(() => wheelItems([...EXPERIMENTS, ...GAME_ROWS], new Date().getMonth()), []);
 
   useEffect(() => {
     AsyncStorage.getItem(OPENED_KEY)
@@ -100,7 +103,13 @@ export function FeatureWheel({ top, bottomSpace }: { top: number; bottomSpace: n
   const openedCount = items.filter(i => opened.includes(i.id)).length;
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none" onLayout={onArea}>
+    // while it is open a screen reader stays in it, and two fingers drawn in a Z shut it
+    <View
+      accessibilityViewIsModal={open}
+      onAccessibilityEscape={open ? () => setOpen(false) : undefined}
+      style={StyleSheet.absoluteFill}
+      pointerEvents="box-none"
+      onLayout={onArea}>
       {open ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Close the menu" style={styles.away} onPress={() => setOpen(false)} />
       ) : null}
@@ -236,12 +245,12 @@ function Row({ item, index, y, rows, hidden, flat, seen, onPick }: {
   return (
     <Animated.View style={[styles.rowBox, style]}>
       <PressScale
-        accessibilityRole="menuitem"
+        accessibilityRole={MENU_ROLE}
         accessibilityLabel={`${item.name}. ${item.line}${seen ? '. Opened before' : ''}`}
         haptic="select"
         onPress={() => onPick(item)}
         style={styles.row}>
-        <LabPicture id={item.id} size={34} />
+        <Picture id={item.id} />
         <View style={styles.words}>
           <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.name, { color: theme.ink }]}>
             {item.name}
@@ -259,6 +268,16 @@ function Row({ item, index, y, rows, hidden, flat, seen, onPick }: {
         ) : null}
       </PressScale>
     </Animated.View>
+  );
+}
+
+/** A game's own picture, on the same night tile as the others. All the games together are shown by the crossword. */
+function Picture({ id }: { id: string }) {
+  if (!GAME_ROWS.some(g => g.id === id)) return <LabPicture id={id} size={34} />;
+  return (
+    <View style={styles.gameTile}>
+      <GameArt id={id === 'manna' ? 'manna' : 'crossword'} size={27} />
+    </View>
   );
 }
 
@@ -301,6 +320,7 @@ const styles = StyleSheet.create({
   headCount: { fontFamily: FONTS.bodyMed, fontSize: 11.5 },
   rowBox: { height: ROW },
   row: { height: ROW, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
+  gameTile: { width: 34, height: 34, borderRadius: 34 * 0.26, backgroundColor: NOOK.sky, alignItems: 'center', justifyContent: 'center' },
   words: { flex: 1 },
   name: { fontFamily: FONTS.bodySemi, fontSize: 14.5 },
   line: { fontFamily: FONTS.bodyMed, fontSize: 11.5, marginTop: 1 },

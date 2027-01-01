@@ -1163,7 +1163,7 @@ function cutIn(o){return new Promise(res=>{const c=$('cut');cutOn=true;busy=true
  c.onclick=end;setTimeout(end,o.dur||2000);o.flash?SFX.flash():SFX.whoosh()})}
 
 /* =========================================================
-   PORTRAITS (Persona-style busts for every speaker)
+   PORTRAITS (busts for every speaker)
    ========================================================= */
 function shade(h,a){if(!/^#[0-9a-f]{6}$/i.test(h))return h;const n=[1,3,5].map(i=>parseInt(h.substr(i,2),16)).map(v=>Math.max(0,Math.min(255,Math.round(a<0?v*(1+a):v+(255-v)*a))));return '#'+n.map(v=>v.toString(16).padStart(2,'0')).join('')}
 const PH='<svg viewBox="0 0 120 156" aria-hidden="true"><defs><radialGradient id="ph"><stop offset="0" stop-color="#fff3c8" stop-opacity=".95"/><stop offset="1" stop-color="#fff3c8" stop-opacity="0"/></radialGradient><filter id="pshz"><feColorMatrix type="matrix" values="0.12 0.04 0 0 0.07  0.04 0.08 0 0 0.04  0.1 0.06 0.2 0 0.13  0 0 0 1 0"/></filter><pattern id="ht" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><circle cx="1" cy="1" r=".75" fill="#0c0618"/></pattern><pattern id="htl" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><circle cx="1.5" cy="1.5" r="1.1" fill="#ffffff"/></pattern><radialGradient id="pd"><stop offset="0" stop-color="#b9a0e8" stop-opacity=".6"/><stop offset="1" stop-color="#b9a0e8" stop-opacity="0"/></radialGradient></defs>';
@@ -1525,7 +1525,7 @@ function finaleInteract(s){}
 
 
 /* =========================================================
-   DUELS: Wizard101-style card battles, prayer pals as spells
+   DUELS: card battles, prayer pals as spells
    ========================================================= */
 const SPELLS={
 lamb:{name:'Gentle Shepherd',cost:2,acc:100,type:'heal',val:10,clean:true,desc:'Heal 10, cleanse',school:'#8FC6A9'},

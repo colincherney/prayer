@@ -3,6 +3,7 @@ import { router } from '@/lib/nav';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Dimensions,
   FlatList,
   KeyboardAvoidingView,
@@ -31,11 +32,12 @@ import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/them
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
 import {
-  fetchGivenIndex, fetchGivenPage, fetchPrayerHistory, fetchPrayerStats, GIVEN_PAGE_SIZE, GivenEntry, GivenPrayer,
+  deleteNote, deletePrayer, fetchGivenIndex, fetchGivenPage, fetchPrayerHistory, fetchPrayerStats, GIVEN_PAGE_SIZE, GivenEntry, GivenPrayer,
   MyPrayer, PrayerFilter, PrayerStats, UpdateKind, UpdateVisibility,
 } from '@/lib/prayerHistory';
 import { supabase } from '@/lib/supabase';
 import { PageLoader } from '@/components/saint/PageLoader';
+import { CrisisHelp } from '@/components/saint/CrisisHelp';
 import { ReportSheet } from '@/components/saint/ReportSheet';
 import { isReportedContentHidden, type ReportTarget } from '@/lib/safety';
 import { say, useSay } from '@/lib/say';
@@ -233,11 +235,16 @@ export default function MyPrayersScreen() {
   /** The prayed-for prayer that is open, to read and to write to. */
   const [givenTarget, setGivenTarget] = useState<string | null>(null);
   const givenOpen = given.find(p => p.id === givenTarget) ?? null;
-  const onNoteSent = (prayerId: string, content: string) => {
+  const onNoteSent = (prayerId: string, content: string, id?: string) => {
     const now = new Date().toISOString();
-    const note = { id: `sent-${now}`, content, createdAt: now };
+    const note = { id: id ?? `sent-${now}`, content, createdAt: now };
     setGiven(current => current.map(p => p.id === prayerId ? { ...p, notes: [note, ...p.notes] } : p));
     setGivenIndex(current => current && current.map(e => e.id === prayerId ? { ...e, notes: [note, ...e.notes] } : e));
+  };
+  const onNoteDeleted = (prayerId: string, noteId: string) => {
+    const without = <T extends GivenEntry>(p: T): T => p.id === prayerId ? { ...p, notes: p.notes.filter(n => n.id !== noteId) } : p;
+    setGiven(current => current.map(without));
+    setGivenIndex(current => current && current.map(without));
   };
 
   useEffect(() => {
@@ -543,7 +550,7 @@ export default function MyPrayersScreen() {
           </View>
         ) : undefined}
       />
-      <GivenSheet prayer={givenOpen} onClose={() => setGivenTarget(null)} onSent={onNoteSent} />
+      <GivenSheet prayer={givenOpen} onClose={() => setGivenTarget(null)} onSent={onNoteSent} onDeleted={onNoteDeleted} />
       <ReflectSheet prayer={updateTarget} onClose={() => setUpdateTarget(null)} onSubmitted={() => {
         setUpdateTarget(null);
         setRevision(r => r + 1);
@@ -552,14 +559,41 @@ export default function MyPrayersScreen() {
   );
 }
 const SCREEN_HEIGHT = Dimensions.get('window').height;
+
+/** Asks once more, then deletes, and says so. `done` is called when it is really gone. */
+function askToDelete({ title, body, remove, gone, done }: {
+  title: string;
+  body: string;
+  remove: () => Promise<boolean>;
+  gone: string;
+  done: () => void;
+}) {
+  Alert.alert(title, body, [
+    { text: 'Keep it', style: 'cancel' },
+    {
+      text: 'Delete',
+      style: 'destructive',
+      onPress: async () => {
+        if (!await remove().catch(() => false)) {
+          Alert.alert('Couldn’t delete it', 'Check your connection and try again.');
+          return;
+        }
+        say(gone);
+        done();
+      },
+    },
+  ]);
+}
+
 /** As long as a note can be on the candle screen. */
 const NOTE_MAX = 1120;
 
 /** A prayer you prayed for, opened: all of it, the notes you sent, and room to send another. */
-function GivenSheet({ prayer, onClose, onSent }: {
+function GivenSheet({ prayer, onClose, onSent, onDeleted }: {
   prayer: GivenPrayer | null;
   onClose: () => void;
-  onSent: (prayerId: string, content: string) => void;
+  onSent: (prayerId: string, content: string, id?: string) => void;
+  onDeleted: (prayerId: string, noteId: string) => void;
 }) {
   const { theme } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -597,7 +631,7 @@ function GivenSheet({ prayer, onClose, onSent }: {
         setNote('');
         setSent(true);
         say('Your encouragement was delivered.');
-        onSent(prayer.id, content);
+        onSent(prayer.id, content, typeof data?.id === 'string' ? data.id : undefined);
       }
     } catch {
       setError('Couldn’t send. Try again.');
@@ -652,6 +686,21 @@ function GivenSheet({ prayer, onClose, onSent }: {
                       <View key={n.id} style={styles.timelineEntry}>
                         <Text style={styles.smallText}>{formatDate(n.createdAt)}</Text>
                         <Text selectable style={styles.timelineBody}>{n.content}</Text>
+                        {n.id.startsWith('sent-') ? null : (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Delete this note you sent"
+                            onPress={() => askToDelete({
+                              title: 'Delete this note?',
+                              body: 'The person you sent it to won’t see it any more. This can’t be undone.',
+                              remove: () => deleteNote(n.id),
+                              gone: 'Your note is deleted.',
+                              done: () => onDeleted(shown.id, n.id),
+                            })}
+                            style={styles.deleteButton}>
+                            <Text style={styles.noteReportText}>Delete</Text>
+                          </Pressable>
+                        )}
                       </View>
                     ))}
                   </>
@@ -678,6 +727,8 @@ const ReflectSheet: React.FC<{
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useSay(error);
+  /** What they wrote sounds as if they were in danger: the sheet then stays open and says who to call, saved or not. */
+  const [help, setHelp] = useState<'saved' | 'refused' | null>(null);
   const [mounted, setMounted] = useState(false);
   const [editing, setEditing] = useState(false);
   const insets = useSafeAreaInsets();
@@ -705,6 +756,7 @@ const ReflectSheet: React.FC<{
       setVisibility('public');
       setNote('');
       setError(null);
+      setHelp(null);
       setMounted(true);
       slide.set(SCREEN_HEIGHT);
       fade.set(0);
@@ -735,6 +787,7 @@ const ReflectSheet: React.FC<{
     if (!prayer || !canSubmit) return;
     setBusy(true);
     setError(null);
+    setHelp(null);
     try {
     const { data, error: e } = await supabase.functions.invoke('submit-prayer-update', {
       body: {
@@ -748,12 +801,22 @@ const ReflectSheet: React.FC<{
       setError(e.message);
       return;
     }
+    const inDanger = data?.sensitive === 'self-harm';
     if (data?.ok === false) {
+      if (inDanger) setHelp('refused');
       setError(
-        data.reason === 'moderation_blocked'
-          ? "This reflection doesn't fit our community guidelines. Try rewording."
-          : 'Something went wrong — please try again.',
+        inDanger
+          ? "We couldn't save this the way it's written. Please don't stay alone with it."
+          : data.reason === 'moderation_blocked'
+            ? "This reflection doesn't fit our community guidelines. Try rewording."
+            : 'Something went wrong — please try again.',
       );
+      return;
+    }
+    if (inDanger) {
+      setHelp('saved');
+      say('Your update is saved.');
+      scroll.current?.scrollTo({ y: 0, animated: false });
       return;
     }
     await onSubmitted();
@@ -764,15 +827,18 @@ const ReflectSheet: React.FC<{
     }
   };
 
+  /** However the sheet is closed, an update that was saved shows in the list. */
+  const close = help === 'saved' ? () => void onSubmitted() : onClose;
+
   return (
     <Modal
       visible={mounted}
       animationType="none"
       transparent
       statusBarTranslucent
-      onRequestClose={onClose}>
+      onRequestClose={close}>
       <Animated.View style={[styles.sheetBackdrop, backdropStyle]}>
-        <Pressable accessibilityLabel="Close" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable accessibilityLabel="Close" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={close} />
       </Animated.View>
 
       <KeyboardAvoidingView
@@ -783,7 +849,7 @@ const ReflectSheet: React.FC<{
           <View style={styles.sheetHandle} />
           <View style={styles.sheetHeading}>
             <Text accessibilityRole="header" style={styles.sheetTitle}>{editing ? 'Add an update' : 'Your prayer'}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close prayer" onPress={onClose} style={styles.sheetClose}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close prayer" onPress={close} style={styles.sheetClose}>
               <CloseIcon size={18} color={THEME.ink} />
             </Pressable>
           </View>
@@ -805,7 +871,10 @@ const ReflectSheet: React.FC<{
               </>
             ) : null}
 
-            {editing ? <>
+            {help === 'saved' ? <>
+              <Text style={[styles.timelineBody, { marginVertical: 14 }]}>Your update is saved.</Text>
+              <CrisisHelp />
+            </> : editing ? <>
             <Text style={styles.sheetLabel}>Where it is</Text>
             <View style={styles.kindRow}>
               {(['progress', 'answered', 'setback', 'note'] as UpdateKind[]).map(k => {
@@ -887,6 +956,7 @@ const ReflectSheet: React.FC<{
             </View>
 
             {error ? <Text style={styles.sheetError}>{error}</Text> : null}
+            {error && help === 'refused' ? <CrisisHelp style={{ marginTop: 14 }} /> : null}
             </> : <>
               <Text accessibilityRole="header" style={styles.timelineHeading}>Notes & updates</Text>
               {timeline.length ? timeline.map(entry => (
@@ -909,11 +979,27 @@ const ReflectSheet: React.FC<{
                   ) : null}
                 </View>
               )) : <Text style={styles.timelineBody}>No notes or updates yet. You can add what’s changed, or simply leave a reflection for yourself.</Text>}
+              {displayPrayer ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => askToDelete({
+                    title: 'Delete this prayer?',
+                    body: 'It disappears for everyone, with the notes and updates on it. This can’t be undone.',
+                    remove: () => deletePrayer(displayPrayer.id),
+                    gone: 'Your prayer is deleted.',
+                    done: onSubmitted,
+                  })}
+                  style={styles.deleteButton}>
+                  <Text style={styles.noteReportText}>Delete this prayer</Text>
+                </Pressable>
+              ) : null}
             </>}
           </ScrollView>
 
           <View style={styles.sheetActions}>
-            {editing ? <>
+            {help === 'saved' ? <View style={{ flex: 1 }}>
+              <PrimaryButton label="Done" onPress={close} />
+            </View> : editing ? <>
             <Pressable
               accessibilityRole="button"
               disabled={busy}
@@ -1039,6 +1125,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   timelineEntry: { borderLeftWidth: 2, borderLeftColor: theme.line, paddingLeft: 16, paddingVertical: 4, marginBottom: 16, gap: 6 },
   timelineTop: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' },
   noteReport: { alignSelf: 'flex-start', minHeight: 30, justifyContent: 'center', marginTop: 2 },
+  deleteButton: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
   noteReportText: { fontFamily: FONTS.body, fontSize: 12, color: theme.muted, textDecorationLine: 'underline' },
   timelineLabel: { fontFamily: FONTS.bodySemi, fontSize: 12, lineHeight: 18, color: theme.ink },
   timelineBody: { fontFamily: FONTS.body, fontSize: 14, lineHeight: 23, color: theme.inkSoft },

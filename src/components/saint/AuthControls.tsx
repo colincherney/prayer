@@ -2,6 +2,8 @@ import { useEffect, useState, type ComponentType } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
+import { TAB_ROLE } from '@/lib/roles';
+
 import { ArrowIcon } from './Icons';
 import { useAuthTheme } from './authAppearance';
 import { authHaptic } from './authHaptics';
@@ -90,7 +92,7 @@ export function AuthModeSwitch({ active, onSelect, disabled }: {
         {(['login', 'signup'] as const).map(mode => (
           <Pressable
             key={mode}
-            accessibilityRole="tab"
+            accessibilityRole={TAB_ROLE}
             accessibilityState={{ selected: mode === active, disabled }}
             disabled={disabled}
             onPress={() => {

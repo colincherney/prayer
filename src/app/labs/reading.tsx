@@ -3,10 +3,13 @@
 // by the candle. The words you kept are saved on this phone and listed under today's passage.
 // The passage is read from the app's own Bible, in the version chosen there. If it cannot be loaded you are asked to
 // open your own Bible instead, and the four steps still work.
+// It can also be opened with the verse of a game that was just finished ("Pray with this verse", src/games/After.tsx).
+// That one is read in the words the game had, so nothing is loaded, and "Another passage" goes back to the day's own.
 // Which passage, how verses become lines, and what is kept: src/experiments/reading/lectio.ts.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -20,7 +23,9 @@ import { dayLabel, keep, type Kept, KEPT_KEY, type Line, linesOf, passageAt, PAS
 import { readTurn, stepOn, turnIndex, turnToday, type Turn } from '@/experiments/verses/pick';
 import { parseSaved } from '@/experiments/saved';
 import { BackButton, LF, MusicButton, useLabFonts } from '@/experiments/ui';
+import { markPrayed, verseFor } from '@/games/prayed';
 import { fetchBiblePassages } from '@/lib/biblePassages';
+import { parseBibleReference } from '@/lib/bibleReferences';
 import { bibleVersionName, useBibleVersion } from '@/lib/bibleVersion';
 import { router } from '@/lib/nav';
 import { localDay } from '@/lib/quests';
@@ -57,7 +62,13 @@ export default function SlowReading() {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
-  const [version] = useBibleVersion();
+  const [chosen] = useBibleVersion();
+  const asked = useLocalSearchParams<{ verse?: string }>()?.verse;
+  const [given] = useState(() => verseFor(asked));
+  const [dayOwn, setDayOwn] = useState(false); // back on the page's own passages
+  const onGiven = given && !dayOwn ? given : null;
+  // a game's verse is in the King James words
+  const version = onGiven ? 'KJV' : chosen;
   const [day] = useState(() => localDay(new Date()));
   const [kept, setKept] = useState<Kept[] | null>(null);
   const [skip, setSkip] = useState(0);
@@ -74,10 +85,10 @@ export default function SlowReading() {
   const [left, setLeft] = useState(REST_SECONDS);
   const page = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
-  const passage = turn ? PASSAGES[turnIndex(turn, PASSAGES.length)] : passageAt(day);
-  const ready = !!turn;
+  const passage = onGiven ? { ref: onGiven.ref, about: 'The verse from your Manna.' } : turn ? PASSAGES[turnIndex(turn, PASSAGES.length)] : passageAt(day);
+  const ready = !!turn && !onGiven;
   const request = `${passage.ref}|${version}|${attempt}`;
-  const verses = loaded && loaded.key === request ? loaded.verses : null;
+  const verses = onGiven ? [{ number: parseBibleReference(onGiven.ref)?.firstVerse ?? 1, text: onGiven.text }] : loaded && loaded.key === request ? loaded.verses : null;
   const failed = !!loaded && loaded.key === request && !loaded.verses;
 
   useEffect(() => {
@@ -159,6 +170,7 @@ export default function SlowReading() {
   };
   const another = () => {
     softHaptic();
+    if (onGiven) return setDayOwn(true);
     setSkip(n => n + 1);
     // the next one in this phone's order, and it stays moved on: tomorrow brings the one after
     const next = stepOn(turn);
@@ -175,6 +187,7 @@ export default function SlowReading() {
     const next = keep(kept ?? [], { day, ref: passage.ref, words, said });
     setKept(next);
     AsyncStorage.setItem(KEPT_KEY, JSON.stringify(next)).catch(() => {});
+    if (onGiven) markPrayed(onGiven.ref);
     setLeft(REST_SECONDS);
     goTo(3);
   };
@@ -212,7 +225,7 @@ export default function SlowReading() {
         <View style={{ alignItems: 'center', marginTop: 6 }}>
           <ReadingDesk width={Math.min(W - 80, 300)} gold={!!today} />
         </View>
-        <Text style={[styles.small, { color: soft, marginTop: 18 }]}>{skip ? 'Another passage' : 'Today’s passage'}</Text>
+        <Text style={[styles.small, { color: soft, marginTop: 18 }]}>{onGiven ? 'Your verse' : skip ? 'Another passage' : 'Today’s passage'}</Text>
         <Text accessibilityRole="header" style={[styles.ref, { color: theme.ink }]}>{passage.ref}</Text>
         <Text style={[styles.about, { color: soft }]}>{passage.about}</Text>
         {today ? (

@@ -19,6 +19,13 @@ expo-env.d.ts
 *.mobileprovision
 # Google Play upload credentials (store them in EAS instead)
 *service-account*.json
+# Private keys under the names they have when Google, Firebase and EAS hand them out. This repo is public: one of these in
+# it has to be replaced, deleting the file is not enough. (google-services.json is not one of them: it is in every build.)
+*firebase-adminsdk*.json
+saint-central-7d1f4-*.json
+pc-api-*.json
+credentials.json
+*.keystore
 
 # Metro
 .metro-health-check*
@@ -34,7 +41,8 @@ yarn-error.*
 
 # local env files
 .env
-.env*.local
+.env.*
+!.env.example
 /supabase/.temp/
 
 # typescript

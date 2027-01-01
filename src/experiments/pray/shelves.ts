@@ -16,7 +16,7 @@ export type Feature = { id: string; name: string; route: string };
 /** The four ways of praying the app is for. The first is the big one. `xp` names what it earns, where it earns. */
 export type MainId = 'chapel' | 'others' | 'share' | 'groups';
 export const MAIN: { id: MainId; name: string; line: string; xp: 'prayed' | 'share' | null }[] = [
-  { id: 'chapel', name: 'Pray right now', line: 'Be paired with someone and pray together. No names.', xp: null },
+  { id: 'chapel', name: 'Pray right now', line: 'Pray for someone’s intention, and leave yours. No names.', xp: null },
   { id: 'others', name: 'Pray for others', line: 'Requests are waiting for someone to pray.', xp: 'prayed' },
   { id: 'share', name: 'Share a request', line: 'Ask for prayer. No name goes with it.', xp: 'share' },
   { id: 'groups', name: 'Pray with group', line: 'Pray with the circles you belong to.', xp: null },

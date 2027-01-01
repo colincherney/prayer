@@ -3,7 +3,6 @@ import { router } from '@/lib/nav';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Linking,
   Pressable,
   ScrollView,
   StatusBar,
@@ -18,6 +17,7 @@ import { PopHearts, ScreenPet, petFeetOffset } from '@/components/pets/ScreenPet
 import { authHaptic, prayerHaptic } from '@/components/saint/authHaptics';
 import { useAppDisplay } from '@/components/saint/appDisplay';
 import { PrimaryButton, SectionLabel, Squiggle } from '@/components/saint/Common';
+import { CrisisHelp } from '@/components/saint/CrisisHelp';
 import {
   ArrowIcon,
   BackIcon,
@@ -32,7 +32,7 @@ import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
 import { usePetChoice } from '@/lib/pet';
 import { supabase } from '@/lib/supabase';
-import { useSay } from '@/lib/say';
+import { useSay, useSayStep } from '@/lib/say';
 
 const CATEGORIES = [
   { id: 'health', label: 'Health' },
@@ -66,7 +66,8 @@ export default function SubmitPrayerScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useSay(error);
-  useSay(step === 'confirm' && (share === 'private' ? 'Your prayer is offered.' : 'Your prayer was shared.'));
+  useSayStep(step === 'confirm' && (share === 'private' ? 'Your prayer is offered.' : 'Your prayer was shared.'));
+  /** 'self-harm' when what they wrote sounds as if they were in danger, whether it could be posted or not. */
   const [sensitive, setSensitive] = useState<string | null>(null);
   // The companion on the prayer box: hops when you lift a prayer, pops a heart when you pick a category.
   const { name: petName } = usePetChoice();
@@ -78,6 +79,7 @@ export default function SubmitPrayerScreen() {
   const onSubmit = async () => {
     if (!text.trim() || busy) return;
     setError(null);
+    setSensitive(null);
     if (!simple) {
       setHopTick(t => t + 1);
       setHeartTick(t => t + 1);
@@ -106,16 +108,18 @@ export default function SubmitPrayerScreen() {
       setError(e.message);
       return;
     }
+    setSensitive(typeof data?.sensitive === 'string' ? data.sensitive : null);
     if (data?.ok === false) {
       authHaptic('error');
       setError(
-        data.reason === 'moderation_blocked'
-          ? "This prayer doesn't fit our community guidelines. To keep everyone anonymous, avoid using people's names — try \"my friend\" or \"my brother\" instead."
-          : 'Something went wrong — please try again.',
+        data.sensitive === 'self-harm'
+          ? "We couldn't share this the way it's written. Please don't stay alone with it."
+          : data.reason === 'moderation_blocked'
+            ? "This prayer doesn't fit our community guidelines. To keep everyone anonymous, avoid using people's names — try \"my friend\" or \"my brother\" instead."
+            : 'Something went wrong — please try again.',
       );
       return;
     }
-    setSensitive(typeof data?.sensitive === 'string' ? data.sensitive : null);
     prayerHaptic();
     setStep('confirm');
   };
@@ -156,41 +160,7 @@ export default function SubmitPrayerScreen() {
               </View>
             </>}
 
-            {sensitive === 'self-harm' && (
-              <View style={styles.crisisPanel}>
-                <Text accessibilityRole="header" style={styles.crisisHeading}>You are not alone.</Text>
-                <Text style={styles.crisisBody}>
-                  What you shared sounds heavy. If you&apos;d like to speak with
-                  someone right now, you don&apos;t have to wait.
-                </Text>
-                <View style={{ gap: 8, marginTop: 14 }}>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => Linking.openURL('tel:988')}
-                    style={({ pressed }) => [
-                      styles.crisisBtn,
-                      pressed && { opacity: 0.7 },
-                    ]}>
-                    <Text style={styles.crisisBtnLabel}>Call 988</Text>
-                    <Text style={styles.crisisBtnSub}>
-                      Suicide &amp; Crisis Lifeline
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => Linking.openURL('sms:741741?body=HOME')}
-                    style={({ pressed }) => [
-                      styles.crisisBtn,
-                      pressed && { opacity: 0.7 },
-                    ]}>
-                    <Text style={styles.crisisBtnLabel}>
-                      Text HOME to 741741
-                    </Text>
-                    <Text style={styles.crisisBtnSub}>Crisis Text Line</Text>
-                  </Pressable>
-                </View>
-              </View>
-            )}
+            {sensitive === 'self-harm' ? <CrisisHelp style={{ marginTop: 28 }} /> : null}
           </View>
           <PrimaryButton
             label="Return home"
@@ -298,7 +268,7 @@ export default function SubmitPrayerScreen() {
                   key={i}
                   accessibilityRole="radio"
                   accessibilityLabel={URGENCY_LABELS[i]}
-                  accessibilityState={{ selected: i === urgency }}
+                  accessibilityState={{ checked: i === urgency }}
                   onPress={() => setUrgency(i)}
                   style={[
                     styles.urgencyBlock,
@@ -368,7 +338,8 @@ export default function SubmitPrayerScreen() {
             })}
           </View>
 
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.errorText}>{error}</Text> : null}
+          {error && sensitive === 'self-harm' ? <CrisisHelp style={{ marginTop: 14 }} /> : null}
 
           <PrimaryButton
             label={busy ? '' : simple && share === 'public' ? 'Share request' : 'Offer this prayer'}
@@ -479,49 +450,6 @@ const makeStyles = (THEME: Theme) => StyleSheet.create({
     color: THEME.accent,
     marginTop: 18,
     textAlign: 'center',
-  },
-  crisisPanel: {
-    marginTop: 28,
-    width: '100%',
-    backgroundColor: THEME.pillBg,
-    borderRadius: 18,
-    padding: 18,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: THEME.line,
-  },
-  crisisHeading: {
-    fontFamily: FONTS.display,
-    fontSize: 18,
-    color: THEME.pillInk,
-    textAlign: 'center',
-  },
-  crisisBody: {
-    fontFamily: FONTS.body,
-    fontSize: 13,
-    lineHeight: 19,
-    color: THEME.inkSoft,
-    textAlign: 'center',
-    marginTop: 6,
-  },
-  crisisBtn: {
-    backgroundColor: THEME.surface,
-    borderRadius: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: THEME.line,
-    alignItems: 'center',
-  },
-  crisisBtnLabel: {
-    fontFamily: FONTS.bodySemi,
-    fontSize: 14,
-    color: THEME.ink,
-  },
-  crisisBtnSub: {
-    fontFamily: FONTS.body,
-    fontSize: 11.5,
-    color: THEME.muted,
-    marginTop: 2,
   },
   confirmRoot: { flexGrow: 1, justifyContent: 'space-between', paddingTop: 60 },
   confirmInner: {

@@ -15,7 +15,7 @@ function Dialog({ visible, onClose, children, label }: DialogProps) {
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <Pressable haptic={null} accessibilityRole="button" accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View accessibilityViewIsModal accessibilityLabel={label} style={styles.card}>
+        <View accessibilityViewIsModal onAccessibilityEscape={onClose} accessibilityLabel={label} style={styles.card}>
           {children}
         </View>
       </View>

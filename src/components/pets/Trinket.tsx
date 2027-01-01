@@ -5,6 +5,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 
 import { LayeredSvg } from './LayeredSvg';
 import { FONTS } from '@/components/saint/theme';
+import { say } from '@/lib/say';
 
 import { PetMotion } from './Fx';
 import { TRINKET_ART, TRINKET_INFO, TrinketId } from './trinketArt';
@@ -38,6 +39,7 @@ export function TapTrinket({ id, size = 96, children }: { id: TrinketId; size?: 
   const onPress = () => {
     jump.set(withSequence(withTiming(1, { duration: 280, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 260, easing: Easing.in(Easing.quad) }), withTiming(0.18, { duration: 100, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 120, easing: Easing.in(Easing.quad) })));
     setSaying(true);
+    say(TRINKET_INFO[id].sound);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setSaying(false), 1500);
   };

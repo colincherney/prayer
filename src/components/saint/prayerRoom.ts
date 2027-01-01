@@ -357,8 +357,16 @@ function legiblePalette(p: PrayerRoomPalette): PrayerRoomPalette {
   };
 }
 
-export const PRAYER_ROOMS = Object.fromEntries(
-  Object.entries(PAINTED).map(([name, palette]) => [name, legiblePalette(palette)]),
+// Each one is worked out the first time it is asked for, and kept: there are some thirty rooms, this file is read as the
+// app starts, and only one of them is being worn.
+export const PRAYER_ROOMS = Object.defineProperties(
+  {},
+  Object.fromEntries(
+    Object.entries(PAINTED).map(([name, painted]) => {
+      let made: PrayerRoomPalette | null = null;
+      return [name, { enumerable: true, get: () => (made ??= legiblePalette(painted)) }];
+    }),
+  ),
 ) as Record<PrayerRoomName, PrayerRoomPalette>;
 
 export const PRAYER_ROOM_ORDER: PrayerRoomName[] = [
@@ -440,7 +448,9 @@ type PrayerRoomCtx = {
 
 const PrayerRoomContext = createContext<PrayerRoomCtx>({
   name: SEASONAL_FALLBACK,
-  palette: PRAYER_ROOMS[SEASONAL_FALLBACK],
+  get palette() {
+    return PRAYER_ROOMS[SEASONAL_FALLBACK];
+  },
   setRoom: () => {},
 });
 

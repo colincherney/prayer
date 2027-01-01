@@ -115,6 +115,26 @@ export async function savePushToken(userId: string, token: string) {
   if (pErr) throw pErr;
 }
 
+/**
+ * Takes the account's phones off its list, so that nothing meant for it arrives on them any more. Signing out ends the login
+ * on all of them, so it is all of them; each one signs up again with the next login. Call it just before signing out:
+ * afterwards nobody is allowed to. It never holds up the signing out for long.
+ */
+export async function forgetPhones(userId: string): Promise<void> {
+  const gone = await Promise.race([
+    supabase.from('push_tokens').delete().eq('user_id', userId).then(
+      ({ error }) => {
+        if (error) console.warn('The phones could not be taken off the list', error.message);
+        return !error;
+      },
+      () => false,
+    ),
+    new Promise<false>(done => setTimeout(() => done(false), 3000)),
+  ]);
+  // The server could not be told. Then this phone stops taking them in by itself, until somebody signs in on it again.
+  if (!gone) await Notifications.unregisterForNotificationsAsync().catch(() => {});
+}
+
 export async function loadPrefs(userId: string): Promise<NotificationPrefs> {
   const { data, error } = await supabase
     .from('notification_preferences')

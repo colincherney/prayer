@@ -120,6 +120,24 @@ const OWN: Record<string, () => React.ReactNode> = {
       <Rect x={0} y={41} width={48} height={7} fill={NOOK.hillNear} />
     </>
   ),
+  // a room with its front wall open: a window, a rug, a lamp on its cord
+  nookRoom: () => (
+    <>
+      <Path d="M5 7 H43 V33 H5 Z" fill={WALL} />
+      <Path d="M5 33 H43 L47 45 H1 Z" fill={NOOK.woodLight} />
+      <Path d="M17 30 V20 A7 7 0 0 1 31 20 V30 Z" fill={NOOK.wood} />
+      <Path d="M19 28.5 V20 A5 5 0 0 1 29 20 V28.5 Z" fill={NOOK.skyMid} />
+      <Path d="M24 15 V28.5 M19 22.5 H29" stroke={NOOK.wood} strokeWidth={1.2} />
+      <Rect x={3} y={7} width={42} height={3.4} rx={1} fill={NOOK.woodDark} />
+      <Path d="M37 10 V17" stroke={NOOK.woodDark} strokeWidth={1} />
+      <Glow cx={37} cy={19} r={6} o={0.35} />
+      <Path d="M33.5 20.5 A3.5 3.5 0 0 1 40.5 20.5 Z" fill={NOOK.gold} />
+      <Ellipse cx={24} cy={39.5} rx={12} ry={3.6} fill={NOOK.roof} />
+      <Ellipse cx={24} cy={39.5} rx={7.5} ry={2.1} fill={NOOK.goldSoft} />
+      <Path d="M8 35 h5 l-0.8 -6 h-3.4 Z" fill={NOOK.roof} />
+      <Circle cx={10.5} cy={25} r={4.6} fill={NOOK.sage} />
+    </>
+  ),
   // a candle in a window
   candleWall: () => (
     <>

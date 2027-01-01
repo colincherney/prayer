@@ -4,9 +4,11 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { LOCAL_KEYS, readLocal, writeLocal } from './localCache';
+import { forgetPhones } from './notifications';
+import { bringOutWords, forgetCircles, putWordsAway } from './ownWords';
 import { initializePurchases, purchasesAvailable, signOutOfPurchases } from './purchases';
 import { clearWinter, refreshAllEvents } from './winterEvent';
-import { passwordCheckClient, supabase } from './supabase';
+import { forgetLogin, passwordCheckClient, supabase } from './supabase';
 
 /** Which emailed code is being entered: sign-in, a new sign-up, or a guest adding an email to their account. */
 export type EmailCodeKind = 'email' | 'signup' | 'email_change';
@@ -179,12 +181,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       userId ??= data.session?.user.id ?? null;
     });
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
       setSession(next);
+      if (event === 'SIGNED_OUT') forgetCircles();
       // Another account now (signed out, a guest, someone else logging in): the last account's event progress (its
       // companions, its stages) must not carry over. Then load the new account's, outside this callback (Supabase
       // calls made inside it can stall).
       const nextId = next?.user.id ?? null;
+      // What they wrote that is only on this phone is out while they are signed in, and nobody else's is (lib/ownWords).
+      if (nextId && nextId !== userId) bringOutWords(nextId);
       if (userId !== undefined && nextId !== userId) {
         clearWinter();
         if (nextId) setTimeout(() => refreshAllEvents(true).catch(() => {}), 0);
@@ -302,8 +307,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
+    if (sessionUserId) {
+      // Without this, a phone that is signed out goes on showing whatever comes for the account.
+      await forgetPhones(sessionUserId);
+      await putWordsAway(sessionUserId, isGuest);
+    }
     await signOutOfPurchases();
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) await forgetLogin();
   };
 
   const tourStatus = sessionUserId ? accountTours[sessionUserId] : undefined;

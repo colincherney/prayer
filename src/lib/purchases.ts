@@ -9,8 +9,9 @@ import Purchases, {
 } from 'react-native-purchases';
 
 // Test Store works with this SDK in Expo Go as well as native debug builds.
-// Release builds only ever use their platform's public SDK key.
-const testKey = process.env.EXPO_PUBLIC_REVENUECAT_TEST_KEY?.trim();
+// Release builds only ever use their platform's public SDK key. The test key is read in development builds only, so that
+// the build step leaves it out of the app people download, where anybody could read it.
+const testKey = __DEV__ ? process.env.EXPO_PUBLIC_REVENUECAT_TEST_KEY?.trim() : undefined;
 const platformKey = Platform.select({
   ios: process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY?.trim(),
   android: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY?.trim(),
@@ -43,9 +44,9 @@ function notifyPurchaseUpdate() {
 }
 function hasSubscription(info: CustomerInfo): boolean {
   const entitlement = info.entitlements.active[subscriptionEntitlementId];
-  // A previous simulated subscription must not block the user's Apple checkout.
-  const store = Platform.OS === 'ios' ? 'APP_STORE' : 'PLAY_STORE';
-  return Boolean(entitlement && (usingTestStore || entitlement.store === store));
+  // Either shop counts on either phone, as it does for the server: whoever subscribed on an iPhone and has an Android phone now
+  // must not be charged a second time. A simulated subscription must not stand in the way of the real checkout.
+  return Boolean(entitlement && (usingTestStore || entitlement.store === 'APP_STORE' || entitlement.store === 'PLAY_STORE'));
 }
 
 let configured = false;

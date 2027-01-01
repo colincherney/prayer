@@ -37,7 +37,7 @@ function navigation() {
   const dependencies = {
     react,
     'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
-    'react-native': { Appearance: { getColorScheme: () => 'light' }, Platform: { OS: 'android' }, useColorScheme: () => 'light' },
+    'react-native': { LogBox: { ignoreLogs() {} }, Appearance: { getColorScheme: () => 'light' }, Platform: { OS: 'android' }, useColorScheme: () => 'light' },
     'expo-router': { useSegments: () => state.segments, useRouter: () => router, Stack: { Screen: noop, Protected: noop } },
     'expo-notifications': {
       useLastNotificationResponse: () => state.notification && {
@@ -55,6 +55,8 @@ function navigation() {
     '@/components/saint/theme': { THEMES: { cream: { bg: '#F5EFE6' } }, useTheme: () => ({ theme: {} }) },
     '@/components/pets/registry': { PETS: [] },
     '@/lib/notificationDestination': { notificationDestination: data => data },
+    '@/lib/legal': { isAccepted: () => true, useLegalRecord: () => ({}) },
+    '@/games/nudge': { keepNudges() {} },
   };
   const source = fs.readFileSync(path.join(__dirname, '../src/app/_layout.tsx'), 'utf8');
   const compiled = ts.transpileModule(source, {

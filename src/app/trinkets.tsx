@@ -9,6 +9,7 @@ import { TRINKET_INFO, TrinketId } from '@/components/pets/trinketArt';
 import { BackIcon } from '@/components/saint/Icons';
 import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/theme';
 import { useSaintFonts } from '@/components/saint/useFonts';
+import { say } from '@/lib/say';
 import { TrinketStatus, useTrinkets } from '@/lib/trinkets';
 
 // The keepsake gallery. Every trinket is an SVG with its own looping animations, and each animated frame redraws its
@@ -27,7 +28,8 @@ function TrinketCardBase({ t, animated, onClaim }: CardProps) {
   const color = RARITY_COLOR[info.rarity];
   return (
     <View style={[styles.card, info.rarity === 'legendary' && t.earned && { borderColor: color }]}>
-      <Text style={[styles.rarity, { color }]}>{info.rarity.toUpperCase()}</Text>
+      {/* (said with the name below, which is a heading: so a screen reader can go from one keepsake to the next) */}
+      <Text accessible={false} importantForAccessibility="no" style={[styles.rarity, { color }]}>{info.rarity.toUpperCase()}</Text>
       {t.earned ? (
         <TapTrinket id={t.id} size={ART_SIZE}>
           <TrinketArt id={t.id} size={ART_SIZE} animated={animated} />
@@ -35,7 +37,7 @@ function TrinketCardBase({ t, animated, onClaim }: CardProps) {
       ) : (
         <TrinketArt id={t.id} size={ART_SIZE} dim />
       )}
-      <Text style={styles.name}>{info.name}</Text>
+      <Text accessibilityRole="header" accessibilityLabel={`${info.name}, ${info.rarity}`} style={styles.name}>{info.name}</Text>
       <Text style={styles.goal}>{info.goal}</Text>
       {t.earned ? (
         <Text style={[styles.status, { color }]}>On your shelf</Text>
@@ -46,7 +48,7 @@ function TrinketCardBase({ t, animated, onClaim }: CardProps) {
       ) : t.progress ? (
         <View style={styles.track}>
           <View style={[styles.fill, { width: `${(t.progress[0] / t.progress[1]) * 100}%`, backgroundColor: color }]} />
-          <Text style={styles.trackText}>
+          <Text accessibilityLabel={`${t.progress[0]} of ${t.progress[1]}`} style={styles.trackText}>
             {t.progress[0]} / {t.progress[1]}
           </Text>
         </View>
@@ -96,6 +98,7 @@ export default function TrinketsScreen() {
   }).current;
   const onClaim = useCallback((id: TrinketId) => {
     claim(id);
+    say(`${TRINKET_INFO[id].name} is on your shelf.`);
   }, [claim]);
 
   const renderItem = useCallback(

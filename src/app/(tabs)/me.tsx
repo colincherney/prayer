@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 
 import { FocusedOnly } from '@/components/saint/FocusedOnly';
 import { router } from '@/lib/nav';
+import { takeDecorateAsk } from '@/components/pets/room/ask';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
@@ -27,11 +28,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, Mask, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { NookDecorator } from '@/components/pets/NookDecorator';
+import type { NookDecorator as Decorator } from '@/components/pets/NookDecorator';
+import type { RoomOnMe as Roomy } from '@/components/pets/room/RoomOnMe';
 import { useAppDisplay } from '@/components/saint/appDisplay';
 import { SimpleHome } from '@/components/saint/SimpleHome';
 import { Nook } from '@/components/pets/Nook';
 import { prefetchNookImages } from '@/components/pets/NookImages';
+import { InFront } from '@/components/pets/anim';
 import { KeepsakeShelf } from '@/components/pets/KeepsakeShelf';
 import { ALCOVE_SILL_H, MEDALLION_RISE, NookAlcove } from '@/components/pets/NookAlcove';
 import {
@@ -73,6 +76,22 @@ import { useTrinkets } from '@/lib/trinkets';
 import { latestDropDay, patchNotesSeenDay } from '@/lib/drops';
 import { useEvents } from '@/lib/winterEvent';
 import { trinketsRoute, useFlag } from '@/experiments/flags';
+import { ExperimentBoundary } from '@/experiments/safety';
+import { GamesShelf, shelfHeight, useShelf } from '@/games/Shelf';
+import { nookAbove } from '@/games/shelf/rules';
+
+/** The page for decorating the nook. It is big, and read the first time it is opened, not when the tab is made. */
+const NookDecorator = (props: React.ComponentProps<typeof Decorator>) => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const page = require('@/components/pets/NookDecorator') as typeof import('@/components/pets/NookDecorator');
+  return React.createElement(page.NookDecorator, props);
+};
+/** The nook as a room you can look around in (flag nookRoom). Read when the switch is on, and not before. */
+const RoomOnMe = (props: React.ComponentProps<typeof Roomy>) => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const page = require('@/components/pets/room/RoomOnMe') as typeof import('@/components/pets/room/RoomOnMe');
+  return React.createElement(page.RoomOnMe, props);
+};
 
 const TAB_BAR_SPACE = 92;
 /** Space between the header and the top of the medallion. */
@@ -90,6 +109,9 @@ const ARCH_RATIO = 400 / 330;
 const MIN_ARCH = 220;
 /** Keepsakes and buttons, used until they have been measured. */
 const BELOW_ESTIMATE = 186;
+/** Between the buttons and the shelf from the games. */
+const SHELF_GAP = 12;
+const openGames = () => router.push('/games');
 const TILE_PITCH = 18;
 const TILES_W = 230;
 const TILES_H = 380;
@@ -193,12 +215,19 @@ function MeContent() {
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const { session, isGuest, emailSignInCodes, setEmailSignInCodes, signOut } = useAuth();
+  // The pictures in your own nook are made ready soon after the app starts, the decorator's when you first come here.
   useEffect(() => {
     if (Platform.OS === 'web') return;
     return afterLaunch(() => {
-      void prefetchNookImages().catch(() => {});
+      const saved = readLocal<NookState>(LOCAL_KEYS.nook);
+      void prefetchNookImages(saved?.items ?? DEFAULT_NOOK.items).catch(() => {});
     });
   }, []);
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'web') void prefetchNookImages().catch(() => {});
+    }, []),
+  );
   // Stats still feed the nook scene (web level) and the decorator.
   const [stats, setStats] = useState<Stats>(
     () => readForUser<Stats>(LOCAL_KEYS.nookStats, session?.user.id) ?? { offered: 0, shared: 0, sent: 0, received: 0 },
@@ -271,10 +300,12 @@ function MeContent() {
   const viewportH = measuredH || screenH - insets.top - HEADER_H;
   const [belowH, setBelowH] = useState(BELOW_ESTIMATE);
   // The arch gives up height first, so everything fits without scrolling for as long as it can.
-  const archH = Math.max(
-    MIN_ARCH,
-    Math.min(frameW * ARCH_RATIO, viewportH - TAB_BAR_SPACE - ARCH_TOP - ALCOVE_SILL_H - belowH),
-  );
+  const room = viewportH - TAB_BAR_SPACE - ARCH_TOP - ALCOVE_SILL_H - belowH;
+  const fullArch = Math.max(MIN_ARCH, Math.min(frameW * ARCH_RATIO, room));
+  // What you have gathered in the games. Nothing until you have played one.
+  const shelf = useShelf();
+  const shelfW = pageW - PAGE_MARGIN * 2;
+  const archH = shelf ? nookAbove(fullArch, room, SHELF_GAP + shelfHeight(shelfW, fontScale)) : fullArch;
   const [storedNook, setNook] = useState<NookState>(() => {
     const saved = readLocal(LOCAL_KEYS.nook);
     return saved ? migrateNook(saved) : DEFAULT_NOOK;
@@ -286,6 +317,10 @@ function MeContent() {
     [storedNook, ownedLoaded, owned],
   );
   const [decorating, setDecorating] = useState(false);
+  const asRoom = useFlag('nookRoom');
+  // The shop's "Put it in your room" brings you back here with the room open for decorating.
+  useFocusEffect(useCallback(() => { if (takeDecorateAsk()) setDecorating(true); }, []));
+  const keepsakes = useMemo(() => trinkets.filter(t => t.earned).map(t => t.id as string), [trinkets]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   // "NEW" on Patch notes when something has dropped since this phone last opened it.
   const { states: eventStates, today, devToday } = useEvents();
@@ -413,7 +448,14 @@ function MeContent() {
             {sceneW => (
               // The nook's scene and decor are let go while you're on another tab for a while.
               <FocusedOnly>
-                <Nook nook={nook} stats={stats} lighting={lighting} petId={petId} stage={petProgress.stage} width={sceneW} compact immersive />
+                {asRoom ? (
+                  <ExperimentBoundary flag="nookRoom" fallback={<Nook nook={nook} stats={stats} lighting={lighting} petId={petId} stage={petProgress.stage} width={sceneW} compact immersive />}>
+                    <RoomOnMe nook={nook} userId={session?.user.id} owned={owned} keepsakes={keepsakes} width={sceneW} lighting={lighting} petId={petId} petName={petName}
+                      stage={petProgress.stage} offered={stats.offered} decorate={decorating} onClosed={next => { setDecorating(false); setNook(next); }} />
+                  </ExperimentBoundary>
+                ) : (
+                  <Nook nook={nook} stats={stats} lighting={lighting} petId={petId} stage={petProgress.stage} width={sceneW} compact immersive />
+                )}
               </FocusedOnly>
             )}
           </NookAlcove>
@@ -433,10 +475,17 @@ function MeContent() {
                 </NookButton>
               </View>
             </Animated.View>
+            {shelf ? (
+              <Animated.View entering={reducedMotion ? undefined : enterUp(2)} style={styles.shelf}>
+                <GamesShelf shelf={shelf} width={shelfW} pet={petId} onOpen={openGames} />
+              </Animated.View>
+            ) : null}
           </View>
         </View>
       </ScrollView>
 
+      {/* the nook behind it stops while this is open, and carries on from there */}
+      <InFront on={settingsOpen}>
       <Modal visible={settingsOpen} transparent animationType="slide" onRequestClose={() => setSettingsOpen(false)}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close settings" style={styles.backdrop} onPress={() => setSettingsOpen(false)} />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 18 }]} accessibilityViewIsModal>
@@ -582,8 +631,9 @@ function MeContent() {
           </ScrollView>
         </View>
       </Modal>
+      </InFront>
 
-      {decorating ? (
+      {decorating && !asRoom ? (
         <NookDecorator petName={petName} nook={nook} owned={owned} stats={stats} lighting={lighting} petId={petId} stage={petProgress.stage}
           onSave={saveNook} onClose={() => setDecorating(false)}
           onBrowse={destination => { setDecorating(false); router.push(destination); }} />
@@ -610,6 +660,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   below: { flex: 1, justifyContent: 'center' },
   content: { paddingHorizontal: PAGE_MARGIN, paddingTop: 6 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 },
+  shelf: { marginTop: SHELF_GAP, paddingHorizontal: PAGE_MARGIN },
   action: { flexGrow: 1, flexShrink: 1, minWidth: 0, minHeight: 54, paddingHorizontal: 12, paddingVertical: 12, borderRadius: 20, borderWidth: 1, borderColor: theme.line, backgroundColor: theme.surface, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   primaryAction: { backgroundColor: mixColors(theme.surface, theme.accent, 0.16) },
   primaryActionText: { fontFamily: FONTS.bodySemi, fontSize: 16, lineHeight: 22, textAlign: 'center', color: theme.ink, flexShrink: 1 },

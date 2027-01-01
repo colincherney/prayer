@@ -129,6 +129,19 @@ export async function fetchPrayerHistory({
   return { prayers, total: count ?? 0 };
 }
 
+/* -------------------- Taking something back -------------------- */
+// What you wrote is yours to take away again, one piece at a time and without deleting your whole account. The database lets
+// you delete only what is your own, and says which row went, so nothing is called deleted that is still there.
+
+async function deleteOwn(table: 'prayers' | 'reflections', id: string): Promise<boolean> {
+  const { data, error } = await supabase.from(table).delete().eq('id', id).select('id');
+  return !error && (data?.length ?? 0) > 0;
+}
+/** Deletes a prayer of yours for everyone, with the candles, notes and updates on it. False when that did not work. */
+export const deletePrayer = (id: string): Promise<boolean> => deleteOwn('prayers', id);
+/** Takes back a note of encouragement that you sent. False when that did not work. */
+export const deleteNote = (id: string): Promise<boolean> => deleteOwn('reflections', id);
+
 /* -------------------- The care you've given -------------------- */
 // Every prayer you have lit a candle for or sent a note of encouragement to, most recent first.
 

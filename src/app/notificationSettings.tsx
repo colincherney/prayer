@@ -36,6 +36,7 @@ import {
   updatePrefs,
 } from '@/lib/notifications';
 import { PageLoader } from '@/components/saint/PageLoader';
+import { CAN_NUDGE, keepNudges, nudgeAt, nudgeOff, nudgeOn, TITLE as FRESH_MANNA, useNudge } from '@/games/nudge';
 
 const REMINDER_HOURS = [6, 7, 8, 9, 12, 17, 19, 21];
 
@@ -57,6 +58,149 @@ const dateFromHM = (h: number | null, m: number | null) => {
   return d;
 };
 
+/** What time a reminder comes: a few to tap, or any other. */
+function TimeChoice({ name, hour, minute, disabled, onPick }: {
+  name: string;
+  hour: number | null;
+  minute: number | null;
+  disabled: boolean;
+  onPick: (hour: number, minute: number) => void;
+}) {
+  const { theme: THEME } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const [androidPickerOpen, setAndroidPickerOpen] = useState(false);
+  const onTimeChange = (event: DateTimePickerEvent, selected?: Date) => {
+    // Android fires a single 'set' (or 'dismissed') event then closes the dialog.
+    // iOS streams continuous 'set' events while the user spins the wheels.
+    if (Platform.OS === 'android') setAndroidPickerOpen(false);
+    if (event.type === 'dismissed' || !selected) return;
+    onPick(selected.getHours(), selected.getMinutes());
+  };
+  return (
+    <View style={styles.hourPickerWrap}>
+      <Text style={styles.prefSub}>Remind me at</Text>
+      <View style={styles.hourRow}>
+        {REMINDER_HOURS.map((h) => {
+          const active = hour === h && (minute ?? 0) === 0;
+          return (
+            <Pressable
+              key={h}
+              accessibilityRole="button"
+              accessibilityLabel={`${name} at ${formatHour(h)}`}
+              accessibilityState={{ selected: active, disabled }}
+              disabled={disabled}
+              onPress={() => onPick(h, 0)}
+              style={[
+                styles.hourChip,
+                {
+                  backgroundColor: active ? THEME.cardDark : THEME.surface,
+                  borderColor: active ? THEME.cardDark : THEME.line,
+                },
+              ]}>
+              <Text style={[styles.hourChipText, { color: active ? THEME.cardDarkInk : THEME.ink }]}>
+                {formatHour(h)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={styles.customDivider} />
+      <Text style={styles.prefSub}>Or pick a custom time</Text>
+      {Platform.OS === 'ios' ? (
+        <View style={styles.iosPickerWrap}>
+          <DateTimePicker
+            value={dateFromHM(hour, minute)}
+            mode="time"
+            display="spinner"
+            minuteInterval={1}
+            disabled={disabled}
+            onChange={onTimeChange}
+            themeVariant={THEME.isDark ? 'dark' : 'light'}
+          />
+        </View>
+      ) : (
+        <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint="Opens a clock to pick a time"
+            onPress={() => setAndroidPickerOpen(true)}
+            disabled={disabled}
+            style={[
+              styles.androidPickerBtn,
+              { backgroundColor: THEME.surface, borderColor: THEME.line },
+            ]}>
+            <Text style={[styles.androidPickerText, { color: THEME.ink }]}>
+              {formatTime(hour ?? 9, minute ?? 0)}
+            </Text>
+          </Pressable>
+          {androidPickerOpen ? (
+            <DateTimePicker
+              value={dateFromHM(hour, minute)}
+              mode="time"
+              display="default"
+              is24Hour={false}
+              onChange={onTimeChange}
+            />
+          ) : null}
+        </>
+      )}
+    </View>
+  );
+}
+
+/**
+ * The nudge for the day's word. This phone sets it by itself (src/games/nudge.ts), so it has nothing to wait for and
+ * nothing to save on the account.
+ */
+function MannaNudge({ who }: { who: string }) {
+  const { theme: THEME } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const nudge = useNudge(who);
+  const [turning, setTurning] = useState(false);
+  // Notifications may have been switched off for the app in the meantime: then the switch says so.
+  useFocusEffect(
+    useCallback(() => {
+      if (who) keepNudges(who);
+    }, [who]),
+  );
+  if (!CAN_NUDGE || !who || !nudge.ready) return null;
+
+  const turn = async (on: boolean) => {
+    setTurning(true);
+    try {
+      if (!on) await nudgeOff();
+      else if (!await nudgeOn(who)) {
+        Alert.alert('Notifications are off', 'Enable notifications for Saint Central in your device settings to get a nudge.');
+      }
+    } finally {
+      setTurning(false);
+    }
+  };
+  return (
+    <>
+      <View style={styles.prefRow}>
+        <View style={{ flex: 1, paddingRight: 12 }}>
+          <Text style={styles.prefTitle}>{FRESH_MANNA}</Text>
+          <Text style={styles.prefSub}>
+            A nudge when the day&apos;s new word is ready, on this phone only. None on days you have already played.
+          </Text>
+        </View>
+        <Switch
+          disabled={turning}
+          accessibilityLabel={FRESH_MANNA}
+          value={nudge.on}
+          onValueChange={turn}
+          trackColor={{ true: THEME.accent, false: THEME.line }}
+        />
+      </View>
+      {nudge.on ? (
+        <TimeChoice name={FRESH_MANNA} hour={nudge.hour} minute={nudge.minute} disabled={turning} onPick={(h, m) => nudgeAt(who, h, m)} />
+      ) : null}
+    </>
+  );
+}
+
 export default function NotificationSettingsScreen() {
   const fontsLoaded = useSaintFonts();
   const { session } = useAuth();
@@ -64,7 +208,6 @@ export default function NotificationSettingsScreen() {
   const styles = useThemedStyles(makeStyles);
   const [prefs, setPrefs] = useState<NotificationPrefs>(DEFAULT_PREFS);
   const [loading, setLoading] = useState(true);
-  const [androidPickerOpen, setAndroidPickerOpen] = useState(false);
   const [groups, setGroups] = useState<GroupNotificationPrefs[]>([]);
   const [loadError, setLoadError] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -151,25 +294,11 @@ export default function NotificationSettingsScreen() {
     [patchPrefs],
   );
 
-  const onTimeChange = useCallback(
-    (event: DateTimePickerEvent, selected?: Date) => {
-      // Android fires a single 'set' (or 'dismissed') event then closes the dialog.
-      // iOS streams continuous 'set' events while the user spins the wheels.
-      if (Platform.OS === 'android') setAndroidPickerOpen(false);
-      if (event.type === 'dismissed' || !selected) return;
-      patchPrefs({
-        daily_reminder_hour: selected.getHours(),
-        daily_reminder_minute: selected.getMinutes(),
-      });
-    },
-    [patchPrefs],
-  );
-
   if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: THEME.bg }} />;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={THEME.isDark ? 'light-content' : 'dark-content'} />
       <ScrollView contentContainerStyle={{ paddingBottom: 80 }} showsVerticalScrollIndicator={false}>
         <View style={styles.brandRow}>
           <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={styles.iconBtnSurface}>
@@ -203,6 +332,7 @@ export default function NotificationSettingsScreen() {
             <Pressable accessibilityRole="button" onPress={() => setRevision(value => value + 1)} style={styles.androidPickerBtn}>
               <Text style={styles.prefTitle}>Try again</Text>
             </Pressable>
+            <MannaNudge who={session?.user.id ?? ''} />
           </View>
         ) : (
           <View style={{ paddingHorizontal: 22, gap: 10, marginTop: 8 }}>
@@ -255,87 +385,16 @@ export default function NotificationSettingsScreen() {
             </View>
 
             {prefs.daily_reminder_enabled ? (
-              <View style={styles.hourPickerWrap}>
-                <Text style={styles.prefSub}>Remind me at</Text>
-                <View style={styles.hourRow}>
-                  {REMINDER_HOURS.map((h) => {
-                    const active =
-                      prefs.daily_reminder_hour === h &&
-                      (prefs.daily_reminder_minute ?? 0) === 0;
-                    return (
-                      <Pressable
-                        key={h}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Daily reminder at ${formatHour(h)}`}
-                        accessibilityState={{ selected: active, disabled: savingPrefs }}
-                        disabled={savingPrefs}
-                        onPress={() =>
-                          patchPrefs({ daily_reminder_hour: h, daily_reminder_minute: 0 })
-                        }
-                        style={[
-                          styles.hourChip,
-                          {
-                            backgroundColor: active ? THEME.cardDark : THEME.surface,
-                            borderColor: active ? THEME.cardDark : THEME.line,
-                          },
-                        ]}>
-                        <Text
-                          style={[
-                            styles.hourChipText,
-                            { color: active ? THEME.cardDarkInk : THEME.ink },
-                          ]}>
-                          {formatHour(h)}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-
-                <View style={styles.customDivider} />
-                <Text style={styles.prefSub}>Or pick a custom time</Text>
-                {Platform.OS === 'ios' ? (
-                  <View style={styles.iosPickerWrap}>
-                    <DateTimePicker
-                      value={dateFromHM(prefs.daily_reminder_hour, prefs.daily_reminder_minute)}
-                      mode="time"
-                      display="spinner"
-                      minuteInterval={1}
-                      disabled={savingPrefs}
-                      onChange={onTimeChange}
-                      themeVariant={THEME.bg === '#000000' ? 'dark' : 'light'}
-                    />
-                  </View>
-                ) : (
-                  <>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityHint="Opens a clock to pick a time"
-                      onPress={() => setAndroidPickerOpen(true)}
-                      disabled={savingPrefs}
-                      style={[
-                        styles.androidPickerBtn,
-                        { backgroundColor: THEME.surface, borderColor: THEME.line },
-                      ]}>
-                      <Text style={[styles.androidPickerText, { color: THEME.ink }]}>
-                        {formatTime(
-                          prefs.daily_reminder_hour ?? 9,
-                          prefs.daily_reminder_minute ?? 0,
-                        )}
-                      </Text>
-                    </Pressable>
-                    {androidPickerOpen ? (
-                      <DateTimePicker
-                        value={dateFromHM(prefs.daily_reminder_hour, prefs.daily_reminder_minute)}
-                        mode="time"
-                        display="default"
-                        is24Hour={false}
-                        onChange={onTimeChange}
-                      />
-                    ) : null}
-                  </>
-                )}
-              </View>
+              <TimeChoice
+                name="Daily reminder"
+                hour={prefs.daily_reminder_hour}
+                minute={prefs.daily_reminder_minute}
+                disabled={savingPrefs}
+                onPick={(h, m) => patchPrefs({ daily_reminder_hour: h, daily_reminder_minute: m })}
+              />
             ) : null}
+
+            <MannaNudge who={session?.user.id ?? ''} />
 
             <View style={styles.prefRow}>
               <View style={{ flex: 1, paddingRight: 12 }}>

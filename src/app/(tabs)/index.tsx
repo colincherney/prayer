@@ -56,9 +56,20 @@ import {
 import { PrayerRoomName, usePrayerRoom } from '@/components/saint/prayerRoom';
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { useFlag } from '@/experiments/flags';
-import { HoursHome } from '@/experiments/home/HoursHome';
-import { IslandHome } from '@/experiments/home/IslandHome';
 import { ExperimentBoundary } from '@/experiments/safety';
+import { TodayLine } from '@/games/TodayLine';
+
+/* eslint-disable @typescript-eslint/no-require-imports */
+// The two Labs pages that can stand in for this one. They are only read when their switch is on: everything this file
+// brings with it is read before the app's first picture, and those two bring twenty files nobody else needs.
+const hoursPage = () => require('@/experiments/home/HoursHome') as typeof import('@/experiments/home/HoursHome');
+const islandPage = () => require('@/experiments/home/IslandHome') as typeof import('@/experiments/home/IslandHome');
+/* eslint-enable @typescript-eslint/no-require-imports */
+const HoursHome = () => React.createElement(hoursPage().HoursHome);
+const IslandHome = () => React.createElement(islandPage().IslandHome);
+
+/** The card's own words in the order they matter: as drawn, it would begin with "1 Pet 5:7" and only then say what it does. */
+const PRAY_NOW = 'Pray right now. Share what’s on your heart, paired anonymously.';
 
 /** Text this much bigger than usual (the phone's text-size setting) no longer fits the page, so the page scrolls. */
 const BIG_TEXT = 1.15;
@@ -145,9 +156,7 @@ function ThemeHomeScreen() {
             Pray anonymously.{'\n'}
             Lift others. Find <Text style={styles.heroHope}>hope</Text>.
           </Text>
-          <View style={{ marginTop: 8 }}>
-            <Squiggle color={THEME.accent} w={36} opacity={0.5} />
-          </View>
+          <TodayLine ink={THEME.ink} ground={THEME.bg} narrow={410} />
         </View>
         <View style={styles.heroIllustration} pointerEvents="none">
           <HeroIllustration width={200} height={220} />
@@ -164,6 +173,7 @@ function ThemeHomeScreen() {
       <View style={[styles.cardsRow, fit.row]}>
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel="Pray for others. Lift someone up today."
           onPress={() => router.push('/explore')}
           style={[styles.card, styles.cardDark, fit.card]}>
           <View style={styles.cardLightChip}>
@@ -177,7 +187,7 @@ function ThemeHomeScreen() {
               Lift someone up today
             </Text>
             <Text style={[styles.cardVerse, { color: THEME.cardDarkInk, opacity: 0.7 }]}>
-              Gal 6:2 · Bear one another{"'"}s burdens
+              Gal 6:2 · Bear ye one another{"'"}s burdens
             </Text>
           </View>
           <View style={styles.cardFooterRow}>
@@ -193,6 +203,7 @@ function ThemeHomeScreen() {
 
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel={PRAY_NOW}
           onPress={() => router.push('/pair')}
           style={[styles.card, styles.cardLight, fit.card]}>
           <View style={styles.cardTopRow}>
@@ -204,7 +215,7 @@ function ThemeHomeScreen() {
             </View>
           </View>
           <View>
-            <Text style={styles.cardCite}>1 Pet 5:7 · Cast your cares on Him</Text>
+            <Text style={styles.cardCite}>1 Pet 5:7 · He careth for you</Text>
             <Text style={[styles.cardTitle, { color: THEME.ink }]}>
               Pray{'\n'}Right Now
             </Text>
@@ -454,9 +465,7 @@ function RoomHomeScreen() {
             Lift others. Find{' '}
             <Text style={[styles.heroHope, { color: ROOM.accent }]}>{seasonal ? seasonal.word : 'hope'}</Text>.
           </Text>
-          <View style={{ marginTop: 8 }}>
-            <Squiggle color={ROOM.accent} w={36} opacity={0.5} />
-          </View>
+          <TodayLine ink={ROOM.ink} ground={ROOM.bg} narrow={360} />
           <HomePet variant={roomName} accent={ROOM.accent} />
         </View>
 
@@ -477,6 +486,7 @@ function RoomHomeScreen() {
         <View style={[styles.cardsRow, fit.row]}>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel="Pray for others. Lift someone up today."
             onPress={() => router.push('/explore')}
             style={[styles.card, styles.cardDark, { backgroundColor: ROOM.cardDark }, fit.card]}>
             <View style={styles.cardLightChip}>
@@ -491,7 +501,7 @@ function RoomHomeScreen() {
               </Text>
               <Text
                 style={[styles.cardVerse, { color: ROOM.cardDarkInk, opacity: 0.7 }]}>
-                Gal 6:2 · Bear one another{"'"}s burdens
+                Gal 6:2 · Bear ye one another{"'"}s burdens
               </Text>
             </View>
             <View style={styles.cardFooterRow}>
@@ -507,6 +517,7 @@ function RoomHomeScreen() {
 
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={PRAY_NOW}
             onPress={() => router.push('/pair')}
             style={[styles.card, styles.cardLight, { backgroundColor: ROOM.cardLight }, fit.card]}>
             <View style={styles.cardTopRow}>
@@ -519,7 +530,7 @@ function RoomHomeScreen() {
             </View>
             <View>
               <Text style={[styles.cardCite, { color: ROOM.cardLightInkSoft }]}>
-                1 Pet 5:7 · Cast your cares on Him
+                1 Pet 5:7 · He careth for you
               </Text>
               <Text style={[styles.cardTitle, { color: ROOM.cardLightInk }]}>
                 Pray{'\n'}Right Now

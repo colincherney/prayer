@@ -102,6 +102,7 @@ begin
   exception when others then
     checks := checks + 1; if sqlerrm <> 'event_closed' then fails := fails || format('Feb 8 claim error: %s', sqlerrm); end if;
   end;
+  perform set_config('request.jwt.claims', '', true); -- from here on the rows come from the server again, which may date them
 
   -- 2. Local days and hours follow the person's timezone -----------------------------------------------------------
   insert into public.prayer_interactions (prayer_id, user_id, action, created_at)

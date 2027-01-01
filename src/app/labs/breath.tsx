@@ -4,7 +4,10 @@
 //
 // The lines come from src/experiments/verses/breath.ts (about a hundred of them). Each day opens on a new one, and
 // "Another line" goes on to the next: the whole list goes by before any line comes back.
+// It can also be opened with the verse of a game that was just finished ("Pray with this verse", src/games/After.tsx).
+// Then it starts on a line of that verse, and "Another line" goes back to the day's own.
 
+import { useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -28,6 +31,9 @@ import { parseSaved } from '@/experiments/saved';
 import { BackButton, LF, MusicButton, useLabFonts } from '@/experiments/ui';
 import { BREATH_LINES } from '@/experiments/verses/breath';
 import { readTurn, stepOn, turnIndex, turnToday, type Turn } from '@/experiments/verses/pick';
+import { markPrayed, verseFor } from '@/games/prayed';
+import { prayLine } from '@/games/prayLine';
+import { router } from '@/lib/nav';
 import { localDay } from '@/lib/quests';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -40,6 +46,8 @@ const PACES = [
 type PaceId = (typeof PACES)[number]['id'];
 
 const ROUNDS = [5, 10, 20] as const;
+/** At rest the ring is small, and this share of its height is empty above it and below it. */
+const SLACK = 0.1;
 const TOTAL_KEY = 'saint.labs.breath.total';
 const TURN_KEY = 'saint.labs.breath.turn';
 
@@ -49,12 +57,20 @@ export default function BreathPrayer() {
   const fonts = useLabFonts();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width: W } = useWindowDimensions();
+  const { width: W, height: H } = useWindowDimensions();
   const reduced = useReducedMotion();
+
+  const asked = useLocalSearchParams<{ verse?: string }>()?.verse;
+  const [given] = useState(() => {
+    const verse = verseFor(asked);
+    const halves = verse && prayLine(verse);
+    return halves ? { id: 'given', ...halves, source: verse.ref } : null;
+  });
+  const [own, setOwn] = useState(false); // back on the page's own lines
 
   const [turn, setTurn] = useState<Turn | null>(null);
   const [pace, setPace] = useState<PaceId>('gentle');
-  const [rounds, setRounds] = useState<number>(10);
+  const [rounds, setRounds] = useState<number>(given ? 5 : 10); // five of them are about a minute
   const [phase, setPhase] = useState<Phase>('ready');
   const [round, setRound] = useState(0);
   const [lifetime, setLifetime] = useState<number | null>(null);
@@ -62,7 +78,8 @@ export default function BreathPrayer() {
 
   const breath = useSharedValue(0); // 0 = empty, 1 = full
 
-  const line = BREATH_LINES[turn ? turnIndex(turn, BREATH_LINES.length) : 0];
+  const onGiven = !!given && !own;
+  const line = onGiven ? given : BREATH_LINES[turn ? turnIndex(turn, BREATH_LINES.length) : 0];
   const p = PACES.find(x => x.id === pace)!;
 
   useEffect(() => {
@@ -90,14 +107,16 @@ export default function BreathPrayer() {
 
   const finish = useCallback((done: number) => {
     setPhase('done');
+    setRound(done); // (one that was broken off is not counted)
     prayerHaptic();
+    if (onGiven) markPrayed(given.source);
     breath.set(withTiming(0.35, { duration: 1600, easing: Easing.inOut(Easing.sin) }));
     setLifetime(prev => {
       const next = (prev ?? 0) + done;
       AsyncStorage.setItem(TOTAL_KEY, String(next)).catch(() => {});
       return next;
     });
-  }, [breath]);
+  }, [breath, given, onGiven]);
 
   function runRound(n: number) {
     setRound(n);
@@ -135,7 +154,12 @@ export default function BreathPrayer() {
     }
   };
 
-  const ring = Math.min(W - 60, 320);
+  // What the title and the choices leave over is shared between the ring and the words, so that a long line never runs
+  // into the buttons. A short phone (an iPhone SE) has no room for the explanation, and sets the words smaller.
+  const room = H - insets.top - insets.bottom;
+  const short = room < 600;
+  const words = short ? 125 : 149;
+  const ring = Math.max(120, Math.min(W - 60, 320, (room - (short ? 297 : 345) - words) / (1 - 2 * SLACK)));
   const glowStyle = useAnimatedStyle(() => ({
     transform: [{ scale: 0.55 + breath.get() * 0.45 }],
     opacity: 0.5 + breath.get() * 0.5,
@@ -146,6 +170,7 @@ export default function BreathPrayer() {
   }));
 
   const running = phase === 'in' || phase === 'hold' || phase === 'out';
+  const prayed = onGiven && phase === 'done'; // with the verse of a game: then the way on is back to it
   const bg = theme.isDark ? theme.bg : mixColors(theme.bg, '#1F2A44', 0.04);
   const warm = theme.isDark ? '#F4B860' : theme.accent;
 
@@ -170,15 +195,17 @@ export default function BreathPrayer() {
       {!running ? (
         <Animated.View entering={FadeIn.duration(240)} style={{ paddingHorizontal: 22 }}>
           <Text accessibilityRole="header" style={[styles.title, { color: theme.ink }]}>Meditation</Text>
-          <Text style={[styles.sub, { color: theme.inkSoft }]}>
-            One line, prayed slowly on the breath. Half as you breathe in, half as you breathe out.
-          </Text>
+          {short ? null : (
+            <Text style={[styles.sub, { color: theme.inkSoft }]}>
+              One line, prayed slowly on the breath. Half as you breathe in, half as you breathe out.
+            </Text>
+          )}
         </Animated.View>
       ) : null}
 
       {/* the ring, with your companion inside it */}
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: ring, height: ring, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: ring, height: ring, marginVertical: running ? 0 : -ring * SLACK, alignItems: 'center', justifyContent: 'center' }}>
           <Animated.View style={[StyleSheet.absoluteFill, glowStyle]}>
             <Svg width={ring} height={ring}>
               <Defs>
@@ -202,7 +229,7 @@ export default function BreathPrayer() {
           </Animated.View>
         </View>
 
-        <View style={{ height: 120, justifyContent: 'center', paddingHorizontal: 30, marginTop: 8 }}>
+        <View style={[{ justifyContent: 'center', paddingHorizontal: 30, marginTop: 8 }, running ? { height: 120 } : { minHeight: 120 }]}>
           {running && cue ? (
             <Animated.View key={phase + round} entering={FadeIn.duration(500)} exiting={FadeOut.duration(300)} style={{ alignItems: 'center' }}>
               <Text style={[styles.cueKind, { color: warm }]}>{cueKind}</Text>
@@ -218,8 +245,8 @@ export default function BreathPrayer() {
             </Animated.View>
           ) : (
             <Animated.View key={line.id} entering={FadeIn.duration(300)} style={{ alignItems: 'center' }}>
-              <Text style={[styles.preview, { color: theme.ink }]}>{line.inhale}</Text>
-              <Text style={[styles.preview, { color: theme.ink }]}>{line.exhale}</Text>
+              <Text style={[styles.preview, short && styles.previewShort, { color: theme.ink }]}>{line.inhale}</Text>
+              <Text style={[styles.preview, short && styles.previewShort, { color: theme.ink }]}>{line.exhale}</Text>
               <Text style={[styles.source, { color: theme.muted }]}>{line.source}</Text>
             </Animated.View>
           )}
@@ -232,15 +259,17 @@ export default function BreathPrayer() {
             <PressScale
               haptic="select"
               accessibilityRole="button"
-              accessibilityLabel="Another line"
+              accessibilityLabel={prayed ? 'Pray it again' : 'Another line'}
               onPress={() => {
+                if (prayed) return start();
                 setPhase('ready');
+                if (onGiven) return setOwn(true);
                 const next = stepOn(turn);
                 setTurn(next);
                 AsyncStorage.setItem(TURN_KEY, JSON.stringify(next)).catch(() => {});
               }}
               style={[styles.choice, { borderColor: theme.line, flex: 1 }]}>
-              <Text style={[styles.choiceText, { color: theme.ink }]}>Another line</Text>
+              <Text style={[styles.choiceText, { color: theme.ink }]}>{prayed ? 'Pray it again' : 'Another line'}</Text>
             </PressScale>
           </View>
           <View style={styles.row}>
@@ -268,8 +297,8 @@ export default function BreathPrayer() {
               </PressScale>
             ))}
           </View>
-          <PressScale haptic={null} accessibilityRole="button" onPress={start} style={[styles.begin, { backgroundColor: theme.accent }]}>
-            <Text style={[styles.beginText, { color: theme.accentInk }]}>{phase === 'done' ? 'Pray it again' : 'Begin'}</Text>
+          <PressScale haptic={null} accessibilityRole="button" onPress={prayed ? () => router.back() : start} style={[styles.begin, { backgroundColor: theme.accent }]}>
+            <Text style={[styles.beginText, { color: theme.accentInk }]}>{prayed ? 'Done' : phase === 'done' ? 'Pray it again' : 'Begin'}</Text>
           </PressScale>
         </View>
       ) : (
@@ -290,6 +319,7 @@ const styles = StyleSheet.create({
   cueKind: { fontFamily: LF.semi, fontSize: 13, letterSpacing: 1.2, marginBottom: 6 },
   cue: { fontFamily: LF.semi, fontSize: 26, lineHeight: 34, textAlign: 'center' },
   preview: { fontFamily: LF.medium, fontSize: 21, lineHeight: 29, textAlign: 'center' },
+  previewShort: { fontSize: 17, lineHeight: 23 },
   source: { fontFamily: LF.medium, fontSize: 13, marginTop: 8 },
   doneMeta: { fontFamily: LF.medium, fontSize: 14, marginTop: 6, textAlign: 'center' },
   row: { flexDirection: 'row', gap: 8 },

@@ -29,13 +29,13 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
           ref: 'Revelation 21:5'
         },
         {
-          text: 'Forget the former things',
-          ref: 'Isaiah 43:18'
+          text: 'Behold, I will do a new thing',
+          ref: 'Isaiah 43:19'
         }
       ],
       mid: [
         {
-          text: 'His mercies never come to an end',
+          text: 'His compassions fail not',
           ref: 'Lamentations 3:22'
         },
         {
@@ -45,11 +45,11 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
       ],
       low: [
         {
-          text: 'Sing to the Lord a new song',
+          text: 'O sing unto the Lord a new song',
           ref: 'Psalm 98:1'
         },
         {
-          text: 'Where two or three gather, there am I',
+          text: 'Where two or three are gathered together in my name, there am I',
           ref: 'Matthew 18:20'
         }
       ]
@@ -85,31 +85,31 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
     verses: {
       top: [
         {
-          text: 'Love is patient, love is kind',
+          text: 'Charity suffereth long, and is kind',
           ref: '1 Corinthians 13:4'
         },
         {
-          text: 'We love because He first loved us',
+          text: 'We love him, because he first loved us',
           ref: '1 John 4:19'
         }
       ],
       mid: [
         {
-          text: 'Above all, love each other deeply',
-          ref: '1 Peter 4:8'
+          text: 'Let us love one another: for love is of God',
+          ref: '1 John 4:7'
         },
         {
-          text: 'Greater love has no one than this',
+          text: 'Greater love hath no man than this',
           ref: 'John 15:13'
         }
       ],
       low: [
         {
-          text: 'Sing to the Lord a new song',
+          text: 'O sing unto the Lord a new song',
           ref: 'Psalm 98:1'
         },
         {
-          text: 'Where two or three gather, there am I',
+          text: 'Where two or three are gathered together in my name, there am I',
           ref: 'Matthew 18:20'
         }
       ]
@@ -145,7 +145,7 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
     verses: {
       top: [
         {
-          text: 'Be strong and courageous',
+          text: 'Be strong and of a good courage',
           ref: 'Joshua 1:9'
         },
         {
@@ -155,7 +155,7 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
       ],
       mid: [
         {
-          text: 'Wait for the Lord; be strong',
+          text: 'Wait on the Lord: be of good courage',
           ref: 'Psalm 27:14'
         },
         {
@@ -165,11 +165,11 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
       ],
       low: [
         {
-          text: 'Sing to the Lord a new song',
+          text: 'O sing unto the Lord a new song',
           ref: 'Psalm 98:1'
         },
         {
-          text: 'Where two or three gather, there am I',
+          text: 'Where two or three are gathered together in my name, there am I',
           ref: 'Matthew 18:20'
         }
       ]
@@ -205,7 +205,7 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
     verses: {
       top: [
         {
-          text: 'He is not here; He has risen',
+          text: 'He is not here: for he is risen',
           ref: 'Matthew 28:6'
         },
         {
@@ -215,21 +215,21 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
       ],
       mid: [
         {
-          text: 'This is the day the Lord has made',
+          text: 'This is the day which the Lord hath made',
           ref: 'Psalm 118:24'
         },
         {
-          text: 'Born again to a living hope',
-          ref: '1 Peter 1:3'
+          text: 'Because I live, ye shall live also',
+          ref: 'John 14:19'
         }
       ],
       low: [
         {
-          text: 'Sing to the Lord a new song',
+          text: 'O sing unto the Lord a new song',
           ref: 'Psalm 98:1'
         },
         {
-          text: 'Where two or three gather, there am I',
+          text: 'Where two or three are gathered together in my name, there am I',
           ref: 'Matthew 18:20'
         }
       ]
@@ -269,13 +269,13 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
           ref: 'Matthew 6:28'
         },
         {
-          text: 'Do not worry about tomorrow',
-          ref: 'Matthew 6:34'
+          text: 'Let not your heart be troubled',
+          ref: 'John 14:1'
         }
       ],
       mid: [
         {
-          text: 'Come, Holy Spirit',
+          text: 'They were all filled with the Holy Ghost',
           ref: 'Acts 2:4'
         },
         {
@@ -285,11 +285,11 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
       ],
       low: [
         {
-          text: 'Sing to the Lord a new song',
+          text: 'O sing unto the Lord a new song',
           ref: 'Psalm 98:1'
         },
         {
-          text: 'Where two or three gather, there am I',
+          text: 'Where two or three are gathered together in my name, there am I',
           ref: 'Matthew 18:20'
         }
       ]
@@ -329,27 +329,27 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
           ref: 'Psalm 46:10'
         },
         {
-          text: 'He leads me beside still waters',
+          text: 'He leadeth me beside the still waters',
           ref: 'Psalm 23:2'
         }
       ],
       mid: [
         {
-          text: 'Come to me, all who are weary',
+          text: 'Come unto me, all ye that labour',
           ref: 'Matthew 11:28'
         },
         {
-          text: 'In quietness and trust is your strength',
+          text: 'In quietness and in confidence shall be your strength',
           ref: 'Isaiah 30:15'
         }
       ],
       low: [
         {
-          text: 'Sing to the Lord a new song',
+          text: 'O sing unto the Lord a new song',
           ref: 'Psalm 98:1'
         },
         {
-          text: 'Where two or three gather, there am I',
+          text: 'Where two or three are gathered together in my name, there am I',
           ref: 'Matthew 18:20'
         }
       ]
@@ -385,11 +385,11 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
     verses: {
       top: [
         {
-          text: 'They will soar on wings like eagles',
+          text: 'They shall mount up with wings as eagles',
           ref: 'Isaiah 40:31'
         },
         {
-          text: 'Where the Spirit of the Lord is, there is freedom',
+          text: 'Where the Spirit of the Lord is, there is liberty',
           ref: '2 Corinthians 3:17'
         }
       ],
@@ -399,17 +399,17 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
           ref: 'Psalm 19:1'
         },
         {
-          text: 'He determines the number of the stars',
+          text: 'He telleth the number of the stars',
           ref: 'Psalm 147:4'
         }
       ],
       low: [
         {
-          text: 'Sing to the Lord a new song',
+          text: 'O sing unto the Lord a new song',
           ref: 'Psalm 98:1'
         },
         {
-          text: 'Where two or three gather, there am I',
+          text: 'Where two or three are gathered together in my name, there am I',
           ref: 'Matthew 18:20'
         }
       ]
@@ -449,7 +449,7 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
           ref: 'Psalm 23:1'
         },
         {
-          text: 'He makes me lie down in green pastures',
+          text: 'He maketh me to lie down in green pastures',
           ref: 'Psalm 23:2'
         }
       ],
@@ -465,11 +465,11 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
       ],
       low: [
         {
-          text: 'Sing to the Lord a new song',
+          text: 'O sing unto the Lord a new song',
           ref: 'Psalm 98:1'
         },
         {
-          text: 'Where two or three gather, there am I',
+          text: 'Where two or three are gathered together in my name, there am I',
           ref: 'Matthew 18:20'
         }
       ]
@@ -509,27 +509,27 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
           ref: 'Psalm 34:8'
         },
         {
-          text: 'I am the vine; you are the branches',
+          text: 'I am the vine, ye are the branches',
           ref: 'John 15:5'
         }
       ],
       mid: [
         {
-          text: 'The harvest is plentiful',
+          text: 'The harvest truly is plenteous',
           ref: 'Matthew 9:37'
         },
         {
-          text: 'He will bear fruit in season',
+          text: 'Like a tree planted by the rivers of water',
           ref: 'Psalm 1:3'
         }
       ],
       low: [
         {
-          text: 'Sing to the Lord a new song',
+          text: 'O sing unto the Lord a new song',
           ref: 'Psalm 98:1'
         },
         {
-          text: 'Where two or three gather, there am I',
+          text: 'Where two or three are gathered together in my name, there am I',
           ref: 'Matthew 18:20'
         }
       ]
@@ -565,31 +565,31 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
     verses: {
       top: [
         {
-          text: 'His mercies are new every morning',
-          ref: 'Lamentations 3:23'
+          text: 'His compassions fail not. They are new every morning',
+          ref: 'Lamentations 3:22-23'
         },
         {
-          text: 'Joy comes in the morning',
+          text: 'Joy cometh in the morning',
           ref: 'Psalm 30:5'
         }
       ],
       mid: [
         {
-          text: 'For everything there is a season',
+          text: 'To every thing there is a season',
           ref: 'Ecclesiastes 3:1'
         },
         {
-          text: 'Great is Your faithfulness',
+          text: 'Great is thy faithfulness',
           ref: 'Lamentations 3:23'
         }
       ],
       low: [
         {
-          text: 'Sing to the Lord a new song',
+          text: 'O sing unto the Lord a new song',
           ref: 'Psalm 98:1'
         },
         {
-          text: 'Where two or three gather, there am I',
+          text: 'Where two or three are gathered together in my name, there am I',
           ref: 'Matthew 18:20'
         }
       ]
@@ -625,31 +625,31 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
     verses: {
       top: [
         {
-          text: 'Give thanks to the Lord, for He is good',
+          text: 'O give thanks unto the Lord, for he is good',
           ref: 'Psalm 107:1'
         },
         {
-          text: 'A friend loves at all times',
+          text: 'A friend loveth at all times',
           ref: 'Proverbs 17:17'
         }
       ],
       mid: [
         {
-          text: 'In everything give thanks',
+          text: 'In every thing give thanks',
           ref: '1 Thessalonians 5:18'
         },
         {
-          text: 'Every good and perfect gift is from above',
+          text: 'Every good gift and every perfect gift is from above',
           ref: 'James 1:17'
         }
       ],
       low: [
         {
-          text: 'Sing to the Lord a new song',
+          text: 'O sing unto the Lord a new song',
           ref: 'Psalm 98:1'
         },
         {
-          text: 'Where two or three gather, there am I',
+          text: 'Where two or three are gathered together in my name, there am I',
           ref: 'Matthew 18:20'
         }
       ]
@@ -685,31 +685,31 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
     verses: {
       top: [
         {
-          text: 'The light shines in the darkness',
+          text: 'The light shineth in darkness',
           ref: 'John 1:5'
         },
         {
-          text: 'The people walking in darkness have seen a great light',
+          text: 'The people that walked in darkness have seen a great light',
           ref: 'Isaiah 9:2'
         }
       ],
       mid: [
         {
-          text: 'Prepare the way of the Lord',
+          text: 'Prepare ye the way of the Lord',
           ref: 'Isaiah 40:3'
         },
         {
-          text: 'O come, let us adore Him',
+          text: 'Let us now go even unto Bethlehem',
           ref: 'Luke 2:15'
         }
       ],
       low: [
         {
-          text: 'Sing to the Lord a new song',
+          text: 'O sing unto the Lord a new song',
           ref: 'Psalm 98:1'
         },
         {
-          text: 'Where two or three gather, there am I',
+          text: 'Where two or three are gathered together in my name, there am I',
           ref: 'Matthew 18:20'
         }
       ]

@@ -50,12 +50,17 @@ import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/them
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
+import { CrisisHelp } from '@/components/saint/CrisisHelp';
 import { ReportSheet } from '@/components/saint/ReportSheet';
-import { useSay } from '@/lib/say';
+import { useSay, useSayStep } from '@/lib/say';
 
 type Phase = 'intent' | 'searching' | 'paired' | 'praying' | 'blessing';
 
-/** id is null for the built-in starter intentions, which can't be reported. */
+/**
+ * Whose intention you pray for. Nobody is there at that moment: it is one that somebody left in the last 90 days, and yours
+ * waits in the same way for whoever comes next. So nothing here may sound as if the two of you were praying at once.
+ * id is null for one of our own starter intentions, when nobody's is waiting. It has to say that it is ours.
+ */
 type Partner = { id: string | null; body: string };
 
 export default function PairingScreen() {
@@ -69,6 +74,14 @@ export default function PairingScreen() {
   const [partner, setPartner] = useState<Partner | null>(null);
   const [intentError, setIntentError] = useState<string | null>(null);
   useSay(intentError);
+  useSayStep(
+    phase === 'searching' ? 'Finding someone to pray for.'
+      : phase === 'paired' ? (partner?.id ? 'Somebody’s prayer is here. This one is yours to carry.' : 'Nobody is waiting right now. Here is one that we wrote.')
+        : phase === 'praying' ? 'Two minutes to pray for them. You will hear when they are over.'
+          : phase === 'blessing' ? 'Amen.' : null,
+  );
+  /** What they wrote sounds as if they were in danger (the server says so, for words it takes and for words it refuses). */
+  const [inDanger, setInDanger] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   // Searching: smooth progress fill (0 → 100 over ~2.5s) running alongside the
@@ -105,11 +118,14 @@ export default function PairingScreen() {
         setPhase('intent');
         return;
       }
+      setInDanger(data?.sensitive === 'self-harm');
       if (data?.ok === false) {
         setIntentError(
-          data.reason === 'moderation_blocked'
-            ? "This intention doesn't fit our community guidelines. Try rewording it."
-            : 'Something went wrong — please try again.',
+          data.sensitive === 'self-harm'
+            ? "We couldn't share this the way it's written. Please don't stay alone with it."
+            : data.reason === 'moderation_blocked'
+              ? "This intention doesn't fit our community guidelines. Try rewording it."
+              : 'Something went wrong — please try again.',
         );
         setSubmitting(false);
         setPhase('intent');
@@ -167,6 +183,7 @@ export default function PairingScreen() {
       return;
     }
     setIntentError(null);
+    setInDanger(false);
     setSubmitting(true);
     setPhase('searching');
   };
@@ -178,6 +195,7 @@ export default function PairingScreen() {
         setIntent={setIntent}
         onNext={onFindPartner}
         error={intentError}
+        inDanger={inDanger}
         submitting={submitting}
       />
     );
@@ -187,6 +205,7 @@ export default function PairingScreen() {
       <PairedPhase
         intent={intent}
         partner={partner}
+        inDanger={inDanger}
         onBegin={() => {
           setTimer(120);
           setPhase('praying');
@@ -195,8 +214,9 @@ export default function PairingScreen() {
     );
   if (phase === 'praying' && partner)
     return <PrayingPhase timer={timer} partner={partner} onEnd={() => setPhase('blessing')} />;
-  return <BlessingPhase onAgain={() => {
+  return <BlessingPhase ours={partner?.id === null} onAgain={() => {
     setPartner(null);
+    setInDanger(false);
     setIntent('');
     setPhase('intent');
   }} onDone={() => router.dismissAll()} />;
@@ -208,8 +228,9 @@ const IntentPhase: React.FC<{
   setIntent: (s: string) => void;
   onNext: () => void;
   error?: string | null;
+  inDanger?: boolean;
   submitting?: boolean;
-}> = ({ intent, setIntent, onNext, error, submitting }) => {
+}> = ({ intent, setIntent, onNext, error, inDanger, submitting }) => {
   const { theme: THEME } = useTheme();
   const styles = useThemedStyles(makeStyles);
   return (
@@ -225,7 +246,7 @@ const IntentPhase: React.FC<{
       keyboardShouldPersistTaps="handled">
       <ScreenHeader
         title="Pray Right Now"
-        subtitle="You'll be paired with one anonymous soul."
+        subtitle="For somebody you'll never meet."
         onBack={() => router.back()}
       />
       <View style={{ paddingHorizontal: 22 }}>
@@ -234,7 +255,7 @@ const IntentPhase: React.FC<{
           <View style={{ flex: 1 }}>
             <Text style={styles.howTitle}>HOW THIS WORKS</Text>
             <Text style={styles.howBody}>
-              You and one other person share a short intention, then pray for each other for two minutes. Both anonymous. Both equal.
+              Write a short intention. You get somebody else’s, and pray for it for two minutes. Yours waits for the people who come after you, for up to 90 days. Nobody is told whose it is.
             </Text>
           </View>
         </View>
@@ -254,17 +275,18 @@ const IntentPhase: React.FC<{
           <View style={styles.intentFoot}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               <ShieldIcon size={11} color={THEME.muted} />
-              <Text style={styles.intentFootText}>Not saved to your account</Text>
+              <Text style={styles.intentFootText}>Never shown with your name</Text>
             </View>
             <Text style={styles.intentFootText}>{intent.length}/1000</Text>
           </View>
         </View>
 
         {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.intentError}>{error}</Text> : null}
+        {inDanger && error ? <CrisisHelp style={{ marginTop: 14 }} /> : null}
         {/* Your companion dozes on the button, wakes when you start typing, and watches while a partner is found. */}
         <View style={{ marginTop: 76 }}>
           <PrimaryButton
-            label={submitting ? '' : 'Find a prayer partner'}
+            label={submitting ? '' : 'Find someone to pray for'}
             rightIcon={
               submitting ? (
                 <ActivityIndicator color={THEME.accentInk} />
@@ -287,7 +309,7 @@ const IntentPhase: React.FC<{
           </View>
         </View>
         <Text style={styles.endVerse}>
-          &ldquo;Where two or three gather in my name, there am I.&rdquo; — Matthew 18:20
+          &ldquo;For where two or three are gathered together in my name, there am I in the midst of them.&rdquo; — Matthew 18:20
         </Text>
       </View>
     </ScrollView>
@@ -341,10 +363,10 @@ const SearchingPhase: React.FC<{ progress: number }> = ({ progress }) => {
           </View>
         </View>
         <Text accessibilityRole="header" style={styles.searchTitle}>
-          Finding your <Text style={styles.searchTitleItalic}>partner</Text>…
+          Finding someone to <Text style={styles.searchTitleItalic}>pray for</Text>…
         </Text>
         <Text style={styles.searchBody}>
-          Somewhere on earth, another soul is opening their heart at this exact moment.
+          One moment. There is always someone who could use a prayer.
         </Text>
         <View style={styles.searchTrack}>
           <View style={[styles.searchFill, { width: `${progress}%` }]} />
@@ -355,9 +377,10 @@ const SearchingPhase: React.FC<{ progress: number }> = ({ progress }) => {
 };
 
 /* -------------------- Phase 3: paired exchange -------------------- */
-const PairedPhase: React.FC<{ intent: string; partner: Partner; onBegin: () => void }> = ({
+const PairedPhase: React.FC<{ intent: string; partner: Partner; inDanger: boolean; onBegin: () => void }> = ({
   intent,
   partner,
+  inDanger,
   onBegin,
 }) => {
   const { theme: THEME } = useTheme();
@@ -377,12 +400,15 @@ const PairedPhase: React.FC<{ intent: string; partner: Partner; onBegin: () => v
     />
     <ScrollView contentContainerStyle={{ paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
       <View style={{ paddingTop: 20, paddingHorizontal: 22, alignItems: 'center' }}>
-        <Pill icon={<SparkleIcon size={11} color={THEME.pillInk} />}>Paired anonymously</Pill>
-        <Text accessibilityRole="header" style={styles.pairedTitle}>You're holding{'\n'}each other up.</Text>
-        <Text style={styles.pairedSubtitle}>Read their heart. Then pray together.</Text>
+        <Pill icon={<SparkleIcon size={11} color={THEME.pillInk} />}>{partner.id ? 'Paired anonymously' : 'Nobody is waiting right now'}</Pill>
+        <Text accessibilityRole="header" style={styles.pairedTitle}>This one is{'\n'}yours to carry.</Text>
+        <Text style={styles.pairedSubtitle}>
+          {partner.id ? 'Read their heart. Then pray for them.' : 'So here is one that we wrote, for everyone who carries something like it. Yours is waiting for the next person.'}
+        </Text>
       </View>
 
       <View style={{ paddingHorizontal: 22, gap: 14, marginTop: 4 }}>
+        {inDanger ? <CrisisHelp /> : null}
         {/* Partner card */}
         <View style={styles.partnerCard}>
           <View style={styles.partnerHead}>
@@ -390,7 +416,7 @@ const PairedPhase: React.FC<{ intent: string; partner: Partner; onBegin: () => v
               <UserIcon size={20} color={THEME.muted} />
             </View>
             <View>
-              <Text style={styles.partnerLabel}>YOUR PARTNER</Text>
+              <Text style={styles.partnerLabel}>{partner.id ? 'SOMEBODY WROTE' : 'WRITTEN BY SAINT CENTRAL'}</Text>
             </View>
           </View>
           <Text style={styles.partnerBody}>&ldquo;{partner.body}&rdquo;</Text>
@@ -472,13 +498,13 @@ const PrayingPhase: React.FC<{ timer: number; partner: Partner; onEnd: () => voi
         />
         <View style={styles.prayingTop}>
           <Pill bg="rgba(255,255,255,0.1)" fg={THEME.cardDarkInk} icon={<SparkleIcon size={11} color={THEME.cardDarkInk} />}>
-            Praying together
+            Praying for them
           </Pill>
         </View>
 
         <View style={styles.prayingMid}>
           <Text style={styles.breatheText}>Breathe in. Hold them up.</Text>
-          <Text style={styles.timerText}>
+          <Text accessibilityRole="timer" accessibilityLabel={`${mm} minutes and ${timer % 60} seconds left`} style={styles.timerText}>
             {mm}:{ss}
           </Text>
           <View style={styles.timerTrack}>
@@ -498,7 +524,7 @@ const PrayingPhase: React.FC<{ timer: number; partner: Partner; onEnd: () => voi
 };
 
 /* -------------------- Phase 5: blessing -------------------- */
-const BlessingPhase: React.FC<{ onAgain: () => void; onDone: () => void }> = ({ onAgain, onDone }) => {
+const BlessingPhase: React.FC<{ ours: boolean; onAgain: () => void; onDone: () => void }> = ({ ours, onAgain, onDone }) => {
   const { theme: THEME } = useTheme();
   const styles = useThemedStyles(makeStyles);
   return (
@@ -514,10 +540,12 @@ const BlessingPhase: React.FC<{ onAgain: () => void; onDone: () => void }> = ({ 
           <Text style={styles.confirmTitleItalic}>Amen</Text>.
         </Text>
         <Text style={styles.blessBody}>
-          You've held a stranger up. They've held you up. The Lord knows both your names.
+          {ours
+            ? "You've held up everyone who carries something like this. Yours is waiting for the next one who comes. The Lord knows every name."
+            : "You've held a stranger up. Yours is waiting for the next one who comes. The Lord knows both your names."}
         </Text>
         <Text style={styles.blessVerse}>
-          &ldquo;And the peace of God, which surpasses all understanding, will guard your hearts.&rdquo;
+          &ldquo;And the peace of God, which passeth all understanding, shall keep your hearts and minds through Christ Jesus.&rdquo;
         </Text>
         <Text style={[styles.blessVerse, { fontSize: 11.5, marginTop: 4 }]}>— Philippians 4:7</Text>
       </View>
@@ -656,6 +684,7 @@ const makeStyles = (THEME: Theme) => StyleSheet.create({
     fontFamily: FONTS.display,
     fontSize: 14,
     color: THEME.muted,
+    textAlign: 'center',
     marginBottom: 22,
   },
   partnerCard: {

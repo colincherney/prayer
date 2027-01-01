@@ -245,7 +245,10 @@ export const ReleasesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     () => {
       const { allPets, dev } = unlocks;
       const unlocked = (id: string) => dev || (allPets && id.startsWith('pet:'));
-      const isReleased = (id: string) => unlocked(id) || (released ?? bundledNow()).has(id);
+      // (the built-in list, for the moment before a saved one has been read: put together once, not for every question)
+      let builtIn: Set<string> | null = null;
+      const out = () => released ?? (builtIn ??= bundledNow());
+      const isReleased = (id: string) => unlocked(id) || out().has(id);
       const isClaimable = (id: string) => {
         if (unlocked(id)) return true;
         const list = windows[id];
@@ -265,7 +268,7 @@ export const ReleasesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const isEventOn = (id: string) => inWindow(windows[id]);
       const hasOpened = (id: string) => dev || (windows[id] ?? []).some(([open]) => Date.parse(open) <= Date.now());
       return { isReleased, isAvailable: (id: string) => !(id in BUNDLED) || isReleased(id), isClaimable, nextWindow, claimCloses, isEventOn, hasOpened, isDev: dev,
-        isOutForEveryone: (id: string) => (released ?? bundledNow()).has(id) };
+        isOutForEveryone: (id: string) => out().has(id) };
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- tick rebuilds the checks when a window opens or closes
     [released, windows, tick, unlocks],

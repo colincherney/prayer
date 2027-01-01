@@ -14,6 +14,7 @@ import {
 import { authHaptic } from '@/components/saint/authHaptics';
 import { CODE_LENGTH } from '@/components/saint/EmailCodeStep';
 import { emailCooldown, passwordProblem, PASSWORD_REQUIREMENTS, useAuth } from '@/lib/auth';
+import { useSayStep } from '@/lib/say';
 
 type Step = 'email' | 'reset' | 'done';
 
@@ -41,6 +42,7 @@ export default function ForgotPasswordScreen() {
   }, [wait]);
 
   const cleanEmail = email.trim();
+  useSayStep(step === 'email' ? 'Forgot your password?' : step === 'reset' ? 'Reset your password. Enter the code from your email, and a new password.' : 'Your password is reset. You can log in with the new one.');
 
   const friendly = (e: string) =>
     /expired|invalid/i.test(e)

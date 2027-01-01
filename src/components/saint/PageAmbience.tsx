@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { useMotionEnabled, useMotionTime } from '@/components/pets/anim';
+import { paceFor, useMotionEnabled, useMotionTime } from '@/components/pets/anim';
 
 import type { PrayerRoomName } from './prayerRoom';
 import type { ThemeName } from './theme';
@@ -241,6 +241,31 @@ function pieces(name: string, layers: Layer[]): Piece[] {
   }));
 }
 
+/**
+ * How often a piece has to move for nobody to see it step: a falling leaf 60 times a second, a cloud 30, a star 15. Its
+ * place is worked out below, in motionStyle; this is how fast that changes at its fastest.
+ */
+function paceOf({ motion, size, duration, peak, reach, turns }: Piece, width: number, height: number): 60 | 30 | 15 {
+  const round = duration / 1000;
+  const wave = (2 * Math.PI * turns) / round;
+  const fadeIn = (peak * 10) / round;
+  switch (motion) {
+    case 'fall':
+    case 'rise':
+      return paceFor(Math.hypot((height + size * 2) / round, reach * wave), fadeIn);
+    case 'cross':
+      return paceFor(Math.hypot((width + size * 2) / round, 8 * wave), fadeIn);
+    case 'twinkle':
+      return paceFor((0.3 * Math.PI * size) / 2 / round, (peak * Math.PI) / round);
+    case 'ripple':
+      return paceFor((1.2 * size) / 2 / round, peak / round);
+    case 'wander':
+      return paceFor(Math.hypot((2 * Math.PI * reach) / round, 0.7 * reach * wave), 0.45 * peak * wave + fadeIn);
+    case 'shoot':
+      return 60;
+  }
+}
+
 function Particle({ piece, time, width, height }: { piece: Piece; time: SharedValue<number>; width: number; height: number }) {
   const motionStyle = useAnimatedStyle(() => {
     const { motion, size, peak, reach, turns, spin, direction, x, y } = piece;
@@ -285,9 +310,11 @@ function Particle({ piece, time, width, height }: { piece: Piece; time: SharedVa
       };
     }
     if (motion === 'shoot') {
-      const flight = Math.min(1, p / 0.1);
+      // Gone for nine tenths of its round. Then it says only that: a place would be sent to the phone every time.
+      if (p >= 0.1) return { opacity: 0 };
+      const flight = p / 0.1;
       return {
-        opacity: p < 0.1 ? peak * Math.sin(flight * Math.PI) : 0,
+        opacity: peak * Math.sin(flight * Math.PI),
         transform: [
           { translateX: width * (0.95 - flight * 0.6) },
           { translateY: height * (0.02 + flight * 0.14) },
@@ -314,8 +341,12 @@ function Particle({ piece, time, width, height }: { piece: Piece; time: SharedVa
 /** Small moving touches for the page background, picked by the active theme or prayer room. Fills its parent. */
 export function PageAmbience({ name }: { name: string }) {
   const focused = useIsFocused();
-  // One clock moves every piece. Under Reduce Motion it never starts, and each piece rests where it begins.
-  const time = useMotionTime(useMotionEnabled(true));
+  // Three clocks move every piece, each at the pace it needs. Under Reduce Motion they never start, and each piece rests
+  // where it begins.
+  const moving = useMotionEnabled(true);
+  const quick = useMotionTime(moving);
+  const middle = useMotionTime(moving, 30);
+  const slow = useMotionTime(moving, 15);
   const [box, setBox] = useState({ width: 0, height: 0 });
   const shown = useMemo(() => pieces(name, AMBIENCE[name as keyof typeof AMBIENCE] ?? []), [name]);
 
@@ -327,7 +358,11 @@ export function PageAmbience({ name }: { name: string }) {
       onLayout={e => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
       style={styles.fill}>
       {focused && box.width > 0
-        ? shown.map(piece => <Particle key={`${name}-${piece.id}`} piece={piece} time={time} width={box.width} height={box.height} />)
+        ? shown.map(piece => {
+            const pace = paceOf(piece, box.width, box.height);
+            const time = pace === 60 ? quick : pace === 30 ? middle : slow;
+            return <Particle key={`${name}-${piece.id}`} piece={piece} time={time} width={box.width} height={box.height} />;
+          })
         : null}
     </View>
   );

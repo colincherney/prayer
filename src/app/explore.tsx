@@ -53,7 +53,7 @@ import {
 import { refreshPrayerStreakActivity } from '@/lib/prayerStreakActivity';
 import { refreshPrayerStreakWidget } from '@/lib/prayerStreakWidget';
 import { happyMoment } from '@/lib/review';
-import { say, useSay } from '@/lib/say';
+import { say, useSay, useSayStep } from '@/lib/say';
 import { supabase } from '@/lib/supabase';
 import { refreshAllEvents } from '@/lib/winterEvent';
 import { PageLoader } from '@/components/saint/PageLoader';
@@ -427,6 +427,13 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
 
   // Remember each prayer you see in the vigil, so it waits for you in your history.
   const currentId = req?.id;
+  // Every prayer is read out as it comes up: the button or candle that brought it stays where it is, and the card that has
+  // changed is further up the page. (Not behind the report sheet: then once that is shut.)
+  useSayStep(
+    loadingFeed || reporting ? null
+      : req ? `Prayer ${index + 1} of ${requests.length}. ${req.text}`
+        : feedError ? 'Couldn’t load prayers.' : mode === 'history' ? 'No history yet.' : 'No requests are waiting right now.',
+  );
   useEffect(() => {
     if (mode === 'feed' && userId && currentId) recordSeenPrayer(userId, currentId);
   }, [mode, userId, currentId]);
@@ -732,11 +739,21 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
             </View>}
 
             <View style={simple && styles.simpleRequest}>
-              <View style={styles.metaRow}>
-                <Text style={styles.metaText}>{req.category.toUpperCase()}</Text>
-              </View>
+              {/* One thing to a screen reader, whose swipes never reach the card: the next prayer and the one before are its actions. */}
+              <View
+                accessible
+                accessibilityLabel={`${req.category}. ${req.text}`}
+                accessibilityActions={[...(canNext ? [{ name: 'next', label: 'Next prayer' }] : []), ...(canPrev ? [{ name: 'before', label: 'The prayer before' }] : [])]}
+                onAccessibilityAction={e => {
+                  const to = index + (e.nativeEvent.actionName === 'next' ? 1 : -1);
+                  if (!noteSending && requests[to]) onJump(to);
+                }}>
+                <View style={styles.metaRow}>
+                  <Text style={styles.metaText}>{req.category.toUpperCase()}</Text>
+                </View>
 
-              <Text style={[styles.prayer, simple && styles.simplePrayer]}>{simple ? req.text : `“${req.text}”`}</Text>
+                <Text style={[styles.prayer, simple && styles.simplePrayer]}>{simple ? req.text : `“${req.text}”`}</Text>
+              </View>
 
               <View style={styles.companionRow}>
                 <View style={styles.tinyDot} />
@@ -868,7 +885,7 @@ function PrayForOthersFeed({ session }: { session: Session | null }) {
                       : `You lit ${prayedIds.size} of ${total}. Walk back through any candle below to stay longer.`}
                   </Text>
                   <Text style={styles.completeVerse}>
-                    &ldquo;Bear one another&apos;s burdens, and so fulfill the law of Christ.&rdquo; — Galatians 6:2
+                    &ldquo;Bear ye one another&apos;s burdens, and so fulfil the law of Christ.&rdquo; — Galatians 6:2
                   </Text>
                   {!exhausted && (
                     <Pressable

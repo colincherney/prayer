@@ -35,8 +35,10 @@ export function CollectionDecorPiece({ id }: { id: string }) {
       </>
     );
   }
+  // `s` is for a tile of 240, which is how the grab boxes (`hit`) were worked out. The drawings are on a tile of 120, so
+  // until 1 January 2027 every piece was drawn at half its size, up and to the left of the box it is grabbed by.
   return (
-    <G transform={`translate(${d.x} ${d.y}) scale(${d.s})`}>
+    <G transform={`translate(${d.x} ${d.y}) scale(${d.s * 2})`}>
       <Art />
     </G>
   );

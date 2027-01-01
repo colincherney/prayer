@@ -5,23 +5,51 @@ import type { WinterConfig, WinterEventRow, WinterState } from './winterEvent';
 
 // Dates. Every day is a local calendar day as 'YYYY-MM-DD', the same rule as the app's streak and the database.
 
+// Building a date formatter is slow, and a page that shows an event asks for the day five times each time it is drawn: it
+// was a sixth of the whole work of drawing Home. So one is kept for each time zone asked about: there are two, the
+// phone's own and New York.
+const DAY = { year: 'numeric', month: '2-digit', day: '2-digit' } as const;
+const formatters = new Map<string, Intl.DateTimeFormat>();
+const MOST_ZONES = 8;
+
+function dayFormatter(tz: string | undefined): Intl.DateTimeFormat {
+  // (no zone given means the phone's own, whatever it is by then: not one to keep)
+  if (!tz) return new Intl.DateTimeFormat('en-CA', DAY);
+  const kept = formatters.get(tz);
+  if (kept) return kept;
+  const made = new Intl.DateTimeFormat('en-CA', { timeZone: tz, ...DAY });
+  if (formatters.size >= MOST_ZONES) formatters.clear();
+  formatters.set(tz, made);
+  return made;
+}
+
 /** The local calendar day of `date` in timezone `tz`, as 'YYYY-MM-DD'. The one place days are worked out. */
 export function eventDayFor(date: Date, tz?: string): string {
   try {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+    return dayFormatter(tz).format(date);
   } catch {
     const pad = (n: number) => String(n).padStart(2, '0');
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   }
 }
 
+/** How long the phone's time zone is taken to be the same. A change of clock (the usual sign of a journey) ends it at once. */
+const ZONE_MS = 60_000;
+let zone: { name: string | undefined; offset: number; at: number } | null = null;
+
 /** The phone's timezone name, for the server. */
 export function deviceTimeZone(): string | undefined {
+  const now = Date.now();
+  const offset = new Date(now).getTimezoneOffset();
+  if (zone && zone.offset === offset && now >= zone.at && now - zone.at < ZONE_MS) return zone.name;
+  let name: string | undefined;
   try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+    name = Intl.DateTimeFormat().resolvedOptions().timeZone;
   } catch {
-    return undefined;
+    name = undefined;
   }
+  zone = { name, offset, at: now };
+  return name;
 }
 
 const toUtc = (day: string) => Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)));

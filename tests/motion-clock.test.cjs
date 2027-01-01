@@ -35,6 +35,7 @@ function load() {
       },
     },
     'react-native': {
+      Platform: { OS: 'ios' },
       AppState: { currentState: 'active', addEventListener: (_event, fn) => { world.appState = fn; return { remove() {} }; } },
     },
     'react-native-worklets': { scheduleOnUI: (fn, ...args) => fn(...args) },

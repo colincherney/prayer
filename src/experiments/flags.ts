@@ -43,6 +43,14 @@ export const EXPERIMENTS: Experiment[] = [
     whenOn: 'Replaces the Story tab with the island. The story opens from the gold button, or the ship.',
   },
   {
+    id: 'nookRoom',
+    kind: 'redesign',
+    name: 'The nook as a room',
+    blurb: 'Your Prayer Nook grown into a whole room that you look around in with a finger: a back wall, a floor, a beam, and the place you chose outside the window. Hold anything to pick it up, your companion too. Put it where you like, turn it, stand small things on big ones, or drop it in the basket.',
+    route: '/labs/room',
+    whenOn: 'The nook on the Me tab becomes a window into the room. The nook you have now is kept as it is, and the room begins from it.',
+  },
+  {
     id: 'hoursHome',
     kind: 'redesign',
     name: 'The day',
@@ -171,9 +179,9 @@ export const EXPERIMENTS: Experiment[] = [
     id: 'verseMemory',
     kind: 'new',
     name: 'Hide it in your heart',
-    blurb: 'A small game for memorizing verses. Tap missing words back in; more go missing each round until it\u2019s kept. A random verse each day, and the same verse waits on the Quests page.',
+    blurb: 'A small game for memorizing verses. Tap missing words back in; more go missing each round until it\u2019s kept. A random verse each day, or the one you have just found in Manna.',
     route: '/labs/verses',
-    whenOn: 'Always in More on the Pray tab. The switch also puts it on the new Home and Pray pages.',
+    whenOn: 'Puts it on the new Home and Pray pages.',
   },
   {
     id: 'lanternLake',
@@ -237,7 +245,9 @@ export const EXPERIMENTS: Experiment[] = [
 
 const STORAGE_KEY = 'saint.labs.flags';
 const BROKEN_KEY = 'saint.labs.broken';
-let flags: Record<string, boolean> = {};
+/** Switches that are on for everybody until they switch them off: none at the moment. */
+const ON_FROM_THE_START: Record<string, boolean> = {};
+let flags: Record<string, boolean> = { ...ON_FROM_THE_START };
 /** Experiments that failed while running, and what went wrong (see src/experiments/safety.tsx). */
 let broken: Record<string, string> = {};
 const saveBroken = () => void AsyncStorage.setItem(BROKEN_KEY, JSON.stringify(broken)).catch(() => {});
@@ -250,7 +260,8 @@ async function load() {
   try {
     const [[, raw], [, rawBroken]] = await AsyncStorage.multiGet([STORAGE_KEY, BROKEN_KEY]);
     // what happened before this finished loading is newer than what was saved
-    flags = { ...savedSwitches(parseSaved(raw)), ...flags };
+    const early = Object.fromEntries(Object.entries(flags).filter(([id, on]) => ON_FROM_THE_START[id] !== on));
+    flags = { ...ON_FROM_THE_START, ...savedSwitches(parseSaved(raw)), ...early };
     broken = { ...savedTexts(parseSaved(rawBroken)), ...broken };
     for (const id of Object.keys(broken)) if (flags[id]) flags[id] = false;
   } catch {

@@ -27,10 +27,20 @@ export function hasNookImage(id: string): id is NookImageId {
   return Object.prototype.hasOwnProperty.call(NOOK_IMAGES, id);
 }
 
-/** Warm the small local assets before the decorator needs them; this never blocks opening it. */
-export function prefetchNookImages() {
-  const urls = Object.values(NOOK_IMAGES)
-    .flatMap(art => [art.source, art.thumbnail])
+let allReady = false;
+/**
+ * Gets pictures ready before they are shown, so that nothing pops in. It never holds anything up. Given the pieces in
+ * somebody's nook, only theirs; given nothing, all of them, small and large, for the decorator. (Unpacked they take some
+ * 2 MB of memory between them, so they are not for somebody who only came to pray.)
+ */
+export function prefetchNookImages(placed?: readonly string[]) {
+  if (!placed && allReady) return Promise.resolve(true);
+  allReady ||= !placed;
+  const pictures = placed
+    ? placed.filter(hasNookImage).map(id => NOOK_IMAGES[id].source)
+    : Object.values(NOOK_IMAGES).flatMap(art => [art.source, art.thumbnail]);
+  if (!pictures.length) return Promise.resolve(true);
+  const urls = pictures
     .map(source => NativeImage.resolveAssetSource(source)?.uri)
     .filter((uri): uri is string => !!uri);
   return Image.prefetch(urls, 'memory-disk');

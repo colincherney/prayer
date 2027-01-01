@@ -2,12 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
-  cancelAnimation,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withDelay,
-  withRepeat,
   withSequence,
   withSpring,
   withTiming,
@@ -17,7 +15,7 @@ import Svg, { Circle, G, Path } from 'react-native-svg';
 import { LayeredSvg } from './LayeredSvg';
 import { usePetProgress } from '@/lib/pet';
 
-import { keyframe, useLoop, useMotionEnabled, useOnShow } from './anim';
+import { keyframe, useLoop, useMotionEnabled, useMotionTime, useOnShow } from './anim';
 import { Fx } from './Fx';
 import { LieEyes, LyingPet, lyingFeetOffset, lyingHeight } from './LyingPets';
 import { OverlayKind, PetOverlay } from './petActing';
@@ -55,6 +53,17 @@ type Props = {
   /** 'lie' draws the pet lying down (Pray Now's button); its eyes close while sleepy and look up while watching. */
   pose?: 'sit' | 'lie';
 };
+
+/** Never changes, so it stays out of the animated style. */
+const FROM_FEET = { transformOrigin: '50% 100%' } as const;
+const LOOK_MS = 800;
+/** How far up the pal is looking (0 to 1) after so many ms: up in 0.8 seconds and down in 0.8, slow at both ends (inOut quad). */
+function lookAt(ms: number): number {
+  'worklet';
+  const round = (ms % (2 * LOOK_MS)) / LOOK_MS;
+  const t = round <= 1 ? round : 2 - round;
+  return t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+}
 
 /** One floating "z". */
 function Zed({ delay, size, x, y }: { delay: number; size: number; x: number; y: number }) {
@@ -107,7 +116,9 @@ export function ScreenPet({ size, lean, sleepy, watching, warm, hop, interactive
 
   const sink = useSharedValue(0); // 1 = dozing
   const leanP = useSharedValue(0);
-  const look = useSharedValue(0);
+  // Looking up and back down, 0.8 seconds each way. It used to be a withRepeat, which moves on every frame of the screen
+  // (120 a second on newer iPhones); now the shared clock moves it 60 times a second, and not at all when unseen.
+  const lookOn = useSharedValue(0);
   const hopY = useSharedValue(0);
   const perk = useSharedValue(0);
   const looking = useMotionEnabled(!!watching);
@@ -124,24 +135,11 @@ export function ScreenPet({ size, lean, sleepy, watching, warm, hop, interactive
     leanP.set(withTiming(lean ? 1 : 0, { duration: reduce ? 0 : 400 }));
   }, [lean, reduce, leanP]);
 
+  const lookTime = useMotionTime(looking, 60);
   useEffect(() => {
-    cancelAnimation(look);
-    if (looking) {
-      // Looks up and back down, repeating on the UI thread until it stops watching.
-      look.set(0);
-      look.set(
-        withRepeat(
-          withSequence(
-            withTiming(1, { duration: 800, easing: Easing.inOut(Easing.quad) }),
-            withTiming(0, { duration: 800, easing: Easing.inOut(Easing.quad) }),
-          ),
-          -1,
-        ),
-      );
-      return () => cancelAnimation(look);
-    }
-    look.set(withTiming(0, { duration: 200 }));
-  }, [looking, look]);
+    // Settles back down over 0.2 seconds from wherever it was when it stops watching.
+    lookOn.set(withTiming(looking ? 1 : 0, { duration: 200 }));
+  }, [looking, lookOn]);
 
   useEffect(() => {
     if (!hops || reduce) return;
@@ -157,19 +155,21 @@ export function ScreenPet({ size, lean, sleepy, watching, warm, hop, interactive
   const overlay = !lying && scene && (scene !== 'doze' || sleepy)
     ? <PetOverlay petId={petId} kind={scene} size={size} warm={warm} />
     : null;
-  const style = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: hopY.get() + perk.get() + sink.get() * 5 - look.get() * 4 },
-      { translateX: -3 * leanP.get() },
-      { rotate: `${-12 * leanP.get() - 6 * look.get()}deg` },
-    ],
-    transformOrigin: '50% 100%',
-    opacity: 1 - 0.12 * sink.get(),
-  }));
+  const style = useAnimatedStyle(() => {
+    const look = lookOn.get() === 0 ? 0 : lookOn.get() * lookAt(lookTime.get());
+    return {
+      transform: [
+        { translateY: hopY.get() + perk.get() + sink.get() * 5 - look * 4 },
+        { translateX: -3 * leanP.get() },
+        { rotate: `${-12 * leanP.get() - 6 * look}deg` },
+      ],
+      opacity: 1 - 0.12 * sink.get(),
+    };
+  });
 
   return (
     <View style={{ width: size, height: h }} pointerEvents={interactive ? 'box-none' : 'none'}>
-      <Animated.View style={style}>
+      <Animated.View style={[FROM_FEET, style]}>
         {lying ? (
           <Pressable disabled={!interactive} onPress={() => setTapHops(n => n + 1)} accessibilityRole="button" accessibilityLabel="Your companion">
             <LyingPet id={petId} stage={progress.stage} size={size} eyes={sleepy ? 'sleep' : watching ? 'up' : 'open'} />

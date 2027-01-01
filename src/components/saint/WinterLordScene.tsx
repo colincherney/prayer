@@ -1,15 +1,19 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, G, Image, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Circle, Defs, Ellipse, G, Image, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
+
+import { LayeredSvg } from '@/components/pets/LayeredSvg';
 
 import { DriftLayer, Flake, SnowFall, Star, Twinkles } from './SceneParticles';
+import { driftReaches, SkyAndLand, starsReach } from './SkyAndLand';
 
 // The Long Winter: an arctic night under the aurora, where the Frost Lord rises over the mountains. Built from the
 // winter-lord design pack (navy #0B1230 to #2C4A7A, aurora teal #5FE3C0, gold #E9C46A). The player's own companion
 // stands on the ice rock at the same spot as the other seasonal rooms (390x844 artboard, feet at 290, 318).
 //
-// Built for speed: the sky and the land are two still SVGs that are drawn once. Everything that moves (the aurora
-// drifting, the stars, the snow) is a plain view moved natively, so nothing ever makes the illustration redraw.
+// Built for speed: the sky and the land are still SVGs that are drawn once, no bigger than they need to be (SkyAndLand).
+// Everything that moves (the aurora drifting, the stars, the snow) is a plain view moved natively, so nothing ever makes
+// the illustration redraw.
 
 const FROST_LORD = require('../../../assets/images/winter-lord/frost-3-lord.png');
 
@@ -36,9 +40,9 @@ function Flake6({ x, y, r, opacity }: { x: number; y: number; r: number; opacity
   return <Path d={arms.join(' ')} stroke="#DCEBFA" strokeOpacity={opacity} strokeWidth={1.6} strokeLinecap="round" />;
 }
 
-const Sky = React.memo(function Sky() {
+function Sky() {
   return (
-    <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
+    <>
       <Defs>
         <LinearGradient id="wsky" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#0B1230" />
@@ -53,14 +57,14 @@ const Sky = React.memo(function Sky() {
       </Defs>
       <Rect width={W} height={H} fill="url(#wsky)" />
       <Circle cx={90} cy={170} r={130} fill="url(#wglow)" />
-    </Svg>
+    </>
   );
-});
+}
 
-/** One aurora ribbon on its own still SVG, so the whole ribbon can drift as a view. */
+/** One aurora ribbon as a picture of its own (no bigger than the ribbon), so the whole ribbon can drift as a view. */
 const Ribbon = React.memo(function Ribbon({ d, color, id, peak }: { d: string; color: string; id: string; peak: number }) {
   return (
-    <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
+    <LayeredSvg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} slice>
       <Defs>
         <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor={color} stopOpacity={0} />
@@ -69,13 +73,15 @@ const Ribbon = React.memo(function Ribbon({ d, color, id, peak }: { d: string; c
         </LinearGradient>
       </Defs>
       <Path d={d} fill={`url(#${id})`} />
-    </Svg>
+    </LayeredSvg>
   );
 });
 
-const Land = React.memo(function Land() {
+/** Where the Winter Lord's hat begins: nothing of the land is higher. */
+const LAND_TOP = 172;
+function Land() {
   return (
-    <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
+    <>
       <Defs>
         <LinearGradient id="wfade" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#18285A" stopOpacity={0} />
@@ -87,7 +93,7 @@ const Land = React.memo(function Land() {
 
       {/* the Winter Lord rising over the mountains, faint as a figure in the storm */}
       {/* (the image is 940x1400 with the full hat; same body size as before, feet on the same line) */}
-      <Image href={FROST_LORD} x={-6} y={172} width={203} height={302} opacity={0.38} preserveAspectRatio="xMidYMax meet" />
+      <Image href={FROST_LORD} x={-6} y={LAND_TOP} width={203} height={302} opacity={0.38} preserveAspectRatio="xMidYMax meet" />
 
       {/* mountains with snowcaps */}
       <Polygon points="-30,500 70,350 170,500" fill="#24396A" />
@@ -116,14 +122,16 @@ const Land = React.memo(function Land() {
         <Polygon points="356,354 351,340 356,326 361,340" fill="#9FDDF8" opacity={0.8} />
       </G>
       <Circle cx={344} cy={300} r={2.4} fill="#E9C46A" />
-    </Svg>
+    </>
   );
-});
+}
+
+// The lowest point of each ribbon below, and the stars.
+const BEHIND = [driftReaches(240, 26), driftReaches(300, 24), starsReach(STARS)];
 
 export const WinterLordScene: React.FC = () => (
   <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} pointerEvents="none">
-    <Sky />
-    <View style={StyleSheet.absoluteFill}>
+    <SkyAndLand sky={<Sky />} land={<Land />} top={LAND_TOP} behind={BEHIND}>
       <DriftLayer reach={26} duration={28000}>
         <Ribbon id="wauroraA" color="#5FE3C0" peak={0.5}
           d="M-40 150 C40 90 130 170 210 120 C290 70 350 130 430 90 L430 160 C350 200 290 140 210 190 C130 240 40 160 -40 220 Z" />
@@ -132,11 +140,8 @@ export const WinterLordScene: React.FC = () => (
         <Ribbon id="wauroraB" color="#6E8BFF" peak={0.35}
           d="M-40 230 C60 190 150 250 240 210 C320 175 370 220 430 200 L430 250 C370 270 320 225 240 260 C150 300 60 240 -40 280 Z" />
       </DriftLayer>
-    </View>
-    <Twinkles stars={STARS} />
-    <View style={StyleSheet.absoluteFill}>
-      <Land />
-    </View>
+      <Twinkles stars={STARS} />
+    </SkyAndLand>
     <SnowFall flakes={SNOW} duration={10000} />
   </View>
 );

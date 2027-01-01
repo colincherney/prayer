@@ -3,6 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Pressable } from '@/components/saint/HapticPressable';
+import { useSayStep } from '@/lib/say';
 
 import { OliveDove } from '@/components/pets/Dove';
 
@@ -99,10 +100,12 @@ export function AccountTour({ onDone, onGetPlus }: { onDone: () => void; onGetPl
   const last = page === slides.length - 1;
   const goBack = () => setPage(current => Math.max(0, current - 1));
   const advance = () => setPage(current => Math.min(slides.length - 1, current + 1));
+  // Next and Back stay where they are, so without this nobody who listens would know that the page behind them has changed.
+  useSayStep(`Step ${page + 1} of ${slides.length}. ${slide.title}. ${slide.body}${last ? ' Prayer requests, praying for others, and journaling are free.' : ''}`);
 
   return (
     <Modal transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={first ? onDone : goBack}>
-      <SafeAreaView style={styles.scrim} accessibilityViewIsModal>
+      <SafeAreaView style={styles.scrim} accessibilityViewIsModal onAccessibilityEscape={onDone}>
         <ScrollView contentContainerStyle={styles.scroll} bounces={false}>
           <View style={styles.panel}>
             <View style={styles.header}>
@@ -118,7 +121,7 @@ export function AccountTour({ onDone, onGetPlus }: { onDone: () => void; onGetPl
             </View>
 
             <SlidePreview id={slide.id} />
-            <View style={styles.copy} accessibilityLiveRegion="polite">
+            <View style={styles.copy}>
               <Text accessibilityRole="header" style={styles.title}>{slide.title}</Text>
               {last && <Text style={styles.free}>Prayer requests, praying for others, and journaling are free.</Text>}
               <Text style={styles.body}>{slide.body}</Text>

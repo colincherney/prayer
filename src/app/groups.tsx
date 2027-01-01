@@ -72,7 +72,9 @@ export default function GroupsScreen() {
   const onCodeChange = (t: string) => {
     const upper = t.toUpperCase();
     const fromMessage = upper.match(/CODE\s*:?\s*([A-Z0-9]{4,8})/);
-    setCode((fromMessage ? fromMessage[1] : upper).replace(/[^A-Z0-9]/g, '').slice(0, 6));
+    // (six letters, or eight for circles that are made later on; "K7DM3P thanks" is a code of six)
+    const first = upper.match(/^\s*([A-Z0-9]{6})\s/);
+    setCode((fromMessage?.[1] ?? first?.[1] ?? upper).replace(/[^A-Z0-9]/g, '').slice(0, 8));
   };
 
   const load = useCallback(async () => {
@@ -185,7 +187,13 @@ export default function GroupsScreen() {
           : joinPublic(group.id)
       }
       accessibilityRole="button"
-      accessibilityLabel={mine ? `Open ${group.name}` : `Join ${group.name}`}
+      // all that the row shows: nobody should have to join a circle to find out what it is
+      accessibilityLabel={[
+        mine ? `Open ${group.name}` : `Join ${group.name}`,
+        group.description,
+        `${group.memberCount} ${group.memberCount === 1 ? 'member' : 'members'}, ${group.is_public ? 'public' : 'private'}`,
+      ].filter(Boolean).join('. ')}
+      accessibilityState={{ busy: joining === group.id }}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: THEME.bgSoft }]}>
       <View style={styles.rowChip}>
         {group.is_public ? (
@@ -287,7 +295,8 @@ export default function GroupsScreen() {
                 disabled={!canJoin}
                 haptic={null}
                 accessibilityRole="button"
-                accessibilityState={{ disabled: !canJoin }}
+                accessibilityLabel="Join with this code"
+                accessibilityState={{ disabled: !canJoin, busy: joining === 'code' }}
                 style={[styles.codeBtn, { backgroundColor: canJoin ? THEME.accent : THEME.line }]}>
                 {joining === 'code' ? (
                   <ActivityIndicator size="small" color={onAccent} />
@@ -298,7 +307,7 @@ export default function GroupsScreen() {
                 )}
               </PressScale>
             </View>
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.errorText}>{error}</Text> : null}
           </View>
 
           {/* Your groups. Your companion climbs up from behind this list, lies along its top, dozes, and slips back down. */}
@@ -341,7 +350,7 @@ export default function GroupsScreen() {
             <>
               <Text accessibilityRole="header" style={styles.sectionTitle}>Open circles</Text>
               <Text style={styles.sectionHint}>Public groups anyone can join. Still no names.</Text>
-              {publicError ? <Text style={[styles.errorText, { marginTop: 0, marginBottom: 12 }]}>{publicError}</Text> : null}
+              {publicError ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.errorText, { marginTop: 0, marginBottom: 12 }]}>{publicError}</Text> : null}
               <Animated.View entering={enterUp(2)} style={styles.list}>
                 {publicGroups.map((g, i) => (
                   <GroupRowItem key={g.id} group={g} mine={false} last={i === publicGroups.length - 1} />

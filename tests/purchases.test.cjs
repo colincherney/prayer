@@ -231,6 +231,24 @@ test('an active entitlement avoids opening another subscription checkout', async
   assert.ok(!calls.some(call => call[0] === 'paywall'));
 });
 
+test('whoever subscribed in the other shop has it already and is not charged a second time', async () => {
+  for (const [platform, activeStore, key] of [
+    ['android', 'APP_STORE', { EXPO_PUBLIC_REVENUECAT_ANDROID_KEY: 'goog_fixture' }],
+    ['ios', 'PLAY_STORE', { EXPO_PUBLIC_REVENUECAT_IOS_KEY: 'appl_fixture' }],
+  ]) {
+    const { api, calls } = setup({ dev: false, platform, native: true, nativePaywall: true, active: true, activeStore, env: key });
+    assert.deepEqual(await api.presentSubscriptionPaywall('user-a'), { ok: true, active: true }, `${activeStore} on ${platform}`);
+    assert.ok(!calls.some(call => call[0] === 'paywall'), `${activeStore} on ${platform}: asked to pay again`);
+    assert.deepEqual(await api.restoreStorePurchases('user-a'), { ok: true, active: true });
+  }
+  // what nobody paid for does not stand in the way of the real checkout
+  for (const activeStore of ['TEST_STORE', 'PROMOTIONAL']) {
+    const { api, calls } = setup({ dev: false, native: true, nativePaywall: true, active: true, activeStore, env: { EXPO_PUBLIC_REVENUECAT_IOS_KEY: 'appl_fixture' } });
+    await api.presentSubscriptionPaywall('user-a');
+    assert.equal(calls.filter(call => call[0] === 'paywall').length, 1);
+  }
+});
+
 test('subscription checkout does not fall back to a default offering with unrelated plans', async () => {
   const { api, calls } = setup({ overrides: { getOfferings: async () => ({ all: {}, current: { monthly: pkg } }) } });
   assert.equal((await api.presentSubscriptionPaywall('user-a')).ok, false);

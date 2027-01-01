@@ -9,7 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Circle, Defs, G, Line, Path, Polyline, RadialGradient, Stop } from 'react-native-svg';
 
-import { SmoothMotion, keyframe, linearKeyframe, useLoop, useMotionEnabled } from './anim';
+import { SmoothMotion, keyframe, linearKeyframe, paceFor, stillStretches, useLoop, useMotionEnabled } from './anim';
 import { PetMotion } from './petMotion';
 import { markArt, markLive, markMover } from './svgSplit';
 
@@ -274,18 +274,50 @@ const POSE_PROPS: [keyof Pose, string, number][] = [
   ['sx', 'scaleX', 1],
   ['sy', 'scaleY', 1],
 ];
-const tracksByPreset = new Map<Preset, Track[]>();
+type Plan = {
+  /** The properties it animates. */
+  tracks: Track[];
+  still: readonly number[] | null;
+  /** At its fastest: how far its farthest spot goes in a second, and how much of a fade. */
+  speed: number;
+  fade: number;
+};
+const planByPreset = new WeakMap<Preset, Plan>();
 
-/** The properties a preset animates, worked out once instead of on every frame. */
-function tracksFor(preset: Preset): Track[] {
-  let tracks = tracksByPreset.get(preset);
-  if (!tracks) {
-    tracks = POSE_PROPS
-      .filter(([key]) => preset.poses.some(pose => pose[key] !== undefined))
-      .map(([key, prop, fallback]) => ({ prop, vals: preset.poses.map(pose => pose[key] ?? fallback) }));
-    tracksByPreset.set(preset, tracks);
+/** How far from its pivot the farthest spot of a turning or growing part may be, in the art's own units. On the safe side. */
+const ARM = 100;
+
+/** What a preset needs, worked out once instead of on every frame. */
+function planFor(preset: Preset): Plan {
+  let plan = planByPreset.get(preset);
+  if (!plan) {
+    const { stops, poses, linear, dur } = preset;
+    const tracks = POSE_PROPS
+      .filter(([key]) => poses.some(pose => pose[key] !== undefined))
+      .map(([key, prop, fallback]) => ({ prop, vals: poses.map(pose => pose[key] ?? fallback) }));
+    plan = { tracks, still: stillStretches(preset), speed: 0, fade: 0 };
+    for (let i = 0; i + 1 < stops.length; i++) {
+      const seconds = ((stops[i + 1] - stops[i]) * dur) / 1000;
+      if (seconds <= 0) continue;
+      const by = ([key, , fallback]: (typeof POSE_PROPS)[number]) => Math.abs((poses[i + 1][key] ?? fallback) - (poses[i][key] ?? fallback));
+      const [o, tx, ty, rot, s, sx, sy] = POSE_PROPS.map(by);
+      // an eased stretch is at its fastest halfway, by half a pi
+      const peak = (linear ? 1 : Math.PI / 2) / seconds;
+      plan.fade = Math.max(plan.fade, o * peak);
+      if (poses[i].o === 0 && poses[i + 1].o === 0) continue;
+      plan.speed = Math.max(plan.speed, (Math.hypot(tx, ty) + ((rot * Math.PI) / 180 + Math.max(s, sx, sy)) * ARM) * peak);
+    }
+    planByPreset.set(preset, plan);
   }
-  return tracks;
+  return plan;
+}
+
+/** How often a preset has to move when a round takes `duration`: 15 or 30, or as often as everything around it. */
+function paceOf(preset: Preset, duration: number): 15 | 30 | undefined {
+  const { speed, fade } = planFor(preset);
+  const quicker = preset.dur / duration;
+  const pace = paceFor(speed * quicker, fade * quicker);
+  return pace === 60 ? undefined : pace;
 }
 
 /** A group that loops one of the Me-page CSS animations via Reanimated. */
@@ -305,9 +337,10 @@ export function FxLoop({ preset, delay = 0, dur, ox = 0, oy = 0, children }: Omi
   const allowed = useContext(PetMotion);
   const enabled = useMotionEnabled(allowed);
   const duration = dur ?? preset.dur;
-  const p = useLoop(duration, delay, enabled, preset.rest);
+  const { tracks, still } = planFor(preset);
+  // A drawing is painted again for every move in it, so a slow glow moves seldom and a resting ear not at all.
+  const p = useLoop(duration, delay, enabled, preset.rest, paceOf(preset, duration), still);
   const { stops, linear } = preset;
-  const tracks = tracksFor(preset);
   const animatedProps = useAnimatedProps(() => {
     const at = p.get();
     const out: Record<string, number> = {};
@@ -399,11 +432,22 @@ const DASH_FLOWS = {
   shootH: { dur: 4000, dash: '60 400', stops: [0, 0.05, 0.25, 1], offset: [60, 36, -60, -60], opacity: [0, 1, 0, 0] },
 } satisfies Record<string, DashFlowSpec>;
 
+/** The stretches in which neither the dashes nor their fade change: a shooting star is gone for three quarters of its loop. */
+const stillDashes = new WeakMap<object, readonly number[] | null>();
+function stillIn(flow: { stops: number[]; offset: number[]; opacity?: number[] }): readonly number[] | null {
+  let still = stillDashes.get(flow);
+  if (still === undefined) {
+    still = stillStretches({ stops: flow.stops, poses: flow.stops.map((_, i) => ({ o: flow.opacity?.[i], offset: flow.offset[i] })) });
+    stillDashes.set(flow, still);
+  }
+  return still;
+}
+
 /** A path whose dashes march along it (CSS stroke-dashoffset loops). Takes the usual Path props. */
 export function DashFlow({ kind, ...props }: React.ComponentProps<typeof Path> & { kind: keyof typeof DASH_FLOWS }) {
   const flow: DashFlowSpec = DASH_FLOWS[kind];
   const enabled = useMotionEnabled(useContext(PetMotion));
-  const p = useLoop(flow.dur, 0, enabled, 0);
+  const p = useLoop(flow.dur, 0, enabled, 0, undefined, stillIn(flow));
   const animatedProps = useAnimatedProps(() => {
     const at = p.get();
     const out: Record<string, number> = { strokeDashoffset: linearKeyframe(at, flow.stops, flow.offset) };
@@ -427,7 +471,7 @@ export function DashLoop({ shape, preset, delay = 0, ...props }: Record<string, 
   delay?: number;
 }) {
   const enabled = useMotionEnabled(useContext(PetMotion));
-  const p = useLoop(preset.dur, delay, enabled, 0);
+  const p = useLoop(preset.dur, delay, enabled, 0, undefined, stillIn(preset));
   const animatedProps = useAnimatedProps(() => {
     const at = p.get();
     const kf = preset.linear ? linearKeyframe : keyframe;

@@ -10,6 +10,8 @@ import Animated, {
 
 import Svg, { Path } from 'react-native-svg';
 
+import { TAB_ROLE } from '@/lib/roles';
+
 import { authHaptic } from './authHaptics';
 import { DURATION, EASE_OUT, SPRING_RELEASE, SPRING_SNAP } from './motion';
 import { FONTS, Theme } from './theme';
@@ -133,7 +135,7 @@ export function SlidingSegments<K extends string>({
               authHaptic('select');
               onChange(s.key);
             }}
-            accessibilityRole="tab"
+            accessibilityRole={TAB_ROLE}
             accessibilityState={{ selected: active }}
             accessibilityLabel={`${s.label}${s.count !== undefined ? `, ${s.count}` : ''}${s.dot ? ', new prayers' : ''}`}
             style={segStyles.item}>

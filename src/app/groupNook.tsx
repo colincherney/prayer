@@ -14,6 +14,7 @@ import { useAuth } from '@/lib/auth';
 import { usePetProgress } from '@/lib/pet';
 import { supabase } from '@/lib/supabase';
 import { PageLoader } from '@/components/saint/PageLoader';
+import { useSay } from '@/lib/say';
 
 /** Decorating a group's hearth. Lives on its own page so the group's prayers stay uncluttered. */
 export default function GroupNookScreen() {
@@ -32,6 +33,7 @@ export default function GroupNookScreen() {
   const [isMember, setIsMember] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useSay(error);
   const [flare, setFlare] = useState(0);
 
   useFocusEffect(
@@ -108,7 +110,7 @@ export default function GroupNookScreen() {
                 : 'Only members can decorate this hearth.'}
             </Text>
 
-            {error ? <Text style={styles.error}>{error}</Text> : null}
+            {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
 
             {isMember ? (
               <View style={styles.grid}>

@@ -20,7 +20,7 @@ import { FONTS, Theme, useTheme, useThemedStyles } from '@/components/saint/them
 import { useSaintFonts } from '@/components/saint/useFonts';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { useSay } from '@/lib/say';
+import { useSay, useSayStep } from '@/lib/say';
 
 type Step = 'form' | 'newCode' | 'currentCode' | 'done';
 
@@ -39,6 +39,7 @@ export default function ChangeEmailScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useSay(error);
+  useSayStep(step === 'newCode' ? 'Check your inbox for a code.' : step === 'currentCode' ? 'One more code, from the other inbox.' : step === 'done' ? 'Your email is updated.' : 'Change your email.');
 
   if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: THEME.bg }} />;
 
@@ -151,12 +152,14 @@ export default function ChangeEmailScreen() {
                   style={styles.input}
                 />
               </View>
-              {error ? <Text style={styles.error}>{error}</Text> : null}
+              {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
 
               <Pressable
                 onPress={onSubmit}
                 disabled={!canSubmit}
                 accessibilityRole="button"
+                accessibilityLabel="Send code"
+                accessibilityState={{ busy }}
                 style={[styles.primary, !canSubmit && { opacity: 0.5 }]}>
                 {busy ? <ActivityIndicator color={THEME.accentInk} /> : <Text style={styles.primaryText}>Send code</Text>}
               </Pressable>

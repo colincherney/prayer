@@ -2,7 +2,9 @@
 // (keepsakes and decorations drop most weeks, so there's something new nearly every week), shown once per account
 // (src/components/drops/DropShowcase.tsx). Release times come from public.content_releases, the same rows that
 // unlock the content, so the showcase and the unlock always agree. Each event's two pieces (its companion and its
-// wallpaper: Snowcap and the aurora, Vesper and the fen) come from the event's own start date.
+// wallpaper: Snowcap and the aurora, Vesper and the fen) come from the event's own start date. And what comes with a new
+// version of the app, like the games on Prayer Island, is listed below (WITH_THE_APP): no row in the database, no date
+// to wait for.
 //
 // In dev builds, the winter screen's "pretend today is…" date also previews drops: it reads the app's built-in copy
 // of the schedule, since the database won't hand out rows whose date hasn't come.
@@ -18,13 +20,19 @@ import { RELEASE_SCHEDULE } from '@/lib/releases';
 import { supabase } from '@/lib/supabase';
 import { addDays, eventDayFor, realStart, WinterState } from '@/lib/winterEvent';
 
-/** Companions, home wallpapers, nook scenes, and the weekly keepsakes ('trinket') and nook decorations ('item'). */
-export type DropKind = 'pet' | 'room' | 'scene' | 'trinket' | 'item';
+/** Companions, home wallpapers, nook scenes, the weekly keepsakes ('trinket') and nook decorations ('item'), and somewhere new to go ('place'). */
+export type DropKind = 'pet' | 'room' | 'scene' | 'trinket' | 'item' | 'place';
 export type DropItem = { key: string; kind: DropKind; id: string; day: string };
 
 /** How long after a drop it still counts as new. Anything older is quietly skipped. */
 const WINDOW_DAYS = 10;
-const ORDER: Record<DropKind, number> = { pet: 0, room: 1, scene: 2, trinket: 3, item: 4 };
+/** What came with the app itself. `day` is the day that version went out. */
+const WITH_THE_APP: readonly DropItem[] = [{ key: 'place:games', kind: 'place', id: 'games', day: '2027-01-01' }];
+/** People get a new version when they get it, so what came with one counts as new for longer. */
+const WITH_THE_APP_DAYS = 60;
+/** An account younger than this still has the whole app to look at: it hears about a new place another day. */
+const SETTLING_IN_MS = 24 * 60 * 60 * 1000;
+const ORDER: Record<DropKind, number> = { pet: 0, room: 1, scene: 2, trinket: 3, item: 4, place: 5 };
 const seenKey = (userId: string) => `drops.seen.${userId}`;
 
 function valid(kind: string, id: string): kind is DropKind {
@@ -53,7 +61,7 @@ const EVENT_ROOMS: Record<string, string> = { frostLord: 'winter', beloved: 'bel
 
 /** Everything that has dropped up to `today` (and after `from`, if given), oldest first. */
 async function dropsUpTo(today: string, events: EventStates, previewDay: string | null, from?: string): Promise<DropItem[]> {
-  const items: DropItem[] = [];
+  const items: DropItem[] = WITH_THE_APP.filter(({ day }) => day <= today && (!from || day > from));
   for (const [key, at] of await releaseTimes(previewDay)) {
     const [kind, id] = key.split(':');
     if (!kind || !id || !valid(kind, id)) continue;
@@ -110,9 +118,15 @@ export async function latestDropDay(today: string, events: EventStates, previewD
   return items.length ? items[items.length - 1].day : null;
 }
 
-/** The drops from the last WINDOW_DAYS days (up to `today`) that this account hasn't seen yet, in showing order. */
-export async function loadNewDrops(userId: string, today: string, events: EventStates, previewDay: string | null): Promise<DropItem[]> {
-  const items = await dropsUpTo(today, events, previewDay, addDays(today, -WINDOW_DAYS));
+/**
+ * What this account hasn't been shown yet, in showing order: the drops from the last WINDOW_DAYS days (up to `today`),
+ * then a new place, which comes last because its button leads there. `madeAt` is when the account was made.
+ */
+export async function loadNewDrops(userId: string, today: string, events: EventStates, previewDay: string | null, madeAt?: string): Promise<DropItem[]> {
+  const settlingIn = Date.now() - Date.parse(madeAt ?? '') < SETTLING_IN_MS;
+  const lately = addDays(today, -WINDOW_DAYS);
+  const recent = await dropsUpTo(today, events, previewDay, addDays(today, -WITH_THE_APP_DAYS));
+  const items = [...recent.filter(i => i.kind !== 'place' && i.day > lately), ...recent.filter(i => i.kind === 'place' && !settlingIn)];
   let seen: string[] = [];
   try {
     seen = JSON.parse((await AsyncStorage.getItem(seenKey(userId))) ?? '[]') as string[];

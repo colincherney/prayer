@@ -60,8 +60,10 @@ export function EmailCodeStep({
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useSay(error);
   const [note, setNote] = useState<string | null>(null);
+  // (on the sign-in pages AuthMessage says both by itself)
+  useSay(!authScene && error);
+  useSay(!authScene && note);
   const [wait, setWait] = useState(RESEND_WAIT_S);
   const canRemember = !verify && kind === 'email';
   const [remember, setRemember] = useState(false);

@@ -6,10 +6,20 @@ import { Platform, useColorScheme } from 'react-native';
 import { authHaptic } from '@/components/saint/authHaptics';
 import { playSound } from '@/lib/sounds';
 import { FONTS } from '@/components/saint/theme';
+import { TabInTurn } from '@/components/saint/TabInTurn';
 import { useAppDisplay } from '@/components/saint/appDisplay';
 import { Colors } from '@/constants/theme';
 import { useFlag } from '@/experiments/flags';
 import { useStoryFull } from '@/lib/storyFull';
+
+/**
+ * The tabs behind the first one are made in turn, once it is up (see TabInTurn). The tab bar hands this on to the navigator
+ * under it, though its own list of settings doesn't mention it. An expo-router that doesn't hand it on makes all four at
+ * the start, as before.
+ */
+const IN_TURN: object = {
+  screenLayout: ({ route, children }: { route: { name: string }; children: React.ReactElement }) => <TabInTurn name={route.name}>{children}</TabInTurn>,
+};
 
 export default function AppTabs() {
   const { simple } = useAppDisplay();
@@ -35,6 +45,7 @@ export default function AppTabs() {
 
   return (
     <NativeTabs
+      {...IN_TURN}
       hidden={simple || storyFull}
       backgroundColor={colors.background}
       indicatorColor={colors.backgroundElement}

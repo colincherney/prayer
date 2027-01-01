@@ -1,16 +1,5 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { View } from 'react-native';
-import Animated, {
-  cancelAnimation,
-  Easing,
-  interpolate,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
-
-import { useMotionEnabled } from '@/components/pets/anim';
 import Svg, {
   Circle,
   Defs,
@@ -24,6 +13,8 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg';
+
+import { WarmGlow } from './SceneParticles';
 
 // Seeded RNG so star + grass placement is stable across renders.
 function seeded(seed: number) {
@@ -63,59 +54,6 @@ const LAMPPOSTS: Array<{ x: number; h: number; pulse: number }> = [
   { x: 60, h: 70, pulse: 3 },
   { x: 342, h: 70, pulse: 3.7 },
 ];
-
-// A small pulsing warm rectangle that sits inside each lamppost — gives the
-// scene a sense of life without the perf cost of animating every star.
-const LamppostGlow: React.FC<{ pulse: number }> = ({ pulse }) => {
-  const t = useSharedValue(0);
-  // Rests off-screen, under Reduce Motion, and behind a full-screen moment.
-  const focused = useMotionEnabled(true);
-  useEffect(() => {
-    if (!focused) return;
-    t.set(
-      withRepeat(
-        withTiming(1, { duration: pulse * 1000, easing: Easing.inOut(Easing.sin) }),
-        -1,
-        true,
-      ),
-    );
-    return () => cancelAnimation(t);
-  }, [t, pulse, focused]);
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(t.get(), [0, 1], [0.85, 1]),
-  }));
-  return (
-    <Animated.View
-      style={[{ width: 10, height: 10, backgroundColor: '#f5b96a' }, animatedStyle]}
-    />
-  );
-};
-
-// Pulsing chapel window — focal warm point on the distant hill.
-const ChapelWindowGlow: React.FC = () => {
-  const t = useSharedValue(0);
-  // Rests off-screen, under Reduce Motion, and behind a full-screen moment.
-  const focused = useMotionEnabled(true);
-  useEffect(() => {
-    if (!focused) return;
-    t.set(
-      withRepeat(
-        withTiming(1, { duration: 3000, easing: Easing.inOut(Easing.sin) }),
-        -1,
-        true,
-      ),
-    );
-    return () => cancelAnimation(t);
-  }, [t, focused]);
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(t.get(), [0, 1], [0.85, 1]),
-  }));
-  return (
-    <Animated.View
-      style={[{ width: 6, height: 10, backgroundColor: '#f5b96a' }, animatedStyle]}
-    />
-  );
-};
 
 export const StarlitGardenScene: React.FC = () => {
   const stars = useMemo(buildStars, []);
@@ -265,7 +203,7 @@ export const StarlitGardenScene: React.FC = () => {
         />
 
         {/* Distant chapel on the hill — body, roof, steeple, cross.
-            Lit window is drawn separately as an Animated.View overlay. */}
+            Lit window is drawn separately as an overlay (WarmGlow). */}
         <G translateX={228} translateY={584}>
           <Circle cx="0" cy="14" r={22} fill="#f5b96a" opacity={0.18} />
           <Rect x="-12" y="0" width="24" height="26" fill="#0a0e22" />
@@ -328,8 +266,8 @@ export const StarlitGardenScene: React.FC = () => {
         <Ellipse cx="201" cy="800" rx={240} ry={18} fill="#fff" opacity={0.04} />
       </Svg>
 
-      {/* Animated overlays for the warm focal points. Positioned in % so they
-          ride the same 402×874 aspect as the SVG. */}
+      {/* The warm focal points breathe, as views of their own over the SVG (animating every star would redraw it).
+          Positioned in % so they ride the same 402×874 aspect as the SVG. */}
       <View style={{ position: 'absolute', inset: 0 }}>
         {/* Chapel window glow ≈ (228, 600) in 402×874 space */}
         <View
@@ -338,7 +276,7 @@ export const StarlitGardenScene: React.FC = () => {
             left: `${(225 / 402) * 100}%`,
             top: `${(592 / 874) * 100}%`,
           }}>
-          <ChapelWindowGlow />
+          <WarmGlow width={6} height={10} seconds={3} />
         </View>
         {/* Lamppost lights — sit inside each lantern box */}
         {LAMPPOSTS.map((p, i) => (
@@ -349,7 +287,7 @@ export const StarlitGardenScene: React.FC = () => {
               left: `${((p.x - 5) / 402) * 100}%`,
               top: `${((740 - p.h - 12) / 874) * 100}%`,
             }}>
-            <LamppostGlow pulse={p.pulse} />
+            <WarmGlow width={10} height={10} seconds={p.pulse} />
           </View>
         ))}
       </View>

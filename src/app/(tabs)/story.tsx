@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFocusEffect, type ErrorBoundaryProps } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, type ErrorBoundaryProps } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AppState,
@@ -22,14 +22,24 @@ import { FONTS, mixColors, relativeLuminance, type Theme, useTheme } from '@/com
 import { useFlag } from '@/experiments/flags';
 import { ExperimentBoundary } from '@/experiments/safety';
 import { setStoryOpen, useStoryOpen } from '@/experiments/world/door';
-import { IslandBar, IslandWorld } from '@/experiments/world/IslandWorld';
+import { localDay } from '@/games/day';
+import { GAMES, gameOf, type GameId } from '@/games/list';
+import { usePlayed } from '@/games/saved';
 import { useAuth } from '@/lib/auth';
 import { useMemoryPressure } from '@/lib/memoryPressure';
+import { router } from '@/lib/nav';
 import { loadPetId } from '@/lib/pet';
 import { RELEASE_SCHEDULE, useReleases } from '@/lib/releases';
 import { PLUS_PRODUCT, itemProductId, useOwned } from '@/lib/store';
 import { setMusicBlocked } from '@/lib/sounds';
 import { setStoryFull } from '@/lib/storyFull';
+
+/** The Labs island is only read when its switch is on: it is big, and its map is worked out as it is read. */
+const labsIsland = () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@/experiments/world/IslandWorld') as typeof import('@/experiments/world/IslandWorld');
+const IslandBar = () => React.createElement(labsIsland().IslandBar);
+const IslandWorld = (props: { onStory: () => void }) => React.createElement(labsIsland().IslandWorld, props);
 
 const NIGHT = '#0c1328';
 /**
@@ -52,6 +62,10 @@ const SIDEWAYS: boolean = false;
 const TESTER_TOOLS: boolean = false;
 /** Left alone on another tab this long, the game is closed to give its memory back. It reopens from the last save. */
 const CLOSE_AFTER_MS = 3 * 60 * 1000;
+/** Longer, when it was left through one of the island's own portals for a game: they'll be back on that same spot. */
+const CLOSE_AFTER_GAME_MS = 10 * 60 * 1000;
+/** A page that the phone threw away while they were off playing may only say so this long after they come back. */
+const JUST_BACK_MS = 8 * 1000;
 /** One save per account on this phone (a guest keeps theirs when they make an account: the id stays the same). */
 const saveKey = (userId: string | undefined) => `longway.save.v1.${userId ?? 'guest'}`;
 
@@ -177,20 +191,38 @@ function gameColors(theme: Theme): GameColors | null {
   };
 }
 
-function buildPage(save: string | null, dev: boolean, nook: NookPieces, theme: GameColors | null): string {
+/**
+ * What a new page is told about the games: the daily ones done for today, and whether to skip the title screen and
+ * start on the games' side of the island: for somebody coming back from a game (which one), or sent there from
+ * somewhere else in the app.
+ */
+type GamesNews = { done: readonly GameId[]; back: GameId | null; sent: boolean };
+
+function buildPage(save: string | null, dev: boolean, nook: NookPieces, theme: GameColors | null, games: GamesNews): string {
   const { LONG_WAY_HOME_HTML, LONG_WAY_HOME_BOOT_MARK } = gamePage();
-  // full: the page shows its full-screen button (a browser window has no tab bar to step aside, so not on the web)
-  const boot = scriptJson({ save, bottom: TAB_BAR_SPACE, dev, nook: nook.owned, off: nook.notOut, full: Platform.OS !== 'web', theme });
+  const boot = scriptJson({
+    save,
+    bottom: TAB_BAR_SPACE,
+    dev,
+    nook: nook.owned,
+    off: nook.notOut,
+    // the page shows its full-screen button (a browser window has no tab bar to step aside, so not on the web)
+    full: Platform.OS !== 'web',
+    theme,
+    done: games.done,
+    ...(games.back ? { at: 'games', game: games.back } : games.sent ? { at: 'games' } : null),
+  });
   // split/join, not replace: a "$" in the save must stay a "$"
   return LONG_WAY_HOME_HTML.split(LONG_WAY_HOME_BOOT_MARK).join(boot);
 }
 
 /**
  * What the screen can tell the page (see the build script): stop or carry on, which nook pieces the player owns and
- * which aren't out yet, and that it has been turned on its side for full screen (with the room the notch and the home
- * bar take at the ends).
+ * which aren't out yet, that it has been turned on its side for full screen (with the room the notch and the home
+ * bar take at the ends), the app's colours, which of the daily games are done for today, and to go over to the games'
+ * side of the island.
  */
-type PageCall = '__lwhPause' | '__lwhNook' | '__lwhFull' | '__lwhTheme';
+type PageCall = '__lwhPause' | '__lwhNook' | '__lwhFull' | '__lwhTheme' | '__lwhGames' | '__lwhGo';
 const callScript = (fn: PageCall, args: unknown[]) => `window.${fn}&&window.${fn}(${args.map(scriptJson).join(',')});true;`;
 
 /** What the tab shows when the game itself can't be shown. */
@@ -231,9 +263,16 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 
 /**
  * The Long Way Home: the story game, on its own tab. The page itself is built by scripts/build-long-way-home.js.
- * It only runs while you're looking at it: on another tab or with the app put away it's paused (no animation, no
- * timers, no sound), and after a few minutes away (or at once, if the phone runs short of memory) it's closed
- * altogether and reopens from the last save.
+ * It only runs while you're looking at it. With another tab or another screen in front of it (a focus effect says so), or
+ * with the app put away (AppState says so), the page is told (__lwhPause) and is asleep: it draws nothing, runs no timer
+ * and makes no sound. Nothing is said to it then either, because to show it, it would have to draw: it hears the newest
+ * news when it wakes. After a few minutes away (or at once, if the phone runs short of memory) it's closed altogether and
+ * reopens from the last save.
+ *
+ * The games (src/games) are on its island too, each behind a portal of its own. Stepping through one opens the game's
+ * screen over this tab. The page is kept longer then, and if it had to be closed it opens again beside that portal, not
+ * on its title screen: coming back from a game puts you back where you were. And anything in the app can send people
+ * straight to the games' side: router.navigate({ pathname: '/story', params: { side: 'games' } }).
  *
  * Its island is decorated with the Prayer Nook's own pieces, offered as the nook offers them: the page is told which
  * locked ones the player owns, and which ones aren't out yet (those stay hidden there until their day, as in the nook).
@@ -241,6 +280,7 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
  * Full screen: the page has a button that asks for it. The phone is never told to turn (the rest of the app is
  * upright only, and stays that way); instead the game alone is laid out sideways and turned a quarter turn, the tab
  * bar and the status bar step aside, and you hold the phone on its side. Leaving the tab, or Back on Android, ends it.
+ * (Not leaving it for a game: then it is still there when you come back.)
  *
  * `bar` is a row shown over the game, under the status bar, whenever the game is not in full screen. Only the Labs
  * island (below) passes one.
@@ -266,7 +306,14 @@ function StoryScreen({ bar }: { bar?: React.ReactNode }) {
   const latest = useRef<string | null>(null);
   /** Which account `latest` belongs to (null until it's been read from the phone). */
   const loadedKey = useRef<string | null>(null);
+  /** This tab is the one in front. */
   const focused = useRef(false);
+  /** The app is the one in front on the phone. */
+  const appInFront = useRef(true);
+  /** Both: somebody is looking at the page. */
+  const awake = useRef(false);
+  /** What there was to tell the page while it was asleep: the newest of each kind. */
+  const unsaid = useRef(new Map<PageCall, unknown[]>());
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const run = useRef(0);
   /** The account whose game is open (or being opened); null when it's closed. */
@@ -278,6 +325,29 @@ function StoryScreen({ bar }: { bar?: React.ReactNode }) {
   }, [dev]);
   /** The nook pieces, read the same way. */
   const nookNow = useRef(nook);
+  /** Today's date. Looked at again whenever the tab is opened or the app comes back, because a tick is only for a day. */
+  const [today, setToday] = useState(localDay);
+  const played = usePlayed();
+  /** The daily games that are done for today, for the ticks on their portals. (Joined up, so it only changes when they do.) */
+  const doneKey = GAMES.filter(g => g.daily && played[g.id] === today).map(g => g.id).join(',');
+  const doneNow = useRef<readonly GameId[]>([]);
+  /** The portal for a game that was just stepped through: how leaving for a game is told from leaving for anything else. */
+  const stepped = useRef<{ game: GameId; at: number } | null>(null);
+  /** The game they are off playing (since then `back`: when they came back from it). */
+  const away = useRef<{ game: GameId; back: number } | null>(null);
+  /** They were sent to the games' side, and no page has taken them there yet. */
+  const sent = useRef(false);
+  /** The page that is open has drawn its first screen, so it can be spoken to. */
+  const pageReady = useRef(false);
+  /** What a page that is opened now is told. (Back from a game counts for a moment only: see JUST_BACK_MS.) */
+  const gamesNews = useCallback((): GamesNews => {
+    const back = away.current && Date.now() - away.current.back < JUST_BACK_MS ? away.current.game : null;
+    const news = { done: doneNow.current, back, sent: sent.current || unsaid.current.has('__lwhGo') };
+    sent.current = false;
+    unsaid.current.clear(); // (a new page is told everything in its settings)
+    pageReady.current = false;
+    return news;
+  }, []);
   // The game wears the app's colours: the prayer room's wallpaper, or the theme.
   const { theme } = useTheme();
   const colors = useMemo(() => gameColors(theme), [theme]);
@@ -316,11 +386,16 @@ function StoryScreen({ bar }: { bar?: React.ReactNode }) {
 
   const close = useCallback(() => {
     openKey.current = null;
+    pageReady.current = false;
     setPage(null);
     setFull(false);
   }, []);
 
   const tell = useCallback((fn: PageCall, ...args: unknown[]) => {
+    if (!awake.current && fn !== '__lwhPause') {
+      unsaid.current.set(fn, args);
+      return;
+    }
     if (Platform.OS === 'web') {
       const win = frame.current?.contentWindow as
         | (Window & Partial<Record<PageCall, (...a: unknown[]) => void>>)
@@ -333,7 +408,31 @@ function StoryScreen({ bar }: { bar?: React.ReactNode }) {
       web.current?.injectJavaScript(callScript(fn, args));
     }
   }, []);
-  const setPaused = useCallback((paused: boolean) => tell('__lwhPause', paused), [tell]);
+  /** Wakes the page or sends it to sleep, by whether anybody is looking at it now. What it missed it is told first. */
+  const attend = useCallback(() => {
+    awake.current = focused.current && appInFront.current;
+    if (awake.current) {
+      const news = [...unsaid.current];
+      unsaid.current.clear();
+      news.forEach(([fn, args]) => tell(fn, ...args));
+    }
+    tell('__lwhPause', !awake.current);
+  }, [tell]);
+
+  // Sent to the games' side from somewhere else in the app. A page that is open goes there; one that is still to be
+  // opened starts there; and one that is on its way goes as soon as it can be spoken to (readyCount). The asking is then
+  // taken away, so that the next visit to the tab is an ordinary one.
+  const { side } = useLocalSearchParams<{ side?: string }>();
+  useEffect(() => {
+    if (side !== 'games') return;
+    sent.current = true;
+    router.setParams({ side: undefined });
+  }, [side]);
+  useEffect(() => {
+    if (!sent.current || !pageReady.current) return;
+    sent.current = false;
+    tell('__lwhGo', 'games');
+  }, [side, tell, readyCount]);
 
   /** Opens the game from the save on the phone (or the newest one handed over since). */
   const open = useCallback(async (k: string) => {
@@ -372,50 +471,59 @@ function StoryScreen({ bar }: { bar?: React.ReactNode }) {
       return;
     }
     run.current += 1;
-    setPage({ html: buildPage(latest.current, devNow.current, nookNow.current, colorsNow.current), run: run.current, key: k });
-  }, []);
+    const html = buildPage(latest.current, devNow.current, nookNow.current, colorsNow.current, gamesNews());
+    setPage({ html, run: run.current, key: k });
+  }, [gamesNews]);
 
-  // Open on arriving (or wake a paused game); pause on leaving, and close it if you stay away.
+  // Open on arriving (or wake a game that is asleep); send it to sleep on leaving, and close it if you stay away.
   useFocusEffect(
     useCallback(() => {
       focused.current = true;
       setShown(true);
+      setToday(localDay());
+      if (away.current) away.current.back = Date.now();
       if (closeTimer.current) clearTimeout(closeTimer.current);
       closeTimer.current = null;
       // nothing open, or a different account signed in: start from that account's save
       if (openKey.current !== key) open(key).catch(() => {});
-      setPaused(false);
+      attend();
       return () => {
         focused.current = false;
         setShown(false);
-        setFull(false);
-        setPaused(true);
-        closeTimer.current = setTimeout(close, CLOSE_AFTER_MS);
+        attend();
+        // Gone through a game's portal? (Only if that was just now: one that came to nothing doesn't count for later.)
+        const left = stepped.current;
+        stepped.current = null;
+        away.current = left && Date.now() - left.at < 3000 ? { game: left.game, back: 0 } : null;
+        if (!away.current) setFull(false);
+        closeTimer.current = setTimeout(close, away.current ? CLOSE_AFTER_GAME_MS : CLOSE_AFTER_MS);
       };
-    }, [key, open, close, setPaused]),
+    }, [key, open, close, attend]),
   );
   useEffect(() => () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
   }, []);
 
-  // The phone says it's short of memory. A paused game nobody is looking at is the biggest thing this app can hand
+  // The phone says it's short of memory. A sleeping game nobody is looking at is the biggest thing this app can hand
   // back, so it's closed there and then instead of after the wait. (One that's on screen is left alone.)
   const pressure = useMemoryPressure();
   useEffect(() => {
     if (pressure && !focused.current) close();
   }, [pressure, close]);
 
-  // The same when the whole app is put away.
+  // It sleeps when the whole app is put away, too, and wakes when it comes back, if this is still the tab in front.
   useEffect(() => {
     const sub = AppState.addEventListener('change', state => {
-      setPaused(!(state === 'active' && focused.current));
+      appInFront.current = state === 'active';
+      if (appInFront.current) setToday(localDay());
+      attend();
     });
     return () => sub.remove();
-  }, [setPaused]);
+  }, [attend]);
 
   const handle = useCallback((raw: unknown, forKey: string) => {
     if (typeof raw !== 'string') return;
-    let msg: { t?: string; v?: unknown; ok?: unknown; m?: unknown; on?: unknown; k?: unknown };
+    let msg: { t?: string; v?: unknown; ok?: unknown; m?: unknown; on?: unknown; k?: unknown; id?: unknown };
     try {
       msg = JSON.parse(raw);
     } catch {
@@ -438,7 +546,20 @@ function StoryScreen({ bar }: { bar?: React.ReactNode }) {
     } else if (msg.t === 'ready') {
       // the page ran to its end, but the game in it never drew its first screen
       if (msg.ok === false) setFailed(true);
-      else setReadyCount(count => count + 1);
+      else {
+        pageReady.current = true;
+        setReadyCount(count => count + 1);
+      }
+    } else if (msg.t === 'game') {
+      // a game's portal on the island was stepped through
+      const game = typeof msg.id === 'string' ? gameOf(msg.id) : undefined;
+      if (game && focused.current) {
+        stepped.current = { game: game.id, at: Date.now() };
+        router.push(game.route);
+      }
+    } else if (msg.t === 'games') {
+      // They were sent to the games' side in the middle of a chapter, which is not to be thrown away: the list, then.
+      if (focused.current) router.push('/games');
     } else if (msg.t === 'full') {
       // the page's full-screen button
       setFull(msg.on === true && focused.current);
@@ -457,15 +578,9 @@ function StoryScreen({ bar }: { bar?: React.ReactNode }) {
     }
     run.current += 1;
     const next = run.current;
-    setPage(prev =>
-      prev ? { html: buildPage(latest.current, devNow.current, nookNow.current, colorsNow.current), run: next, key: prev.key } : prev,
-    );
-  }, [close]);
-
-  // A page that finishes loading after you've already left starts out paused.
-  const loaded = useCallback(() => {
-    if (!focused.current || AppState.currentState !== 'active') setPaused(true);
-  }, [setPaused]);
+    const html = buildPage(latest.current, devNow.current, nookNow.current, colorsNow.current, gamesNews());
+    setPage(prev => (prev ? { html, run: next, key: prev.key } : prev));
+  }, [close, gamesNews]);
 
   // Web: the iframe talks through window messages.
   const pageKey = page?.key;
@@ -494,13 +609,23 @@ function StoryScreen({ bar }: { bar?: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tell, nookKey, readyCount]);
 
+  // The ticks on the daily games' portals: in the page's settings when it opens, told again when it's ready, when one of
+  // them is finished, and when it turns out to be another day.
+  useEffect(() => {
+    const done = doneKey ? (doneKey.split(',') as GameId[]) : [];
+    doneNow.current = done;
+    tell('__lwhGames', { done });
+  }, [tell, doneKey, readyCount]);
+
   // ---- full screen, on its side ----
   const onLayout = useCallback((e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     setBox(prev => (prev && prev.w === width && prev.h === height ? prev : { w: width, h: height }));
   }, []);
-  /** Full screen is really on: asked for, with a game on screen to show. */
-  const fullNow = full && shown && !!page && !missing && !failed && Platform.OS !== 'web';
+  /** Full screen is really on: asked for, with a game there to show. */
+  const fullNow = full && !!page && !missing && !failed && Platform.OS !== 'web';
+  /** And this tab is the one on screen. (Off at a game, the page stays as it is, but the rest of the app is itself.) */
+  const fullShown = fullNow && shown;
   /** An upright phone: the game is turned a quarter turn. (A screen that's already wide is used as it is.) */
   const turned = SIDEWAYS && fullNow && !!box && box.h > box.w;
   // What the notch and the home bar take of the two short ends of the sideways page.
@@ -513,18 +638,18 @@ function StoryScreen({ bar }: { bar?: React.ReactNode }) {
   }, [tell, fullNow, endLeft, endRight, turned, readyCount]);
   // the tab bar steps aside
   useEffect(() => {
-    setStoryFull(fullNow);
+    setStoryFull(fullShown);
     return () => setStoryFull(false);
-  }, [fullNow]);
+  }, [fullShown]);
   // Android's Back leaves full screen first
   useEffect(() => {
-    if (!fullNow || Platform.OS !== 'android') return;
+    if (!fullShown || Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       setFull(false);
       return true;
     });
     return () => sub.remove();
-  }, [fullNow]);
+  }, [fullShown]);
 
   let content: React.ReactNode = null;
   if (missing) {
@@ -552,7 +677,7 @@ function StoryScreen({ bar }: { bar?: React.ReactNode }) {
       ref: frame,
       srcDoc: page.html,
       title: 'The Long Way Home',
-      onLoad: loaded,
+      onLoad: attend, // (one that finishes loading after you've already left starts out asleep)
       style: { flex: 1, width: '100%', height: '100%', border: 0, backgroundColor: night },
     });
   } else if (page && WebView) {
@@ -563,7 +688,7 @@ function StoryScreen({ bar }: { bar?: React.ReactNode }) {
         source={{ html: page.html }}
         originWhitelist={['*']}
         onMessage={(e: WebViewMessageEvent) => handle(e.nativeEvent.data, page.key)}
-        onLoadEnd={loaded}
+        onLoadEnd={attend}
         onContentProcessDidTerminate={restart}
         onRenderProcessGone={restart}
         style={[styles.web, { backgroundColor: night }]}
@@ -609,13 +734,20 @@ function StoryScreen({ bar }: { bar?: React.ReactNode }) {
   return (
     <View style={[styles.fill, { backgroundColor: night }, fullNow ? null : { paddingTop: insets.top }]} onLayout={onLayout}>
       {shown ? <StatusBar barStyle="light-content" hidden={fullNow} /> : null}
-      {/* For VoiceOver and TalkBack only: the game is drawn pictures, so say what this tab is and that nothing else depends on it. */}
-      <Text
-        accessibilityRole="header"
-        style={{ position: 'absolute', width: 1, height: 1, opacity: 0.01, overflow: 'hidden' }}>
+      {/* For VoiceOver and TalkBack only: the game is drawn pictures, so say what this tab is and that nothing else depends
+          on it. The games on its island are screens of their own that can be read out, so there is a way straight to them. */}
+      <Text accessibilityRole="header" style={styles.spoken}>
         The Long Way Home. An illustrated story game. Its scenes are pictures with motion and are not yet described for
         screen readers. Praying, groups, the Bible, your nook and settings are on the other tabs and do not depend on it.
+        The games on its island are also in a list, behind the Games button.
       </Text>
+      <Pressable
+        onPress={() => router.push('/games')}
+        accessibilityRole="button"
+        accessibilityLabel="Games"
+        accessibilityHint="Opens the list of games"
+        style={styles.spoken}
+      />
       {fullNow ? null : bar}
       <View style={frameStyle}>{content}</View>
     </View>
@@ -645,14 +777,26 @@ export default function StoryTab() {
   }
   return (
     <ExperimentBoundary flag="islandTab" fallback={<StoryScreen />}>
+      <SentToTheGames />
       <IslandWorld onStory={() => setStoryOpen(true)} />
     </ExperimentBoundary>
   );
 }
 
+/** With the Labs island in front of the story: the games are on the story's island, so being sent to them opens it. */
+function SentToTheGames() {
+  const { side } = useLocalSearchParams<{ side?: string }>();
+  useEffect(() => {
+    if (side === 'games') setStoryOpen(true);
+  }, [side]);
+  return null;
+}
+
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: NIGHT },
   web: { flex: 1, backgroundColor: NIGHT },
+  /** There for a screen reader, and too small to see or to touch by accident. */
+  spoken: { position: 'absolute', width: 1, height: 1, opacity: 0.01, overflow: 'hidden' },
   notice: {
     flex: 1,
     alignItems: 'center',

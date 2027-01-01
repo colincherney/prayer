@@ -259,10 +259,17 @@ function boostAlpha(rgba: string, alpha: number): string {
   return rgba.replace(/[\d.]+\)$/, `${alpha})`);
 }
 
+// Worked out once for each room and kept. Every piece of every page asks for the theme as it is made, and the sums behind
+// it (can this word be read on that ground?) come out the same each time. One theme for all also means that what is
+// remembered for a theme (styles, drawings) is remembered for all of them.
+const roomThemes = new WeakMap<PrayerRoomPalette, Theme>();
+
 // Maps a prayer-room's scene palette into the same shape as a Theme, so the
 // whole app (not just the home screen) can render in room colors.
 function roomToTheme(name: PrayerRoomName, p: PrayerRoomPalette): Theme {
-  return legible({
+  const known = roomThemes.get(p);
+  if (known) return known;
+  const made = legible({
     name: PRAYER_ROOM_LABELS[name],
     isDark: p.statusBar === 'light-content',
     bg: p.bg,
@@ -283,6 +290,8 @@ function roomToTheme(name: PrayerRoomName, p: PrayerRoomPalette): Theme {
     pillBg: p.pillBg,
     pillInk: p.pillInk,
   });
+  roomThemes.set(p, made);
+  return made;
 }
 
 export const useTheme = (): { name: string; theme: Theme; setTheme: (name: ThemeName) => void } => {
@@ -304,9 +313,19 @@ export const useTheme = (): { name: string; theme: Theme; setTheme: (name: Theme
   );
 };
 
+/** The styles each maker gave last, and for which theme: fifty cards in a list share one sheet instead of making fifty. */
+const sheets = new WeakMap<(theme: Theme) => unknown, { theme: Theme; styles: unknown }>();
+function sheetFor<T>(factory: (theme: Theme) => T, theme: Theme): T {
+  const last = sheets.get(factory);
+  if (last && last.theme === theme) return last.styles as T;
+  const styles = factory(theme);
+  sheets.set(factory, { theme, styles });
+  return styles;
+}
+
 export function useThemedStyles<T>(factory: (theme: Theme) => T): T {
   const { theme } = useTheme();
-  return useMemo(() => factory(theme), [theme, factory]);
+  return useMemo(() => sheetFor(factory, theme), [theme, factory]);
 }
 
 /**
@@ -325,35 +344,35 @@ export const FONTS = {
 
 /** Light-themed verses for the All Hallows' Eve room's scripture tickers. */
 export const HALLOWEEN_VERSES = [
-  { text: 'Your word is a lamp to my feet', ref: 'Psalm 119:105' },
-  { text: 'The light shines in the darkness', ref: 'John 1:5' },
-  { text: 'Let your light shine', ref: 'Matthew 5:16' },
-  { text: 'Even the darkness is not dark to You', ref: 'Psalm 139:12' },
+  { text: 'Thy word is a lamp unto my feet', ref: 'Psalm 119:105' },
+  { text: 'The light shineth in darkness', ref: 'John 1:5' },
+  { text: 'Let your light so shine before men', ref: 'Matthew 5:16' },
+  { text: 'The night shineth as the day', ref: 'Psalm 139:12' },
   { text: 'I am the light of the world', ref: 'John 8:12' },
   { text: 'The Lord is my light and my salvation', ref: 'Psalm 27:1' },
-  { text: 'Where two or three gather, there am I', ref: 'Matthew 18:20' },
+  { text: 'Where two or three are gathered together in my name, there am I', ref: 'Matthew 18:20' },
 ];
 
 /** Verses for the Give Thanks room: three for the top ticker, two for the middle, two for the bottom. */
 export const THANKSGIVING_VERSES = [
-  { text: 'Give thanks to the Lord, for He is good', ref: 'Psalm 107:1' },
-  { text: 'In everything give thanks', ref: '1 Thessalonians 5:18' },
-  { text: 'Enter His gates with thanksgiving', ref: 'Psalm 100:4' },
-  { text: 'Every good and perfect gift is from above', ref: 'James 1:17' },
-  { text: 'Come before Him with thanksgiving', ref: 'Psalm 95:2' },
-  { text: 'This is the day the Lord has made', ref: 'Psalm 118:24' },
-  { text: 'Where two or three gather, there am I', ref: 'Matthew 18:20' },
+  { text: 'O give thanks unto the Lord, for he is good', ref: 'Psalm 107:1' },
+  { text: 'In every thing give thanks', ref: '1 Thessalonians 5:18' },
+  { text: 'Enter into his gates with thanksgiving', ref: 'Psalm 100:4' },
+  { text: 'Every good gift and every perfect gift is from above', ref: 'James 1:17' },
+  { text: 'Let us come before his presence with thanksgiving', ref: 'Psalm 95:2' },
+  { text: 'This is the day which the Lord hath made', ref: 'Psalm 118:24' },
+  { text: 'Where two or three are gathered together in my name, there am I', ref: 'Matthew 18:20' },
 ];
 
 /** Verses for the God With Us room, laid out the same way. */
 export const CHRISTMAS_VERSES = [
   { text: 'For unto us a child is born', ref: 'Isaiah 9:6' },
   { text: 'Glory to God in the highest', ref: 'Luke 2:14' },
-  { text: 'The people in darkness have seen a great light', ref: 'Isaiah 9:2' },
+  { text: 'The people that walked in darkness have seen a great light', ref: 'Isaiah 9:2' },
   { text: 'They shall call His name Emmanuel', ref: 'Matthew 1:23' },
-  { text: 'The Word became flesh', ref: 'John 1:14' },
-  { text: 'Sing to the Lord a new song', ref: 'Psalm 98:1' },
-  { text: 'Where two or three gather, there am I', ref: 'Matthew 18:20' },
+  { text: 'The Word was made flesh', ref: 'John 1:14' },
+  { text: 'O sing unto the Lord a new song', ref: 'Psalm 98:1' },
+  { text: 'Where two or three are gathered together in my name, there am I', ref: 'Matthew 18:20' },
 ];
 
 /** Verses for the Long Winter room (KJV, from the "Face the Winter Lord" clip and the season), laid out the same way. */
@@ -364,7 +383,7 @@ export const WINTER_VERSES = [
   { text: 'The people that walked in darkness have seen a great light', ref: 'Isaiah 9:2' },
   { text: 'A light to lighten the Gentiles', ref: 'Luke 2:32' },
   { text: 'Hast thou entered into the treasures of the snow?', ref: 'Job 38:22' },
-  { text: 'Where two or three are gathered, there am I', ref: 'Matthew 18:20' },
+  { text: 'Where two or three are gathered together in my name, there am I', ref: 'Matthew 18:20' },
 ];
 
 /** Verses for the Beloved room (KJV, the Song of Songs and 1 Corinthians 13), laid out the same way. */
@@ -386,7 +405,7 @@ export const SWAMP_VERSES = [
   { text: 'He hath put a new song in my mouth', ref: 'Psalm 40:3' },
   { text: 'He is not here: for he is risen', ref: 'Matthew 28:6' },
   { text: 'Weeping may endure for a night, but joy cometh in the morning', ref: 'Psalm 30:5' },
-  { text: 'I will make a way in the wilderness, and rivers in the desert', ref: 'Isaiah 43:19' },
+  { text: 'I will even make a way in the wilderness, and rivers in the desert', ref: 'Isaiah 43:19' },
 ];
 
 /** Verses for the Sword of the Spirit room (KJV, Ephesians 6 and the Word of God), laid out the same way. */
@@ -403,7 +422,7 @@ export const SWORD_VERSES = [
 export const VERSES = [
   { text: 'Pray without ceasing', ref: '1 Thessalonians 5:17' },
   { text: 'Be still, and know that I am God', ref: 'Psalm 46:10' },
-  { text: 'Where two or three gather, there am I', ref: 'Matthew 18:20' },
-  { text: 'Cast your cares on Him', ref: '1 Pet 5:7' },
-  { text: "Bear one another's burdens", ref: 'Gal 6:2' },
+  { text: 'Where two or three are gathered together in my name, there am I', ref: 'Matthew 18:20' },
+  { text: 'Casting all your care upon him; for he careth for you', ref: '1 Pet 5:7' },
+  { text: "Bear ye one another's burdens", ref: 'Gal 6:2' },
 ];
