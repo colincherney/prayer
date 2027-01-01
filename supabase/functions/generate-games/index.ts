@@ -657,7 +657,7 @@ Jewels on the high priest\u2019s breastplate | 2 | jewel | Exodus 28:17-20 | Top
 Jewels in the walls of the holy city | 2 | jewel | Revelation 21:19-20 | Jasper, Sapphire, Emerald, Beryl, Topaz, Amethyst, Jacinth
 The armour of God | 1 | armour clothes | Ephesians 6:14-17 | Breastplate, Shield, Helmet, Sword
 Food Israel missed from Egypt | 2 | food plant | Numbers 11:5 | Fish, Cucumbers, Melons, Leeks, Onions, Garlick
-Growing in the promised land | 2 | food plant tree | Deuteronomy 8:8 | Wheat, Barley, Vines, Pomegranates, Honey
+Found in the promised land | 2 | food plant tree | Deuteronomy 8:8 | Wheat, Barley, Vines, Pomegranates, Honey
 Spices in a garden | 3 | spice plant | Song of Solomon 4:14 | Spikenard, Saffron, Calamus, Cinnamon, Frankincense, Myrrh, Aloes
 Make some noise in Psalm 150 | 1 | music | Psalm 150:3-5 | Trumpet, Psaltery, Harp, Timbrel, Organs, Cymbals
 The band in Babylon | 2 | music | Daniel 3:5 | Cornet, Flute, Harp, Sackbut, Psaltery, Dulcimer
@@ -1583,7 +1583,7 @@ ${GRADE} Like this:
   who: `Write clues for "Who am I?", a guessing game for all ages. Each numbered person speaks, in the first person. Write seven different clues for each, every one a plain sentence of at most 75 letters, true to the words given and using nothing else. The first is the hardest and the last the easiest. Never say the name. Warm, a little funny; leave out anything sad, cruel or frightening, and make no jokes about God or Jesus. Answer with one line for each clue and nothing else:
 number|clue`,
 
-  fact: `Write cards for "Did that happen?", a game for all ages: does the Bible say so, or is it a tall tale? Each numbered passage says how many cards to write, how many of them true, and what has been told about it. Each card is about another verse, and about nothing that has been told. True ones are odd or funny details that people would not believe. The others are tall tales: one small change, believable or silly, that the verse plainly rules out. If there is a woman, one card is about her. Answer with one line for each card and nothing else:
+  fact: `Write cards for "Did that happen?", a game for all ages: does the Bible say so, or is it a tall tale? Each numbered passage says how many cards to write, how many of them true, and what has been told about it. Each card is about another verse, and about nothing that has been told. True ones are odd or funny details that people would not believe. The others are tall tales: change who, where, how many or what happened, believable or silly, so that the card is plainly untrue and nobody could argue. Never half true, and never a quibble over a word. If there is a woman, one card is about her. Answer with one line for each card and nothing else:
 passage|verse|T or F|card|why|level
 card: one plain sentence of at most 80 letters that says who. why: one sentence of at most 95 letters on what the verse really says. ${GRADE} Warm, never cruel, no jokes about God or Jesus. Like these:
 1|12|T|King Solomon gave a friend twenty towns, and the friend did not like them.|Hiram came out to see them, and was not pleased.|3
@@ -1610,13 +1610,21 @@ T|what the passage says happened, at most 280`,
 /** The second reading. It says what the Bible's words say, and is never told what the line was meant to be. */
 export const CHECK = `You check lines for a Bible game for all ages. Each group has its place in the King James Bible, the words that stand there, and numbered lines. Going only by those words (but who "he", "she" or "they" are, you may know), answer for each line: y if they say so, in other words or lightly put; n if they say otherwise; u if they do not settle it; x if the line is unkind, crude, frightening, makes fun of God or faith, or makes no sense. A line with a second part after a bar gets a second letter, for that part. Answer with the numbers and letters and nothing else, like this: 1y 2nu 3yy`;
 /** Potluck has no Bible words to go by: only its manners are looked at. */
-export const MANNERS = `You check cards for a party game played by families of all ages and every church. For each numbered line answer y if it is clean, kind and makes sense; x if it is crude, cruel, frightening or political, or makes fun of God, Jesus, Mary, prayer, worship, any church, any people, or how anybody looks; u if you cannot tell. Answer with the numbers and letters and nothing else, like this: 1y 2x`;
+export const MANNERS = `You check cards for a party game played by families of all ages and every church. A line may have a blank, written ____, which the players fill in: judge the words around it. For each numbered line answer y if it is clean and kind, silly or not; x if it is crude, cruel, frightening or political, or makes fun of God, Jesus, Mary, prayer, worship, any church, any people, or how anybody looks; u if you cannot make anything of it. Answer with the numbers and letters and nothing else, like this: 1y 2x`;
 /** A puzzle that somebody else cannot solve is no puzzle. */
 export const GUESS = `Each numbered row of pictures tells one of its four Bible stories. Give the letter of the one it tells best, or ? if you cannot tell. Answer with the numbers and letters and nothing else, like this: 1b 2?`;
 export const SORT = `Sort the sixteen numbered words of each puzzle into its four baskets, four in each, where each fits best. Answer with one line for each puzzle and nothing else, the number of every word with the letter of its basket, like this:
 1: 1C 2A 3A 4D`;
 
-const READINGS: readonly string[] = [CHECK, MANNERS, GUESS, SORT];
+/**
+ * Tall tales are read once more, by a reader who thinks first. A card that calls something a tall tale although the Bible says it is
+ * the worst mistake this game can make, and one that hangs on a single word is unfair: both got past the reading above.
+ */
+export const FAIR = `Each group is a place in the King James Bible, its words, and numbered lines. In a game for all ages every line here is called a tall tale, so it has to be plainly untrue. Judge each like a fair Bible teacher whose class will argue: n if it is plainly untrue; y if it is true or partly true, or follows from the words, or the Bible says so elsewhere; u if it only quibbles (another word for the same thing, a near miss), or the words leave it open. Answer with the numbers and letters and nothing else, like this: 1n 2y`;
+/** How long it may think, in tokens: at the start, and for each line. Thinking is paid for as writing. */
+const THOUGHT = { start: 200, line: 80 };
+
+const READINGS: readonly string[] = [CHECK, MANNERS, GUESS, SORT, FAIR];
 
 /** The lines of an answer, each cut at its bars. Whatever else the model says round them has no bars in it, or no number. */
 export function rowsIn(content: string): string[][] {
@@ -1867,7 +1875,7 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
   let out = 0;
   const waiting: (() => void)[] = [];
 
-  const ask = async (what: string, system: string, user: string, most: number): Promise<string> => {
+  const ask = async (what: string, system: string, user: string, most: number, think = false): Promise<string> => {
     if (!apiKey) throw new Error('OPENAI_API_KEY is not set');
     for (;;) {
       const cheap = half;
@@ -1894,7 +1902,7 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
           body: JSON.stringify({
             model,
             // it is a model that thinks first unless it is told not to, and thinking is paid for as writing
-            ...(unthinking ? { reasoning_effort: 'none' } : {}),
+            ...(unthinking ? { reasoning_effort: think ? 'low' : 'none' } : {}),
             ...(cheap ? { service_tier: 'flex' } : {}),
             max_completion_tokens: most,
             store: false,
@@ -1938,13 +1946,14 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
 
   type Group = { about: string; words: string; lines: string[] };
   /** The second reading: lines beside the Bible's words. The letters for every line, in order; "" where it said nothing. */
-  const check = async (what: string, groups: readonly Group[]): Promise<string[]> => {
+  const check = async (what: string, groups: readonly Group[], system = CHECK): Promise<string[]> => {
     const out = groups.map(g => g.lines.map(() => ''));
+    const think = system === FAIR;
     const parts = packed(groups.map((g, i) => ({ g, i })), ({ g }) => g.about.length + g.words.length + sum(g.lines.map(l => l.length + 4)), LONG);
     await askAll(what, parts, async part => {
       let n = 0;
       const user = part.map(({ g }) => `${g.about}\n${g.words}\n${g.lines.map(l => `${++n}. ${l}`).join('\n')}`).join('\n\n');
-      const letters = lettersIn(await ask(what, CHECK, user, 40 + n * 8));
+      const letters = lettersIn(await ask(what, system, user, 40 + n * 8 + (think ? THOUGHT.start + n * THOUGHT.line : 0), think));
       n = 0;
       for (const { g, i } of part) g.lines.forEach((_, k) => void (out[i][k] = letters.get(++n) ?? ''));
     });
@@ -2106,11 +2115,17 @@ async function night({ admin, apiKey, model, now, random, dry, fill, only, today
     });
     // each passage once, with its lines under it. Nothing says which lines are meant to be true.
     const order = halts.flatMap(h => fresh.filter(g => g.halt === h));
-    const verdict = await check('fact', halts.filter(h => fresh.some(g => g.halt === h)).map(h => ({ about: h.at.ref, words: h.at.text, lines: order.filter(g => g.halt === h).map(g => `${g.body.say} | ${g.body.why}`) })));
+    const beside = (cards: readonly Good[], line: (g: Good) => string): Group[] => halts.filter(h => cards.some(g => g.halt === h)).map(h => ({ about: h.at.ref, words: h.at.text, lines: cards.filter(g => g.halt === h).map(line) }));
+    const verdict = await check('fact', beside(order, g => `${g.body.say} | ${g.body.why}`));
+    // and the tall tales that are left once more, on their own
+    const tales = order.filter((g, i) => !g.body.yes && verdict[i] === 'ny');
+    const fair = tales.length ? await check('fair', beside(tales, g => String(g.body.say)), FAIR) : [];
     order.forEach(({ body, marks }, i) => {
       const l = lean[String(body.level ?? 2)];
       const more = body.yes ? l.yes - l.no : l.no - l.yes;
+      const last = tales.findIndex(g => g.body === body);
       if (verdict[i] !== (body.yes ? 'yy' : 'ny')) drop('fact', reading(verdict[i]), body);
+      else if (!body.yes && fair[last]?.[0] !== 'n') drop('fact', fair[last] ? `not plainly untrue (${fair[last][0]})` : 'nobody said that it is a fair tall tale', body);
       else if (more >= spare(String(body.level ?? 2))) drop('fact', `enough ${body.yes ? 'true ones' : 'tall tales'} of level ${body.level ?? 2} for now`, body);
       else if (add('fact', null, body, [...placeMarks(String(body.ref)), ...marks])) l[body.yes ? 'yes' : 'no']++;
     });

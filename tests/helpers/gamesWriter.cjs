@@ -212,7 +212,7 @@ function makeDatabase({ bible, rows = [], files = {}, broken = {}, purses = [] }
 
 /** Which question it is, and what is in it, taken apart. */
 function readQuestion(gen, system, user) {
-  const all = { ...gen.ASK, check: gen.CHECK, manners: gen.MANNERS, guess: gen.GUESS, sort: gen.SORT };
+  const all = { ...gen.ASK, check: gen.CHECK, manners: gen.MANNERS, guess: gen.GUESS, sort: gen.SORT, fair: gen.FAIR };
   const [kind] = Object.entries(all).find(([, text]) => text.split('@').every(part => system.includes(part)) && (text === system || text.includes('@'))) ?? [];
   assert.ok(kind, `a question that nobody knows: ${system.slice(0, 80)}`);
   const lines = user.split('\n').map(l => /^(\d+)\. (.*)$/.exec(l)).filter(Boolean).map(m => ({ n: Number(m[1]), text: m[2] }));
@@ -234,7 +234,7 @@ function readQuestion(gen, system, user) {
   }
   if (kind === 'who') return { kind, items: blocks.map(b => { const [head, text] = b.split('\n'); return { n: parseInt(head, 10), about: head.replace(/^\d+\. /, ''), text }; }) };
   if (kind === 'emoji') return { kind, items: blocks.map(b => { const m = /^(\d+)\. (.*?): (.*)$/s.exec(b); return { n: Number(m[1]), title: m[2], text: m[3] }; }) };
-  if (kind === 'check') {
+  if (kind === 'check' || kind === 'fair') {
     return { kind, items: blocks.flatMap(b => { const [about, words, ...rest] = b.split('\n'); return rest.map(l => { const m = /^(\d+)\. (.*)$/.exec(l); return { n: Number(m[1]), about, words, parts: m[2].split(' | '), text: m[2] }; }); }) };
   }
   if (kind === 'guess') return { kind, items: lines.map(({ n, text }) => ({ n, pictures: text.slice(0, text.indexOf(' a) ')), titles: /a\) (.*) b\) (.*) c\) (.*) d\) (.*)$/.exec(text).slice(1, 5) })) };
@@ -279,7 +279,8 @@ function makeCaller(gen, setAdmin) {
       if (answer instanceof Response) return answer;
       const whole = typeof answer === 'string';
       const text = whole ? answer : answer.broken;
-      const long = written(text, q.kind);
+      // (who thinks first is paid for it: about forty tokens a line)
+      const long = written(text, q.kind) + (sent.reasoning_effort === 'none' || q.kind !== 'fair' ? 0 : q.items.length * 40);
       const usage = { prompt_tokens: read(system + user), completion_tokens: Math.min(sent.max_completion_tokens, long) };
       q.usage = usage;
       // an answer that is longer than it may be breaks off
@@ -396,6 +397,7 @@ function pretendModel(gen, { seed = 1, slips = 0 } = {}) {
       };
       return `${i.n}${i.parts.map(letter).join('')}`;
     }).join(often(0.1) ? '\n' : ' '),
+    fair: q => q.items.map(i => `${i.n}${often(0.05) ? pick(['y', 'u']) : 'n'}`).join(' '),
     manners: q => q.items.map(i => `${i.n}${often(0.06) ? pick(['x', 'u']) : 'y'}`).join(' '),
     guess: q => q.items.map(i => {
       const right = i.titles.findIndex(t => i.pictures === gen.older([0, 3, 7].map(k => PICTURES[(hash(t) + k) % PICTURES.length]).join('')));
