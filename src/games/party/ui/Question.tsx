@@ -1,10 +1,11 @@
 // The middle of a question: what is asked, and then what the answer was. Each game keeps the thing it is known by when
 // you play it alone: the paper card that turns over, the somebody under a cloth with five candles, and the little puppet
-// theatre. It takes up all the room that is left between the clock line and the answers, and it scrolls if it has to.
+// theatre. It takes up all the room that is left between the clock line and the answers, and where that is
+// not enough it scrolls, and says so.
 
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown, FadeInUp, LinearTransition, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, ZoomIn } from 'react-native-reanimated';
 
 import { DURATION, EASE_IN_OUT, EASE_OUT, enterFade } from '@/components/saint/motion';
 import { useTheme } from '@/components/saint/theme';
@@ -16,9 +17,10 @@ import { SHUT_MS, Stage as Theatre } from '../../emoji/Stage';
 import { inkFor, Paper, Stamp } from '../../happened/paper';
 import { evenWidth, fitSize } from '../../happened/words';
 import { GF, type GameColors } from '../../ui';
-import { Stage as Cloth } from '../../whoami/Stage';
 import type { Ask } from '../types';
+import { More } from './More';
 import { useRoomSize } from './RoomFrame';
+import { UnderTheCloth } from './UnderTheCloth';
 import { toYou } from './words';
 
 /** How much of the page goes to everything but the middle, when there are four answers, and another row of them. */
@@ -38,14 +40,19 @@ export type Shown = {
   /** How I did in each round so far, for the lamps of the theatre. */
   marks: readonly (Mark | null)[];
   color: GameColors;
+  /** How high the middle is, as far as can be told before it is drawn. */
+  middle: number;
+  /** Who had it right, where the page has no line of its own for that. */
+  news?: string;
 };
 
 export function Question(q: Shown) {
   if (q.ask.show === 'words') return <Card {...q} />;
+  if (q.ask.show === 'clues') return <UnderTheCloth ask={q.ask} round={q.round} out={q.out} color={q.color} middle={q.middle} news={q.news} />;
   return (
-    <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={[styles.middle, q.ask.show === 'emoji' && { justifyContent: 'center' }]}>
-      {q.ask.show === 'clues' ? <UnderTheCloth {...q} /> : <Pictures {...q} />}
-    </ScrollView>
+    <More inside={[styles.middle, { justifyContent: 'center' }]}>
+      <Pictures {...q} />
+    </More>
   );
 }
 
@@ -103,56 +110,6 @@ function Card({ ask, round, rounds, out, mine }: Shown) {
         </Paper>
       </Animated.View>
     </View>
-  );
-}
-
-/* ------------------------------ Who Am I? ------------------------------ */
-
-const still = () => {};
-
-/** Somebody under a cloth, and the clues, the newest on top. With the answer the cloth flies off. */
-function UnderTheCloth({ ask, round, out, mine, color }: Shown) {
-  const { theme } = useTheme();
-  const { clear, small } = useRoomSize();
-  const lines = ask.lines ?? [];
-  const name = out && ask.answer !== undefined ? ask.options[ask.answer] : '';
-  const tall = small ? 56 : Math.min(128, Math.max(76, clear - 640 - (ask.options.length > 4 ? ROW : 0)));
-  return (
-    <>
-      {/* The stage is the one you play on alone. Here a whole room is looking, so there is nothing on it to tap, and it says what there is to see in its own words. */}
-      <View accessible accessibilityRole="image" accessibilityLabel={out ? name : `Somebody under a cloth. ${lines.length} of 5 candles lit.`} style={{ alignItems: 'center', marginTop: small ? 0 : 8, marginBottom: small ? 5 : 12 }}>
-        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ width: '100%', maxWidth: 360 }}>
-          <Cloth key={round} name={name} tall={tall} out={lines.length} misses={0} lifted={out} won={out && mine === ask.answer} nudges={0} onPoke={still} />
-        </View>
-      </View>
-      {out ? (
-        <Animated.View entering={FadeInDown.duration(DURATION.enter).delay(620).easing(EASE_OUT)} style={{ marginTop: small ? 0 : 4 }}>
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[styles.name, small && styles.nameSmall, { color: theme.ink }]}>{name}</Text>
-          <Why ask={ask} />
-        </Animated.View>
-      ) : (
-        <View style={{ gap: small ? 6 : 8 }}>
-          {lines
-            .map((text, i) => ({ text, n: i + 1 }))
-            .reverse()
-            .map(({ text, n }) => {
-              const newest = n === lines.length;
-              return (
-                <Animated.View
-                  key={n}
-                  entering={FadeInUp.duration(DURATION.enter).easing(EASE_OUT)}
-                  layout={LinearTransition.duration(DURATION.enter).easing(EASE_OUT)}
-                  accessible
-                  accessibilityLabel={`Clue ${n}. ${text}`}
-                  style={[styles.clue, small && styles.clueSmall, { backgroundColor: theme.surface, borderColor: newest ? color.main : theme.line }]}>
-                  <Text maxFontSizeMultiplier={1.3} style={[styles.clueN, { color: newest ? color.ink : theme.inkSoft }]}>{n}</Text>
-                  <Text maxFontSizeMultiplier={1.3} style={[styles.clueText, small && styles.clueTextSmall, { color: newest ? theme.ink : theme.inkSoft }]}>{text}</Text>
-                </Animated.View>
-              );
-            })}
-        </View>
-      )}
-    </>
   );
 }
 
@@ -222,12 +179,5 @@ const styles = StyleSheet.create({
   whySmall: { fontSize: 14, lineHeight: 19 },
   ref: { fontFamily: GF.semi, fontSize: 14.5, lineHeight: 20, textAlign: 'center', marginTop: 4 },
   refSmall: { fontSize: 13.5, lineHeight: 18, marginTop: 1 },
-  name: { fontFamily: GF.bold, fontSize: 29, lineHeight: 38, textAlign: 'center', marginBottom: 4 },
-  nameSmall: { fontSize: 21, lineHeight: 26, marginBottom: 0 },
   hint: { fontFamily: GF.medium, fontSize: 16, lineHeight: 22, textAlign: 'center' },
-  clue: { flexDirection: 'row', gap: 12, borderRadius: 16, borderWidth: 1.5, paddingVertical: 10, paddingHorizontal: 14 },
-  clueSmall: { paddingVertical: 6, paddingHorizontal: 11, gap: 9, borderRadius: 13 },
-  clueN: { fontFamily: GF.bold, fontSize: 15, lineHeight: 23, minWidth: 9 },
-  clueText: { flex: 1, fontFamily: GF.semi, fontSize: 16.5, lineHeight: 23 },
-  clueTextSmall: { fontSize: 15, lineHeight: 20 },
 });

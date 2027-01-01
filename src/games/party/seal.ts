@@ -93,18 +93,27 @@ export function randomWords(): Int32Array {
 /** A number from 0 up to 1 that nobody can guess. */
 export const randomNumber = (): number => (randomWords()[0] >>> 0) / 2 ** 32;
 
-/** A chain of `length` keys. */
-export function makeSealer(length: number, secret: Int32Array = randomWords()): Sealer {
+/**
+ * A chain of `length` keys, made a part at a time: each call makes `some` more of them, and the one that finishes it gives
+ * the chain back. A host's six thousand take a phone long enough to be felt, if nothing else can happen in between.
+ */
+export function startSealer(length: number, secret: Int32Array = randomWords()): (some: number) => Sealer | null {
   const chain = new Int32Array((length + 1) * 4);
   const x = Int32Array.from(secret);
-  for (let i = length; i > 0; i--) {
-    chain.set(x, i * 4);
-    fingerprint(x);
-  }
-  chain.set(x, 0);
-  let n = 0;
-  return { id: toHex(chain), next: () => (n >= length ? null : { n: ++n, key: toHex(chain, n * 4) }), left: () => length - n };
+  let i = length;
+  return some => {
+    for (const stop = Math.max(0, i - some); i > stop; i--) {
+      chain.set(x, i * 4);
+      fingerprint(x);
+    }
+    if (i > 0) return null;
+    chain.set(x, 0);
+    let n = 0;
+    return { id: toHex(chain), next: () => (n >= length ? null : { n: ++n, key: toHex(chain, n * 4) }), left: () => length - n };
+  };
 }
+/** All of it at once. */
+export const makeSealer = (length: number, secret?: Int32Array): Sealer => startSealer(length, secret)(length)!;
 
 export const isKey = (x: unknown): x is string => typeof x === 'string' && /^[0-9a-f]{32}$/.test(x);
 

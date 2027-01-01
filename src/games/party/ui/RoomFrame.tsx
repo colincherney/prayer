@@ -82,6 +82,7 @@ export function RoomPage({
   right,
   onBack,
   footer,
+  low,
   children,
 }: {
   title: string;
@@ -89,6 +90,8 @@ export function RoomPage({
   right: string;
   onBack: () => void;
   footer?: React.ReactNode;
+  /** Less air round the foot, where every point counts. */
+  low?: boolean;
   children: React.ReactNode;
 }) {
   const { theme } = useTheme();
@@ -109,7 +112,7 @@ export function RoomPage({
         <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.side, styles.right, { color: theme.inkSoft }]}>{right}</Text>
       </View>
       <View style={[styles.column, { flex: 1, paddingBottom: footer ? 0 : insets.bottom + 12 }]}>{children}</View>
-      {footer ? <View style={[styles.column, { paddingTop: 8, paddingBottom: insets.bottom + 12 }]}>{footer}</View> : null}
+      {footer ? <View style={[styles.column, { paddingTop: low ? 6 : 8, paddingBottom: insets.bottom + (low ? 10 : 12) }]}>{footer}</View> : null}
     </View>
   );
 }

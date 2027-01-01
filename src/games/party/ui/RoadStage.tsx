@@ -47,7 +47,7 @@ function RoadRoom({ party, room }: { party: Party; room: Room }) {
   const c = useGameColors('crossroads');
   const { width, small } = useRoomSize();
   const { width: across, height } = useWindowDimensions();
-  const { me, isHost, act } = party;
+  const { me, isHost, act, up } = party;
   const { stage, round, players } = room;
 
   // the turns of the road that this phone has been there for
@@ -107,7 +107,7 @@ function RoadRoom({ party, room }: { party: Party; room: Room }) {
     const rest = players.filter(p => p.id !== room.host && p.id !== me);
     const self = players.filter(p => p.id === me && p.id !== room.host);
     return [...first, ...rest, ...self].map(
-      (p): Walker => ({ key: p.id, pal: p.pal as PetId, stage: 1, tint: TINTS[p.tint]?.color, name: p.id === me ? 'you' : undefined, faint: !p.here, hop: picks && !out && (p.id in picks || (p.id === me && mine !== undefined)) ? 1 : 0 }),
+      (p): Walker => ({ key: p.id, pal: p.pal as PetId, stage: 1, tint: TINTS[p.tint]?.color, name: p.id === me ? 'you' : undefined, faint: !p.here && p.id !== me, hop: picks && !out && (p.id in picks || (p.id === me && mine !== undefined)) ? 1 : 0 }),
     );
   }, [players, room.host, me, picks, out, mine]);
 
@@ -134,7 +134,7 @@ function RoadRoom({ party, room }: { party: Party; room: Room }) {
     <View style={[styles.page, { marginHorizontal: -aside, paddingHorizontal: aside }]}>
       {ask && stage.at !== 'end' ? (
         <View key="walk" style={{ flex: 1, paddingTop: low - 2 }}>
-          <TimeLine key={page.round} seconds={stage.at === 'ask' ? stage.seconds : 1} running={!out} color={c.main} />
+          <TimeLine key={page.round} seconds={stage.at === 'ask' ? stage.seconds : 1} up={up} waits={isHost} running={!out} color={c.main} />
           <View style={{ flex: 1, marginTop: 4 }}>
             <StoryPage key={seen.game} small stretches={stretches} column={width} reach={out ? 'end' : round > 1 ? 'ask' : 'words'}>
               <Question key={`ask${round}`} small>{ask.text}</Question>

@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, View } from 'react-native';
 
 import { useTheme } from '@/components/saint/theme';
+import { useSay } from '@/lib/say';
 
 import { gameOf } from '../../list';
 import { markPlayed } from '../../saved';
@@ -20,7 +21,7 @@ import { ScoresPage } from './ScoresPage';
 import { PickPage, StartPage } from './StartPage';
 import { StatusPage } from './StatusPage';
 import { WaitingRoom } from './WaitingRoom';
-import { leaving, PARTY_GAMES } from './words';
+import { leaving, PARTY_GAMES, WAITS_FOR_HOST } from './words';
 
 /** What the page was opened with. */
 export type Asked = {
@@ -37,8 +38,8 @@ export type Asked = {
 };
 
 /**
- * The letters of an invitation are right. When nobody answers to them it is the host's phone that is asleep, or still
- * in the chat the invitation was sent from: so it is asked this many times more, before anybody reads "nobody".
+ * When nobody answers to four letters it is most often the host's phone that is asleep, or still in the chat they were sent
+ * from: so it is asked this many times more, before anybody reads "nobody".
  */
 const ASK_AGAIN = 2;
 const ASK_AGAIN_MS = 500;
@@ -102,7 +103,7 @@ export function PartyPages({ party, asked, onExit }: { party: Party; asked: Aske
     setByHand(false);
   }
 
-  const askAgain = status === 'nobody' && !!code && !byHand && misses < ASK_AGAIN;
+  const askAgain = status === 'nobody' && !!code && misses < ASK_AGAIN;
   useEffect(() => {
     if (!askAgain) return;
     const t = setTimeout(() => {
@@ -189,7 +190,7 @@ export function PartyPages({ party, asked, onExit }: { party: Party; asked: Aske
   const shown = () => {
     if (inRoom) return <InRoom party={party} room={room} onLeave={back} />;
     if (page === 'join' && (status === 'out' || (byHand && (status === 'finding' || status === 'nobody')))) {
-      return <JoinPage looking={status === 'finding'} nobody={status === 'nobody' ? code : null} onCode={next => toCode(next, true)} onStop={leave} onBack={back} />;
+      return <JoinPage looking={status === 'finding' || askAgain} nobody={status === 'nobody' && !askAgain ? code : null} onCode={next => toCode(next, true)} onStop={leave} onBack={back} />;
     }
     if (status === 'finding' || askAgain || (call && !begun)) return <StatusPage what={misses || askAgain ? 'asking' : 'finding'} code={isHost ? null : code} onOther={{ label: 'Never mind', press: out }} onBack={out} />;
     if (status === 'nobody' && code) return <StatusPage what="nobody" code={code} onMain={{ label: 'Try again', press: () => once(code) }} onOther={{ label: 'Start a room instead', press: toOpen }} onBack={out} />;
@@ -223,12 +224,13 @@ export function PartyPages({ party, asked, onExit }: { party: Party; asked: Aske
 
 function InRoom({ party, room, onLeave }: { party: Party; room: Room; onLeave: () => void }) {
   const { stage, game } = room;
+  useSay(room.gone && stage.at !== 'lobby' && stage.at !== 'end' && WAITS_FOR_HOST);
   if (stage.at === 'lobby') return <WaitingRoom party={party} room={room} onLeave={onLeave} />;
   if (stage.at === 'newer') return <StatusPage what="newer" code={null} onOther={{ label: 'Leave', press: onLeave }} onBack={onLeave} />;
   const potluck = stage.at === 'lay' || stage.at === 'vote' || stage.at === 'won';
   if (potluck || game === 'crossroads') {
     return (
-      <RoomPage title={room.title ?? gameOf(game)!.name} right={stage.at === 'end' ? '' : `${room.round} of ${room.rounds}`} onBack={onLeave}>
+      <RoomPage title={room.gone && stage.at !== 'end' ? WAITS_FOR_HOST : (room.title ?? gameOf(game)!.name)} right={stage.at === 'end' ? '' : `${room.round} of ${room.rounds}`} onBack={onLeave}>
         {potluck ? <PotluckStage party={party} /> : <RoadStage party={party} />}
       </RoomPage>
     );

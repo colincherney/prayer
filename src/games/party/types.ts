@@ -101,7 +101,7 @@ export type Room = {
   title?: string;
   /** Potluck: each person's cards. (A phone shows only its own.) */
   hands?: Record<string, string[]>;
-  /** Only ever on a guest's own phone: this is the last page, and the host went home, or has gone quiet and may be back. */
+  /** Only ever on a guest's own phone: the host has gone quiet and may be back, or (on the last page) went home. */
   gone?: 'home' | 'quiet';
 };
 
@@ -150,6 +150,8 @@ export type Party = {
   /** My own id in this room. */
   me: string;
   isHost: boolean;
+  /** How long the page that is up had been so when the room last came, in milliseconds. */
+  up: number;
   /** Opens a new room for friends, with a code. */
   open: (game: PartyGame) => void;
   /** Goes into a friend's room. */

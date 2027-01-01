@@ -2,25 +2,23 @@
 
 import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useTheme } from '@/components/saint/theme';
 
-/** Give it a new `key` for each question. With `running` off it fades away and keeps its place. */
-export function TimeLine({ seconds, running, color }: { seconds: number; running: boolean; color: string }) {
+import { useTimeLeft } from './useTimeLeft';
+
+/**
+ * Give it a new `key` for each question. With `running` off it fades away and keeps its place. `up` and `waits` are
+ * explained in useTimeLeft.ts.
+ */
+export function TimeLine({ seconds, up, waits, running, color }: { seconds: number; up: number; waits?: boolean; running: boolean; color: string }) {
   const { theme } = useTheme();
-  const left = useSharedValue(1);
+  const left = useTimeLeft({ seconds, up, waits, running });
   const shown = useSharedValue(1);
   useEffect(() => {
-    // It tells you something, and it creeps: so it also moves when the phone is set to reduce motion.
-    left.set(withTiming(0, { duration: seconds * 1000, easing: Easing.linear, reduceMotion: ReduceMotion.Never }));
-    return () => cancelAnimation(left);
-  }, [seconds, left]);
-  useEffect(() => {
-    if (running) return;
-    cancelAnimation(left);
-    shown.set(withTiming(0, { duration: 240 }));
-  }, [running, left, shown]);
+    if (!running) shown.set(withTiming(0, { duration: 240 }));
+  }, [running, shown]);
   const bar = useAnimatedStyle(() => ({ transform: [{ scaleX: left.get() }] }));
   const whole = useAnimatedStyle(() => ({ opacity: shown.get() }));
   return (

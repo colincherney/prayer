@@ -27,7 +27,7 @@ export function StartPage({ game, onOpen, onJoin, onPals, onBack }: { game?: Par
   const { theme } = useTheme();
   const picked = game ? gameOf(game)!.name : null;
   return (
-    <ScenePage onBack={onBack} scene={size => <Gathering {...size} below={BELOW} words="Play together" />}>
+    <ScenePage onBack={onBack} scene={size => <Gathering {...size} below={BELOW} words="Party mode" />}>
       <Text maxFontSizeMultiplier={1.3} style={[styles.lead, { color: theme.ink }]}>No names here. You are your pal.</Text>
       <View style={{ gap: 12, marginTop: 16 }}>
         <Way i={0} title="Start a room" line={picked ? `Send the code, then play ${picked}${picked.endsWith('?') ? '' : '.'}` : 'Send the code to friends.'} icon={<FlameIcon />} onPress={onOpen} />

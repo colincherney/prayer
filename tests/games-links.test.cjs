@@ -81,10 +81,11 @@ test('the invitation: the code first, how to use it, and the app last', () => {
   assert.doesNotMatch(text, /circle|prayed|\bgroup\b/i, 'it gives nothing away');
   // the app is 18+, and a message like this is soon passed on to a family's children
   assert.ok(text.includes('For adults, 18 and up.'));
-  // the button it names is really there
-  assert.ok(text.includes('open Games, tap Join a room'));
-  assert.match(read('src/app/games/index.tsx'), /title="Games"/);
-  assert.match(read('src/app/games/index.tsx'), /label="Join a room"/);
+  // the buttons it names are really there
+  assert.ok(text.includes('open Story, tap Party mode, then Join with a code'));
+  assert.match(read('src/components/app-tabs.tsx'), /'Story'/);
+  assert.match(read('scripts/build-long-way-home.js'), /Party mode<\/button>/);
+  assert.match(read('src/games/party/ui/StartPage.tsx'), /title="Join with a code"/);
 });
 
 /* ------------------------------ from the link to the door ------------------------------ */

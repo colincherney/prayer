@@ -277,7 +277,7 @@ function pages(n) {
   }
   return all;
 }
-const partyOf = (room, me, more) => ({ status: 'in', room, me, isHost: me === 'p0', open() {}, join() {}, practice() {}, act() {}, leave() {}, ...more });
+const partyOf = (room, me, more) => ({ status: 'in', room, me, isHost: me === 'p0', up: 0, open() {}, join() {}, practice() {}, act() {}, leave() {}, ...more });
 const PHONES = [
   { name: 'iPhone 14, light', width: 390, height: 844, top: 47, bottom: 34, dark: false, reduced: false },
   { name: 'iPhone SE, dark, reduced motion', width: 320, height: 568, top: 20, bottom: 0, dark: true, reduced: true },

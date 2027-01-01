@@ -303,10 +303,10 @@ export default function GamesList() {
         <Shelves games={ALONE} across={wide ? 3 : 2} narrow={narrow} note={g => (g.party ? EITHER : undefined)} />
 
         <View style={styles.part}>
-          <Heading title="With friends" text={`Up to ${ROOM_MAX} of you in one room, each on your own phone. Nobody needs a name.`} />
+          <Heading title="Party mode" text={`Up to ${ROOM_MAX} of you in one room, each on your own phone. Nobody needs a name.`} />
         </View>
         <Shelves games={FRIENDS} across={2} narrow={narrow} note={g => (g.alone ? ROOM_FIRST : undefined)} />
-        <Button label="Join a room" onPress={() => router.push('/games/party')} style={styles.join} />
+        <Button label="Start or join a room" onPress={() => router.push('/games/party')} style={styles.join} />
       </View>
     </GamePage>
   );

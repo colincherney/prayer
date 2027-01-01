@@ -103,10 +103,12 @@ export type Trouble =
 /** What the board says. */
 export const BOARD: Readonly<Record<Trouble, string>> = { finding: 'One moment', asking: 'One moment', nobody: 'Nobody home', full: 'Full house', lost: 'The fire is out', closed: 'The fire is out', offline: 'No connection', shut: 'Not just now', newer: 'A new page' };
 
-/** And the one sentence under it. `code`: the room that was looked for. Null for somebody opening a room of their own. */
-export function troubleWords(what: Trouble, code: string | null): string {
+/** And the one sentence under it. `code`: the room that was looked for. Null for somebody opening a room of their own. `slow`: it has been a while. */
+export function troubleWords(what: Trouble, code: string | null, slow = false): string {
   switch (what) {
     case 'finding':
+      // (the server goes to sleep when nobody plays, and takes some seconds to wake up)
+      if (slow) return `Still ${code ? `looking for the room ${code}` : 'lighting the fire'}. The first one of the day takes a little longer.`;
       return code ? `Looking for the room ${code}.` : 'Lighting the fire and finding some letters.';
     case 'asking':
       return 'No answer yet. Your friend\u2019s phone may be asleep.';
@@ -128,13 +130,17 @@ export function troubleWords(what: Trouble, code: string | null): string {
 }
 
 /** Under the four letters, when nobody answers to them. They may be wrong, or the friend may have put the phone down. */
-export const noRoom = (code: string): string => `Nobody answers to ${code}. Check the letters, and that your friend has the room open.`;
+export const noRoom = (code: string): string => `Nobody answers to ${code} yet. Your friend needs the room open on their screen. Are the letters right?`;
 
 /** On the last page, once the host is no longer there. */
 export const HOST_GONE = {
   home: 'The host has gone home. Good game.',
   quiet: 'We have lost the host. If they come back, so do you.',
 } as const;
+
+/** In the middle of a game it stands where the name of the game was, so that nothing on the page moves. And round the fire. */
+export const WAITS_FOR_HOST = 'Waiting for the host';
+export const HOST_QUIET = 'We cannot hear the host just now. They may be sending an invitation.';
 
 /** What a game is called and a sentence after it, as it is read out. Two of them already end in a question mark. */
 export const nameThen = (name: string, line: string): string => `${name}${/[?!.]$/.test(name) ? '' : '.'} ${line}`;

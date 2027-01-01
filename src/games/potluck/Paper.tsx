@@ -1,26 +1,28 @@
 // The cards are recipe cards: a sheet of stiff paper with one ruled line across the top. On the big one, which has the
 // line on it, the rule is also the time left. It draws in from the right, quietly: nobody is hurried by it.
 
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
-import { useOnShow } from '@/components/pets/anim';
 import { useTheme } from '@/components/saint/theme';
 
 import { useRoomSize } from '../party/ui/RoomFrame';
+import { useTimeLeft } from '../party/ui/useTimeLeft';
 import { useRose } from './colors';
 
 export function Paper({
   big,
   seconds,
+  up = 0,
   waits,
   style,
   children,
 }: {
   big?: boolean;
-  /** How long there is, from the moment the card is first drawn. */
+  /** How long there is, and how much of it was over when the room last came (useTimeLeft.ts). */
   seconds?: number;
+  up?: number;
   /** The room waits while this phone is put away, because this is the phone that runs it. */
   waits?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -33,7 +35,7 @@ export function Paper({
   return (
     <View style={[styles.paper, big ? styles.big : styles.small, tight && (big ? styles.bigTight : styles.smallTight), { backgroundColor: theme.surface, borderColor: theme.line, shadowOpacity: theme.isDark ? 0.4 : 0.13 }, style]}>
       {seconds ? (
-        <TimeLeft seconds={seconds} waits={waits} color={ink} track={theme.line} top={tight ? 14 : 19} />
+        <TimeLeft seconds={seconds} up={up} waits={waits} color={ink} track={theme.line} top={tight ? 14 : 19} />
       ) : (
         <View style={[styles.rule, { top: big ? (tight ? 15 : 20) : tight ? 9 : 11, backgroundColor: main, opacity: 0.55 }]} />
       )}
@@ -42,35 +44,8 @@ export function Paper({
   );
 }
 
-/**
- * It says something, so it also moves with reduced motion on. It takes a small step a few times a second instead of
- * gliding: each is about a point wide, so nobody can see the difference, and the phone is not kept drawing for a whole
- * minute by one thin line. Nothing ticks while nobody is looking.
- */
-const STEPS = 350;
-const SHORTEST = 120;
-
-function TimeLeft({ seconds, waits, color, track, top }: { seconds: number; waits?: boolean; color: string; track: string; top: number }) {
-  const left = useSharedValue(1);
-  const showing = useOnShow();
-  const began = useRef(0);
-  const hid = useRef(0);
-  useEffect(() => {
-    if (!showing) return;
-    if (!began.current) began.current = Date.now();
-    else if (waits) began.current += Date.now() - hid.current;
-    const all = seconds * 1000;
-    const step = () => {
-      const spent = (Date.now() - began.current) / all;
-      left.set(Math.max(0, 1 - spent));
-      if (spent >= 1) clearInterval(clock);
-    };
-    const clock = setInterval(step, Math.max(SHORTEST, all / STEPS));
-    return () => {
-      clearInterval(clock);
-      hid.current = Date.now();
-    };
-  }, [showing, seconds, waits, left]);
+function TimeLeft({ seconds, up, waits, color, track, top }: { seconds: number; up: number; waits?: boolean; color: string; track: string; top: number }) {
+  const left = useTimeLeft({ seconds, up, waits });
   const style = useAnimatedStyle(() => ({ transform: [{ scaleX: left.get() }] }));
   return (
     <View accessible accessibilityLabel={`There are ${seconds} seconds for this`} style={[styles.time, { top, backgroundColor: track }]}>

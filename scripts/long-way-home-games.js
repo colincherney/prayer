@@ -70,7 +70,7 @@ function gamePlaces(size, count, friends = 0) {
   return [...turns.filter(p => !kept.includes(p)), ...kept];
 }
 
-/** Made for a room, even where you can also play it by yourself: the same ones the Games page has under "With friends". */
+/** Made for a room, even where you can also play it by yourself: the same ones the Games page has under "Party mode". */
 const forFriends = g => !g.daily && (!g.alone || g.id === 'crossroads');
 
 /** The games in the order their portals are given out (those for friends come last), and where each of them stands. */

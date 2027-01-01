@@ -1,7 +1,7 @@
 // When you are not in a room, or not yet: still looking, nobody is in it, no place left, or the room has gone.
 // A word on the board, one plain sentence, and the button that helps.
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -19,6 +19,8 @@ import { BOARD, troubleWords, type Trouble } from './words';
 const OUT: readonly Trouble[] = ['lost', 'closed', 'offline', 'shut'];
 /** The sentence and the two buttons: what has to fit under the clearing. */
 const BELOW = 276;
+/** Most rooms are open within a second. */
+const SLOW_MS = 4000;
 
 export function StatusPage({
   what,
@@ -37,7 +39,13 @@ export function StatusPage({
 }) {
   const { theme } = useTheme();
   const { width } = useRoomSize();
-  const say = troubleWords(what, code);
+  // what has been up for so long that it needs another word
+  const [slow, setSlow] = useState<Trouble | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(what), SLOW_MS);
+    return () => clearTimeout(t);
+  }, [what]);
+  const say = troubleWords(what, code, slow === what);
   useSay(say);
   return (
     <ScenePage

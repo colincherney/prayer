@@ -72,6 +72,7 @@ export function Reader({
   roomFor,
   width,
   seconds,
+  up,
   waits,
   live,
 }: {
@@ -81,6 +82,7 @@ export function Reader({
   roomFor: readonly string[];
   width: number;
   seconds?: number;
+  up?: number;
   waits?: boolean;
   /** The card in it is the one that was tapped, and not one that is being read out to everybody. */
   live?: boolean;
@@ -91,7 +93,7 @@ export function Reader({
   const most = longest(line, roomFor);
   const size = sizeFor(most === null ? line.length : fill(line, most).length, (width - 40) / grown, small ? { most: 19, least: 16 / Math.sqrt(grown) } : undefined);
   return (
-    <Paper big seconds={seconds} waits={waits}>
+    <Paper big seconds={seconds} up={up} waits={waits}>
       <Sentence line={line} card={card} size={size} roomFor={roomFor} live={live} />
     </Paper>
   );

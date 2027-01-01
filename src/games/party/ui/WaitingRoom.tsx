@@ -25,7 +25,7 @@ import { Board, Clearing, useClearing, WIDE } from './Clearing';
 import { GameCard, GamePicker } from './GamePicker';
 import { ScenePage, useRoomSize } from './RoomFrame';
 import { playerName, Seat, seatAt } from './Seat';
-import { capital, fireLine, newsOf, ROOM_LEVELS } from './words';
+import { capital, fireLine, HOST_QUIET, newsOf, ROOM_LEVELS } from './words';
 
 /**
  * A place by the fire for each colour (TINTS), so that somebody keeps the same one while others come and go, and has it
@@ -63,7 +63,7 @@ export function WaitingRoom({ party, room, onLeave }: { party: Party; room: Room
   const crowd = full && (!friends || room.players.every(p => !p.bot));
   const { news, tell } = useNews(room.players, me);
   const mine = room.players.find(p => p.id === me);
-  const line = fireLine(people, crowd ? people : ROOM_MAX + 1, mine ? playerName(mine) : 'here', isHost, friends);
+  const line = room.gone ? HOST_QUIET : fireLine(people, crowd ? people : ROOM_MAX + 1, mine ? playerName(mine) : 'here', isHost, friends);
   useSay(line);
   useSay(news);
 

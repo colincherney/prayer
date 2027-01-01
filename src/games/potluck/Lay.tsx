@@ -67,7 +67,7 @@ export function Lay({
 
   return (
     <Round
-      top={<Reader line={stage.line} card={card} roomFor={dealt} width={width} seconds={stage.seconds} waits={party.isHost} live />}
+      top={<Reader line={stage.line} card={card} roomFor={dealt} width={width} seconds={stage.seconds} up={party.up} waits={party.isHost} live />}
       foot={
         choosing ? (
           card === null ? (

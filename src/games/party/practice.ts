@@ -35,13 +35,18 @@ export function practiceLive({
   let room = newRoom({ code: '', game, host: me, pal, seed, pace: SLOWER });
   const company = Math.min(ROOM_MAX - 1, Math.max(0, Math.floor(pals) || 0));
   for (let i = 0; i < company; i++) room = step(room, { do: 'pal+' }, me);
-  const table = openTable({ room, deal, clock, onChange: r => onRoom(forScreen(r, me), me), onIdle: () => (table.close(), onStatus('out')) });
-  onRoom(forScreen(table.room(), me), me);
+  const table = openTable({ room, deal, clock, onChange: r => onRoom(forScreen(r, me), me, table.up()), onIdle: () => (table.close(), onStatus('out')) });
+  const show = () => onRoom(forScreen(table.room(), me), me, table.up());
+  show();
   table.act({ do: 'start' }, me);
   return {
     act: act => table.act('id' in act && act.do !== 'pal-' ? { ...act, id: me } : act, me),
     sleep: table.pause,
-    wake: table.resume,
+    wake: () => {
+      table.resume();
+      // (the line that shows the time went on without the clock)
+      show();
+    },
     close: table.close,
   };
 }

@@ -33,6 +33,8 @@ const NAP = 0.35;
 export type Table = {
   /** The room as it may be shown and sent out. */
   room: () => Room;
+  /** How long the page that is up has been so, in milliseconds. */
+  up: () => number;
   /** What `from` did (`step` in engine.ts). */
   act: (act: RoomAct, from: string) => void;
   /** Stops the clock while nobody is looking, and starts it again where it was. */
@@ -85,9 +87,9 @@ export function openTable({
     if (stage.at === 'ask' || stage.at === 'lay' || stage.at === 'vote') {
       const pals = turns(h);
       for (const t of pals) all.push({ at: hurry === null ? t.at : Math.min(t.at, hurry + PAL_MS), act: t.act, from: t.id });
-      if (hurry !== null && !pals.length) all.push({ at: Math.max(hurry, stage.seconds * 1000 * NAP), act: { do: 'next' }, from: host });
+      if (hurry !== null && !pals.length) all.push({ at: Math.max(hurry, stage.seconds * 1000 * NAP), act: { do: 'next', late: true }, from: host });
       if (stage.at === 'ask' && stage.ask.show === 'clues' && h.clues < (stage.ask.lines?.length ?? 0)) all.push({ at: h.clues * clueEvery(h) * 1000, act: { do: 'clue' }, from: host });
-      all.push({ at: stage.seconds * 1000 + GRACE_MS, act: { do: 'next' }, from: host });
+      all.push({ at: stage.seconds * 1000 + GRACE_MS, act: { do: 'next', late: true }, from: host });
     }
     return all.length ? all.reduce((a, b) => (b.at < a.at ? b : a)) : null;
   }
@@ -125,6 +127,7 @@ export function openTable({
   arm();
   return {
     room: () => seen(h),
+    up: () => (pausedAt ?? clock.now()) - since,
     act: (act, from) => {
       if (closed) return;
       if (act.do !== 'here') touched = clock.now();

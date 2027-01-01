@@ -180,6 +180,19 @@ test('the story has the back of the island and the games the front, and nothing 
   for (const p of w.games) assert.ok(p.w <= 50, `the name of ${p.id} is too long for its place`);
 });
 
+test('party mode is on the title screen, beside the way into the story, and leaves that screen as it is', () => {
+  for (const save of [null, { ...MID_STORY, ...SINCE }]) {
+    const g = open({ save });
+    assert.match(g.el('ts').innerHTML, /<button class="go" id="tsGo">[^<]+<\/button><button [^>]*id="tsParty"[^>]*>[\s\S]*?Party mode<\/button>/);
+    g.el('tsParty').onclick();
+    g.tick(50);
+    assert.equal(g.said.filter(m => m.t === 'party').length, 1);
+    assert.notEqual(g.el('ts').className, 'ts off', 'Begin is still there when they come back');
+  }
+  // every picture on that screen is stretched all over it, and would lie on top of Begin: this one is told not to
+  assert.match(html, /\.ts \.lwhpm svg\{position:static;[^}]*width:20px;height:20px\}/);
+});
+
 test('there is room for more games, each with a place of its own', () => {
   for (let n = 1; n <= 19; n++) {
     const places = gamePlaces(SIZE, n), all = new Set([...places, ...storyPlaces(SIZE, 16)].map(p => p.join()));
@@ -677,11 +690,12 @@ const tapOn = (g, r, c) => g.el('board').heard.click.forEach(f => f({ target: { 
  * What the page that is in everybody's hands showed and said (commit 258675d of 31 December 2026, before the island
  * grew), boiled down to a few letters for the title screen, every chapter and the last one. They were taken from that
  * page itself. Only a change that is meant for the story may change them: then put in what this says it is now.
+ * (The title screen's three are of 1 January 2027, when Party mode came to stand beside Begin. Nothing else in it changed.)
  */
 const SHIPPED = {
-  'the title screen, for somebody new': '0e154a27c20f',
-  'the title screen, half-way': '2ee38a3dcdd0',
-  'the title screen, at the end': 'bb7bbbda0ce3',
+  'the title screen, for somebody new': '021ec3b04617',
+  'the title screen, half-way': 'fce0c13e7d38',
+  'the title screen, at the end': '82a932e39432',
   cana: 'da07a409a717', eden: 'f5dd55619a7d', jonah: '8c97efc48820', joseph: '4cc55fa858da', moses: '79f9bdfe7c2a', david: '15a82c1fecc1', elijah: 'f34a6908692f', job: '8dafbbe1dc34',
   waves: '4cf990d15e52', martha: '65d836a89010', prodigal: 'c2fa70c1f1a5', zacchaeus: '7a4a3a55e07f', well: '6c0525099eb9', gethsemane: '1098604ecaaa', shore: 'f07fe45e763e', thomas: '01b814e119c9',
   'the last chapter': 'e6cd279d791f',
@@ -979,6 +993,20 @@ test('the tab opens the game whose portal was stepped through, and nothing else'
   assert.equal(t.went.length, GAMES.length, 'not an unknown one, and not from a tab nobody is looking at');
   assert.deepEqual(t.problems, []);
   t.close();
+});
+
+test('party mode goes straight to the rooms, and only from a tab somebody is looking at', async () => {
+  const t = tab();
+  await t.settle();
+  await t.say({ t: 'party' });
+  assert.deepEqual(t.went, ['/games/party']);
+  await t.focus(false);
+  await t.say({ t: 'party' });
+  assert.equal(t.went.length, 1);
+  assert.deepEqual(t.problems, []);
+  t.close();
+  // and by ear, where the page is only pictures
+  assert.match(fs.readFileSync(path.join(root, 'src/app/(tabs)/story.tsx'), 'utf8'), /onPress=\{\(\) => router\.push\('\/games\/party'\)\}\s*accessibilityRole="button"\s*accessibilityLabel="Party mode"/);
 });
 
 test('the page is kept for ten minutes for somebody who is off at a game, and for three otherwise', async () => {

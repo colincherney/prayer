@@ -108,7 +108,7 @@ export function Vote({
   return (
     <Round
       showing={reading}
-      top={<Reader line={stage.line} card={card} roomFor={cards} width={width} seconds={stage.seconds} waits={party.isHost} live={read} />}
+      top={<Reader line={stage.line} card={card} roomFor={cards} width={width} seconds={stage.seconds} up={party.up} waits={party.isHost} live={read} />}
       foot={
         voted !== undefined ? (
           <FootNote onSkip={skip}>{toCome.length ? `Your vote is in. ${waitingFor(toCome.map(playerName))}` : 'All the votes are in.'}</FootNote>

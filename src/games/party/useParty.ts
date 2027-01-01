@@ -23,7 +23,8 @@
 // Live rooms are dealt from the puzzles that are built into the app, and only from those: then a guest's phone can tell every
 // line that it shows by its own copy (messages.ts). Practice has the ones that are added every night as well.
 //
-// 'lost' can turn into 'in' again by itself: the host's phone may only have been put down for a minute.
+// When nothing has been heard from the host for a while the room stays up with `gone: 'quiet'` in it, and only then it is
+// 'lost'. That can turn into 'in' again by itself: the host's phone may only have been put down for a minute.
 // Whatever is going on ends when the screen goes away. Nothing about a room is kept.
 
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
@@ -35,6 +36,7 @@ import { usePetProgress } from '@/lib/pet';
 import { BUILT_IN, usePool } from '../content/store';
 import { useOnlyBible } from '../whoami/only';
 import { whoMayCome } from '../whoami/rules';
+import { CLOCK } from './clock';
 import { dealer, linesOf, type Pools } from './decks';
 import { guestLive, GUEST_KEYS, hostLive, type Live, type Tell } from './live';
 import { cleanCode } from './messages';
@@ -43,9 +45,11 @@ import { makeSealer, type Sealer } from './seal';
 import type { Act, Party, PartyGame, PartyStatus, Room } from './types';
 import { guestWire, hostWire } from './wire';
 
-type View = { status: PartyStatus; room: Room | null; me: string; isHost: boolean };
-const OUT: View = { status: 'out', room: null, me: '', isHost: false };
+type View = { status: PartyStatus; room: Room | null; me: string; isHost: boolean; up: number };
+const OUT: View = { status: 'out', room: null, me: '', isHost: false, up: 0 };
 const AWAKE = 'party-room';
+/** The app was only behind something for this long: nothing has been missed. */
+const GLANCE_MS = 3000;
 
 const anySeed = (): number => Math.floor(Math.random() * 2 ** 31);
 
@@ -85,7 +89,7 @@ export function useParty(): Party {
     let mine: Live | null = null;
     const current = () => mine === null || live.current === mine;
     mine = start({
-      onRoom: (room, me) => current() && setView(v => ({ ...v, status: 'in', room, me })),
+      onRoom: (room, me, up) => current() && setView(v => ({ ...v, status: 'in', room, me, up })),
       // (the room itself has just come, when the status is 'in')
       onStatus: status => current() && status !== 'in' && setView(v => (status === 'out' ? OUT : { ...v, status, room: null })),
     });
@@ -102,16 +106,27 @@ export function useParty(): Party {
     [],
   );
   useEffect(() => {
+    // (a look at the time or at a message that comes down from the top is no absence: the app went on all the while)
+    let left: number | null = null;
+    let away = false;
     const sub = AppState.addEventListener('change', state => {
-      if (state === 'active') live.current?.wake();
-      else if (state === 'background') live.current?.sleep();
+      if (state !== 'active') {
+        left ??= CLOCK.now();
+        if (state !== 'background') return;
+        away = true;
+        live.current?.sleep();
+        return;
+      }
+      if (away || (left !== null && CLOCK.now() - left > GLANCE_MS)) live.current?.wake();
+      left = null;
+      away = false;
     });
     return () => sub.remove();
   }, []);
 
   // A phone that goes dark in the middle of a round drops out of it, and takes the whole room with it if it is the
   // host's. So the screen stays on while there are friends in the room. (Not on a last page that the host has left.)
-  const withFriends = view.status === 'in' && !!view.room?.code && !view.room.gone;
+  const withFriends = view.status === 'in' && !!view.room?.code && !(view.room.gone && view.room.stage.at === 'end');
   useEffect(() => {
     if (!withFriends) return;
     activateKeepAwakeAsync(AWAKE).catch(() => {});
