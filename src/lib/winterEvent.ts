@@ -263,13 +263,18 @@ export function winterToday(): string {
  * The day an event is shown for: the dev date (dev builds), or its testing-mode pretend day (config.test_today, any
  * build, only while allow_test_dates is on), or the real local day.
  */
-export function eventToday(state: WinterState | null, devDay: string | null): string {
+export function eventToday(state: WinterState | null, devDay: string | null, day = eventDayFor(new Date(), deviceTimeZone())): string {
   const c = state?.event.config;
   // Only while the event is in testing mode: the server ignores test dates otherwise, so the app does too (a dev
   // date left on the phone from testing can't keep a finished test showing).
   if (__DEV__ && devDay && c?.allow_test_dates) return devDay;
   if (c?.allow_test_dates && c.test_today) return c.test_today;
-  return eventDayFor(new Date(), deviceTimeZone());
+  return day;
+}
+
+/** What is on is worked out from the day, so a new day is told to everybody, whatever the server says. */
+function newDay() {
+  if (snapshot.day !== eventDayFor(new Date(), deviceTimeZone())) emit();
 }
 
 /** Keeps every event fresh: on mount, when the app comes back, and every minute if `poll` (the event screen, which
@@ -278,14 +283,18 @@ function useRefreshing(ids: readonly EventId[], poll?: boolean) {
   const key = ids.join(',');
   useEffect(() => {
     const list = key.split(',') as EventId[];
+    newDay();
     list.forEach(id => refreshEvent(id, !!poll));
     const sub = AppState.addEventListener('change', s => {
       if (s !== 'active') return;
-      // what is on is worked out from the day, so a new day is told to everybody, whatever the server says
-      if (snapshot.day !== eventDayFor(new Date(), deviceTimeZone())) emit();
+      newDay();
       list.forEach(id => refreshEvent(id));
     });
-    const timer = poll ? setInterval(() => list.forEach(id => refreshEvent(id)), COMMUNITY_TTL) : null;
+    const again = () => {
+      newDay();
+      list.forEach(id => refreshEvent(id));
+    };
+    const timer = poll ? setInterval(again, COMMUNITY_TTL) : null;
     return () => {
       sub.remove();
       if (timer) clearInterval(timer);
@@ -304,15 +313,18 @@ function view(state: WinterState | null, today: string) {
   return { phase, visible };
 }
 
+// (In these two the day comes out of the store and is not read from the clock: the React Compiler would keep the first day
+// for as long as the page is there. tests/event-new-day.test.cjs)
+
 /** One event, your progress in it and today's date, kept fresh. */
 export function useEvent(id: EventId, options: { poll?: boolean } = {}) {
   const snap = useSyncExternalStore(subscribe, () => snapshot);
   useRefreshing([id], options.poll);
   const refresh = useCallback(() => refreshEvent(id, true), [id]);
   const state = snap.states[id];
-  const today = eventToday(state, snap.devToday);
+  const today = eventToday(state, snap.devToday, snap.day);
   /** The real calendar day, which prayers are recorded on (differs from `today` while testing a pretend day). */
-  const realToday = eventDayFor(new Date(), deviceTimeZone());
+  const realToday = snap.day;
   return { id, state, today, realToday, ...view(state, today), devToday: snap.devToday, refresh };
 }
 
@@ -324,8 +336,8 @@ export function useWinterEvent(options: { poll?: boolean } = {}) {
 export function useEvents() {
   const snap = useSyncExternalStore(subscribe, () => snapshot);
   useRefreshing(EVENT_IDS);
-  const today = (__DEV__ && snap.devToday) || eventDayFor(new Date(), deviceTimeZone());
-  const shown = (id: EventId) => view(snap.states[id], eventToday(snap.states[id], snap.devToday)).visible;
+  const today = (__DEV__ && snap.devToday) || snap.day;
+  const shown = (id: EventId) => view(snap.states[id], eventToday(snap.states[id], snap.devToday, snap.day)).visible;
   // While developing, an event that is in testing mode goes first, so it can be tested while another event is really
   // running (the June event in December). Released builds keep the calendar's order.
   const testing = __DEV__ ? EVENT_IDS.find(id => !!snap.states[id]?.event.config.allow_test_dates && shown(id)) : undefined;
