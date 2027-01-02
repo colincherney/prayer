@@ -178,10 +178,10 @@ export function Ledge({ look, sizes: s, lines, doors, event, crumbs, lit, board,
         <View pointerEvents="none" style={[styles.lip, { backgroundColor: look.woodEdge, opacity: 0.35 }]} />
       </View>
 
-      {/* what is under the furniture is in its shade */}
-      <View style={{ height: foot, backgroundColor: mixColors(look.woodDeep, '#000000', 0.15) }}>
-        <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.38)', 'rgba(0,0,0,0)']} style={{ height: 18 * s.t }} />
-      </View>
+      {/* the wood goes on down to the foot of the page: the phone's tab bar is glass, and this is what is seen through it */}
+      <LinearGradient pointerEvents="none" colors={[mixColors(look.wood, look.woodDeep, 0.25), mixColors(look.wood, look.woodDeep, 0.8)]} style={{ height: foot, overflow: 'hidden' }}>
+        <Grain look={look} />
+      </LinearGradient>
     </View>
   );
 }
