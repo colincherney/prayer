@@ -2,7 +2,7 @@
 // stays above the thumb, and its place on the floor (or the table, the wall, the beam) is worked out on every move.
 // The rules of where things can stand are in model.ts; this file only knows about fingers.
 
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { cancelAnimation, Easing, useAnimatedReaction, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -24,6 +24,8 @@ export type Grip = {
   over: number;
   /** How far under it its place on the floor is. */
   lift: number;
+  /** Which time it is that something is carried (see `where`). */
+  n?: number;
 };
 
 /** What everything that is drawn may read while something is carried. */
@@ -120,8 +122,10 @@ export type Carrier = Carry & {
   fy: SharedValue<number>;
   /** `fresh`: out of the basket, and not from a place in the room. */
   take: (grip: Grip, at: Placed, ex: number, ey: number, fresh?: boolean) => void;
-  /** Lets it settle on its place, then calls back: has it moved at all? */
-  settle: (done: (moved: boolean) => void) => void;
+  /** Where it would stand, or null when that is not known yet: then it has not moved. */
+  where: () => Spot | null;
+  /** Lets it settle there (`at`, from `where`), then calls back: has it moved at all? */
+  settle: (done: (moved: boolean) => void, at: Spot | null) => void;
   /** Lets it drop into the basket, then calls back. */
   drop: (done: (moved: boolean) => void) => void;
   let: () => void;
@@ -146,6 +150,11 @@ export function useCarrier({ view, cam, zoom, screen, tall, bar, reduce, onBaske
   const sliding = useSharedValue(0);
   const armed = useSharedValue(0);
   const overBasket = useSharedValue(0);
+  /**
+   * What the page has taken up last. On a phone the drawing thread hears of it a moment later, and until then everything
+   * that is read back is still from the thing that was carried BEFORE: a quick one would be put down in that one's place.
+   */
+  const mine = useRef<{ n: number; home: Pose | null }>({ n: 0, home: null });
 
   useAnimatedReaction(
     () => (on.get() === 1 ? [fx.get(), fy.get(), cam.get(), zoom.get(), rise.get(), jump.get(), away.get()] : null),
@@ -236,16 +245,19 @@ export function useCarrier({ view, cam, zoom, screen, tall, bar, reduce, onBaske
         armed.set(0);
         overBasket.set(0);
         away.set(0);
+        mine.current = { n: mine.current.n + 1, home: next.home };
+        // (in this order: whoever sees the new grip no longer sees the old spot)
         spot.set(null);
-        grip.set(next);
+        grip.set({ ...next, n: mine.current.n });
         rise.set(0);
         rise.set(withTiming(1, { duration: reduce ? 0 : 150, easing: Easing.out(Easing.cubic) }));
         on.set(1);
       },
-      settle(done) {
+      where: () => (grip.get()?.n === mine.current.n ? spot.get() : null),
+      settle(done, at) {
         // hardly moved at all: back to where it was, exactly
-        const still = travel.get() < STILL;
-        const place = still ? grip.get()?.home : spot.get();
+        const still = !at || travel.get() < STILL;
+        const place = still ? mine.current.home : at;
         on.set(0.5);
         if (sliding.get()) cancelAnimation(cam);
         sliding.set(0);

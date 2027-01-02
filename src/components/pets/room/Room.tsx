@@ -507,7 +507,7 @@ export function RoomScreen({ nook, room: first, has: mine, owned, keepsakes, lig
       }, 400);
     }
     const into = isOver.current;
-    const spot = carrier.spot.get();
+    const spot = carrier.where();
     let done = false;
     const finish = (moved = true) => {
       if (done) return;
@@ -525,16 +525,17 @@ export function RoomScreen({ nook, room: first, has: mine, owned, keepsakes, lig
       setHeld(null);
       setPacked(null);
       setOverBasket(false);
-      // (the finger's own place for it stays good until the room has been drawn with the new one)
+      // (the finger's own place for it stays good until the room has been drawn with the new one. By then the next thing
+      // may be in the hand already, and that one is not let go)
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (!busy.current) carrier.let();
+        if (!busy.current && !inHand.current) carrier.let();
       }));
       setRest(cam.get());
     };
     busy.current = finish;
     if (into) carrier.drop(finish);
     else {
-      carrier.settle(finish);
+      carrier.settle(finish, spot);
       softHaptic();
     }
   };
