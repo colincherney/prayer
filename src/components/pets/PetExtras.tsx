@@ -53,35 +53,27 @@ function Feather({
   );
 }
 
+/** Blades of grass, each thin and bent, from a foot at y 244 to its tip. */
+const blades = (list: [foot: number, tip: number, top: number][]) =>
+  list.map(([x, tip, top]) => `M${x - 1.1} 244 Q${x - 0.8} ${top + 9} ${tip} ${top} Q${x + 1.6} ${top + 10} ${x + 1.1} 244 Z`).join(' ');
+const LEFT_TUFT = blades([[63, 55, 234], [65, 60, 229], [67.5, 67, 224], [70, 75, 228], [72, 80, 235]]);
+const RIGHT_TUFT = blades([[168.5, 161, 235], [171, 167, 228], [173.5, 175, 225], [176, 182, 231]]);
+
 /** Pip: grass and a daisy; bell jingle and a note; halo glint and drifting feathers. */
 export function LambExtras({ stage }: { stage: PipStage }) {
   if (stage === 1) {
     return (
       <>
         <Fx kind="grass" ox={67.5} oy={244}>
-          <Path
-            d="M58 244 L62 228 L66 244 M66 244 L72 224 L77 244"
-            stroke="#6E8B4E"
-            strokeWidth={3}
-            fill="none"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
+          <Path d={LEFT_TUFT} fill="#6E8B4E" />
         </Fx>
         <Fx kind="grass" delay={1000} ox={173} oy={244}>
-          <Path
-            d="M164 244 L169 226 L173 244 M173 244 L178 230 L182 244"
-            stroke="#6E8B4E"
-            strokeWidth={3}
-            fill="none"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
+          <Path d={RIGHT_TUFT} fill="#6E8B4E" />
         </Fx>
         <Fx kind="grass" delay={1000} ox={190} oy={244}>
-          <Path d="M190 244 L190 228" stroke="#6E8B4E" strokeWidth={2} />
-          <Circle cx={190} cy={226} r={4.5} fill="#F7E3B5" />
-          <Circle cx={190} cy={226} r={1.8} fill="#F2C462" />
+          <Path d="M190 244 Q191 236 190 228" stroke="#6E8B4E" strokeWidth={1.4} strokeLinecap="round" fill="none" />
+          <Circle cx={190} cy={226} r={4} fill="#F7E3B5" />
+          <Circle cx={190} cy={226} r={1.6} fill="#F2C462" />
         </Fx>
       </>
     );

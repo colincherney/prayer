@@ -68,6 +68,10 @@ export const HalloweenScene: React.FC = () => (
           <Stop offset="0" stopColor="#F6E2B0" stopOpacity={0.5} />
           <Stop offset="1" stopColor="#F6E2B0" stopOpacity={0} />
         </RadialGradient>
+        <LinearGradient id="hnear" x1="0.9" y1="0" x2="0.4" y2="0.5">
+          <Stop offset="0" stopColor="#4A3260" />
+          <Stop offset="1" stopColor="#211431" />
+        </LinearGradient>
       </Defs>
 
       <Rect width={390} height={844} fill="url(#hsky)" />
@@ -131,9 +135,12 @@ export const HalloweenScene: React.FC = () => (
       <G transform="translate(0 -72)" stroke="#120C1C" strokeLinecap="round" fill="none">
         <Path d="M18 844 C26 700 14 640 30 560" strokeWidth={16} />
         <Path d="M28 600 C50 580 70 586 90 566 M26 640 C10 620 -4 624 -12 610 M30 580 C40 556 34 540 46 520 M60 588 C68 572 80 570 88 556" strokeWidth={5} />
-        <Path d="M372 844 C364 700 376 650 360 576" strokeWidth={16} />
-        <Path d="M362 612 C340 594 322 600 304 582 M364 650 C380 630 392 634 400 622 M360 592 C350 568 356 552 346 536" strokeWidth={5} />
       </G>
+
+      {/* the near hill, which comes in from the right, with a bare tree and a pumpkin patch on it */}
+      <Path d="M376 356 C372 318 382 290 371 250 M374 300 C360 284 350 286 342 272 M376 278 C386 268 392 270 398 258 M371 254 C364 240 367 232 360 222" stroke="#1A1028" strokeWidth={5} strokeLinecap="round" fill="none" />
+      <Path d="M390 352 C364 346 334 349 292 353 C242 357 214 378 196 424 C178 468 142 518 88 544 C60 556 28 564 0 568 L0 844 L390 844 Z" fill="url(#hnear)" />
+      <Path d="M390 352 C364 346 334 349 292 353 C242 357 214 378 196 424 C178 468 142 518 88 544" stroke="#8A6FA6" strokeOpacity={0.5} strokeWidth={1.6} fill="none" />
 
       {/* foreground */}
       <Path d="M0 700 C120 680 260 690 390 680 L390 844 L0 844 Z" fill="#1A1024" />
@@ -162,16 +169,19 @@ export const HalloweenScene: React.FC = () => (
       </G>
 
       {/* the big pumpkin the companion sits on */}
-      <G transform="translate(290 342)">
-        <Ellipse cx={0} cy={34} rx={58} ry={7} fill="#000" opacity={0.4} />
-        <Ellipse cx={-26} cy={4} rx={28} ry={30} fill="#C9672A" />
-        <Ellipse cx={26} cy={4} rx={28} ry={30} fill="#C9672A" />
-        <Ellipse cx={0} cy={4} rx={32} ry={32} fill="#E07E34" />
-        <Path d="M0 -28 Q-7 4 0 36 M0 -28 Q7 4 0 36" stroke="#B5582A" strokeWidth={2} fill="none" opacity={0.5} />
+      <G transform="translate(290 338)">
+        <Path d="M-62 23 C-36 13 46 11 82 18 C52 32 -40 34 -62 23 Z" fill="#120A1C" opacity={0.5} />
+        <Ellipse cx={-34} cy={0} rx={22} ry={24} fill="#B4561F" />
+        <Ellipse cx={34} cy={0} rx={22} ry={24} fill="#B4561F" />
+        <Ellipse cx={-19} cy={0} rx={24} ry={28} fill="#CB6828" />
+        <Ellipse cx={19} cy={0} rx={24} ry={28} fill="#CB6828" />
+        <Ellipse cx={0} cy={0} rx={20} ry={29} fill="#E07E34" />
+        <Path d="M-44 -18 C-30 -31 30 -31 44 -18 C30 -11 -30 -11 -44 -18 Z" fill="#F09A4E" opacity={0.55} />
         <Fx kind="candle">
-          <Path d="M-14 6 L-8 0 L-2 6 Z M14 6 L8 0 L2 6 Z" fill="#FFE08A" />
-          <Path d="M-14 14 Q0 24 14 14 Q0 19 -14 14 Z" fill="#FFE08A" />
+          <Path d="M-18 4 L-11 -5 L-4 4 Z M18 4 L11 -5 L4 4 Z" fill="#FFE08A" />
+          <Path d="M-20 11 Q0 24 20 11 Q12 15 9 14 L7 17 L3 15 L-3 16 L-6 13 L-10 15 Q-14 14 -20 11 Z" fill="#FFE08A" />
         </Fx>
+        <Path d="M50 20 C62 10 74 22 84 14 M-48 22 C-56 17 -60 25 -68 23" stroke="#4E6B3A" strokeWidth={2.4} strokeLinecap="round" fill="none" />
       </G>
 
       {/* a butterfly */}
@@ -181,6 +191,7 @@ export const HalloweenScene: React.FC = () => (
             <Ellipse cx={0} cy={0} rx={4.5} ry={6} fill="#8FC6A9" />
             <Ellipse cx={9} cy={0} rx={4.5} ry={6} fill="#9C84E8" />
           </Fx>
+          <Path d="M4.5 -5 L4.5 6" stroke="#3A2A4A" strokeWidth={1.6} strokeLinecap="round" />
         </Fx>
       </G>
 

@@ -42,7 +42,7 @@ const LOW: Hanging = { low: 0.04, zoom: 1 };
 /** Rooms with something that comes in over the top edge (northern lights, leaves, lightning) cannot hang lower: these are seen from a little nearer by. */
 const NEARER: Hanging = { low: 0, zoom: 1.08 };
 const HUNG: Partial<Record<PrayerRoomName, Hanging>> = {
-  window: { low: 0, zoom: 1, sky: 0.235 },
+  window: { low: -0.015, zoom: 1, sky: 0.235 },
   lamp: { low: -0.068, zoom: 1 },
   winter: NEARER, beloved: { ...NEARER, sky: 0.222 }, swamp: NEARER, sword: { ...NEARER, sky: 0.22, across: 0.43 }, jungle: NEARER,
 };

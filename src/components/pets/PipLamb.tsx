@@ -1,6 +1,6 @@
 'use no memo'; // so LayeredSvg can look inside this art (see svgSplit.ts)
 
-import React from 'react';
+import React, { useContext } from 'react';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
@@ -8,7 +8,7 @@ import { keyframe, stillStretches, useLoop, useMotionEnabled } from './anim';
 import { Fx } from './Fx';
 import { LayeredSvg } from './LayeredSvg';
 import { LambExtras } from './PetExtras';
-import { PetMotion } from './petMotion';
+import { OnItsGround, PetMotion } from './petMotion';
 import { markArt } from './svgSplit';
 
 /** Pip the Lamb, ported from design/Lamb.dc.html. Stages: 1 = Lambkin, 2 = Little Lamb, 3 = Lamb of Light. */
@@ -109,6 +109,7 @@ export type PipLambProps = {
 
 export function PipLamb({ stage, size = 220, animated = true }: PipLambProps) {
   const enabled = useMotionEnabled(animated);
+  const grounded = useContext(OnItsGround);
   const s = STAGE[stage];
 
   // Stage 1 hops; the others bob, staggered so side-by-side pets don't move in unison.
@@ -219,7 +220,7 @@ export function PipLamb({ stage, size = 220, animated = true }: PipLambProps) {
             <Sparkle x={176} y={40} fill={COLORS.gold} delay={1200} />
           </>
         )}
-        <LambExtras stage={stage} />
+        {stage === 1 && grounded ? null : <LambExtras stage={stage} />}
       </LayeredSvg>
       </PetMotion.Provider>
     </Animated.View>
