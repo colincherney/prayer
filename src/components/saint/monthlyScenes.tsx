@@ -8,7 +8,8 @@ import { markArt } from '@/components/pets/svgSplit';
 
 // The 2027 monthly home scenes, converted from design/saint-central-home-2027 (Home2027Jan…Dec.dc.html, 390x844).
 // Each design shows that month's companion on its perch at the upper right; the companion is left out here and the
-// player's own sits on the perch instead (HomePet's spot for these rooms).
+// player's own sits on the perch instead (HomePet's spot for these rooms). The land is moved up from where the design has
+// it (the first translate in each), so that it is seen over the ledge that Home has at its foot.
 
 type Spot = [x: number, y: number];
 /**
@@ -154,16 +155,18 @@ export const Jan2027Scene: React.FC = () => (
         <Fx kind="twinkleSoft" delay={1800}>
           <Circle cx={179} cy={27} r={1.2} fill="#F2E9D8" />
         </Fx>
-        <Path d="M0 400 Q60 370 120 392 Q180 368 240 390 L240 520 L0 520 Z" fill="#DCE6F4" />
-        <Path d="M0 440 Q80 418 240 444 L240 520 L0 520 Z" fill="#F2F6FC" />
-        <G transform="translate(196 356)">
-          <Path d="M0 0 L-14 30 L14 30 Z" fill="#2E5A4A" />
-          <Path d="M0 14 L-18 46 L18 46 Z" fill="#2E5A4A" />
-          <Path d="M-6 6 L6 6 L0 0 Z M-8 22 L8 22" stroke="#F2F6FC" strokeWidth={3} />
-        </G>
-        <G transform="translate(28 370)">
-          <Path d="M0 0 L-10 22 L10 22 Z" fill="#2E5A4A" />
-          <Path d="M0 10 L-13 34 L13 34 Z" fill="#2E5A4A" />
+        <G transform="translate(0 -80)">
+          <Path d="M0 400 Q60 370 120 392 Q180 368 240 390 L240 600 L0 600 Z" fill="#DCE6F4" />
+          <Path d="M0 440 Q80 418 240 444 L240 600 L0 600 Z" fill="#F2F6FC" />
+          <G transform="translate(196 356)">
+            <Path d="M0 0 L-14 30 L14 30 Z" fill="#2E5A4A" />
+            <Path d="M0 14 L-18 46 L18 46 Z" fill="#2E5A4A" />
+            <Path d="M-6 6 L6 6 L0 0 Z M-8 22 L8 22" stroke="#F2F6FC" strokeWidth={3} />
+          </G>
+          <G transform="translate(28 370)">
+            <Path d="M0 0 L-10 22 L10 22 Z" fill="#2E5A4A" />
+            <Path d="M0 10 L-13 34 L13 34 Z" fill="#2E5A4A" />
+          </G>
         </G>
       </G>
       <Ellipse cx={301} cy={358} rx={62} ry={7} fill="#000" opacity={0.25} />
@@ -402,10 +405,12 @@ export const Feb2027Scene: React.FC = () => (
         <Fx kind="twinkleSoft">
           <Circle cx={124} cy={119} r={1.6} fill="#F7D6E0" />
         </Fx>
-        <Path d="M0 404 Q120 380 240 404 L240 520 L0 520 Z" fill="#E8D4DC" />
-        <Path d="M0 446 Q120 430 240 452 L240 520 L0 520 Z" fill="#F7EAF0" />
-        <Path d="M20 520 L20 420 M60 520 L60 424 M100 520 L100 420 M140 520 L140 424 M180 520 L180 420 M220 520 L220 424" stroke="#B88A70" strokeWidth={3} />
-        <Path d="M10 434 H230 M10 456 H230" stroke="#B88A70" strokeWidth={2.5} />
+        <G transform="translate(0 -106)">
+          <Path d="M0 404 Q120 380 240 404 L240 626 L0 626 Z" fill="#E8D4DC" />
+          <Path d="M0 446 Q120 430 240 452 L240 626 L0 626 Z" fill="#F7EAF0" />
+          <Path d="M20 626 L20 420 M60 626 L60 424 M100 626 L100 420 M140 626 L140 424 M180 626 L180 420 M220 626 L220 424" stroke="#B88A70" strokeWidth={3} />
+          <Path d="M10 434 H230 M10 456 H230" stroke="#B88A70" strokeWidth={2.5} />
+        </G>
       </G>
       <Ellipse cx={301} cy={358} rx={62} ry={7} fill="#000" opacity={0.25} />
       <Rect x={252} y={336} width={100} height={8} rx={3} fill="#8A5A3C" />
@@ -502,10 +507,14 @@ export const Mar2027Scene: React.FC = () => (
             <Ellipse cx={180} cy={150} rx={38} ry={11} fill="#FFFFFF" opacity={0.8} />
           </G>
         </Fx>
-        <Path d="M0 380 L50 300 L90 350 L140 270 L190 340 L240 300 L240 520 L0 520 Z" fill="#6E8FB0" />
-        <Path d="M140 270 L126 296 L140 290 L152 298 Z M50 300 L40 318 L52 314 L60 320 Z" fill="#FFFFFF" />
-        <Path d="M0 420 Q120 396 240 420 L240 520 L0 520 Z" fill="#7FBF6A" />
-        <Path d="M0 460 Q120 444 240 466 L240 520 L0 520 Z" fill="#5FA454" />
+        <G transform="translate(0 -44)">
+          <Path d="M0 380 L50 300 L90 350 L140 270 L190 340 L240 300 L240 564 L0 564 Z" fill="#6E8FB0" />
+          <Path d="M140 270 L126 296 L140 290 L152 298 Z M50 300 L40 318 L52 314 L60 320 Z" fill="#FFFFFF" />
+          <G transform="translate(0 -56)">
+            <Path d="M0 420 Q120 396 240 420 L240 600 L0 600 Z" fill="#7FBF6A" />
+            <Path d="M0 460 Q120 444 240 466 L240 600 L0 600 Z" fill="#5FA454" />
+          </G>
+        </G>
         <Fx kind="hKite" ox={191.0} oy={40.0}>
           <G>
             <Path d="M190 40 L204 56 L190 78 L176 56 Z" fill="#F2934A" />
@@ -543,61 +552,63 @@ export const Apr2027Scene: React.FC = () => (
           <Ellipse cx={60} cy={60} rx={50} ry={18} />
           <Ellipse cx={190} cy={40} rx={56} ry={18} />
         </G>
-        <Path d="M0 420 Q120 400 240 420 L240 520 L0 520 Z" fill="#8FC69A" />
-        <Circle cx={20.0} cy={436.0} r={3.4} fill="#F2B6B8" />
-        <Circle cx={23.8} cy={438.8} r={3.4} fill="#F2B6B8" />
-        <Circle cx={22.4} cy={443.2} r={3.4} fill="#F2B6B8" />
-        <Circle cx={17.6} cy={443.2} r={3.4} fill="#F2B6B8" />
-        <Circle cx={16.2} cy={438.8} r={3.4} fill="#F2B6B8" />
-        <Circle cx={20} cy={440} r={2.4} fill="#E8913A" />
-        <Circle cx={50.0} cy={456.0} r={3.4} fill="#FFFFFF" />
-        <Circle cx={53.8} cy={458.8} r={3.4} fill="#FFFFFF" />
-        <Circle cx={52.4} cy={463.2} r={3.4} fill="#FFFFFF" />
-        <Circle cx={47.6} cy={463.2} r={3.4} fill="#FFFFFF" />
-        <Circle cx={46.2} cy={458.8} r={3.4} fill="#FFFFFF" />
-        <Circle cx={50} cy={460} r={2.4} fill="#E8913A" />
-        <Circle cx={88.0} cy={440.0} r={3.4} fill="#F2C462" />
-        <Circle cx={91.8} cy={442.8} r={3.4} fill="#F2C462" />
-        <Circle cx={90.4} cy={447.2} r={3.4} fill="#F2C462" />
-        <Circle cx={85.6} cy={447.2} r={3.4} fill="#F2C462" />
-        <Circle cx={84.2} cy={442.8} r={3.4} fill="#F2C462" />
-        <Circle cx={88} cy={444} r={2.4} fill="#E8913A" />
-        <Circle cx={150.0} cy={452.0} r={3.4} fill="#F2B6B8" />
-        <Circle cx={153.8} cy={454.8} r={3.4} fill="#F2B6B8" />
-        <Circle cx={152.4} cy={459.2} r={3.4} fill="#F2B6B8" />
-        <Circle cx={147.6} cy={459.2} r={3.4} fill="#F2B6B8" />
-        <Circle cx={146.2} cy={454.8} r={3.4} fill="#F2B6B8" />
-        <Circle cx={150} cy={456} r={2.4} fill="#E8913A" />
-        <Circle cx={190.0} cy={436.0} r={3.4} fill="#FFFFFF" />
-        <Circle cx={193.8} cy={438.8} r={3.4} fill="#FFFFFF" />
-        <Circle cx={192.4} cy={443.2} r={3.4} fill="#FFFFFF" />
-        <Circle cx={187.6} cy={443.2} r={3.4} fill="#FFFFFF" />
-        <Circle cx={186.2} cy={438.8} r={3.4} fill="#FFFFFF" />
-        <Circle cx={190} cy={440} r={2.4} fill="#E8913A" />
-        <Circle cx={222.0} cy={458.0} r={3.4} fill="#F2C462" />
-        <Circle cx={225.8} cy={460.8} r={3.4} fill="#F2C462" />
-        <Circle cx={224.4} cy={465.2} r={3.4} fill="#F2C462" />
-        <Circle cx={219.6} cy={465.2} r={3.4} fill="#F2C462" />
-        <Circle cx={218.2} cy={460.8} r={3.4} fill="#F2C462" />
-        <Circle cx={222} cy={462} r={2.4} fill="#E8913A" />
-        <Circle cx={120.0} cy={474.0} r={3.4} fill="#F2B6B8" />
-        <Circle cx={123.8} cy={476.8} r={3.4} fill="#F2B6B8" />
-        <Circle cx={122.4} cy={481.2} r={3.4} fill="#F2B6B8" />
-        <Circle cx={117.6} cy={481.2} r={3.4} fill="#F2B6B8" />
-        <Circle cx={116.2} cy={476.8} r={3.4} fill="#F2B6B8" />
-        <Circle cx={120} cy={478} r={2.4} fill="#E8913A" />
-        <Circle cx={34.0} cy={486.0} r={3.4} fill="#FFFFFF" />
-        <Circle cx={37.8} cy={488.8} r={3.4} fill="#FFFFFF" />
-        <Circle cx={36.4} cy={493.2} r={3.4} fill="#FFFFFF" />
-        <Circle cx={31.6} cy={493.2} r={3.4} fill="#FFFFFF" />
-        <Circle cx={30.2} cy={488.8} r={3.4} fill="#FFFFFF" />
-        <Circle cx={34} cy={490} r={2.4} fill="#E8913A" />
-        <Circle cx={200.0} cy={490.0} r={3.4} fill="#F2C462" />
-        <Circle cx={203.8} cy={492.8} r={3.4} fill="#F2C462" />
-        <Circle cx={202.4} cy={497.2} r={3.4} fill="#F2C462" />
-        <Circle cx={197.6} cy={497.2} r={3.4} fill="#F2C462" />
-        <Circle cx={196.2} cy={492.8} r={3.4} fill="#F2C462" />
-        <Circle cx={200} cy={494} r={2.4} fill="#E8913A" />
+        <G transform="translate(0 -108)">
+          <Path d="M0 420 Q120 400 240 420 L240 628 L0 628 Z" fill="#8FC69A" />
+          <Circle cx={20.0} cy={436.0} r={3.4} fill="#F2B6B8" />
+          <Circle cx={23.8} cy={438.8} r={3.4} fill="#F2B6B8" />
+          <Circle cx={22.4} cy={443.2} r={3.4} fill="#F2B6B8" />
+          <Circle cx={17.6} cy={443.2} r={3.4} fill="#F2B6B8" />
+          <Circle cx={16.2} cy={438.8} r={3.4} fill="#F2B6B8" />
+          <Circle cx={20} cy={440} r={2.4} fill="#E8913A" />
+          <Circle cx={50.0} cy={456.0} r={3.4} fill="#FFFFFF" />
+          <Circle cx={53.8} cy={458.8} r={3.4} fill="#FFFFFF" />
+          <Circle cx={52.4} cy={463.2} r={3.4} fill="#FFFFFF" />
+          <Circle cx={47.6} cy={463.2} r={3.4} fill="#FFFFFF" />
+          <Circle cx={46.2} cy={458.8} r={3.4} fill="#FFFFFF" />
+          <Circle cx={50} cy={460} r={2.4} fill="#E8913A" />
+          <Circle cx={88.0} cy={440.0} r={3.4} fill="#F2C462" />
+          <Circle cx={91.8} cy={442.8} r={3.4} fill="#F2C462" />
+          <Circle cx={90.4} cy={447.2} r={3.4} fill="#F2C462" />
+          <Circle cx={85.6} cy={447.2} r={3.4} fill="#F2C462" />
+          <Circle cx={84.2} cy={442.8} r={3.4} fill="#F2C462" />
+          <Circle cx={88} cy={444} r={2.4} fill="#E8913A" />
+          <Circle cx={150.0} cy={452.0} r={3.4} fill="#F2B6B8" />
+          <Circle cx={153.8} cy={454.8} r={3.4} fill="#F2B6B8" />
+          <Circle cx={152.4} cy={459.2} r={3.4} fill="#F2B6B8" />
+          <Circle cx={147.6} cy={459.2} r={3.4} fill="#F2B6B8" />
+          <Circle cx={146.2} cy={454.8} r={3.4} fill="#F2B6B8" />
+          <Circle cx={150} cy={456} r={2.4} fill="#E8913A" />
+          <Circle cx={190.0} cy={436.0} r={3.4} fill="#FFFFFF" />
+          <Circle cx={193.8} cy={438.8} r={3.4} fill="#FFFFFF" />
+          <Circle cx={192.4} cy={443.2} r={3.4} fill="#FFFFFF" />
+          <Circle cx={187.6} cy={443.2} r={3.4} fill="#FFFFFF" />
+          <Circle cx={186.2} cy={438.8} r={3.4} fill="#FFFFFF" />
+          <Circle cx={190} cy={440} r={2.4} fill="#E8913A" />
+          <Circle cx={222.0} cy={458.0} r={3.4} fill="#F2C462" />
+          <Circle cx={225.8} cy={460.8} r={3.4} fill="#F2C462" />
+          <Circle cx={224.4} cy={465.2} r={3.4} fill="#F2C462" />
+          <Circle cx={219.6} cy={465.2} r={3.4} fill="#F2C462" />
+          <Circle cx={218.2} cy={460.8} r={3.4} fill="#F2C462" />
+          <Circle cx={222} cy={462} r={2.4} fill="#E8913A" />
+          <Circle cx={120.0} cy={474.0} r={3.4} fill="#F2B6B8" />
+          <Circle cx={123.8} cy={476.8} r={3.4} fill="#F2B6B8" />
+          <Circle cx={122.4} cy={481.2} r={3.4} fill="#F2B6B8" />
+          <Circle cx={117.6} cy={481.2} r={3.4} fill="#F2B6B8" />
+          <Circle cx={116.2} cy={476.8} r={3.4} fill="#F2B6B8" />
+          <Circle cx={120} cy={478} r={2.4} fill="#E8913A" />
+          <Circle cx={34.0} cy={486.0} r={3.4} fill="#FFFFFF" />
+          <Circle cx={37.8} cy={488.8} r={3.4} fill="#FFFFFF" />
+          <Circle cx={36.4} cy={493.2} r={3.4} fill="#FFFFFF" />
+          <Circle cx={31.6} cy={493.2} r={3.4} fill="#FFFFFF" />
+          <Circle cx={30.2} cy={488.8} r={3.4} fill="#FFFFFF" />
+          <Circle cx={34} cy={490} r={2.4} fill="#E8913A" />
+          <Circle cx={200.0} cy={490.0} r={3.4} fill="#F2C462" />
+          <Circle cx={203.8} cy={492.8} r={3.4} fill="#F2C462" />
+          <Circle cx={202.4} cy={497.2} r={3.4} fill="#F2C462" />
+          <Circle cx={197.6} cy={497.2} r={3.4} fill="#F2C462" />
+          <Circle cx={196.2} cy={492.8} r={3.4} fill="#F2C462" />
+          <Circle cx={200} cy={494} r={2.4} fill="#E8913A" />
+        </G>
         <Path d="M196 300 Q212 250 236 236" stroke="#5A3A24" strokeWidth={4} fill="none" />
         <Circle cx={208.0} cy={261.0} r={4.2} fill="#F7C6D6" />
         <Circle cx={212.8} cy={264.4} r={4.2} fill="#F7C6D6" />
@@ -875,26 +886,28 @@ export const May2027Scene: React.FC = () => (
             <Ellipse cx={190} cy={120} rx={34} ry={10} />
           </G>
         </Fx>
-        <Path d="M0 400 Q120 372 240 400 L240 520 L0 520 Z" fill="#9CC66A" />
-        <Path d="M0 440 Q120 424 240 446 L240 520 L0 520 Z" fill="#7FB054" />
-        <Path d="M14 520 L14 430" stroke="#5E8B3E" strokeWidth={2} />
-        <Ellipse cx={14} cy={430} rx={4} ry={7} fill="#FFFFFF" />
-        <Ellipse cx={14} cy={433} rx={2} ry={3.5} fill="#F2C462" />
-        <Path d="M40 520 L40 452" stroke="#5E8B3E" strokeWidth={2} />
-        <Ellipse cx={40} cy={452} rx={4} ry={7} fill="#FFFFFF" />
-        <Ellipse cx={40} cy={455} rx={2} ry={3.5} fill="#F2C462" />
-        <Path d="M196 520 L196 436" stroke="#5E8B3E" strokeWidth={2} />
-        <Ellipse cx={196} cy={436} rx={4} ry={7} fill="#FFFFFF" />
-        <Ellipse cx={196} cy={439} rx={2} ry={3.5} fill="#F2C462" />
-        <Path d="M226 520 L226 456" stroke="#5E8B3E" strokeWidth={2} />
-        <Ellipse cx={226} cy={456} rx={4} ry={7} fill="#FFFFFF" />
-        <Ellipse cx={226} cy={459} rx={2} ry={3.5} fill="#F2C462" />
-        <Path d="M110 520 L110 470" stroke="#5E8B3E" strokeWidth={2} />
-        <Ellipse cx={110} cy={470} rx={4} ry={7} fill="#FFFFFF" />
-        <Ellipse cx={110} cy={473} rx={2} ry={3.5} fill="#F2C462" />
-        <Path d="M160 520 L160 478" stroke="#5E8B3E" strokeWidth={2} />
-        <Ellipse cx={160} cy={478} rx={4} ry={7} fill="#FFFFFF" />
-        <Ellipse cx={160} cy={481} rx={2} ry={3.5} fill="#F2C462" />
+        <G transform="translate(0 -96)">
+          <Path d="M0 400 Q120 372 240 400 L240 616 L0 616 Z" fill="#9CC66A" />
+          <Path d="M0 440 Q120 424 240 446 L240 616 L0 616 Z" fill="#7FB054" />
+          <Path d="M14 616 L14 430" stroke="#5E8B3E" strokeWidth={2} />
+          <Ellipse cx={14} cy={430} rx={4} ry={7} fill="#FFFFFF" />
+          <Ellipse cx={14} cy={433} rx={2} ry={3.5} fill="#F2C462" />
+          <Path d="M40 616 L40 452" stroke="#5E8B3E" strokeWidth={2} />
+          <Ellipse cx={40} cy={452} rx={4} ry={7} fill="#FFFFFF" />
+          <Ellipse cx={40} cy={455} rx={2} ry={3.5} fill="#F2C462" />
+          <Path d="M196 616 L196 436" stroke="#5E8B3E" strokeWidth={2} />
+          <Ellipse cx={196} cy={436} rx={4} ry={7} fill="#FFFFFF" />
+          <Ellipse cx={196} cy={439} rx={2} ry={3.5} fill="#F2C462" />
+          <Path d="M226 616 L226 456" stroke="#5E8B3E" strokeWidth={2} />
+          <Ellipse cx={226} cy={456} rx={4} ry={7} fill="#FFFFFF" />
+          <Ellipse cx={226} cy={459} rx={2} ry={3.5} fill="#F2C462" />
+          <Path d="M110 616 L110 470" stroke="#5E8B3E" strokeWidth={2} />
+          <Ellipse cx={110} cy={470} rx={4} ry={7} fill="#FFFFFF" />
+          <Ellipse cx={110} cy={473} rx={2} ry={3.5} fill="#F2C462" />
+          <Path d="M160 616 L160 478" stroke="#5E8B3E" strokeWidth={2} />
+          <Ellipse cx={160} cy={478} rx={4} ry={7} fill="#FFFFFF" />
+          <Ellipse cx={160} cy={481} rx={2} ry={3.5} fill="#F2C462" />
+        </G>
       </G>
       <Fx kind="bob4">
         <G>
@@ -996,19 +1009,21 @@ export const Jun2027Scene: React.FC = () => (
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={53} cy={119} r={1.2} fill="#B5F0D8" />
         </Fx>
-        <Ellipse cx={120} cy={450} rx={150} ry={60} fill="#14424A" />
-        <Ellipse cx={120} cy={450} rx={130} ry={44} fill="#1E5A62" opacity={0.6} />
-        <G fill="#2F6B4A">
-          <Ellipse cx={40} cy={430} rx={22} ry={7} />
-          <Ellipse cx={196} cy={470} rx={26} ry={8} />
-          <Ellipse cx={80} cy={486} rx={18} ry={6} />
+        <G transform="translate(0 -100)">
+          <Ellipse cx={120} cy={450} rx={150} ry={60} fill="#14424A" />
+          <Ellipse cx={120} cy={450} rx={130} ry={44} fill="#1E5A62" opacity={0.6} />
+          <G fill="#2F6B4A">
+            <Ellipse cx={40} cy={430} rx={22} ry={7} />
+            <Ellipse cx={196} cy={470} rx={26} ry={8} />
+            <Ellipse cx={80} cy={486} rx={18} ry={6} />
+          </G>
+          <G transform="translate(196 462)">
+            <Ellipse cx={0} cy={-6} rx={4} ry={8} fill="#F4C2D0" />
+            <Ellipse cx={-6} cy={-3} rx={4} ry={7} fill="#F2A7C0" transform="rotate(-35 -6 -3)" />
+            <Ellipse cx={6} cy={-3} rx={4} ry={7} fill="#F2A7C0" transform="rotate(35 6 -3)" />
+          </G>
+          <Path d="M0 620 L6 380 M12 620 L22 396 M228 620 L230 384 M220 620 L212 400" stroke="#2F6B4A" strokeWidth={3} />
         </G>
-        <G transform="translate(196 462)">
-          <Ellipse cx={0} cy={-6} rx={4} ry={8} fill="#F4C2D0" />
-          <Ellipse cx={-6} cy={-3} rx={4} ry={7} fill="#F2A7C0" transform="rotate(-35 -6 -3)" />
-          <Ellipse cx={6} cy={-3} rx={4} ry={7} fill="#F2A7C0" transform="rotate(35 6 -3)" />
-        </G>
-        <Path d="M0 520 L6 380 M12 520 L22 396 M228 520 L230 384 M220 520 L212 400" stroke="#2F6B4A" strokeWidth={3} />
       </G>
       <Ellipse cx={301} cy={350} rx={80} ry={16} fill="#14424A" />
       <Path d="M301 340 L360 346 A56 12 0 1 1 301 338 Z" fill="#2F6B4A" />
@@ -1208,9 +1223,11 @@ export const Jul2027Scene: React.FC = () => (
         </Fx>
         {/* a shooting star: it flies along and is gone within a second, every four seconds */}
         <Sliding id="hshoot" from={[200, 40]} to={[150, 70]} dashes={[[-60, 0]]} width={2} stroke="#FFF1C4" dur={4000} stops={[0, 0.05, 0.25, 1]} way={[0, 24, 120, 120]} seen={[0, 1, 0, 0]} />
-        <Path d="M0 420 Q60 400 120 414 Q180 396 240 416 L240 520 L0 520 Z" fill="#1A2A3A" />
-        <Path d="M0 460 Q120 446 240 464 L240 520 L0 520 Z" fill="#22384A" />
-        <Path d="M30 430 L30 470 M24 470 H36 M60 434 L60 470" stroke="#3A5068" strokeWidth={2} />
+        <G transform="translate(0 -106)">
+          <Path d="M0 420 Q60 400 120 414 Q180 396 240 416 L240 626 L0 626 Z" fill="#1A2A3A" />
+          <Path d="M0 460 Q120 446 240 464 L240 626 L0 626 Z" fill="#22384A" />
+          <Path d="M30 430 L30 470 M24 470 H36 M60 434 L60 470" stroke="#3A5068" strokeWidth={2} />
+        </G>
       </G>
       <Path d="M220 368 Q260 324 301 330 Q344 326 384 368 Z" fill="#1E3A3A" />
       <Path d="M262 332 L264 322 M280 330 L284 320 M330 330 L326 320 M346 334 L350 324" stroke="#2F5A4A" strokeWidth={2.4} strokeLinecap="round" />
@@ -1262,14 +1279,16 @@ export const Aug2027Scene: React.FC = () => (
             <Ellipse cx={160} cy={200} rx={50} ry={8} />
           </G>
         </Fx>
-        <Path d="M0 380 Q60 340 130 370 Q190 344 240 360 L240 520 L0 520 Z" fill="#5A4A6A" />
-        <Path d="M0 420 Q100 390 240 416 L240 520 L0 520 Z" fill="#6E8B4E" />
-        <Path d="M0 470 Q120 450 240 474 L240 520 L0 520 Z" fill="#5A7A3E" />
-        <G fill="#F2F5FA">
-          <Ellipse cx={44} cy={408} rx={8} ry={5} />
-          <Circle cx={38} cy={404} r={3} />
-          <Ellipse cx={198} cy={398} rx={7} ry={4.5} />
-          <Circle cx={204} cy={394} r={3} />
+        <G transform="translate(0 -82)">
+          <Path d="M0 380 Q60 340 130 370 Q190 344 240 360 L240 602 L0 602 Z" fill="#5A4A6A" />
+          <Path d="M0 420 Q100 390 240 416 L240 602 L0 602 Z" fill="#6E8B4E" />
+          <Path d="M0 470 Q120 450 240 474 L240 602 L0 602 Z" fill="#5A7A3E" />
+          <G fill="#F2F5FA">
+            <Ellipse cx={44} cy={408} rx={8} ry={5} />
+            <Circle cx={38} cy={404} r={3} />
+            <Ellipse cx={198} cy={398} rx={7} ry={4.5} />
+            <Circle cx={204} cy={394} r={3} />
+          </G>
         </G>
       </G>
       <Ellipse cx={301} cy={358} rx={62} ry={7} fill="#000" opacity={0.25} />
@@ -1300,29 +1319,33 @@ export const Sep2027Scene: React.FC = () => (
       </Defs>
       <Rect width={390} height={844} fill="url(#hs9)" />
       <G transform="scale(1.625)">
-        <G>
-          <Path d="M30 420 L30 300" stroke="#6B4A2A" strokeWidth={8} />
-          <Circle cx={30} cy={280} r={46} fill="#5E8B3E" />
-          <Circle cx={8} cy={300} r={30} fill="#6E9B4E" />
-          <Path d="M214 420 L214 320" stroke="#6B4A2A" strokeWidth={8} />
-          <Circle cx={214} cy={296} r={44} fill="#5E8B3E" />
-          <Circle cx={236} cy={320} r={28} fill="#6E9B4E" />
-          <G fill="#F7A68A">
-            <Circle cx={16} cy={270} r={6} />
-            <Circle cx={44} cy={292} r={6} />
-            <Circle cx={24} cy={306} r={5} />
-            <Circle cx={200} cy={286} r={6} />
-            <Circle cx={226} cy={306} r={6} />
-            <Circle cx={214} cy={270} r={5} />
+        <G transform="translate(0 -40)">
+          <G>
+            <Path d="M30 420 L30 300" stroke="#6B4A2A" strokeWidth={8} />
+            <Circle cx={30} cy={280} r={46} fill="#5E8B3E" />
+            <Circle cx={8} cy={300} r={30} fill="#6E9B4E" />
+            <Path d="M214 420 L214 320" stroke="#6B4A2A" strokeWidth={8} />
+            <Circle cx={214} cy={296} r={44} fill="#5E8B3E" />
+            <Circle cx={236} cy={320} r={28} fill="#6E9B4E" />
+            <G fill="#F7A68A">
+              <Circle cx={16} cy={270} r={6} />
+              <Circle cx={44} cy={292} r={6} />
+              <Circle cx={24} cy={306} r={5} />
+              <Circle cx={200} cy={286} r={6} />
+              <Circle cx={226} cy={306} r={6} />
+              <Circle cx={214} cy={270} r={5} />
+            </G>
           </G>
-        </G>
-        <Path d="M0 420 Q120 404 240 420 L240 520 L0 520 Z" fill="#C9B06A" />
-        <Path d="M0 460 Q120 450 240 466 L240 520 L0 520 Z" fill="#B0964E" />
-        <G transform="translate(176 446)">
-          <Path d="M0 0 L32 0 L28 22 L4 22 Z" fill="#8A5A3C" />
-          <Circle cx={8} cy={-2} r={6} fill="#F7A68A" />
-          <Circle cx={20} cy={-4} r={6} fill="#F7B49A" />
-          <Circle cx={30} cy={-1} r={5} fill="#F7A68A" />
+          <G transform="translate(0 -66)">
+            <Path d="M0 420 Q120 404 240 420 L240 610 L0 610 Z" fill="#C9B06A" />
+            <Path d="M0 460 Q120 450 240 466 L240 610 L0 610 Z" fill="#B0964E" />
+            <G transform="translate(176 446)">
+              <Path d="M0 0 L32 0 L28 22 L4 22 Z" fill="#8A5A3C" />
+              <Circle cx={8} cy={-2} r={6} fill="#F7A68A" />
+              <Circle cx={20} cy={-4} r={6} fill="#F7B49A" />
+              <Circle cx={30} cy={-1} r={5} fill="#F7A68A" />
+            </G>
+          </G>
         </G>
       </G>
       <Ellipse cx={301} cy={358} rx={62} ry={7} fill="#000" opacity={0.25} />
@@ -1401,22 +1424,24 @@ export const Oct2027Scene: React.FC = () => (
             <Path d="M120 420 L20 220 M120 420 L70 190 M120 420 L120 170 M120 420 L170 190 M120 420 L220 220" />
           </G>
         </Fx>
-        <Path d="M0 410 Q120 390 240 410 L240 520 L0 520 Z" fill="#5A2E1E" />
-        <Path d="M0 450 Q120 436 240 456 L240 520 L0 520 Z" fill="#7A3E22" />
-        <G transform="translate(26 404)">
-          <Path d="M0 0 L0 -70" stroke="#3A2214" strokeWidth={5} />
-          <Circle cx={0} cy={-80} r={24} fill="#C9502E" />
-          <Circle cx={-14} cy={-66} r={16} fill="#E8733A" />
-        </G>
-        <G transform="translate(212 410)">
-          <Path d="M0 0 L0 -60" stroke="#3A2214" strokeWidth={5} />
-          <Circle cx={0} cy={-70} r={22} fill="#E8913A" />
-          <Circle cx={12} cy={-58} r={14} fill="#C9502E" />
-        </G>
-        <G fill="#E8913A">
-          <Ellipse cx={60} cy={470} rx={5} ry={3} />
-          <Ellipse cx={170} cy={480} rx={5} ry={3} fill="#C9502E" />
-          <Ellipse cx={120} cy={496} rx={5} ry={3} />
+        <G transform="translate(0 -90)">
+          <Path d="M0 410 Q120 390 240 410 L240 610 L0 610 Z" fill="#5A2E1E" />
+          <Path d="M0 450 Q120 436 240 456 L240 610 L0 610 Z" fill="#7A3E22" />
+          <G transform="translate(26 404)">
+            <Path d="M0 0 L0 -70" stroke="#3A2214" strokeWidth={5} />
+            <Circle cx={0} cy={-80} r={24} fill="#C9502E" />
+            <Circle cx={-14} cy={-66} r={16} fill="#E8733A" />
+          </G>
+          <G transform="translate(212 410)">
+            <Path d="M0 0 L0 -60" stroke="#3A2214" strokeWidth={5} />
+            <Circle cx={0} cy={-70} r={22} fill="#E8913A" />
+            <Circle cx={12} cy={-58} r={14} fill="#C9502E" />
+          </G>
+          <G fill="#E8913A">
+            <Ellipse cx={60} cy={470} rx={5} ry={3} />
+            <Ellipse cx={170} cy={480} rx={5} ry={3} fill="#C9502E" />
+            <Ellipse cx={120} cy={496} rx={5} ry={3} />
+          </G>
         </G>
       </G>
       <Ellipse cx={301} cy={358} rx={62} ry={7} fill="#000" opacity={0.25} />
@@ -1568,25 +1593,29 @@ export const Nov2027Scene: React.FC = () => (
         <Fx kind="twinkleSoft" delay={1800}>
           <Circle cx={118} cy={49} r={0.8} fill="#F7E3B5" />
         </Fx>
-        <G transform="translate(176 300)">
-          <Rect x={0} y={0} width={56} height={120} fill="#4A3020" />
-          <Path d="M-8 2 L28 -26 L64 2 Z" fill="#3A2214" />
-          <Fx kind="hGlow">
-            <Rect x={12} y={20} width={32} height={28} rx={2} fill="#F2C462" />
-          </Fx>
-          <Path d="M28 20 V48 M12 34 H44" stroke="#4A3020" strokeWidth={2.5} />
-        </G>
-        <Path d="M0 420 Q120 404 240 420 L240 520 L0 520 Z" fill="#5A3A24" />
-        <Path d="M0 456 Q120 444 240 462 L240 520 L0 520 Z" fill="#6E4A2E" />
-        <G fill="#C9702E">
-          <Ellipse cx={30} cy={452} rx={6} ry={3} />
-          <Ellipse cx={90} cy={476} rx={6} ry={3} fill="#E8A24B" />
-          <Ellipse cx={200} cy={470} rx={6} ry={3} fill="#A04A2A" />
-          <Ellipse cx={150} cy={500} rx={6} ry={3} />
-        </G>
-        <G transform="translate(36 456)">
-          <Path d="M-12 0 L12 0 L8 -26 L-8 -26 Z" fill="#E8913A" />
-          <Ellipse cx={0} cy={-26} rx={8} ry={3} fill="#C9702E" />
+        <G transform="translate(0 -50)">
+          <G transform="translate(176 300)">
+            <Rect x={0} y={0} width={56} height={120} fill="#4A3020" />
+            <Path d="M-8 2 L28 -26 L64 2 Z" fill="#3A2214" />
+            <Fx kind="hGlow">
+              <Rect x={12} y={20} width={32} height={28} rx={2} fill="#F2C462" />
+            </Fx>
+            <Path d="M28 20 V48 M12 34 H44" stroke="#4A3020" strokeWidth={2.5} />
+          </G>
+          <G transform="translate(0 -56)">
+            <Path d="M0 420 Q120 404 240 420 L240 600 L0 600 Z" fill="#5A3A24" />
+            <Path d="M0 456 Q120 444 240 462 L240 600 L0 600 Z" fill="#6E4A2E" />
+            <G fill="#C9702E">
+              <Ellipse cx={30} cy={452} rx={6} ry={3} />
+              <Ellipse cx={90} cy={476} rx={6} ry={3} fill="#E8A24B" />
+              <Ellipse cx={200} cy={470} rx={6} ry={3} fill="#A04A2A" />
+              <Ellipse cx={150} cy={500} rx={6} ry={3} />
+            </G>
+            <G transform="translate(36 456)">
+              <Path d="M-12 0 L12 0 L8 -26 L-8 -26 Z" fill="#E8913A" />
+              <Ellipse cx={0} cy={-26} rx={8} ry={3} fill="#C9702E" />
+            </G>
+          </G>
         </G>
       </G>
       <Ellipse cx={301} cy={358} rx={62} ry={7} fill="#000" opacity={0.25} />
@@ -1777,13 +1806,15 @@ export const Dec2027Scene: React.FC = () => (
         <Fx kind="hBeam">
           <Path d="M200 84 L176 214 L224 214 Z" fill="#FFF1C4" />
         </Fx>
-        <Path d="M0 410 Q120 386 240 410 L240 520 L0 520 Z" fill="#E6EEF8" />
-        <Path d="M0 456 Q120 440 240 462 L240 520 L0 520 Z" fill="#F7FAFF" />
-        <G transform="translate(30 410)">
-          <Path d="M0 -50 L-16 -16 L16 -16 Z M0 -34 L-20 6 L20 6 Z" fill="#2E5A4A" />
-          <Circle cx={-6} cy={-20} r={2} fill="#E8735F" />
-          <Circle cx={8} cy={-6} r={2} fill="#F2C462" />
-          <Circle cx={0} cy={-52} r={2.5} fill="#F2C462" />
+        <G transform="translate(0 -100)">
+          <Path d="M0 410 Q120 386 240 410 L240 620 L0 620 Z" fill="#E6EEF8" />
+          <Path d="M0 456 Q120 440 240 462 L240 620 L0 620 Z" fill="#F7FAFF" />
+          <G transform="translate(30 410)">
+            <Path d="M0 -50 L-16 -16 L16 -16 Z M0 -34 L-20 6 L20 6 Z" fill="#2E5A4A" />
+            <Circle cx={-6} cy={-20} r={2} fill="#E8735F" />
+            <Circle cx={8} cy={-6} r={2} fill="#F2C462" />
+            <Circle cx={0} cy={-52} r={2.5} fill="#F2C462" />
+          </G>
         </G>
       </G>
       <Ellipse cx={301} cy={358} rx={62} ry={7} fill="#000" opacity={0.25} />

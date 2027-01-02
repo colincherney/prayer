@@ -423,6 +423,6 @@ export const VERSES = [
   { text: 'Pray without ceasing', ref: '1 Thessalonians 5:17' },
   { text: 'Be still, and know that I am God', ref: 'Psalm 46:10' },
   { text: 'Where two or three are gathered together in my name, there am I', ref: 'Matthew 18:20' },
-  { text: 'Casting all your care upon him; for he careth for you', ref: '1 Pet 5:7' },
-  { text: "Bear ye one another's burdens", ref: 'Gal 6:2' },
+  { text: 'Casting all your care upon him; for he careth for you', ref: '1 Peter 5:7' },
+  { text: "Bear ye one another's burdens", ref: 'Galatians 6:2' },
 ];

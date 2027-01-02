@@ -45,11 +45,11 @@ export const LamplitScene: React.FC = () => (
         <RadialGradient
           id="window-l"
           cx="0.18"
-          cy="0.22"
+          cy="0.35"
           rx="0.22"
           ry="0.22"
           fx="0.18"
-          fy="0.22">
+          fy="0.35">
           <Stop offset="0" stopColor="#f5cba2" stopOpacity={0.95} />
           <Stop offset="0.6" stopColor="#d99566" stopOpacity={0.5} />
           <Stop offset="1" stopColor="#d99566" stopOpacity={0} />
@@ -71,12 +71,12 @@ export const LamplitScene: React.FC = () => (
       <Rect width="402" height="874" fill="url(#wall-l)" />
 
       {/* distant small window with dawn light */}
-      <Rect x="40" y="170" width="64" height="98" rx="4" fill="#f3b88a" opacity={0.92} />
-      <Line x1="72" y1="170" x2="72" y2="268" stroke="#1f2a3a" strokeWidth={2} />
-      <Line x1="40" y1="219" x2="104" y2="219" stroke="#1f2a3a" strokeWidth={2} />
+      <Rect x="40" y="276" width="64" height="98" rx="4" fill="#f3b88a" opacity={0.92} />
+      <Line x1="72" y1="276" x2="72" y2="374" stroke="#1f2a3a" strokeWidth={2} />
+      <Line x1="40" y1="325" x2="104" y2="325" stroke="#1f2a3a" strokeWidth={2} />
       <Rect
         x="36"
-        y="166"
+        y="272"
         width="72"
         height="106"
         fill="none"
@@ -119,12 +119,13 @@ export const LamplitScene: React.FC = () => (
       <G translateX={150} translateY={580}>
         <Path d="M -20 0 Q -50 -80 60 -90 Q 170 -80 140 0 Z" fill="#5d3a26" />
         <Path d="M -20 0 Q -50 -80 60 -90 Q 170 -80 140 0 Z" fill="#000" opacity={0.18} />
+        <Rect x="-22" y="-6" width="164" height="60" fill="#4a2e1f" />
         <Rect x="-40" y="-20" width="36" height="100" rx="14" fill="#6d4530" />
         <Rect x="140" y="-20" width="36" height="100" rx="14" fill="#5e3a25" />
         <Rect x="-20" y="40" width="160" height="50" rx="14" fill="#8a5a3c" />
         <Rect x="-16" y="44" width="152" height="6" rx="3" fill="#a8754f" opacity={0.7} />
         {/* tiny open bible resting on left armrest */}
-        <G translateX={-22} translateY={-26} scale={0.32}>
+        <G translateX={-22} translateY={-20} scale={0.32}>
           <Path
             d="M -100 -4 Q 0 -10 100 -4 L 100 4 Q 0 -2 -100 4 Z"
             fill="#e3b97a"

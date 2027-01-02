@@ -17,12 +17,16 @@ import Svg, {
 // we don't depend on react-native-svg's pattern fill (uneven Android support).
 const FLOOR_GRAIN_X = Array.from({ length: 23 }, (_, i) => 6 + i * 18);
 
+/** Wall round the window that the design does not have: Home's words stand on it, over the arch. */
+const SIDE = 40;
+const OVER = 174;
+
 export const WindowSeatScene: React.FC = () => (
   <View style={{ position: 'absolute', inset: 0, overflow: 'hidden' }} pointerEvents="none">
     <Svg
       width="100%"
       height="100%"
-      viewBox="0 0 402 874"
+      viewBox={`${-SIDE} ${-OVER} ${402 + SIDE * 2} ${874 + OVER}`}
       preserveAspectRatio="xMidYMid slice">
       <Defs>
         <LinearGradient id="wall-w" x1="0" y1="0" x2="0" y2="1">
@@ -49,7 +53,7 @@ export const WindowSeatScene: React.FC = () => (
       </Defs>
 
       {/* wall */}
-      <Rect width="402" height="874" fill="url(#wall-w)" />
+      <Rect x={-SIDE} y={-OVER} width={402 + SIDE * 2} height={874 + OVER} fill="url(#wall-w)" />
 
       {/* Arched window: shadow halo behind the frame */}
       <Path
@@ -69,29 +73,32 @@ export const WindowSeatScene: React.FC = () => (
       />
       {/* sun wash inside the window pane */}
       <Rect x="70" y="102" width="262" height="594" fill="url(#sun-w)" />
-      {/* horizon hills */}
-      <Path
-        d="M 70 540 Q 130 500 200 524 Q 270 548 332 514 L 332 696 L 70 696 Z"
-        fill="#b78566"
-        opacity={0.7}
-      />
-      <Path
-        d="M 70 580 Q 140 558 220 572 Q 290 582 332 560 L 332 696 L 70 696 Z"
-        fill="#8d5d44"
-        opacity={0.65}
-      />
-      {/* distant chapel */}
-      <G translateX={248} translateY={512}>
-        <Rect x="-12" y="-8" width="24" height="22" fill="#5e3d28" />
-        <Path d="M -14 -8 L 14 -8 L 0 -24 Z" fill="#5e3d28" />
-        <Rect x="-1" y="-32" width="2" height="10" fill="#5e3d28" />
-        <Line x1="-3" y1="-28" x2="3" y2="-28" stroke="#5e3d28" strokeWidth={2} />
+      {/* The land outside, higher than it was drawn: Home has a ledge at its foot, and the chapel is seen over that. */}
+      <G translateY={-64}>
+        {/* horizon hills */}
+        <Path
+          d="M 70 540 Q 130 500 200 524 Q 270 548 332 514 L 332 760 L 70 760 Z"
+          fill="#b78566"
+          opacity={0.7}
+        />
+        <Path
+          d="M 70 580 Q 140 558 220 572 Q 290 582 332 560 L 332 760 L 70 760 Z"
+          fill="#8d5d44"
+          opacity={0.65}
+        />
+        {/* distant chapel */}
+        <G translateX={248} translateY={512}>
+          <Rect x="-12" y="-8" width="24" height="22" fill="#5e3d28" />
+          <Path d="M -14 -8 L 14 -8 L 0 -24 Z" fill="#5e3d28" />
+          <Rect x="-1" y="-32" width="2" height="10" fill="#5e3d28" />
+          <Line x1="-3" y1="-28" x2="3" y2="-28" stroke="#5e3d28" strokeWidth={2} />
+        </G>
       </G>
       {/* mullions */}
       <Line x1="201" y1="102" x2="201" y2="696" stroke="#3a2a18" strokeWidth={6} />
       <Line x1="70" y1="410" x2="332" y2="410" stroke="#3a2a18" strokeWidth={6} />
       <Path
-        d="M 70 286 Q 70 102 201 102 Q 332 102 332 286"
+        d="M 70 696 L 70 286 Q 70 102 201 102 Q 332 102 332 286 L 332 696"
         fill="none"
         stroke="#3a2a18"
         strokeWidth={6}
@@ -132,7 +139,7 @@ export const WindowSeatScene: React.FC = () => (
       </G>
 
       {/* floor */}
-      <Rect x="0" y="716" width="402" height="158" fill="#7a5435" />
+      <Rect x={-SIDE} y="716" width={402 + SIDE * 2} height="158" fill="#7a5435" />
       {FLOOR_GRAIN_X.map(x => (
         <Line
           key={x}

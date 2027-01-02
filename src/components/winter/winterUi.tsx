@@ -4,11 +4,8 @@ import { PlayfairDisplay_600SemiBold } from '@expo-google-fonts/playfair-display
 import { PlayfairDisplay_700Bold } from '@expo-google-fonts/playfair-display/700Bold';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFonts } from 'expo-font';
-import { router } from '@/lib/nav';
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
-import { FocusedOnly } from '@/components/saint/FocusedOnly';
-import { Pressable } from '@/components/saint/HapticPressable';
+import { Image, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import {
@@ -27,7 +24,7 @@ import {
 import { DriftLayer, Flake, SnowFall, Star, Twinkles } from '@/components/saint/SceneParticles';
 import { BelovedForm, useBelovedForm } from '@/lib/belovedForm';
 import { supabase } from '@/lib/supabase';
-import { BELOVED_EVENT_ID, EventId, realStart, shortDate, SWAMP_EVENT_ID, SWORD_EVENT_ID, useEvents, WINTER_EVENT_ID } from '@/lib/winterEvent';
+import { BELOVED_EVENT_ID, EventId, SWAMP_EVENT_ID, SWORD_EVENT_ID, useEvents, WINTER_EVENT_ID } from '@/lib/winterEvent';
 
 // The look of each seasonal event ("skin"): its colours, backdrop, companion art, intro clip and wording. Every event
 // screen, the intro clip, the celebrations and the home banner draw from the skin of the event they belong to, so a
@@ -554,74 +551,30 @@ export function ProgressBar({ value, color, height = 8 }: { value: number; color
 const bannerKey = (id: EventId) => (id === WINTER_EVENT_ID ? 'winter.bannerDismissed' : `event.bannerDismissed.${id}`);
 
 /**
- * The home screen's banner for whichever event is running: only while it's on and switched on in the database, opens
- * its screen, and can be put away for the rest of the day.
+ * What Home has to show of whichever event is running (the ribbon on its ledge, src/components/home/EventRibbon.tsx):
+ * only while it's on and switched on in the database, and until it is put away for the rest of the day. Null when there
+ * is nothing to show, and undefined for the moment it takes to ask the phone whether it was put away.
  */
-export function WinterBanner({ style }: { style?: object }) {
-  const { liveId } = useEvents();
-  if (!liveId) return null;
-  return (
-    <SkinContext.Provider value={SKINS[liveId]}>
-      <EventBanner key={liveId} style={style} />
-    </SkinContext.Provider>
-  );
-}
-
-function EventBanner({ style }: { style?: object }) {
-  const skin = useSkin();
-  const P = skin.palette;
-  const fontsLoaded = useWinterFonts();
-  const { states, today } = useEvents();
-  const state = states[skin.id];
-  const [dismissedOn, setDismissedOn] = useState<string | null | undefined>(undefined);
+export function useEventOnHome() {
+  const { liveId, states, today } = useEvents();
+  const [away, setAway] = useState<{ id: EventId; on: string | null } | null>(null);
   useEffect(() => {
-    AsyncStorage.getItem(bannerKey(skin.id)).then(setDismissedOn).catch(() => setDismissedOn(null));
-  }, [skin.id]);
-  if (!fontsLoaded || !state || dismissedOn === undefined || dismissedOn === today) return null;
-  const stage = state.progress?.stage_unlocked ?? 0;
-  const Backdrop = skin.Backdrop;
-  const dismiss = () => {
-    setDismissedOn(today);
-    AsyncStorage.setItem(bannerKey(skin.id), today).catch(() => {});
+    if (!liveId) return;
+    let here = true;
+    AsyncStorage.getItem(bannerKey(liveId)).catch(() => null).then(on => {
+      if (here) setAway({ id: liveId, on });
+    });
+    return () => {
+      here = false;
+    };
+  }, [liveId]);
+  const state = liveId ? states[liveId] : null;
+  if (!liveId || !state) return null;
+  if (away?.id !== liveId) return undefined;
+  if (away.on === today) return null;
+  const putAway = () => {
+    setAway({ id: liveId, on: today });
+    AsyncStorage.setItem(bannerKey(liveId), today).catch(() => {});
   };
-  return (
-    <Pressable
-      onPress={() => router.push(skin.route)}
-      accessibilityRole="button"
-      accessibilityLabel={`${state.event.title}, ${skin.season} event, ${shortDate(realStart(state.event))} to ${shortDate(state.event.ends_on)}. Opens the event.`}
-      style={({ pressed }) => [banner.wrap, { borderColor: glass(P).edge }, style, pressed && { opacity: 0.9 }]}>
-      {/* still: the home scene behind it already moves. Three drawings as big as the banner, laid behind its words,
-          so like the scene they're let go while home isn't the screen on show. */}
-      <FocusedOnly><Backdrop hills animated={false} /></FocusedOnly>
-      <View style={banner.text}>
-        <Text style={[banner.kicker, { color: P.ice }]} numberOfLines={1}>
-          {skin.kicker} · {shortDate(realStart(state.event)).toUpperCase()} TO {shortDate(state.event.ends_on).toUpperCase()}
-        </Text>
-        <Text style={[banner.title, { color: P.cream }]} numberOfLines={2}>{state.event.title}</Text>
-      </View>
-      <View style={banner.art} pointerEvents="none">
-        {/* small enough that the final stage's whole hat or crown fits the 96pt banner */}
-        <StageImage stage={3} height={74} dim={stage < 3} />
-        {stage >= 1 && stage < 3 ? (
-          <View style={banner.current}>
-            <StageImage stage={stage} height={70} />
-          </View>
-        ) : null}
-      </View>
-      <Pressable onPress={dismiss} hitSlop={10} accessibilityRole="button" accessibilityLabel="Hide the event banner for today" style={[banner.close, P.light && { backgroundColor: glass(P).bg }]}>
-        <Text style={[banner.closeText, { color: P.cream }]}>×</Text>
-      </Pressable>
-    </Pressable>
-  );
+  return { skin: SKINS[liveId], state, putAway };
 }
-
-const banner = StyleSheet.create({
-  wrap: { height: 96, borderRadius: 22, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(191,230,255,0.18)' },
-  text: { flex: 1, paddingLeft: 18, paddingRight: 6, gap: 2 },
-  kicker: { fontFamily: WF.semi, fontSize: 9.5, letterSpacing: 1.6 },
-  title: { fontFamily: WF.bold, fontSize: 26, lineHeight: 30 },
-  art: { width: 112, height: 96, alignItems: 'center', justifyContent: 'flex-end', marginRight: 10 },
-  current: { position: 'absolute', left: -18, bottom: 0 },
-  close: { position: 'absolute', top: 6, right: 8, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(7,11,30,0.45)' },
-  closeText: { fontSize: 15, lineHeight: 17, fontFamily: WF.semi },
-});

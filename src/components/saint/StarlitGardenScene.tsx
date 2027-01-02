@@ -55,8 +55,11 @@ const LAMPPOSTS: Array<{ x: number; h: number; pulse: number }> = [
   { x: 342, h: 70, pulse: 3.7 },
 ];
 
+/** How far up the land is moved. */
+const LIFT = 92;
+
 export const StarlitGardenScene: React.FC = () => {
-  const stars = useMemo(buildStars, []);
+  const stars = useMemo(() => buildStars(), []);
 
   return (
     <View
@@ -141,12 +144,14 @@ export const StarlitGardenScene: React.FC = () => {
         </G>
 
         {/* Moon halo + moon */}
-        <Circle cx="92" cy="170" r={84} fill="url(#moon-halo-st)" />
-        <Circle cx="92" cy="170" r={34} fill="url(#moon-st)" />
-        <G opacity={0.18}>
-          <Circle cx="86" cy="166" r={4} fill="#c9a884" />
-          <Circle cx="100" cy="174" r={3} fill="#c9a884" />
-          <Circle cx="92" cy="182" r={2} fill="#c9a884" />
+        <G translateX={226} translateY={-50}>
+          <Circle cx="92" cy="170" r={84} fill="url(#moon-halo-st)" />
+          <Circle cx="92" cy="170" r={34} fill="url(#moon-st)" />
+          <G opacity={0.18}>
+            <Circle cx="86" cy="166" r={4} fill="#c9a884" />
+            <Circle cx="100" cy="174" r={3} fill="#c9a884" />
+            <Circle cx="92" cy="182" r={2} fill="#c9a884" />
+          </G>
         </G>
 
         {/* Star field — static, twinkle isn't supported by SMIL on RN-SVG native */}
@@ -185,85 +190,88 @@ export const StarlitGardenScene: React.FC = () => {
           </G>
         ))}
 
-        {/* Distant tree line silhouette */}
-        <G fill="#0c1224" opacity={0.85}>
-          <Path
-            d="M 0 540 L 22 530 L 38 540 L 56 524 L 78 540 L 98 520 L 118 540 L 138 528 L 160 540 L 184 522 L 202 540 L 224 526 L 248 540 L 270 530 L 296 540 L 322 522 L 350 540 L 376 530 L 402 540 L 402 600 L 0 600 Z"
-          />
-        </G>
-
-        {/* Hills */}
-        <Path
-          d="M 0 610 Q 80 580 160 600 Q 240 620 320 590 Q 380 568 402 596 L 402 740 L 0 740 Z"
-          fill="#16203a"
-        />
-        <Path
-          d="M 0 670 Q 100 644 200 666 Q 300 686 402 656 L 402 760 L 0 760 Z"
-          fill="#0e1628"
-        />
-
-        {/* Distant chapel on the hill — body, roof, steeple, cross.
-            Lit window is drawn separately as an overlay (WarmGlow). */}
-        <G translateX={228} translateY={584}>
-          <Circle cx="0" cy="14" r={22} fill="#f5b96a" opacity={0.18} />
-          <Rect x="-12" y="0" width="24" height="26" fill="#0a0e22" />
-          <Polygon points="-14,0 14,0 0,-18" fill="#0a0e22" />
-          <Rect x="-1.5" y="-32" width="3" height="14" fill="#0a0e22" />
-          <Line
-            x1="-3"
-            y1="-28"
-            x2="3"
-            y2="-28"
-            stroke="#1a2440"
-            strokeWidth={1.4}
-          />
-        </G>
-
-        {/* Lantern halos pooling along the path */}
-        <Ellipse cx="60" cy="740" rx={80} ry={50} fill="url(#lantern-glow-st)" />
-        <Ellipse cx="200" cy="780" rx={120} ry={70} fill="url(#lantern-glow-st)" />
-        <Ellipse cx="340" cy="740" rx={80} ry={50} fill="url(#lantern-glow-st)" />
-
-        {/* Ground */}
-        <Rect x="0" y="740" width="402" height="134" fill="#1a1410" />
-        {/* Path */}
-        <Path d="M 100 874 Q 200 800 300 874 Z" fill="#3a2a18" opacity={0.7} />
-        <Path d="M 120 874 Q 200 820 280 874 Z" fill="#54381f" opacity={0.5} />
-
-        {/* Lamppost frames (the glowing lantern bulb is overlaid below) */}
-        {LAMPPOSTS.map((p, i) => (
-          <G key={i} translateX={p.x} translateY={740}>
-            <Rect x="-1.5" y={-p.h} width={3} height={p.h} fill="#0e1421" />
-            <Rect
-              x="-7"
-              y={-p.h - 14}
-              width={14}
-              height={14}
-              fill="#0e1421"
-              stroke="#1a2440"
-              strokeWidth={0.6}
+        {/* The land, higher than the page has it: Home has a ledge at its foot, and the chapel is seen over that. */}
+        <G translateY={-LIFT}>
+          {/* Distant tree line silhouette */}
+          <G fill="#0c1224" opacity={0.85}>
+            <Path
+              d="M 0 540 L 22 530 L 38 540 L 56 524 L 78 540 L 98 520 L 118 540 L 138 528 L 160 540 L 184 522 L 202 540 L 224 526 L 248 540 L 270 530 L 296 540 L 322 522 L 350 540 L 376 530 L 402 540 L 402 600 L 0 600 Z"
             />
-            <Polygon
-              points={`-8,${-p.h - 14} 8,${-p.h - 14} 0,${-p.h - 22}`}
-              fill="#0e1421"
-            />
-            <Rect x="-5" y="-3" width="10" height="3" fill="#0e1421" />
           </G>
-        ))}
 
-        {/* Foreground grass tufts */}
-        <G stroke="#0a0e16" strokeWidth={1.2} fill="none" opacity={0.9}>
-          {GRASS_X.map(x => (
-            <G key={x} translateX={x} translateY={856}>
-              <Path d="M 0 0 Q -2 -10 -1 -22" />
-              <Path d="M 3 0 Q 5 -8 2 -16" />
-              <Path d="M -3 0 Q -6 -6 -8 -18" />
+          {/* Hills */}
+          <Path
+            d="M 0 610 Q 80 580 160 600 Q 240 620 320 590 Q 380 568 402 596 L 402 740 L 0 740 Z"
+            fill="#16203a"
+          />
+          <Path
+            d="M 0 670 Q 100 644 200 666 Q 300 686 402 656 L 402 760 L 0 760 Z"
+            fill="#0e1628"
+          />
+
+          {/* Distant chapel on the hill — body, roof, steeple, cross.
+              Lit window is drawn separately as an overlay (WarmGlow). */}
+          <G translateX={228} translateY={584}>
+            <Circle cx="0" cy="14" r={22} fill="#f5b96a" opacity={0.18} />
+            <Rect x="-12" y="0" width="24" height="26" fill="#0a0e22" />
+            <Polygon points="-14,0 14,0 0,-18" fill="#0a0e22" />
+            <Rect x="-1.5" y="-32" width="3" height="14" fill="#0a0e22" />
+            <Line
+              x1="-3"
+              y1="-28"
+              x2="3"
+              y2="-28"
+              stroke="#1a2440"
+              strokeWidth={1.4}
+            />
+          </G>
+
+          {/* Lantern halos pooling along the path */}
+          <Ellipse cx="60" cy="740" rx={80} ry={50} fill="url(#lantern-glow-st)" />
+          <Ellipse cx="200" cy="780" rx={120} ry={70} fill="url(#lantern-glow-st)" />
+          <Ellipse cx="340" cy="740" rx={80} ry={50} fill="url(#lantern-glow-st)" />
+
+          {/* Ground */}
+          <Rect x="0" y="740" width="402" height={134 + LIFT} fill="#1a1410" />
+          {/* Path */}
+          <Path d="M 100 874 Q 200 800 300 874 Z" fill="#3a2a18" opacity={0.7} />
+          <Path d="M 120 874 Q 200 820 280 874 Z" fill="#54381f" opacity={0.5} />
+
+          {/* Lamppost frames (the glowing lantern bulb is overlaid below) */}
+          {LAMPPOSTS.map((p, i) => (
+            <G key={i} translateX={p.x} translateY={740}>
+              <Rect x="-1.5" y={-p.h} width={3} height={p.h} fill="#0e1421" />
+              <Rect
+                x="-7"
+                y={-p.h - 14}
+                width={14}
+                height={14}
+                fill="#0e1421"
+                stroke="#1a2440"
+                strokeWidth={0.6}
+              />
+              <Polygon
+                points={`-8,${-p.h - 14} 8,${-p.h - 14} 0,${-p.h - 22}`}
+                fill="#0e1421"
+              />
+              <Rect x="-5" y="-3" width="10" height="3" fill="#0e1421" />
             </G>
           ))}
-        </G>
 
-        {/* Subtle ground mist */}
-        <Ellipse cx="201" cy="800" rx={240} ry={18} fill="#fff" opacity={0.04} />
+          {/* Foreground grass tufts */}
+          <G stroke="#0a0e16" strokeWidth={1.2} fill="none" opacity={0.9}>
+            {GRASS_X.map(x => (
+              <G key={x} translateX={x} translateY={856}>
+                <Path d="M 0 0 Q -2 -10 -1 -22" />
+                <Path d="M 3 0 Q 5 -8 2 -16" />
+                <Path d="M -3 0 Q -6 -6 -8 -18" />
+              </G>
+            ))}
+          </G>
+
+          {/* Subtle ground mist */}
+          <Ellipse cx="201" cy="800" rx={240} ry={18} fill="#fff" opacity={0.04} />
+        </G>
       </Svg>
 
       {/* The warm focal points breathe, as views of their own over the SVG (animating every star would redraw it).
@@ -274,7 +282,7 @@ export const StarlitGardenScene: React.FC = () => {
           style={{
             position: 'absolute',
             left: `${(225 / 402) * 100}%`,
-            top: `${(592 / 874) * 100}%`,
+            top: `${((592 - LIFT) / 874) * 100}%`,
           }}>
           <WarmGlow width={6} height={10} seconds={3} />
         </View>
@@ -285,7 +293,7 @@ export const StarlitGardenScene: React.FC = () => {
             style={{
               position: 'absolute',
               left: `${((p.x - 5) / 402) * 100}%`,
-              top: `${((740 - p.h - 12) / 874) * 100}%`,
+              top: `${((740 - LIFT - p.h - 12) / 874) * 100}%`,
             }}>
             <WarmGlow width={10} height={10} seconds={p.pulse} />
           </View>

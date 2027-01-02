@@ -128,7 +128,7 @@ export const HalloweenScene: React.FC = () => (
       </Fx>
 
       {/* bare trees either side */}
-      <G stroke="#120C1C" strokeLinecap="round" fill="none">
+      <G transform="translate(0 -72)" stroke="#120C1C" strokeLinecap="round" fill="none">
         <Path d="M18 844 C26 700 14 640 30 560" strokeWidth={16} />
         <Path d="M28 600 C50 580 70 586 90 566 M26 640 C10 620 -4 624 -12 610 M30 580 C40 556 34 540 46 520 M60 588 C68 572 80 570 88 556" strokeWidth={5} />
         <Path d="M372 844 C364 700 376 650 360 576" strokeWidth={16} />

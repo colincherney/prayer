@@ -117,9 +117,9 @@ export const ChristmasScene: React.FC = () => (
 
       {/* snowy hills and pines */}
       <Path d="M0 560 C100 524 190 548 270 530 C330 516 365 528 390 522 L390 844 L0 844 Z" fill="#C9D7EA" />
-      <Pine x={40} top={516} color="#1E3A3A" big />
-      <Pine x={84} top={560} color="#244242" />
-      <Pine x={352} top={520} color="#1E3A3A" big />
+      <Pine x={34} top={446} color="#1E3A3A" big />
+      <Pine x={78} top={484} color="#244242" />
+      <Pine x={360} top={440} color="#1E3A3A" big />
       <Path d="M0 690 C120 672 260 684 390 670 L390 844 L0 844 Z" fill="#E8EEF7" />
       <Path d="M0 740 C140 722 250 734 390 720 L390 844 L0 844 Z" fill="#DCE5F1" />
 
