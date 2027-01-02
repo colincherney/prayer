@@ -25,6 +25,7 @@ export const LOCAL_KEYS = {
   legal: 'legal.v1',
   reportedContent: 'reports.hidden.v1',
   eventsAway: 'home.eventsAway',
+  homeToday: 'home.today.v1',
 } as const;
 
 type LocalKey = (typeof LOCAL_KEYS)[keyof typeof LOCAL_KEYS];

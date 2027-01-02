@@ -51,7 +51,7 @@ export function HomePage({ variant, look, words, scene, hanging }: {
   const [tagged, setTagged] = useState(false);
   const day = useDay(now);
   const face: Face = saintWidgetFontDesign();
-  const lines = plateLines(words.word);
+  const lines = plateLines(day.prayed, width < 350);
 
   const whole = ledgeSizes(width, height, fontScale, [lines.others, lines.paired], face);
   const { t, roomy, tablet } = whole;
@@ -103,10 +103,10 @@ export function HomePage({ variant, look, words, scene, hanging }: {
   const dayWide = skyTop + linesIn(today, across, size, face).length * line <= head ? across : beside;
   // (in a narrow column no word may be longer than the column)
   for (const word of date.split(' ')) size = fitted(word, size, dayWide * 0.96, face, 0.5);
-  const season = sizes.stacked ? null : skyLine(words, event?.state.event.title);
+  const verse = verseFor(words.verses, now);
+  const season = sizes.stacked ? null : skyLine(words, event?.state.event.title, verse.text, day.kept);
   const over = skyTop + (linesIn(today, dayWide, size, face).length + (season ? linesIn(season, dayWide, size, face).length : 0)) * line + 10 * t;
 
-  const verse = verseFor(words.verses, now);
   // (large as it is, it grows half as fast as the words round it)
   const swell = 1 + Math.max(0, fontScale - 1) / 2;
   const quote = verse.text.replace(/'/g, '\u2019');

@@ -19,6 +19,7 @@ import { Bowl, CANDLES, Candles, Flame, FLAME, Glow, Letter, LETTERS, LettersBeh
 import type { HomeLook } from './look';
 import { useGlide } from './motion';
 import { evenLines, type Face, fitted } from './sky';
+import { plateLines } from './words';
 
 /** Text bigger than this (the phone's text-size setting) needs more room than one screen has: the page scrolls. */
 export const BIG_TEXT = 1.15;
@@ -32,7 +33,6 @@ const GAP = 9;
 /** How much of what there is for both the first plate has. It is the one to begin with. */
 const FIRST = 0.54;
 const TITLES = ['Pray for others', 'Pray right now'] as const;
-const LONGEST = 'You prayed for 12 today. One more?';
 
 /**
  * How big the ledge is on this screen, so that the page knows how much of the room is left above it. `lines` are what is
@@ -61,7 +61,8 @@ export function ledgeSizes(width: number, height: number, fontScale: number, lin
   const line = Math.min(...lines.map(sizeOf));
   const said = lines.map((text, i) => evenLines(text, room[i] + 0.5, line, face));
   // (the first plate has room for the longest that is ever said on it: what it says can change while your finger is on its way)
-  const longest = evenLines(LONGEST, room[0] + 0.5, sizeOf(LONGEST, 0), face);
+  const most = plateLines(12, width < 350).others;
+  const longest = evenLines(most, room[0] + 0.5, sizeOf(most, 0), face);
   const plate = [Math.max(said[0].length, longest.length), said[1].length].map(rows => Math.round((PAD.y * 2 + 4) * t + title * 1.25 + rows * line * 1.35));
   const beam = Math.round(19 * t) + (stacked ? plate[0] + plate[1] + GAP : Math.max(...plate));
   const roomy = fontScale > BIG_TEXT;
@@ -92,8 +93,8 @@ export type Door = { name: string; line: string; said: string; route: '/games/ma
 export function Ledge({ look, sizes: s, lines, doors, event, crumbs, lit, board, foot }: {
   look: HomeLook;
   sizes: Sizes;
-  /** What is said under the two names. */
-  lines: { others: string; paired: string };
+  /** What is said under the two names, and of each to a screen reader (words.ts). */
+  lines: { others: string; paired: string; saidOthers: string; saidPaired: string };
   doors: readonly Door[];
   event: EventOnHome | null;
   crumbs: number | 'heap';
@@ -141,9 +142,9 @@ export function Ledge({ look, sizes: s, lines, doors, event, crumbs, lit, board,
           <View pointerEvents="none" style={[styles.edge, { backgroundColor: look.woodEdge }]} />
           <View style={[styles.beam, inMiddle, { paddingTop: 8 * s.t, paddingBottom: 11 * s.t }, s.stacked && { flexDirection: 'column' }]}>
             <Plate look={look} sizes={s} first reach={letters} title={TITLES[0]} line={s.said[0].join('\n')}
-              said={`Pray for others. Read what people have asked for, and pray for them. ${lines.others}`} {...others} />
+              said={lines.saidOthers} {...others} />
             <Plate look={look} sizes={s} reach={candle} title={TITLES[1]} line={s.said[1].join('\n')}
-              said="Pray right now. You are paired anonymously with somebody who wants to pray too." {...paired} />
+              said={lines.saidPaired} {...paired} />
           </View>
         </LinearGradient>
       </Animated.View>
