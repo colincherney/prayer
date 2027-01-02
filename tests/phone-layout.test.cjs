@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 
-const { TOP, onAPhone } = require('./helpers/phoneLayout.cjs');
+const { TOP, onAPhone, ownLayer, turnsInDepth } = require('./helpers/phoneLayout.cjs');
 
 const SCREEN = [{ flex: 1 }];
 const SCROLL = [{ flex: 1 }, { scroll: true }];
@@ -43,4 +43,11 @@ test('and a share is right where there is something to share', () => {
   fine(SCREEN, [{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }], [{ flex: 1 }]);
   fine(SCREEN, SCROLL, ROW, [{ width: 170 }], [{ flex: 1 }]); // the inside of a scroll view goes by what is in it
   fine(SCREEN, FILLED, [{ flex: 1 }]);
+});
+
+test('an element that only holds others is not a layer, and what turns in depth needs one', () => {
+  for (const [style, props] of [[{ transform: [{ rotate: '3deg' }] }], [{ opacity: 0.5 }], [{ overflow: 'hidden' }], [{ position: 'absolute', zIndex: 1 }], [{}, { collapsable: false }], [{}, { accessible: true }], [{}, { pointerEvents: 'none' }]]) assert.ok(ownLayer(style, props));
+  for (const [style, props] of [[{}], [{ flex: 1, padding: 16 }], [{ backgroundColor: 'red' }], [{ zIndex: 1 }], [{ opacity: 1 }], [{}, { pointerEvents: 'auto' }]]) assert.ok(!ownLayer(style, props));
+  assert.ok(turnsInDepth({ transform: [{ perspective: 900 }, { rotateY: '20deg' }] }));
+  assert.ok(!turnsInDepth({ transform: [{ rotate: '20deg' }, { scale: 2 }] }) && !turnsInDepth({}));
 });

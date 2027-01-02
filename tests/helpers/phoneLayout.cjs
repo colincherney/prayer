@@ -9,7 +9,7 @@
 // Each element says what its children can count on: `set` (a size they can share out), `fit` (the element is as big as
 // what is in it) or `open` (the inside of a scroll view, where a phone does go by the content).
 
-const TOP = { dir: 'column', w: 'set', h: 'set', items: 'stretch' };
+const TOP = { dir: 'column', w: 'set', h: 'set', items: 'stretch', layer: true };
 const given = v => typeof v === 'number' || (typeof v === 'string' && /^-?[\d.]+%?$/.test(v));
 /** A share of nothing is nothing: 50% of a box that has no size of its own. */
 const size = (v, of) => (given(v) ? (typeof v === 'string' && v.endsWith('%') && of !== 'set' ? null : 'set') : null);
@@ -51,4 +51,19 @@ function onAPhone(parent, s, { scroll, horizontal, content } = {}) {
   return { me: horizontal ? { ...inner, w: free, h } : { ...inner, w, h: free }, wrong };
 }
 
-module.exports = { TOP, onAPhone };
+/**
+ * Whether an element is a layer of its own on an iPhone. One that only holds others is left out there, and what is in it
+ * goes straight into the layer above (ViewShadowNode.cpp and the iOS part of it say which).
+ */
+const ownLayer = (s, p = {}) =>
+  p.collapsable === false || !!p.accessible || !!p.nativeID || !!p.accessibilityElementsHidden || ['none', 'box-only'].includes(p.pointerEvents ?? s.pointerEvents) ||
+  (p.importantForAccessibility ?? 'auto') !== 'auto' || !!s.transform?.length || (s.opacity ?? 1) !== 1 || (s.zIndex !== undefined && s.position === 'absolute') || (s.overflow ?? 'visible') !== 'visible';
+
+/**
+ * Something that turns in depth shares that depth with whatever is next to it in the same layer: the phone then sorts
+ * and cuts all of them by how near they are, and boxes flicker over each other while it turns. So it needs a layer that
+ * holds nothing else.
+ */
+const turnsInDepth = s => (s.transform ?? []).some?.(t => 'rotateX' in t || 'rotateY' in t) ?? false;
+
+module.exports = { TOP, onAPhone, ownLayer, turnsInDepth };

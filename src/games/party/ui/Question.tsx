@@ -69,8 +69,22 @@ function Why({ ask, late = 0 }: { ask: Ask; late?: number }) {
 
 /* ------------------------------ Did That Happen? ------------------------------ */
 
+/** The card of this round on the cards still to come. */
+function Card(q: Shown) {
+  const { theme } = useTheme();
+  const { small } = useRoomSize();
+  const ink = inkFor(theme);
+  return (
+    <View style={[styles.stack, { marginTop: small ? 9 : 16, marginBottom: small ? 17 : 26 }]}>
+      {[2, 1].map(n => (q.round + n <= q.rounds ? <View key={n} style={[StyleSheet.absoluteFill, { top: 8 * n, bottom: -5 * n, left: 5 * n, right: 5 * n, transform: [{ rotate: `${n === 1 ? 0.9 : -1.1}deg` }] }]}><Paper ink={ink} i={q.round + n} plain>{null}</Paper></View> : null))}
+      {/* (a new card for each round: it comes up with its line on it, and the last one does not turn back first) */}
+      <Turning key={q.round} {...q} />
+    </View>
+  );
+}
+
 /** A paper card with the line on its front. It turns over, and on its back is what really happened. */
-function Card({ ask, round, rounds, out, mine }: Shown) {
+function Turning({ ask, round, out, mine }: Shown) {
   const { theme } = useTheme();
   const { width, clear, small, big } = useRoomSize();
   const reduce = useReducedMotion();
@@ -83,11 +97,12 @@ function Card({ ask, round, rounds, out, mine }: Shown) {
   const back = useAnimatedStyle(() => ({ opacity: turn.get() < 0.5 ? 0 : 1, transform: [{ perspective: 1200 }, { rotateY: `${turn.get() * 180 - 180}deg` }] }));
   const size = fitSize(ask.text, width - 76, small ? 140 : Math.min(300, clear - 480), 31, 18);
   const right = ask.answer !== undefined && mine === ask.answer;
+  // Both sides are in a box of their own (`collapsable={false}`: without it an iPhone puts them among the answers and
+  // everything else on the page, sorts all of that by depth while the card turns, and boxes flicker over the answers).
+  // The box fades in, and the sides do not: what an animation says of their opacity would be lost under the fade.
   return (
-    <View style={[styles.stack, { marginTop: small ? 9 : 16, marginBottom: small ? 17 : 26 }]}>
-      {/* the cards still to come */}
-      {[2, 1].map(n => (round + n <= rounds ? <View key={n} style={[StyleSheet.absoluteFill, { top: 8 * n, bottom: -5 * n, left: 5 * n, right: 5 * n, transform: [{ rotate: `${n === 1 ? 0.9 : -1.1}deg` }] }]}><Paper ink={ink} i={round + n} plain>{null}</Paper></View> : null))}
-      <Animated.View key={`front${round}`} entering={enterFade(DURATION.enter)} style={[StyleSheet.absoluteFill, front]} accessibilityElementsHidden={out} importantForAccessibility={out ? 'no-hide-descendants' : 'auto'} aria-hidden={out}>
+    <Animated.View collapsable={false} entering={enterFade(DURATION.enter)} style={StyleSheet.absoluteFill}>
+      <Animated.View style={[StyleSheet.absoluteFill, front]} accessibilityElementsHidden={out} importantForAccessibility={out ? 'no-hide-descendants' : 'auto'} aria-hidden={out}>
         <Paper ink={ink} i={round} small={small}>
           <View style={styles.face}>
             <Text accessibilityRole="header" allowFontScaling={false} style={[styles.line, { color: ink.words, fontSize: size, lineHeight: size * 1.34, maxWidth: evenWidth(ask.text, size, width - 76) }]}>{ask.text}</Text>
@@ -108,7 +123,7 @@ function Card({ ask, round, rounds, out, mine }: Shown) {
           ) : null}
         </Paper>
       </Animated.View>
-    </View>
+    </Animated.View>
   );
 }
 

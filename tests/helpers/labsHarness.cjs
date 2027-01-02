@@ -16,7 +16,7 @@ const ts = require('typescript');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 
-const { onAPhone, TOP } = require('./phoneLayout.cjs');
+const { onAPhone, ownLayer, TOP, turnsInDepth } = require('./phoneLayout.cjs');
 const { createRuntime } = require('./tinyReact.cjs');
 
 const root = path.join(__dirname, '..', '..');
@@ -329,9 +329,16 @@ function makeMocks(env, R) {
   const Around = R.createContext(TOP);
   const usePlace = (name, props) => {
     const flat = s => Object.assign({}, ...flattenStyle(s));
-    const { me, wrong } = onAPhone(R.useContext(Around), flat(props.style), { scroll: /ScrollView$/.test(name), horizontal: props.horizontal, content: flat(props.contentContainerStyle) });
-    if (wrong) env.problem(`<${name}>${props.accessibilityLabel ? ` "${String(props.accessibilityLabel).slice(0, 40)}"` : ''} has ${wrong}`);
-    return me;
+    const around = R.useContext(Around);
+    const style = flat(props.style);
+    const scroll = /ScrollView$/.test(name);
+    const { me, wrong } = onAPhone(around, style, { scroll, horizontal: props.horizontal, content: flat(props.contentContainerStyle) });
+    const who = `<${name}>${props.accessibilityLabel ? ` "${String(props.accessibilityLabel).slice(0, 40)}"` : ''}`;
+    if (wrong) env.problem(`${who} has ${wrong}`);
+    if (turnsInDepth(style) && !around.layer) env.problem(`${who} turns in depth among its neighbours: give it a box of its own (collapsable={false})`);
+    // (something to press is one thing to a screen reader, and that alone makes it a layer)
+    const button = /Press|Touchable/.test(name) && props.accessible !== false;
+    return { ...me, layer: scroll || button || ownLayer(style, props) };
   };
   const view = name =>
     function View(props) {
