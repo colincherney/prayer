@@ -37,7 +37,7 @@ function buildStars(): Star[] {
       r: big ? 1 + rand() * 1.3 : 0.5 + rand() * 0.8,
       o: 0.35 + rand() * 0.6,
     };
-  }).filter(clearOfWords);
+  }).filter(s => clearOfWords(s) && Math.hypot(s.cx - 318, s.cy - 120) > 36); // (nor behind the soft rim of the moon)
 }
 
 // (none of them where the words stand on Home, as below)

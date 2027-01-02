@@ -52,7 +52,7 @@ function buildSeeded() {
       r: big ? 1 + rand() * 1.2 : 0.5 + rand() * 0.8,
       o: 0.4 + rand() * 0.6,
     };
-  }).filter(clearOfWords);
+  }).filter(s => clearOfWords(s) && Math.hypot(s.cx - 306, s.cy - 160) > 34); // (nor in the moon)
   const fireflies: Firefly[] = Array.from({ length: 14 }, () => {
     const f = {
       x: 6 + rand() * 88,
@@ -77,8 +77,7 @@ function buildSeeded() {
 
 // (none of them where the words stand on Home)
 const FLARE_STARS: Array<[number, number]> = [
-  [350, 96],
-  [286, 44],
+  [274, 44],
   [360, 300],
   [40, 260],
 ];

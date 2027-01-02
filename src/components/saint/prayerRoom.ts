@@ -57,8 +57,6 @@ export type PrayerRoomPalette = {
   cardLightPillBg: string;
   cardLightPillInk: string;
   statusBar: 'light-content' | 'dark-content';
-  /** Color of the bottom scripture ticker when the scene's foreground differs from its sky (default `muted`). */
-  lowMuted?: string;
 };
 
 // Lamplit Corner — dusky navy room, cream text. Matches design variant 3.
@@ -180,8 +178,8 @@ const HALLOWEEN: PrayerRoomPalette = {
   statusBar: 'light-content',
 };
 
-// Give Thanks — a golden harvest evening: cream sky, dark ink, harvest-orange accent; the fields below are dark, so
-// the bottom ticker is light. Matches the "Home · Thanksgiving" design.
+// Give Thanks — a golden harvest evening: cream sky, dark ink, harvest-orange accent.
+// Matches the "Home · Thanksgiving" design.
 const THANKSGIVING: PrayerRoomPalette = {
   bg: '#F3DDB2',
   bgSoft: '#EEC08E',
@@ -202,7 +200,6 @@ const THANKSGIVING: PrayerRoomPalette = {
   cardLightPillBg: '#F0CFAE',
   cardLightPillInk: '#B5562E',
   statusBar: 'dark-content',
-  lowMuted: 'rgba(246,230,206,0.7)',
 };
 
 // God With Us — a snowy Christmas night: deep navy sky, star-gold accent, cream text. Matches "Home · Christmas".
@@ -226,12 +223,10 @@ const CHRISTMAS: PrayerRoomPalette = {
   cardLightPillBg: 'rgba(201,67,58,0.14)',
   cardLightPillInk: '#C9433A',
   statusBar: 'light-content',
-  // the snowy foreground is pale, so the bottom ticker goes dark
-  lowMuted: 'rgba(31,38,51,0.55)',
 };
 
 // The Long Winter — the Winter Lord's arctic night: navy sky, aurora teal, gold accent and cream text, from the
-// winter-lord design pack. The snowy foreground is pale, so the bottom ticker goes dark.
+// winter-lord design pack.
 const WINTER: PrayerRoomPalette = {
   bg: '#0F1834',
   bgSoft: '#18285A',
@@ -252,11 +247,10 @@ const WINTER: PrayerRoomPalette = {
   cardLightPillBg: 'rgba(233,196,106,0.22)',
   cardLightPillInk: '#8A6A1E',
   statusBar: 'light-content',
-  lowMuted: 'rgba(15,24,52,0.6)',
 };
 
 // The Beloved — a rose garden by day around a marble temple: blush sky, wine text and a rose accent, from the beloved
-// design pack. The only light event room. The hedges along the bottom are deep green, so the bottom ticker goes light.
+// design pack. The only light event room.
 const BELOVED: PrayerRoomPalette = {
   bg: '#FBE6E6',
   bgSoft: '#F7D6DD',
@@ -277,11 +271,9 @@ const BELOVED: PrayerRoomPalette = {
   cardLightPillBg: 'rgba(194,84,111,0.14)',
   cardLightPillInk: '#C2546F',
   statusBar: 'dark-content',
-  lowMuted: 'rgba(255,250,246,0.9)',
 };
 
-// The Swamp King — a fen at dusk: violet sky, gold accent and cream text, from the swamp-king design pack. The bank
-// below the stump is dark, so the bottom ticker stays light.
+// The Swamp King — a fen at dusk: violet sky, gold accent and cream text, from the swamp-king design pack.
 const SWAMP: PrayerRoomPalette = {
   bg: '#111A26',
   bgSoft: '#1E2433',
@@ -305,7 +297,7 @@ const SWAMP: PrayerRoomPalette = {
 };
 
 // The Sword of the Spirit — the angel sword standing in a still lake under lightning: deep teal night, ice-white
-// text and a sky-blue accent, from the sword wallpaper. The lake along the bottom is dark, so the ticker stays light.
+// text and a sky-blue accent, from the sword wallpaper.
 const SWORD: PrayerRoomPalette = {
   bg: '#0E2A3A',
   bgSoft: '#163A4C',

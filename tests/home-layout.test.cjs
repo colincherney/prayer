@@ -41,7 +41,7 @@ const Pet = load('src/components/pets/HomePet.tsx', {
   ...base,
   '@/components/saint/monthlyRooms': months,
   '@/components/home/PalTag': { PalTag: 'PalTag' },
-  '@/lib/pet': { usePetProgress: () => ({ petId: 'lamb', name: 'Pip', progress: { stage: 1, level: 1 } }) },
+  '@/lib/pet': { usePetProgress: () => ({ petId: 'lamb', name: on.name ?? 'Pip', progress: { stage: 1, level: 1 } }) },
   './FrostLordPet': { FullSizePals: { Provider: 'Provider' } },
   './petMotion': { OnItsGround: { Provider: 'Provider' } },
   './registry': { Pet: 'Pet' },
@@ -86,16 +86,16 @@ function open({ room, phone, text = 1, face = 'default', ...rest }) {
   const hung = styleOf(pet.parent).top;
   const spot = Pet.spotOnPage(room, pet.e.props.page);
   const tag = Pet.HomePet(pet.e.props).props.children.find(c => c?.type === 'PalTag').props;
-  // the tag as it is drawn (PalTag.tsx): with "Pip" on it
+  // the tag as it is drawn (PalTag.tsx)
   const grown = Math.min(text, 1.5);
-  const [w, h] = [(sky.reach('Pip', 13 * grown, face) + 30) * tag.zoom, (18 * grown + 6) * tag.zoom];
+  const [w, h] = [Math.min(tag.wide, sky.reach(tag.name, 13 * grown, face) + 30) * tag.zoom, (18 * grown + 6) * tag.zoom];
   const left = tag.beside ? tag.x - w : tag.x - w / 2;
   // the words in the sky, line by line
   const lines = [];
   let y = top + 6;
-  for (const { e } of all) {
+  for (const { e, parent } of all) {
     const style = styleOf(e);
-    if (e.type !== 'Text' || style.color === look.woodInk || style.color === look.woodSoft) continue;
+    if (e.type !== 'Text' || styleOf(parent).backgroundColor === look.wood) continue;
     const verse = style.letterSpacing !== undefined;
     const [size, line] = [style.fontSize * text, style.lineHeight * text];
     y += verse ? 10 * s.t : (style.marginTop ?? 0);
@@ -109,13 +109,13 @@ function open({ room, phone, text = 1, face = 'default', ...rest }) {
 }
 /** How far two boxes lie over each other, to the side and up and down. */
 const over = (a, b) => Math.min(Math.min(a.right, b.right) - Math.max(a.left, b.left), Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
-/** Where the letters and the candle stand on the board (Ledge.tsx): each in the middle over its plate. */
-function things({ s, board, clear, right }) {
+/** Where the letters and the candle stand on the board (Ledge.tsx): each in the middle over its plate. (`half`: of the candle with its dish, or without.) */
+function things({ s, board, clear, right }, half = 0.3) {
   if (!s.thing) return [];
   const from = (right - s.wide) / 2 + s.side;
   const plates = s.wide - s.side * 2 - 9;
-  const at = (x, half, top) => ({ left: x - s.thing * half, right: x + s.thing * half, top, bottom: board });
-  return [at(from + plates * 0.27, 0.4, board + s.top * 0.56 - s.thing * 0.61), at(from + plates * 0.77 + 9, 0.3, clear)];
+  const at = (x, side, top) => ({ left: x - s.thing * side, right: x + s.thing * side, top, bottom: board });
+  return [at(from + plates * 0.27, 0.4, board + s.top * 0.56 - s.thing * 0.61), at(from + plates * 0.77 + 9, half, clear)];
 }
 /** Every look on every phone with every text size, and with its longest and its shortest verse over it. */
 function everywhere(check, verses = 2) {
@@ -136,6 +136,21 @@ test('your pal\u2019s name is never behind the board, nor behind what stands on 
     const hidden = Math.max(0, ...things(page).map(thing => over(page.tag, thing)));
     return hidden > 2 ? `${Math.round(hidden)} behind the things on the board` : null;
   }, 1), []);
+});
+
+test('a long name keeps out from behind the letters and the candle too, and is not cut short where there is room for it', () => {
+  const name = 'Bartholomew Bean';
+  const wrong = [];
+  for (const room of LOOKS) for (const phone of Object.keys(PHONES)) for (const text of [1, 1.118, 1.353]) for (const event of [null, 'The Long Winter']) {
+    const page = open({ room, phone, text, event, name });
+    const hidden = Math.max(0, ...things(page, 0.2).map(thing => over(page.tag, thing)));
+    if (hidden > 4) wrong.push(`${room} ${phone} x${text}${event ? ' with the ribbon' : ''}: ${Math.round(hidden)} behind the things on the board`);
+  }
+  assert.deepEqual(wrong, []);
+  for (const phone of ['390x844', '393x852', '402x874', '430x932']) {
+    const { tag } = open({ room: 'lamp', phone, name });
+    assert.ok(tag.right - tag.left > sky.reach(name, 13 * 0.85, 'default') + 30, phone);
+  }
 });
 
 test('your pal\u2019s name never lies over the words in the sky', () => {

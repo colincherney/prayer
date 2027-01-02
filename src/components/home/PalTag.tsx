@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Pressable } from '@/components/saint/HapticPressable';
@@ -13,12 +13,9 @@ const REACH = 44;
 
 /**
  * Your pal's name on a small wooden tag at its perch. It leads to your pal's own page. `x`, `y`: the middle of it, or the
- * middle of its right side where it hangs beside the perch. `zoom`: bigger where the room is (an iPad).
+ * middle of its right side where it hangs beside the perch. `wide`: how wide a long name may make it. `zoom`: bigger where the room is (an iPad).
  */
-export function PalTag({ look, id, name, level, x, y, beside, zoom }: { look: HomeLook; id: string; name: string; level: number; x: number; y: number; beside: boolean; zoom: number }) {
-  const { fontScale } = useWindowDimensions();
-  // How wide a long name may make it. Beside the perch there is a picture to leave alone: the cross, the bear.
-  const wide = beside && fontScale <= 1 ? 104 : 148;
+export function PalTag({ look, id, name, level, x, y, beside, wide, zoom }: { look: HomeLook; id: string; name: string; level: number; x: number; y: number; beside: boolean; wide: number; zoom: number }) {
   return (
     <View pointerEvents="box-none" style={[styles.at, { top: y - REACH / 2, width: wide, left: beside ? x - wide : x - wide / 2, alignItems: beside ? 'flex-end' : 'center', transform: [{ scale: zoom }], transformOrigin: beside ? 'right' : 'center' }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${name}, your companion, level ${level}. Opens its page.`} onPress={() => router.push(`/companion/${id}`)} style={styles.reach}>

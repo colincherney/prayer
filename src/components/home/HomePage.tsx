@@ -100,12 +100,14 @@ export function HomePage({ variant, look, words, scene, hanging }: {
   const across = width - edge * 2;
   const grown = t * Math.min(fontScale, 2.2);
   const date = dayLine(now);
-  const line = 19 * grown;
+  let line = 19 * grown;
   let size = fitted(date, 14 * grown, across, face, 0.88);
   const today = reach(date, size, face) > across ? date.replace(', ', ',\n') : date;
   const dayWide = skyTop + linesIn(today, across, size, face).length * line <= head ? across : beside;
   // (in a narrow column no word may be longer than the column)
   for (const word of date.split(' ')) size = fitted(word, size, dayWide * 0.96, face, 0.5);
+  // (and the lines come closer where the letters had to be much smaller)
+  line = Math.min(line, size * 1.55);
   const verse = verseFor(words.verses, now);
   const season = sizes.stacked ? null : skyLine(words, event?.state.event.title, verse.text, day.kept, now);
   const rows = linesIn(today, dayWide, size, face).length;
@@ -130,7 +132,7 @@ export function HomePage({ variant, look, words, scene, hanging }: {
   const inSky = (
     <Animated.View entering={reduce ? undefined : FadeIn.duration(620).easing(EASE_OUT)} pointerEvents="none" style={[styles.sky, { top: skyTop, left: edge, right: edge }]}>
       <Text accessibilityRole="header" style={[styles.day, { maxWidth: dayWide, color: look.ink, fontSize: size / fontScale, lineHeight: line / fontScale }]}>{today}</Text>
-      {season ? <Text style={[styles.season, { maxWidth: seasonWide, color: look.accent, fontSize: size / fontScale, lineHeight: line / fontScale }]}>{season}</Text> : null}
+      {season ? <Text style={[styles.season, { maxWidth: seasonWide, color: look.accent, fontSize: size / fontScale, lineHeight: line / fontScale, textShadowColor: look.ground, textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } }]}>{season}</Text> : null}
       {/* (where bigger text leaves no room for it up here, the verse comes after the ledge) */}
       {sentence ? (
         <View accessible accessibilityLabel={`${quote}. ${verse.ref}`} style={{ marginTop: 10 * t }}>

@@ -71,7 +71,7 @@ export function spotOnPage(variant: HomePetVariant, page: { width: number; heigh
 }
 
 /** What stands before the scene: the ledge, and the things on it. */
-type Before = { free: number; board: number; candles: { left: number; right: number } };
+type Before = { free: number; board: number; candles: { left: number; right: number; flame: number; letters: { right: number; above: number } } };
 /**
  * Where its name hangs: under your pal, on what it stands on. Where the candles on the ledge come up that far, beside it; but in the
  * middle of the room, or past the candles (a tablet on its side), it hangs next to them, as low as the board lets it. `free`, `board`:
@@ -85,7 +85,15 @@ export function tagOnPage(variant: HomePetVariant, { x, feet, size, scale }: OnP
   const next = x < pageWidth * 0.6 || x - 40 * zoom > candles.right;
   const beside = !next && feet + tag * scale + half > free;
   const y = beside ? feet + 8 * scale : next ? Math.min(feet + tag * scale, board - half - 6 * zoom) : feet + tag * scale;
-  return { beside, zoom, x: beside ? Math.min(x - size * 0.2, candles.left) : x, y, top: y - half - 5 * zoom };
+  const at = beside ? Math.min(x - size * 0.2, candles.left) : x;
+  // How wide a long name may make it. Beside the perch there is a picture to leave alone: the cross, the bear. And it is not to
+  // reach behind the things on the board where it hangs as low as they stand, nor off the page.
+  const past = at > candles.right;
+  const from = past ? candles.right : y + half > board - candles.letters.above + 3 ? candles.letters.right : 0;
+  const to = !past && y + half > free + 6 ? candles.flame : pageWidth;
+  const room = (beside ? at - from : 2 * Math.min(at - from, to - at)) / zoom;
+  const wide = Math.max(72, Math.min(beside && text <= 1 ? 104 : 148, room));
+  return { beside, zoom, wide, x: at, y, top: y - half - 5 * zoom };
 }
 
 /** Where it touches what it stands on: a soft shadow in the color of that ground. (`light`: it floats, on a disc of light.) */
@@ -138,7 +146,7 @@ export function HomePet({ variant, page, look, before }: {
           </OnItsGround.Provider>
         </FullSizePals.Provider>
       </View>
-      <PalTag look={look} id={petId} name={name} level={progress.level} beside={tag.beside} zoom={tag.zoom} x={tag.x} y={tag.y} />
+      <PalTag look={look} id={petId} name={name} level={progress.level} beside={tag.beside} wide={tag.wide} zoom={tag.zoom} x={tag.x} y={tag.y} />
     </>
   );
 }

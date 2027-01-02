@@ -87,11 +87,19 @@ export function ledgeSizes(width: number, height: number, fontScale: number, lin
 export type Sizes = ReturnType<typeof ledgeSizes>;
 /** From the back of the board to the foot of the wood. */
 export const ledgeHeight = (s: Sizes, ribbon: boolean) => s.top + s.beam + s.shelf + (ribbon ? RIBBON * s.t : 0);
-/** Where on the page the candles stand, from side to side. (Without them the name of your pal has nothing to keep clear of.) */
+/**
+ * Where on the page the candles stand, from side to side (`flame`: over their dish), and the letters: how far they come to the
+ * right, and up over the board. (Without them the name of your pal has nothing to keep clear of.)
+ */
 export function candlesOn(s: Sizes, width: number) {
-  if (!s.thing) return { left: Infinity, right: Infinity };
-  const middle = (width + s.wide) / 2 - s.side - ((s.wide - s.side * 2 - GAP) * (1 - FIRST)) / 2;
-  return { left: middle - s.thing * 0.3, right: middle + s.thing * 0.3 };
+  if (!s.thing) return { left: Infinity, right: Infinity, flame: Infinity, letters: { right: -Infinity, above: 0 } };
+  const plates = s.wide - s.side * 2 - GAP;
+  const middle = (width + s.wide) / 2 - s.side - (plates * (1 - FIRST)) / 2;
+  const letters = (width - s.wide) / 2 + s.side + (plates * FIRST) / 2;
+  return {
+    left: middle - s.thing * 0.3, right: middle + s.thing * 0.3, flame: middle - s.thing * 0.2,
+    letters: { right: letters + s.thing * 0.38, above: s.thing * 0.61 - s.top * 0.56 },
+  };
 }
 
 export type Door = { name: string; line: string; said: string; route: '/games/manna' | '/quests' | '/bible' | '/biography'; art: 'manna' | 'quests' | 'bible' | 'journal' };

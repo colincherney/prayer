@@ -342,7 +342,7 @@ export const FONTS = {
   bodyBold: 'Saint_700',
 } as const;
 
-/** Light-themed verses for the All Hallows' Eve room's scripture tickers. */
+/** Verses about light for the All Hallows' Eve room. Home shows one a day from each of these lists (home/words.ts). */
 export const HALLOWEEN_VERSES = [
   { text: 'Thy word is a lamp unto my feet', ref: 'Psalm 119:105' },
   { text: 'The light shineth in darkness', ref: 'John 1:5' },
@@ -353,7 +353,7 @@ export const HALLOWEEN_VERSES = [
   { text: 'Where two or three are gathered together in my name, there am I', ref: 'Matthew 18:20' },
 ];
 
-/** Verses for the Give Thanks room: three for the top ticker, two for the middle, two for the bottom. */
+/** Verses for the Give Thanks room. */
 export const THANKSGIVING_VERSES = [
   { text: 'O give thanks unto the Lord, for he is good', ref: 'Psalm 107:1' },
   { text: 'In every thing give thanks', ref: '1 Thessalonians 5:18' },
@@ -364,7 +364,7 @@ export const THANKSGIVING_VERSES = [
   { text: 'Where two or three are gathered together in my name, there am I', ref: 'Matthew 18:20' },
 ];
 
-/** Verses for the God With Us room, laid out the same way. */
+/** Verses for the God With Us room. */
 export const CHRISTMAS_VERSES = [
   { text: 'For unto us a child is born', ref: 'Isaiah 9:6' },
   { text: 'Glory to God in the highest', ref: 'Luke 2:14' },
@@ -375,7 +375,7 @@ export const CHRISTMAS_VERSES = [
   { text: 'Where two or three are gathered together in my name, there am I', ref: 'Matthew 18:20' },
 ];
 
-/** Verses for the Long Winter room (KJV, from the "Face the Winter Lord" clip and the season), laid out the same way. */
+/** Verses for the Long Winter room (KJV, from the "Face the Winter Lord" clip and the season). */
 export const WINTER_VERSES = [
   { text: 'He giveth snow like wool', ref: 'Psalm 147:16' },
   { text: 'He sendeth out his word, and melteth them', ref: 'Psalm 147:18' },
@@ -386,7 +386,7 @@ export const WINTER_VERSES = [
   { text: 'Where two or three are gathered together in my name, there am I', ref: 'Matthew 18:20' },
 ];
 
-/** Verses for the Beloved room (KJV, the Song of Songs and 1 Corinthians 13), laid out the same way. */
+/** Verses for the Beloved room (KJV, the Song of Songs and 1 Corinthians 13). */
 export const BELOVED_VERSES = [
   { text: 'Many waters cannot quench love, neither can the floods drown it', ref: 'Song of Solomon 8:7' },
   { text: 'For, lo, the winter is past, the rain is over and gone', ref: 'Song of Solomon 2:11' },
@@ -397,7 +397,7 @@ export const BELOVED_VERSES = [
   { text: 'I am my beloved’s, and my beloved is mine', ref: 'Song of Solomon 6:3' },
 ];
 
-/** Verses for the Swamp King room (KJV, Psalm 40 and the spring, Lent to Easter), laid out the same way. */
+/** Verses for the Swamp King room (KJV, Psalm 40 and the spring, Lent to Easter). */
 export const SWAMP_VERSES = [
   { text: 'He brought me up also out of an horrible pit, out of the miry clay', ref: 'Psalm 40:2' },
   { text: 'And set my feet upon a rock', ref: 'Psalm 40:2' },
@@ -408,7 +408,7 @@ export const SWAMP_VERSES = [
   { text: 'I will even make a way in the wilderness, and rivers in the desert', ref: 'Isaiah 43:19' },
 ];
 
-/** Verses for the Sword of the Spirit room (KJV, Ephesians 6 and the Word of God), laid out the same way. */
+/** Verses for the Sword of the Spirit room (KJV, Ephesians 6 and the Word of God). */
 export const SWORD_VERSES = [
   { text: 'Take the helmet of salvation, and the sword of the Spirit, which is the word of God', ref: 'Ephesians 6:17' },
   { text: 'Put on the whole armour of God', ref: 'Ephesians 6:11' },

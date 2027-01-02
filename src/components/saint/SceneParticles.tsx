@@ -15,8 +15,8 @@ import { paceFor, Resting, sway, useLoop, useMotionEnabled } from '@/components/
  * often as the layer's fastest piece needs (so many points a second, so much of a fade): snow 60 times a second, a mist
  * that takes half a minute to cross 24 points 15 times.
  */
-function useClock(durationMs: number, animated: boolean, rest: number, speed: number, fade: number): SharedValue<number> {
-  return useLoop(durationMs, 0, useMotionEnabled(animated), rest, paceFor(speed, fade));
+function useClock(durationMs: number, rest: number, speed: number, fade: number): SharedValue<number> {
+  return useLoop(durationMs, 0, useMotionEnabled(true), rest, paceFor(speed, fade));
 }
 
 function useBox() {
@@ -75,9 +75,9 @@ function inStep(flakes: Flake[]): Flake[][] {
  * Snow falling over the whole parent (or rose petals, with `petal`). One clock drives every flake; each starts at its
  * own point in the fall.
  */
-export function SnowFall({ flakes, duration = 10000, color = '#FFFFFF', animated = true, petal }: { flakes: Flake[]; duration?: number; color?: string; animated?: boolean; petal?: boolean }) {
+export function SnowFall({ flakes, duration = 10000, color = '#FFFFFF', petal }: { flakes: Flake[]; duration?: number; color?: string; petal?: boolean }) {
   const [box, onLayout] = useBox();
-  const clock = useClock(duration, animated, 0.35, ((box.height + 24) * 1000) / duration, 0);
+  const clock = useClock(duration, 0.35, ((box.height + 24) * 1000) / duration, 0);
   const rows = useMemo(() => inStep(flakes), [flakes]);
   const falling = { clock, height: box.height, color };
   return (
@@ -103,13 +103,13 @@ function TwinklingStar({ star, clock, color }: { star: Star; clock: SharedValue<
   return <Animated.View style={[styles.dot, { left: `${x * 100}%`, top: `${y * 100}%`, width: r * 2, height: r * 2, borderRadius: r, backgroundColor: color }, style]} />;
 }
 
-/** Stars that twinkle (opacity only, the cheapest thing a view can animate). */
 /** On Home the day and its verse stand in this corner of the picture (402 x 874): a star there would sit on the letters. */
 export const clearOfWords = ({ cx, cy }: { cx: number; cy: number }) => cx >= 260 || cy <= 25 || cy >= 232;
 
-export function Twinkles({ stars, duration = 2600, color = '#FBF4E6', animated = true }: { stars: Star[]; duration?: number; color?: string; animated?: boolean }) {
+/** Stars that twinkle (opacity only, the cheapest thing a view can animate). */
+export function Twinkles({ stars, duration = 2600, color = '#FBF4E6' }: { stars: Star[]; duration?: number; color?: string }) {
   // from 0.25 to 1 and back once a round
-  const clock = useClock(duration, animated, 0.25, 0, (0.75 * Math.PI * 1000) / duration);
+  const clock = useClock(duration, 0.25, 0, (0.75 * Math.PI * 1000) / duration);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {stars.map((s, i) => <TwinklingStar key={i} star={s} clock={clock} color={color} />)}
@@ -119,7 +119,7 @@ export function Twinkles({ stars, duration = 2600, color = '#FBF4E6', animated =
 
 /** A small lit window or lantern. It breathes between 85% and full light, and takes `seconds` each way. */
 export function WarmGlow({ width, height, seconds }: { width: number; height: number; seconds: number }) {
-  const clock = useClock(seconds * 2000, true, 0, 0, (0.15 * Math.PI) / 2 / seconds);
+  const clock = useClock(seconds * 2000, 0, 0, (0.15 * Math.PI) / 2 / seconds);
   const style = useAnimatedStyle(() => ({ opacity: 0.85 + 0.15 * sway(clock.get()) }));
   return <Animated.View style={[{ width, height, backgroundColor: '#f5b96a' }, style]} />;
 }
@@ -145,7 +145,7 @@ export function DriftLayer({ children, reach = 24, duration = 28000, breathe }: 
   breathe?: [number, number];
 }) {
   const round = (2 * Math.PI * 1000) / duration;
-  const clock = useClock(duration, true, 0.25, Math.abs(reach) * round, breathe ? ((breathe[1] - breathe[0]) / 2) * round : 0);
+  const clock = useClock(duration, 0.25, Math.abs(reach) * round, breathe ? ((breathe[1] - breathe[0]) / 2) * round : 0);
   const style = useAnimatedStyle(() => {
     const wave = Math.sin(clock.get() * Math.PI * 2);
     return {

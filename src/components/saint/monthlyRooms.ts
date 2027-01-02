@@ -73,8 +73,7 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
       cardLightInkSoft: '#4A4F5A',
       cardLightPillBg: '#D6E6F5',
       cardLightPillInk: '#2E5A8A',
-      statusBar: 'light-content',
-      lowMuted: 'rgba(43,63,104,0.7)'
+      statusBar: 'light-content'
     }
   },
   m2027feb: {
@@ -133,8 +132,7 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
       cardLightInkSoft: '#4A4F5A',
       cardLightPillBg: '#F7D6E0',
       cardLightPillInk: '#A8375A',
-      statusBar: 'light-content',
-      lowMuted: 'rgba(106,58,90,0.7)'
+      statusBar: 'light-content'
     }
   },
   m2027mar: {
@@ -193,8 +191,7 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
       cardLightInkSoft: '#4A4F5A',
       cardLightPillBg: '#FCE0C8',
       cardLightPillInk: '#B5562E',
-      statusBar: 'dark-content',
-      lowMuted: 'rgba(242,250,236,0.85)'
+      statusBar: 'dark-content'
     }
   },
   m2027apr: {
@@ -253,8 +250,7 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
       cardLightInkSoft: '#4A4F5A',
       cardLightPillBg: '#E6DEFA',
       cardLightPillInk: '#5A3EA8',
-      statusBar: 'light-content',
-      lowMuted: 'rgba(30,50,30,0.65)'
+      statusBar: 'light-content'
     }
   },
   m2027may: {
@@ -313,8 +309,7 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
       cardLightInkSoft: '#4A4F5A',
       cardLightPillBg: '#F7DDB8',
       cardLightPillInk: '#A8521E',
-      statusBar: 'dark-content',
-      lowMuted: 'rgba(250,246,228,0.85)'
+      statusBar: 'dark-content'
     }
   },
   m2027jun: {
@@ -373,8 +368,7 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
       cardLightInkSoft: '#4A4F5A',
       cardLightPillBg: '#CDEEDD',
       cardLightPillInk: '#1E6A44',
-      statusBar: 'light-content',
-      lowMuted: 'rgba(230,255,244,0.7)'
+      statusBar: 'light-content'
     }
   },
   m2027jul: {
@@ -433,8 +427,7 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
       cardLightInkSoft: '#4A4F5A',
       cardLightPillBg: '#D6E6F5',
       cardLightPillInk: '#2E5A8A',
-      statusBar: 'light-content',
-      lowMuted: 'rgba(242,246,255,0.6)'
+      statusBar: 'light-content'
     }
   },
   m2027aug: {
@@ -493,8 +486,7 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
       cardLightInkSoft: '#4A4F5A',
       cardLightPillBg: '#F7DCC8',
       cardLightPillInk: '#A8473E',
-      statusBar: 'light-content',
-      lowMuted: 'rgba(255,245,230,0.8)'
+      statusBar: 'light-content'
     }
   },
   m2027sep: {
@@ -553,8 +545,7 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
       cardLightInkSoft: '#4A4F5A',
       cardLightPillBg: '#FBE0D4',
       cardLightPillInk: '#B5563E',
-      statusBar: 'dark-content',
-      lowMuted: 'rgba(42,42,18,0.6)'
+      statusBar: 'dark-content'
     }
   },
   m2027oct: {
@@ -613,8 +604,7 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
       cardLightInkSoft: '#4A4F5A',
       cardLightPillBg: '#F7D8C0',
       cardLightPillInk: '#A84A2A',
-      statusBar: 'light-content',
-      lowMuted: 'rgba(255,243,224,0.75)'
+      statusBar: 'light-content'
     }
   },
   m2027nov: {
@@ -673,8 +663,7 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
       cardLightInkSoft: '#4A4F5A',
       cardLightPillBg: '#F7DDB8',
       cardLightPillInk: '#A8521E',
-      statusBar: 'light-content',
-      lowMuted: 'rgba(255,243,230,0.75)'
+      statusBar: 'light-content'
     }
   },
   m2027dec: {
@@ -733,8 +722,7 @@ export const MONTHLY_ROOMS: Record<MonthlyRoomName, MonthlyRoom> = {
       cardLightInkSoft: '#4A4F5A',
       cardLightPillBg: '#F3D2C8',
       cardLightPillInk: '#A8372E',
-      statusBar: 'light-content',
-      lowMuted: 'rgba(43,63,104,0.7)'
+      statusBar: 'light-content'
     }
   },
 };
