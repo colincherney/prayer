@@ -450,17 +450,17 @@ function MeContent() {
         <View style={[styles.page, { width: pageW }]}>
           <NookAlcove frameWidth={frameW} archHeight={archH} screenWidth={screenW} cloudColor={mixColors(theme.surface, theme.accent, 0.25)}
             sparkleColor={theme.accent}
-            greeting="Stay a while. Pray with me?">
-            {sceneW => (
+            greeting="Stay a while. Pray with me?" boxed={!asRoom}>
+            {(sceneW, opening) => (
               // The nook's scene and decor are let go while you're on another tab for a while.
               <FocusedOnly>
                 {asRoom ? (
-                  <ExperimentBoundary flag="nookRoom" fallback={<Nook nook={nook} stats={stats} lighting={lighting} petId={petId} stage={petProgress.stage} width={sceneW} compact immersive />}>
+                  <ExperimentBoundary flag="nookRoom" fallback={<Nook nook={nook} stats={stats} lighting={lighting} petId={petId} stage={petProgress.stage} width={sceneW} opening={opening} compact immersive />}>
                     <RoomOnMe nook={nook} userId={session?.user.id} owned={owned} keepsakes={keepsakes} width={sceneW} lighting={lighting} petId={petId} petName={petName}
                       stage={petProgress.stage} offered={stats.offered} decorate={decorating} onClosed={next => { setDecorating(false); setNook(next); }} />
                   </ExperimentBoundary>
                 ) : (
-                  <Nook nook={nook} stats={stats} lighting={lighting} petId={petId} stage={petProgress.stage} width={sceneW} compact immersive />
+                  <Nook nook={nook} stats={stats} lighting={lighting} petId={petId} stage={petProgress.stage} width={sceneW} opening={opening} compact immersive />
                 )}
               </FocusedOnly>
             )}

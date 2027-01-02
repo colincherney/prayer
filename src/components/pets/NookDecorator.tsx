@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { createContext, memo, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   GestureResponderEvent,
@@ -30,8 +30,8 @@ import { CosmeticIcon } from './CosmeticIcon';
 import { NookStats, NookView } from './Nook';
 import { PetMotion } from './Fx';
 import { InFront } from './anim';
-import { ArtFullScene, ART_H, ART_TOP, ART_W, hasArtScene } from './NookArt';
-import { NOOK_H, NOOK_W } from './NookScene';
+import { ArtFullWeb, ART_H, ART_TOP, ART_W } from './NookArt';
+import { NOOK_H, NOOK_W, NookScale, SceneBackdrop } from './NookScene';
 import {
   isEasterSet,
   isSanctuarySet,
@@ -306,6 +306,9 @@ export function NookDecorator({ nook, owned, stats, lighting, petId, petName, st
   const nookWidth = ART_W * artScale;
   const nookLeft = (width - nookWidth) / 2;
   const nookTop = (height - ART_H * artScale) / 2 + ART_TOP * artScale;
+  // The whole screen is the front of the nook's box here, so its floor and walls go on to the edges.
+  const nookScale = nookWidth / NOOK_W;
+  const opening = useMemo(() => ({ x: -nookLeft / nookScale, y: -nookTop / nookScale, w: width / nookScale, h: height / nookScale, round: 0 }), [nookLeft, nookTop, nookScale, width, height]);
 
   const scene = SCENES.find(s => s.id === draft.scene) ?? SCENES[0];
   const sceneOwned = (id: string) => {
@@ -418,7 +421,6 @@ export function NookDecorator({ nook, owned, stats, lighting, petId, petName, st
   const stackBottom = 26 + bottomInset;
   const showPanel = !!selectedItem || (!!selectedScene && !selectedOwned);
   const canRemove = selectedPlaced;
-  const drawsFullScene = hasArtScene(draft.scene) || has('prayerweb');
 
   return (
     // The nook on the page behind is as alive as ever, and hidden: it stops while this is open.
@@ -431,9 +433,10 @@ export function NookDecorator({ nook, owned, stats, lighting, petId, petName, st
         <GestureHandlerRootView onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={[styles.root, { backgroundColor: scene.bg }]}>
           <StatusBar barStyle="light-content" />
 
-          {drawsFullScene ? (
-            <ArtFullScene id={draft.scene} web={!freeMove && has('prayerweb')} webOffset={draft.offsets.prayerweb ?? NO_OFFSET} width={width} height={height} />
-          ) : null}
+          <View pointerEvents="none" style={{ position: 'absolute', left: nookLeft, top: nookTop }}>
+            <NookScale.Provider value={nookScale}><SceneBackdrop scene={draft.scene} opening={opening} /></NookScale.Provider>
+          </View>
+          {!freeMove && has('prayerweb') ? <ArtFullWeb offset={draft.offsets.prayerweb ?? NO_OFFSET} width={width} height={height} /> : null}
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: TINTS[lighting] }]} />
           <LinearGradient pointerEvents="none" colors={[BG, 'transparent']} style={styles.topFade} />
           <LinearGradient pointerEvents="none" colors={['transparent', BG]} style={styles.bottomFade} />

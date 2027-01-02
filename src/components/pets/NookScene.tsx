@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import Svg, {
@@ -19,17 +19,16 @@ import { ArtPiece, ArtScene, ArtSpace, hasArtPiece, hasArtScene } from './NookAr
 import { CollectionDecorPiece, isCollectionDecor } from './collectionDecor';
 import { Fx, FxLoop, PetMotion, SmoothMotion, SoftGlow, TwinkleDot, TwinkleStar, type Preset } from './Fx';
 import { useLoop, useMotionEnabled } from './anim';
+import { NookBox } from './NookBox';
 import { SceneId } from './nookData';
+import { ceilingOf, farOf, floorOf, WHOLE, type Cast, type Opening } from './nookDepth';
+import { NookScale } from './nookScale';
 import { markArt } from './svgSplit';
 
 export const NOOK_W = 342;
 export const NOOK_H = 440;
 
-/**
- * Screen dp per nook unit. Every layer draws its SVG at the size it's actually shown (the viewBox stays in nook
- * units), instead of drawing at 342x440 and being stretched, which blurred pets and art and made each frame scale.
- */
-export const NookScale = createContext(1);
+export { NookScale };
 
 /** A drawing over the whole nook, in the nook's own units. */
 function NookSheet({ children }: { children: React.ReactNode }) {
@@ -41,11 +40,16 @@ function NookSheet({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** The static-plus-twinkling backdrop for each scene. */
-export function SceneBackdrop({ scene, bg }: { scene: SceneId; bg: string }) {
-  const px = useContext(NookScale);
+/** A scene, as the far end of the nook's box: a little smaller and higher up than it is drawn (nookDepth.ts). */
+export function SceneArt({ scene }: { scene: SceneId }) {
+  'use no memo';
+  const floor = floorOf(scene);
+  const far = farOf(floor);
   return (
-    <LayeredSvg width={NOOK_W * px} height={NOOK_H * px} viewBox={`0 0 ${NOOK_W} ${NOOK_H}`} style={{ position: 'absolute', left: 0, top: 0 }}>
+    <G transform={`translate(${far.x} ${far.y}) scale(${far.scale})`}>
+      {/* the ground goes on past the sides and the foot of the drawing, and so does the sky over a small one */}
+      <Rect x={-60} y={(floor.back - far.y) / far.scale - 4} width={470} height={400} fill={floor.ground} />
+      {floor.far ? <Rect x={-60} y={-260} width={470} height={120} fill={floor.shade} /> : null}
       {hasArtScene(scene) && <ArtScene id={scene} />}
       {scene === 'meadow' && (
         <>
@@ -98,21 +102,24 @@ export function SceneBackdrop({ scene, bg }: { scene: SceneId; bg: string }) {
             <Fx kind="bokeh"><Circle cx={210} cy={190} r={10} /></Fx>
             <Fx kind="bokeh" delay={3200}><Circle cx={320} cy={330} r={16} /></Fx>
           </G>
-          <Path d="M-10 28 Q85 78 171 40 Q257 78 352 28" stroke="#2F5B3A" strokeWidth={10} fill="none" strokeLinecap="round" />
-          <G fill="#C0453A">
-            <Circle cx={40} cy={46} r={4} />
-            <Circle cx={110} cy={62} r={4} />
-            <Circle cx={171} cy={40} r={4} />
-            <Circle cx={232} cy={62} r={4} />
-            <Circle cx={302} cy={46} r={4} />
+          {/* it hangs just under the ceiling of the box */}
+          <G transform="translate(0 26)">
+            <Path d="M-10 28 Q85 78 171 40 Q257 78 352 28" stroke="#2F5B3A" strokeWidth={10} fill="none" strokeLinecap="round" />
+            <G fill="#C0453A">
+              <Circle cx={40} cy={46} r={4} />
+              <Circle cx={110} cy={62} r={4} />
+              <Circle cx={171} cy={40} r={4} />
+              <Circle cx={232} cy={62} r={4} />
+              <Circle cx={302} cy={46} r={4} />
+            </G>
           </G>
-          <Rect x={0} y={360} width={342} height={80} fill="#24180F" />
+          <Rect x={-60} y={360} width={462} height={80} fill="#24180F" />
         </>
       )}
       {scene === 'harvest' && (
         <>
-          <Rect width={342} height={440} fill="#140F2A" />
-          <Rect x={0} y={150} width={342} height={170} fill="#5A2F4A" opacity={0.28} />
+          <Rect x={-60} y={-180} width={462} height={620} fill="#140F2A" />
+          <Rect x={-60} y={150} width={462} height={170} fill="#5A2F4A" opacity={0.28} />
           <G fill="#F2E9D8">
             <TwinkleDot cx={30} cy={40} r={1.3} />
             <TwinkleDot cx={90} cy={96} r={1.1} delay={900} />
@@ -128,7 +135,7 @@ export function SceneBackdrop({ scene, bg }: { scene: SceneId; bg: string }) {
             <Circle cx={239} cy={76} r={5} />
             <Circle cx={256} cy={94} r={4} />
           </G>
-          <Path d="M0 300 C60 272 130 288 190 280 C250 272 300 288 342 280 L342 440 L0 440 Z" fill="#2A1B3A" />
+          <Path d="M-60 304 L0 300 C60 272 130 288 190 280 C250 272 300 288 342 280 L402 284 L402 440 L-60 440 Z" fill="#2A1B3A" />
           <G fill="#1E1430">
             <Rect x={44} y={262} width={22} height={18} />
             <Polygon points="42,263 55,251 68,263" />
@@ -138,7 +145,7 @@ export function SceneBackdrop({ scene, bg }: { scene: SceneId; bg: string }) {
           <Fx kind="candle">
             <Rect x={50} y={268} width={4} height={7} rx={2} fill="#F2C462" />
           </Fx>
-          <Path d="M0 360 C80 336 170 352 250 338 C300 330 330 340 342 336 L342 440 L0 440 Z" fill="#22162F" />
+          <Path d="M-60 366 L0 360 C80 336 170 352 250 338 C300 330 330 340 342 336 L402 340 L402 440 L-60 440 Z" fill="#22162F" />
           <Fx kind="mist">
             <Ellipse cx={120} cy={340} rx={140} ry={12} fill="#8A6FA6" opacity={0.12} />
           </Fx>
@@ -173,17 +180,37 @@ export function SceneBackdrop({ scene, bg }: { scene: SceneId; bg: string }) {
       )}
       {scene === 'easter' && (
         <>
-          <Rect x={0} y={190} width={342} height={130} fill="#E8A9A0" opacity={0.12} />
-          <Rect x={0} y={260} width={342} height={90} fill="#F2C462" opacity={0.1} />
+          <Rect x={-60} y={190} width={462} height={130} fill="#E8A9A0" opacity={0.12} />
+          <Rect x={-60} y={260} width={462} height={90} fill="#F2C462" opacity={0.1} />
           <Fx kind="glow">
             <Circle cx={171} cy={352} r={70} fill="#F7E3B5" />
           </Fx>
           <Circle cx={171} cy={352} r={34} fill="#FFF3C4" opacity={0.85} />
-          <Path d="M-10 360 C80 330 140 340 200 352 C260 364 300 340 360 336 L360 440 L-10 440 Z" fill="#3A2E48" />
+          <Path d="M-60 366 L-10 360 C80 330 140 340 200 352 C260 364 300 340 360 336 L402 340 L402 440 L-60 440 Z" fill="#3A2E48" />
           <Path d="M50 328 L50 346 M45 333 L55 333 M64 324 L64 344 M59 329 L69 329 M78 328 L78 344 M73 333 L83 333" stroke="#1E1830" strokeWidth={2} />
         </>
       )}
-    </LayeredSvg>
+    </G>
+  );
+}
+
+/**
+ * The static-plus-twinkling backdrop for each scene, and the box it is the far end of: its floor and its walls
+ * (NookBox.tsx), with the shadows that fall on them. `opening`: how much of it can be seen, in the nook's units. Only that
+ * is painted.
+ */
+export function SceneBackdrop({ scene, opening = WHOLE, casts, lamps }: { scene: SceneId; opening?: Opening; casts?: readonly Cast[]; lamps?: number }) {
+  const px = useContext(NookScale);
+  const { x, w } = opening;
+  const y = Math.floor(ceilingOf(opening));
+  const h = opening.y + opening.h - y;
+  return (
+    <>
+      <LayeredSvg width={w * px} height={h * px} viewBox={`${x} ${y} ${w} ${h}`} style={{ position: 'absolute', left: x * px, top: y * px }}>
+        <SceneArt scene={scene} />
+      </LayeredSvg>
+      <NookBox scene={scene} opening={opening} casts={casts} lamps={lamps} />
+    </>
   );
 }
 
@@ -738,4 +765,4 @@ function FallOnce({ children }: { children: React.ReactNode }) {
 }
 
 // LayeredSvg may look inside these (they have no hooks).
-markArt(ItemArt, FallingLeaf);
+markArt(SceneArt, ItemArt, FallingLeaf);

@@ -45,7 +45,8 @@ import {
   isSanctuarySet,
   webLevelFor,
 } from './nookData';
-import { hasArtScene } from './NookArt';
+import { NookShade } from './NookBox';
+import { castOf, floorOf, LAMPS, shadowsOf, WHOLE, type Opening } from './nookDepth';
 import { NookItem } from './NookItem';
 import { ItemArt, NOOK_H, NOOK_W, NookEffects, NookScale, PrayerWeb, SceneBackdrop } from './NookScene';
 import { useNookTransition } from './useNookTransition';
@@ -73,8 +74,10 @@ type Props = {
   onTapItem?: (id: string) => void;
   showSpots?: boolean;
   selectedItem?: string;
-  /** The caller draws the scene, tint and Prayer web full screen behind this view (the decorator). */
+  /** The caller draws the scene with its box, tint and Prayer web full screen behind this view (the decorator). */
   fullBleed?: boolean;
+  /** How much of it can be seen, in the nook's units, where a page shows it through a window of its own (the arch). */
+  opening?: Opening;
 };
 
 type ViewProps = Props & {
@@ -86,6 +89,7 @@ type ViewProps = Props & {
 
 const DOUBLE_TAP_MS = 350;
 const TAP_SLOP = 14;
+const SQUARE: Opening = { ...WHOLE, round: 0 };
 
 /** Detects a double tap from raw touches, so taps on pets and decor inside the nook still work. */
 export function useDoubleTap(onDoubleTap?: () => void) {
@@ -234,6 +238,7 @@ export const NookView = memo(function NookView({
   showSpots,
   selectedItem,
   fullBleed,
+  opening = bare ? SQUARE : WHOLE,
 }: ViewProps) {
   const nook = useMemo(() => arrangeNook(savedNook), [savedNook]);
   const freeMove = nook.placementMode === 'free';
@@ -243,6 +248,8 @@ export const NookView = memo(function NookView({
   const has = (id: string) => nook.items.includes(id);
   const scene = SCENES.find(s => s.id === nook.scene) ?? SCENES[0];
   const webLevel = webLevelFor(stats.offered);
+  const floor = floorOf(nook.scene);
+  const lamps = LAMPS[lighting];
 
   const [awake, setAwake] = useState(false);
   const [taps, setTaps] = useState(0);
@@ -304,6 +311,15 @@ export const NookView = memo(function NookView({
   const doubleTap = useDoubleTap(onDoubleTap);
   const sanctuary = isSanctuarySet(nook);
   const easter = isEasterSet(nook);
+  const placed = useMemo(() => ITEM_ORDER.filter(id => nook.items.includes(id) && (nook.placementMode === 'free' || (id !== GREAT_WEB && id !== PRAYER_LIGHTS))), [nook]);
+  // Where pieces are moved about, each takes its own shadow along.
+  const apart = !!(editable || fullBleed);
+  const shadows = useMemo(() => shadowsOf(nook, placed, floor, petSize / scale, apart), [nook, placed, floor, petSize, scale, apart]);
+  const onRug = <NookShade casts={shadows.onRug} floor={floor} lamps={lamps} />;
+  const shadeOf = (id: string) => {
+    const at = placementForItem(nook, id);
+    return <NookShade casts={castOf(id, at, floor)} floor={floor} lamps={lamps} x={at.x} y={at.y} />;
+  };
   const inIt = ITEM_ORDER.filter(has).map(id => ITEM_LABEL[id]);
 
   return (
@@ -325,7 +341,7 @@ export const NookView = memo(function NookView({
           pointerEvents="none"
           style={StyleSheet.absoluteFill}
         />
-        {fullBleed && hasArtScene(nook.scene) ? null : <SceneBackdrop scene={nook.scene} bg={scene.bg} />}
+        {fullBleed ? null : <SceneBackdrop scene={nook.scene} opening={opening} casts={shadows.under} lamps={lamps} />}
         {fullBleed ? null : <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: TINTS[lighting] }]} />}
         {!freeMove && (has(PRAYER_LIGHTS) || has(GREAT_WEB)) ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.4 }]}><PrayerWeb level={webLevel} web={has(GREAT_WEB)} lights={has(PRAYER_LIGHTS)} /></View> : null}
         {editable && !freeMove && (showSpots || selectedItem) ? DECOR_SPOTS.filter(spot => spot.id !== 'atmosphere' && (showSpots || spotsForItem(selectedItem!).includes(spot.id))).map(spot => {
@@ -334,23 +350,28 @@ export const NookView = memo(function NookView({
             <Text style={{ fontFamily: FONTS.bodySemi, fontSize: 9 * scale, color: '#F2E9D8', backgroundColor: 'rgba(20,17,42,0.55)', paddingHorizontal: 5, paddingVertical: 3, borderRadius: 5 }}>{spot.label}</Text>
           </View>;
         }) : null}
-        {ITEM_ORDER.filter(id => has(id) && (freeMove || (id !== GREAT_WEB && id !== PRAYER_LIGHTS))).map(id => (
-          <NookItem
-            key={id}
-            id={id}
-            placement={placementForItem(nook, id)}
-            targets={spotsForItem(id).map(spot => placementForItem(nook, id, spot))}
-            scale={scale}
-            editable={!!editable}
-            freeMove={freeMove}
-            selected={selectedItem === id}
-            tapLabel={ITEM_LABEL[id]}
-            onTap={onTapItem ? () => { tapFor(id)?.(); onTapItem(id); } : tapFor(id)}
-            onMove={onMoveItem}
-            onMoveFreely={onMoveItemFreely}
-            sceneLayer={id === GREAT_WEB || id === PRAYER_LIGHTS ? <PrayerWeb level={webLevel} web={id === GREAT_WEB} lights={id === PRAYER_LIGHTS} /> : undefined}
-            art={fullBleed && !freeMove && id === 'prayerweb' ? null : <ItemArt id={id} lanternBright={lanternBright} leafOn={leafOn} hangFast={hangFast} />}
-          />
+        {shadows.lastRug ? null : onRug}
+        {placed.map(id => (
+          <React.Fragment key={id}>
+            <NookItem
+              id={id}
+              placement={placementForItem(nook, id)}
+              shade={apart ? shadeOf(id) : undefined}
+              targets={spotsForItem(id).map(spot => placementForItem(nook, id, spot))}
+              scale={scale}
+              editable={!!editable}
+              freeMove={freeMove}
+              selected={selectedItem === id}
+              tapLabel={ITEM_LABEL[id]}
+              onTap={onTapItem ? () => { tapFor(id)?.(); onTapItem(id); } : tapFor(id)}
+              onMove={onMoveItem}
+              onMoveFreely={onMoveItemFreely}
+              sceneLayer={id === GREAT_WEB || id === PRAYER_LIGHTS ? <PrayerWeb level={webLevel} web={id === GREAT_WEB} lights={id === PRAYER_LIGHTS} /> : undefined}
+              art={fullBleed && !freeMove && id === 'prayerweb' ? null : <ItemArt id={id} lanternBright={lanternBright} leafOn={leafOn} hangFast={hangFast} />}
+            />
+            {/* on the floor, so the pal's stays where it is when the pal hops */}
+            {id === shadows.lastRug ? onRug : null}
+          </React.Fragment>
         ))}
         <NookEffects warmLight={warm} easterSet={easter} sanctuarySet={sanctuary} />
 
@@ -421,7 +442,7 @@ function FullscreenNook({ onClose, ...props }: Props & { onClose: () => void }) 
         supportedOrientations={['portrait']}
         onRequestClose={() => dismiss()}>
         <Animated.View onAccessibilityEscape={() => dismiss()} style={[styles.fullBackdrop, { backgroundColor: scene.bg }, motionStyle]}>
-          <NookView {...props} editable={false} width={fullW} bare onDoubleTap={() => dismiss()} />
+          <NookView {...props} opening={undefined} editable={false} width={fullW} bare onDoubleTap={() => dismiss()} />
           <Pressable
             onPress={() => dismiss()}
             accessibilityRole="button"

@@ -67,8 +67,8 @@ function SceneNight() {
         <Circle cx={382} cy={204} r={1.6} fill="#F2E9D8" />
       </Fx>
       <Path d="M318 214 A40 40 0 1 0 318 294 A30 30 0 1 1 318 214 Z" fill="#F4EED8" opacity={0.9} />
-      <Path d="M0 600 Q195 552 390 600 L390 844 L0 844 Z" fill="#1A2448" />
-      <Path d="M0 680 Q195 650 390 680 L390 844 L0 844 Z" fill="#202C54" />
+      <Path d="M-30 606 L0 600 Q195 552 390 600 L420 606 L420 844 L-30 844 Z" fill="#1A2448" />
+      <Path d="M-30 684 L0 680 Q195 650 390 680 L420 684 L420 844 L-30 844 Z" fill="#202C54" />
     </>
   );
 }
@@ -212,8 +212,8 @@ function SceneChapel() {
       <Rect x={372} y={598} width={62} height={26} fill="none" stroke="#3A2C20" strokeWidth={2} />
       <Path d="M150 400 L150 300 Q195 236 240 300 L240 400 Z" fill="#F2C462" opacity={0.18} />
       <Path d="M150 400 L150 300 Q195 236 240 300 L240 400 Z M195 252 V400 M150 330 H240" fill="none" stroke="#6B4A2A" strokeWidth={5} />
-      <Path d="M0 600 L390 600 L390 844 L0 844 Z" fill="#3A2C20" />
-      <Path d="M0 600 H390" stroke="#4A3828" strokeWidth={4} />
+      <Path d="M-30 600 L420 600 L420 844 L-30 844 Z" fill="#3A2C20" />
+      <Path d="M-30 600 H420" stroke="#4A3828" strokeWidth={4} />
     </>
   );
 }
@@ -223,8 +223,8 @@ function SceneGrove() {
     <>
       <Rect width={390} height={844} fill="#18201E" />
       <Circle cx={304} cy={262} r={96} fill="#C9B86A" opacity={0.13} />
-      <Path d="M0 600 Q195 548 390 600 L390 844 L0 844 Z" fill="#26392E" />
-      <Path d="M0 680 Q195 650 390 680 L390 844 L0 844 Z" fill="#2B4234" />
+      <Path d="M-30 606 L0 600 Q195 548 390 600 L420 606 L420 844 L-30 844 Z" fill="#26392E" />
+      <Path d="M-30 684 L0 680 Q195 650 390 680 L420 684 L420 844 L-30 844 Z" fill="#2B4234" />
       <Ellipse cx={120} cy={704} rx={34} ry={7} fill="#4A5A34" opacity={0.6} />
       <Ellipse cx={282} cy={724} rx={40} ry={8} fill="#4A5A34" opacity={0.6} />
     </>
@@ -262,8 +262,8 @@ function SceneDesert() {
         <Circle cx={224} cy={192} r={1.2} fill="#F2E9D8" />
         <Circle cx={135} cy={351} r={1.2} fill="#F2E9D8" />
       </Fx>
-      <Path d="M0 590 Q100 548 200 584 Q300 540 390 576 L390 844 L0 844 Z" fill="#4A3050" />
-      <Path d="M0 660 Q130 620 260 656 Q330 640 390 650 L390 844 L0 844 Z" fill="#5E3E4A" />
+      <Path d="M-60 612 L0 590 Q100 548 200 584 Q300 540 390 576 L450 596 L450 844 L-60 844 Z" fill="#4A3050" />
+      <Path d="M-60 676 L0 660 Q130 620 260 656 Q330 640 390 650 L450 658 L450 844 L-60 844 Z" fill="#5E3E4A" />
     </>
   );
 }
@@ -572,23 +572,14 @@ export function ArtThumb({ id }: { id: string }) {
 }
 
 /**
- * The whole 390x844 scene, for the full-screen decorator. The Prayer web is drawn here too, because it reaches past
- * the part of the art the nook shows. `webOffset` is in nook units.
+ * The Prayer web for the full-screen decorator, where it is drawn on its own because it reaches past the part of the art
+ * the nook shows. `offset` is in nook units. Memoized: it's a full-screen drawing, and the decorator re-renders often around it.
  */
-/** Memoized: it's a full-screen drawing, and the decorator re-renders often around it. */
-export const ArtFullScene = memo(function ArtFullScene({ id, web, webOffset, width, height }: {
-  id: string;
-  web: boolean;
-  webOffset: { x: number; y: number };
-  width: number;
-  height: number;
-}) {
-  const Scene = SCENES[id];
+export const ArtFullWeb = memo(function ArtFullWeb({ offset, width, height }: { offset: { x: number; y: number }; width: number; height: number }) {
   return (
     <LayeredSvg width={width} height={height} viewBox={`0 0 ${ART_W} ${ART_H}`} slice
       style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
-      {Scene ? <Scene /> : null}
-      {web ? <G opacity={0.25} transform={`translate(${webOffset.x / ART_SCALE} ${webOffset.y / ART_SCALE})`}><PiecePrayerweb /></G> : null}
+      <G opacity={0.25} transform={`translate(${offset.x / ART_SCALE} ${offset.y / ART_SCALE})`}><PiecePrayerweb /></G>
     </LayeredSvg>
   );
 });

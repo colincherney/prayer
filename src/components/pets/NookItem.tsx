@@ -22,6 +22,8 @@ type Props = {
   editable: boolean;
   /** The piece's drawing (an `ItemArt`). */
   art: React.ReactNode;
+  /** The shadow it throws (a `NookShade`). It goes where the piece goes. */
+  shade?: React.ReactNode;
   /** Scene-wide effects already provide their own SVG canvas. */
   sceneLayer?: React.ReactNode;
   freeMove?: boolean;
@@ -42,7 +44,7 @@ const clamp = (v: number, lo: number, hi: number) => {
 /**
  * Snap mode fits a piece to a matching spot; free mode keeps the exact drop position.
  */
-export function NookItem({ id, placement, targets, scale, editable, art, sceneLayer, freeMove, selected, tapLabel, onTap, onMove, onMoveFreely }: Props) {
+export function NookItem({ id, placement, targets, scale, editable, art, shade, sceneLayer, freeMove, selected, tapLabel, onTap, onMove, onMoveFreely }: Props) {
   const meta = ITEM_META[id];
   const { hit } = meta;
   const reducedMotion = useReducedMotion();
@@ -119,11 +121,10 @@ export function NookItem({ id, placement, targets, scale, editable, art, sceneLa
     });
 
   const bleed = CANVAS_MARGIN + Math.max(0, -hit.x, -hit.y, hit.x + hit.w - NOOK_W, hit.y + hit.h - NOOK_H);
-  const grounded = ['left', 'right', 'accentLeft', 'accentRight'].includes(placement.spot);
 
   return (
     <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, top: 0, width: frameWidth, height: frameHeight }, layerStyle]}>
-      {grounded ? <View pointerEvents="none" style={{ position: 'absolute', left: frameWidth * 0.1, bottom: -2 * scale, width: frameWidth * 0.8, height: 5 * scale, borderRadius: 50, backgroundColor: 'rgba(0,0,0,0.2)' }} /> : null}
+      {shade}
       {hasNookImage(id) ? <NookImage id={id} style={{ width: frameWidth, height: frameHeight }} /> : (
         <View pointerEvents="none" style={{ position: 'absolute', left: -hit.x * scale * fit, top: -hit.y * scale * fit, width: NOOK_W * scale, height: NOOK_H * scale, transform: [{ scale: fit }], transformOrigin: '0px 0px', opacity: placement.spot === 'atmosphere' ? 0.25 : 1 }}>
           {sceneLayer ?? <ItemLayer bleed={bleed}>{art}</ItemLayer>}

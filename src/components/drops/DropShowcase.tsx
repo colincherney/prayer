@@ -161,7 +161,7 @@ function Art({ item, maxHeight }: { item: DropItem; maxHeight: number }) {
   return (
     <View style={[styles.nook, { width: NOOK_W * px, height: NOOK_H * px, backgroundColor: scene?.bg ?? '#3A4860' }]}>
       <NookScale.Provider value={px}>
-        <SceneBackdrop scene={item.id as never} bg={scene?.bg ?? '#3A4860'} />
+        <SceneBackdrop scene={item.id as never} />
       </NookScale.Provider>
     </View>
   );
