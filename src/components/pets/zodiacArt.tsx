@@ -192,7 +192,7 @@ function OxBabyFront() {
 function OxRadiantBack() {
   const t = same;
   return (
-    <>
+    <G key="land">
       <Path d="M0 176 Q100 160 200 176 L200 200 L0 200 Z" fill={t('#3A2E18')} />
       <Fx kind="zSway" ox={28.0} oy={198.0}>
         <G>
@@ -214,7 +214,7 @@ function OxRadiantBack() {
           </G>
         </G>
       </Fx>
-    </>
+    </G>
   );
 }
 
@@ -256,7 +256,7 @@ function OxRadiantFront() {
 function TigerArt({ t }: { t: Paint }) {
   return (
     <>
-      <Ellipse cx={100} cy={188} rx={48} ry={7} fill={t('#000')} opacity={0.3} />
+      <Ellipse key="land" cx={100} cy={188} rx={48} ry={7} fill={t('#000')} opacity={0.3} />
       <Fx kind="zSwish" ox={134.0} oy={168.0}>
         <G>
           <Path d="M134 164 C168 168 178 138 164 124" stroke={t('#E8913A')} strokeWidth={8} fill="none" strokeLinecap="round" />
@@ -318,13 +318,13 @@ function TigerBabyFront() {
 function TigerRadiantBack() {
   const t = same;
   return (
-    <>
+    <G key="land">
       <Path d="M0 170 L40 96 L70 140 L104 70 L140 130 L166 104 L200 160 L200 200 L0 200 Z" fill={t('#22344A')} />
       <Path d="M40 96 L30 114 L44 110 L50 116 Z M104 70 L92 92 L104 86 L114 92 Z M166 104 L158 118 L168 114 L174 120 Z" fill={t('#E6EEF8')} />
       <Fx kind="zMist">
         <Ellipse cx={100} cy={170} rx={110} ry={10} fill={t('#8EC9F0')} opacity={0.2} />
       </Fx>
-    </>
+    </G>
   );
 }
 
@@ -357,7 +357,7 @@ function TigerRadiantFront() {
 function RabbitArt({ t }: { t: Paint }) {
   return (
     <>
-      <Ellipse cx={100} cy={188} rx={44} ry={7} fill={t('#000')} opacity={0.3} />
+      <Ellipse key="land" cx={100} cy={188} rx={44} ry={7} fill={t('#000')} opacity={0.3} />
       <Fx kind="zFlop" ox={84.0} oy={74.0}>
         <G>
           <Ellipse cx={84} cy={44} rx={11} ry={30} fill={t('#F4F1EA')} />
@@ -458,7 +458,7 @@ function RabbitRadiantBack() {
 function RabbitRadiantFront() {
   const t = same;
   return (
-    <>
+    <G key="land">
       <Path d="M136 168 L172 168 L166 196 L142 196 Z" fill={t('#8A5A3C')} />
       <Ellipse cx={154} cy={168} rx={18} ry={4.5} fill={t('#6B4A2A')} />
       <Ellipse cx={154} cy={166} rx={11} ry={4} fill={t('#FAF7F0')} />
@@ -467,7 +467,7 @@ function RabbitRadiantFront() {
           <Rect x={150} y={118} width={8} height={44} rx={4} fill={t('#B5824A')} />
         </G>
       </Fx>
-    </>
+    </G>
   );
 }
 
@@ -476,7 +476,7 @@ function RabbitRadiantFront() {
 function DragonArt({ t }: { t: Paint }) {
   return (
     <>
-      <Ellipse cx={100} cy={188} rx={64} ry={7} fill={t('#000')} opacity={0.3} />
+      <Ellipse key="land" cx={100} cy={188} rx={64} ry={7} fill={t('#000')} opacity={0.3} />
       <Path d="M30 176 C50 130 84 196 116 156 C138 128 160 166 178 146" stroke={t('#C9433A')} strokeWidth={22} fill="none" strokeLinecap="round" />
       <DashFlow kind="slither" d="M30 176 C50 130 84 196 116 156 C138 128 160 166 178 146" stroke={t('#F2C462')} strokeWidth={5} fill="none" strokeDasharray="8 6" strokeLinecap="round" />
       <Path d="M176 146 L196 132 L188 150 L198 156 Z" fill={t('#F2C462')} />
@@ -573,7 +573,7 @@ function DragonRadiantFront() {
 function SnakeArt({ t }: { t: Paint }) {
   return (
     <>
-      <Ellipse cx={100} cy={188} rx={54} ry={7} fill={t('#000')} opacity={0.3} />
+      <Ellipse key="land" cx={100} cy={188} rx={54} ry={7} fill={t('#000')} opacity={0.3} />
       <Ellipse cx={100} cy={174} rx={50} ry={14} fill={t('#5E9E6C')} />
       <Ellipse cx={100} cy={170} rx={46} ry={11} fill={t('#6BAF7A')} />
       <Ellipse cx={100} cy={154} rx={38} ry={12} fill={t('#5E9E6C')} />
@@ -637,8 +637,10 @@ function SnakeRadiantBack() {
   const t = same;
   return (
     <>
-      <Ellipse cx={100} cy={186} rx={84} ry={14} fill={t('#2F6B4A')} />
-      <Path d="M100 186 L180 180" stroke={t('#0E3A28')} strokeWidth={2} />
+      <G key="land">
+        <Ellipse cx={100} cy={186} rx={84} ry={14} fill={t('#2F6B4A')} />
+        <Path d="M100 186 L180 180" stroke={t('#0E3A28')} strokeWidth={2} />
+      </G>
       <G fill={t('#B5F0D8')}>
         <Fx kind="zRise">
           <Circle cx={40} cy={160} r={2} />
@@ -657,7 +659,7 @@ function SnakeRadiantBack() {
 function SnakeRadiantFront() {
   const t = same;
   return (
-    <>
+    <G key="land">
       <G transform="translate(34 182)">
         <Ellipse cx={0} cy={-9} rx={6} ry={12} fill={t('#F4C2D0')} />
         <Ellipse cx={-9} cy={-5} rx={6} ry={11} fill={t('#F2A7C0')} transform="rotate(-35 -9 -5)" />
@@ -669,7 +671,7 @@ function SnakeRadiantFront() {
         <Ellipse cx={-6} cy={-3} rx={4} ry={7} fill={t('#F2A7C0')} transform="rotate(-35 -6 -3)" />
         <Ellipse cx={6} cy={-3} rx={4} ry={7} fill={t('#F2A7C0')} transform="rotate(35 6 -3)" />
       </G>
-    </>
+    </G>
   );
 }
 
@@ -869,8 +871,10 @@ function GoatRadiantBack() {
   const t = same;
   return (
     <>
-      <Path d="M0 150 Q50 120 100 140 Q150 116 200 140 L200 200 L0 200 Z" fill={t('#2F5A3A')} />
-      <Path d="M0 172 Q60 150 120 166 Q170 152 200 164 L200 200 L0 200 Z" fill={t('#3E7A4A')} />
+      <G key="land">
+        <Path d="M0 150 Q50 120 100 140 Q150 116 200 140 L200 200 L0 200 Z" fill={t('#2F5A3A')} />
+        <Path d="M0 172 Q60 150 120 166 Q170 152 200 164 L200 200 L0 200 Z" fill={t('#3E7A4A')} />
+      </G>
       <Fx kind="zDrift">
         <G fill={t('#F2F5FA')} opacity={0.75}>
           <Ellipse cx={40} cy={48} rx={20} ry={7} />
@@ -1134,7 +1138,7 @@ function RoosterRadiantBack() {
           <Path d="M100 200 L20 60 M100 200 L52 36 M100 200 L100 18 M100 200 L148 36 M100 200 L180 60 M100 200 L4 120 M100 200 L196 120" />
         </G>
       </Fx>
-      <Path d="M0 184 Q100 172 200 184 L200 200 L0 200 Z" fill={t('#3A2214')} />
+      <Path key="land" d="M0 184 Q100 172 200 184 L200 200 L0 200 Z" fill={t('#3A2214')} />
     </>
   );
 }
@@ -1220,7 +1224,7 @@ function DogRadiantBack() {
   const t = same;
   return (
     <>
-      <G fill={t('#6E9BEA')} opacity={0.45}>
+      <G key="land" fill={t('#6E9BEA')} opacity={0.45}>
         <G transform="translate(24 190)">
           <Ellipse cx={0} cy={2} rx={4} ry={3.4} />
           <Circle cx={-4} cy={-3} r={1.6} />
@@ -1422,12 +1426,14 @@ function PigRadiantFront() {
       <Circle cx={129.1} cy={64.0} r={4.2} fill={t('#F2B6B8')} />
       <Circle cx={127.2} cy={58.5} r={4.2} fill={t('#F2B6B8')} />
       <Circle cx={132} cy={60} r={3.0} fill={t('#F2C462')} />
-      <Path d="M144 170 Q160 146 176 170" stroke={t('#8A5A3C')} strokeWidth={3} fill="none" />
-      <Ellipse cx={160} cy={166} rx={11} ry={5} fill={t('#D9A04E')} />
-      <Circle cx={151} cy={168} r={6} fill={t('#C9433A')} />
-      <Circle cx={168} cy={168} r={6} fill={t('#E8735F')} />
-      <Path d="M140 170 L180 170 L174 196 L146 196 Z" fill={t('#B5824A')} />
-      <Path d="M144 178 H176 M146 186 H174 M154 170 V196 M166 170 V196" stroke={t('#8A5A3C')} strokeWidth={1.4} />
+      <G key="land">
+        <Path d="M144 170 Q160 146 176 170" stroke={t('#8A5A3C')} strokeWidth={3} fill="none" />
+        <Ellipse cx={160} cy={166} rx={11} ry={5} fill={t('#D9A04E')} />
+        <Circle cx={151} cy={168} r={6} fill={t('#C9433A')} />
+        <Circle cx={168} cy={168} r={6} fill={t('#E8735F')} />
+        <Path d="M140 170 L180 170 L174 196 L146 196 Z" fill={t('#B5824A')} />
+        <Path d="M144 178 H176 M146 186 H174 M154 170 V196 M166 170 V196" stroke={t('#8A5A3C')} strokeWidth={1.4} />
+      </G>
     </>
   );
 }

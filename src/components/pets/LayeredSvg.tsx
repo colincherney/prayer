@@ -4,8 +4,8 @@ import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reani
 import Svg, { Circle, Defs, Ellipse, G, Image, Line, Path, Polygon, Polyline, Rect, type SvgProps, Text, Use } from 'react-native-svg';
 
 import { SmoothMotion, keyframe, linearKeyframe, stillStretches, useLoop, useMotionEnabled, type Pace } from './anim';
-import { PetMotion } from './petMotion';
-import { markShapes, parked, splitDrawing, usesDefs, viewBoxMatrix, type Box, type Layer } from './svgSplit';
+import { OnItsGround, PetMotion } from './petMotion';
+import { markShapes, open, parked, splitDrawing, usesDefs, viewBoxMatrix, type Box, type Layer } from './svgSplit';
 
 markShapes({ Circle, Defs, Ellipse, G, Image, Line, Path, Polygon, Polyline, Rect, Text, Use });
 
@@ -32,7 +32,9 @@ type Props = Pick<SvgProps, 'accessibilityLabel' | 'accessibilityRole' | 'pointe
  * and animates inside its own small Svg. With motion off (thumbnails, Reduce Motion) nothing in it is set up to move:
  * it is a plain drawing in its resting pose, no bigger than what is drawn.
  */
-export function LayeredSvg(props: Props) {
+export function LayeredSvg({ children, ...rest }: Props) {
+  const grounded = useContext(OnItsGround);
+  const props: Props = { ...rest, children: useMemo(() => (grounded ? open(children, true) : children), [grounded, children]) };
   const moving = useContext(PetMotion);
   const still = useReducedMotion();
   // Once it has moved it stays cut up. Told to hold still for a moment (the nook behind the decorator), it only stops

@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Circle, Defs, Ellipse, G, Image, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Circle, Defs, G, Image, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { LayeredSvg } from '@/components/pets/LayeredSvg';
 
@@ -87,6 +87,10 @@ function Land() {
           <Stop offset="0" stopColor="#18285A" stopOpacity={0} />
           <Stop offset="1" stopColor="#2C4A7A" stopOpacity={1} />
         </LinearGradient>
+        <LinearGradient id="wnear" x1="0.95" y1="0" x2="0.4" y2="0.45">
+          <Stop offset="0" stopColor="#DCE7F5" />
+          <Stop offset="1" stopColor="#86A2CC" />
+        </LinearGradient>
       </Defs>
       <Flake6 x={344} y={186} r={9} opacity={0.55} />
       <Flake6 x={30} y={252} r={7} opacity={0.4} />
@@ -98,30 +102,31 @@ function Land() {
       {/* mountains with snowcaps */}
       <Polygon points="-30,500 70,350 170,500" fill="#24396A" />
       <Polygon points="70,350 52,377 63,372 70,382 78,372 88,377" fill="#C9D9F0" />
-      <Polygon points="230,500 330,330 440,500" fill="#24396A" />
-      <Polygon points="330,330 310,364 322,358 330,370 338,358 352,364" fill="#C9D9F0" />
-      <Polygon points="100,500 200,404 300,500" fill="#2E4880" />
-      <Polygon points="200,404 186,418 196,416 200,424 205,416 214,418" fill="#C9D9F0" />
+      <Polygon points="74,500 174,408 274,500" fill="#2E4880" />
+      <Polygon points="174,408 160,422 170,420 174,428 179,420 188,422" fill="#C9D9F0" />
       <Rect y={440} width={W} height={70} fill="url(#wfade)" />
 
       {/* snow hills */}
       <Path d="M0 500 C90 470 180 490 260 474 C320 462 360 478 390 470 L390 844 L0 844 Z" fill="#7F9CC6" />
-      <Path d="M0 560 C100 528 190 552 270 534 C330 520 365 532 390 526 L390 844 L0 844 Z" fill="#B7CBE6" />
+
+      {/* a bank of snow, which comes in from the right */}
+      <Path d="M390 340 C364 336 334 345 288 350 C238 355 214 376 198 410 C180 448 148 486 98 508 C64 522 30 528 0 530 L0 844 L390 844 Z" fill="url(#wnear)" />
       <Path d="M0 690 C120 672 260 684 390 670 L390 844 L0 844 Z" fill="#DCE7F5" />
       <Path d="M0 740 C140 722 250 734 390 720 L390 844 L0 844 Z" fill="#EAF1FA" />
 
       {/* the ice rock the companion stands on, with a crystal beside it */}
-      <Ellipse cx={290} cy={358} rx={62} ry={7} fill="#000" opacity={0.3} />
-      <Path d="M250 356 L256 324 L276 312 L306 312 L324 324 L330 356 Z" fill="#3E5E92" />
-      <Path d="M256 324 L276 312 L306 312 L324 324 L306 330 L276 330 Z" fill="#9CC4EA" />
-      <Path d="M252 322 Q262 308 290 309 Q318 308 328 322 Q320 328 312 323 Q302 330 292 324 Q280 330 270 324 Q260 329 252 322 Z" fill="#F2F7FD" />
-      <Path d="M276 330 L272 354 M306 330 L310 354" stroke="#2C4A7A" strokeWidth={1.6} />
+      <Path d="M244 358 C262 349 330 347 364 354 C344 366 278 368 244 358 Z" fill="#5F7FB2" opacity={0.6} />
+      <Path d="M248 354 L254 322 L274 312 L308 312 L326 322 L334 354 Q292 364 248 354 Z" fill="#5C86BC" />
+      <Path d="M254 322 L276 330 L271 359 Q258 357 248 354 Z" fill="#8DB6E0" />
+      <Path d="M326 322 L306 330 L311 359 Q324 357 334 354 Z" fill="#456CA3" />
+      <Path d="M250 321 C250 307 270 304 290 304 C312 304 330 307 330 321 C330 328 322 328 316 325 C308 334 300 332 294 327 C286 334 276 332 270 326 C262 331 250 329 250 321 Z" fill="#F2F7FD" />
+      <Path d="M250 321 C250 329 262 331 270 326 C276 332 286 334 294 327 C300 332 308 334 316 325 C322 328 330 328 330 321" stroke="#BCD2EC" strokeWidth={2} fill="none" strokeLinecap="round" />
       <G>
-        <Polygon points="344,354 336,334 344,306 352,334" fill="#9FDDF8" />
-        <Polygon points="344,354 344,306 352,334" fill="#D6F2FF" />
-        <Polygon points="356,354 351,340 356,326 361,340" fill="#9FDDF8" opacity={0.8} />
+        <Polygon points="348,352 340,332 348,304 356,332" fill="#9FDDF8" />
+        <Polygon points="348,352 348,304 356,332" fill="#D6F2FF" />
+        <Polygon points="360,352 355,338 360,324 365,338" fill="#9FDDF8" opacity={0.8} />
+        <Path d="M336 356 Q350 346 372 351 L372 357 L336 359 Z" fill="#E6EEF8" />
       </G>
-      <Circle cx={344} cy={300} r={2.4} fill="#E9C46A" />
     </>
   );
 }

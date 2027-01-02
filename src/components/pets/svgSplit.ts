@@ -320,17 +320,23 @@ function moves(node: React.ReactNode): boolean {
 /** Children written one after another are handed over the same way, so React doesn't ask each of them for a key. */
 const each = (kids: React.ReactNode): React.ReactNode[] => (Array.isArray(kids) ? kids : [kids]);
 
-/** Puts the art components' own drawing in their place, all the way down. */
-function open(node: React.ReactNode): React.ReactNode {
-  if (Array.isArray(node)) return node.map(open);
+/**
+ * Puts the art components' own drawing in their place, all the way down. `grounded`: for a page that paints the ground itself,
+ * without the shadow under a pal's feet (the black oval: nothing else in a pal is plain black) and the bit of land it
+ * brings along (`key="land"`: a field, a pond, a basket set down beside it, a shadow that is tinted).
+ */
+export function open(node: React.ReactNode, grounded = false): React.ReactNode {
+  const go = (n: React.ReactNode) => open(n, grounded);
+  if (Array.isArray(node)) return node.map(go);
   if (!React.isValidElement<Props>(node)) return node;
   const type = node.type as unknown;
   if (typeof type === 'function' && drawn.has(type)) {
-    const inside = open((type as (p: Props) => React.ReactNode)(node.props));
+    const inside = go((type as (p: Props) => React.ReactNode)(node.props));
     return React.createElement(React.Fragment, node.key == null ? null : { key: node.key }, ...each(inside));
   }
+  if (grounded && (node.key === 'land' || (shapes.get(type) === 'Ellipse' && node.props.fill === '#000'))) return null;
   if (type === React.Fragment || shapes.get(type) === 'G' || movers.has(type as object)) {
-    return React.cloneElement(node, undefined, ...each(open(node.props.children)));
+    return React.cloneElement(node, undefined, ...each(go(node.props.children)));
   }
   return node;
 }

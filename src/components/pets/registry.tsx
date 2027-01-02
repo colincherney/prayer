@@ -326,12 +326,12 @@ export function petStageName(id: PetId, stage: PipStage): string {
 }
 
 /** Renders the chosen companion at its evolution stage. With `interactive`, tapping it plays its reaction. */
-export function Pet({ id, interactive, onTap, ...props }: PetProps & { id: PetId; interactive?: boolean; onTap?: () => void }) {
+export function Pet({ id, interactive, ...props }: PetProps & { id: PetId; interactive?: boolean }) {
   const { Art } = getPet(id);
   const art = <Art {...props} />;
   if (!interactive) return art;
   return (
-    <TapPet id={id} stage={props.stage} size={props.size ?? 220} onTap={onTap}>
+    <TapPet id={id} stage={props.stage} size={props.size ?? 220}>
       {art}
     </TapPet>
   );

@@ -5,7 +5,7 @@
 // It fits one screen. With bigger text the ledge grows downward and the whole page, room and all, scrolls.
 
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useState } from 'react';
+import React from 'react';
 import { Platform, ScrollView, StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,7 +19,6 @@ import { useEventOnHome } from '@/components/winter/winterUi';
 
 import { Ledge, ledgeHeight, ledgeSizes, type Sizes } from './Ledge';
 import type { HomeLook } from './look';
-import { PalTag } from './PalTag';
 import type { Hanging } from './rooms';
 import { useArrival, useGlide } from './motion';
 import { type Face, fitted, inTheSky, linesIn, reach, REF } from './sky';
@@ -48,7 +47,6 @@ export function HomePage({ variant, look, words, scene, hanging }: {
   const event = useEventOnHome();
   const arrival = useArrival();
   const reduce = useReducedMotion();
-  const [tagged, setTagged] = useState(false);
   const day = useDay(now);
   const face: Face = saintWidgetFontDesign();
   const lines = plateLines(day.prayed, width < 350);
@@ -142,8 +140,7 @@ export function HomePage({ variant, look, words, scene, hanging }: {
       {veil ? <Veil color={look.ground} strength={veil} foot={sentence?.foot ?? over} /> : null}
       {inSky}
       <Animated.View style={[styles.across, { top: hung, height: page.height }, settling]} pointerEvents="box-none">
-        <HomePet variant={variant} page={page} shadow={look.wood} onTap={() => setTagged(true)} />
-        {tagged ? <PalTag look={look} x={spot.x} y={spot.feet} width={width} /> : null}
+        <HomePet variant={variant} page={page} look={look} free={clear - hung} />
       </Animated.View>
       <View style={{ height: clear }} pointerEvents="none" />
       <Animated.View style={[{ flexGrow: 1 }, arrival]} pointerEvents="box-none">

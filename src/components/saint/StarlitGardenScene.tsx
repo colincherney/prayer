@@ -48,15 +48,15 @@ const FEATURE_STARS: Array<{ cx: number; cy: number; r: number }> = [
   { cx: 200, cy: 90, r: 2.1 },
 ];
 
-const GRASS_X = [20, 30, 90, 130, 170, 240, 280, 320, 360, 392];
-
-const LAMPPOSTS: Array<{ x: number; h: number; pulse: number }> = [
-  { x: 60, h: 70, pulse: 3 },
-  { x: 342, h: 70, pulse: 3.7 },
-];
+/** On the near hill: a few blades in each tuft, and flowers that are open at night. */
+const NIGHT_GRASS = ([[242, 352], [226, 404], [356, 340], [378, 392], [300, 420], [190, 470]] as const)
+  .map(([x, y]) => `M${x - 2} ${y} q-1 -6 -6 -9 M${x - 1} ${y} q-1 -7 -3 -11 M${x} ${y} q0 -8 1 -13 M${x + 1} ${y} q1 -7 4 -10 M${x + 2} ${y} q2 -5 7 -8`).join(' ');
+const NIGHT_FLOWERS = [[252, 366], [262, 360], [340, 362], [366, 370], [214, 436], [318, 452]] as const;
 
 /** How far up the land is moved. */
 const LIFT = 92;
+/** Where the chapel stands, out of the way of the near hill. */
+const CHAPEL = 50;
 
 export const StarlitGardenScene: React.FC = () => {
   const stars = useMemo(() => buildStars(), []);
@@ -79,6 +79,10 @@ export const StarlitGardenScene: React.FC = () => {
             <Stop offset="0.78" stopColor="#5a4068" />
             <Stop offset="0.9" stopColor="#a06458" />
             <Stop offset="1" stopColor="#d99477" />
+          </LinearGradient>
+          <LinearGradient id="near-st" x1="0.9" y1="0" x2="0.4" y2="0.5">
+            <Stop offset="0" stopColor="#3a4576" />
+            <Stop offset="1" stopColor="#141c36" />
           </LinearGradient>
           <RadialGradient
             id="moon-st"
@@ -199,20 +203,16 @@ export const StarlitGardenScene: React.FC = () => {
             />
           </G>
 
-          {/* Hills */}
+          {/* A hill */}
           <Path
             d="M 0 610 Q 80 580 160 600 Q 240 620 320 590 Q 380 568 402 596 L 402 740 L 0 740 Z"
             fill="#16203a"
           />
-          <Path
-            d="M 0 670 Q 100 644 200 666 Q 300 686 402 656 L 402 760 L 0 760 Z"
-            fill="#0e1628"
-          />
 
           {/* Distant chapel on the hill — body, roof, steeple, cross.
               Lit window is drawn separately as an overlay (WarmGlow). */}
-          <G translateX={228} translateY={584}>
-            <Circle cx="0" cy="14" r={22} fill="#f5b96a" opacity={0.18} />
+          <G translateX={CHAPEL} translateY={586}>
+            <Circle cx="0" cy="12" r={34} fill="url(#lantern-glow-st)" opacity={0.6} />
             <Rect x="-12" y="0" width="24" height="26" fill="#0a0e22" />
             <Polygon points="-14,0 14,0 0,-18" fill="#0a0e22" />
             <Rect x="-1.5" y="-32" width="3" height="14" fill="#0a0e22" />
@@ -225,79 +225,29 @@ export const StarlitGardenScene: React.FC = () => {
               strokeWidth={1.4}
             />
           </G>
-
-          {/* Lantern halos pooling along the path */}
-          <Ellipse cx="60" cy="740" rx={80} ry={50} fill="url(#lantern-glow-st)" />
-          <Ellipse cx="200" cy="780" rx={120} ry={70} fill="url(#lantern-glow-st)" />
-          <Ellipse cx="340" cy="740" rx={80} ry={50} fill="url(#lantern-glow-st)" />
-
-          {/* Ground */}
-          <Rect x="0" y="740" width="402" height={134 + LIFT} fill="#1a1410" />
-          {/* Path */}
-          <Path d="M 100 874 Q 200 800 300 874 Z" fill="#3a2a18" opacity={0.7} />
-          <Path d="M 120 874 Q 200 820 280 874 Z" fill="#54381f" opacity={0.5} />
-
-          {/* Lamppost frames (the glowing lantern bulb is overlaid below) */}
-          {LAMPPOSTS.map((p, i) => (
-            <G key={i} translateX={p.x} translateY={740}>
-              <Rect x="-1.5" y={-p.h} width={3} height={p.h} fill="#0e1421" />
-              <Rect
-                x="-7"
-                y={-p.h - 14}
-                width={14}
-                height={14}
-                fill="#0e1421"
-                stroke="#1a2440"
-                strokeWidth={0.6}
-              />
-              <Polygon
-                points={`-8,${-p.h - 14} 8,${-p.h - 14} 0,${-p.h - 22}`}
-                fill="#0e1421"
-              />
-              <Rect x="-5" y="-3" width="10" height="3" fill="#0e1421" />
-            </G>
-          ))}
-
-          {/* Foreground grass tufts */}
-          <G stroke="#0a0e16" strokeWidth={1.2} fill="none" opacity={0.9}>
-            {GRASS_X.map(x => (
-              <G key={x} translateX={x} translateY={856}>
-                <Path d="M 0 0 Q -2 -10 -1 -22" />
-                <Path d="M 3 0 Q 5 -8 2 -16" />
-                <Path d="M -3 0 Q -6 -6 -8 -18" />
-              </G>
-            ))}
-          </G>
-
-          {/* Subtle ground mist */}
-          <Ellipse cx="201" cy="800" rx={240} ry={18} fill="#fff" opacity={0.04} />
         </G>
+
+        {/* The near hill, which comes in from the right, in the light of the moon: the companion stands on it */}
+        <Path d="M402 296 C374 302 340 308 300 312 C254 317 232 346 214 392 C194 444 156 500 96 532 C60 550 28 558 0 562 L0 874 L402 874 Z" fill="url(#near-st)" />
+        <Path d="M402 296 C374 302 340 308 300 312 C254 317 232 346 214 392 C194 444 156 500 96 532" stroke="#a9b6e6" strokeOpacity={0.45} strokeWidth={1.6} fill="none" />
+        <Path d={NIGHT_GRASS} stroke="#6f7fb4" strokeWidth={1} strokeLinecap="round" fill="none" opacity={0.8} />
+        {NIGHT_FLOWERS.map(([x, y]) => (
+          <Circle key={x} cx={x} cy={y} r={2} fill="#e9e4ff" opacity={0.85} />
+        ))}
       </Svg>
 
       {/* The warm focal points breathe, as views of their own over the SVG (animating every star would redraw it).
           Positioned in % so they ride the same 402×874 aspect as the SVG. */}
       <View style={{ position: 'absolute', inset: 0 }}>
-        {/* Chapel window glow ≈ (228, 600) in 402×874 space */}
+        {/* Chapel window glow, in 402×874 space */}
         <View
           style={{
             position: 'absolute',
-            left: `${(225 / 402) * 100}%`,
-            top: `${((592 - LIFT) / 874) * 100}%`,
+            left: `${((CHAPEL - 3) / 402) * 100}%`,
+            top: `${((594 - LIFT) / 874) * 100}%`,
           }}>
           <WarmGlow width={6} height={10} seconds={3} />
         </View>
-        {/* Lamppost lights — sit inside each lantern box */}
-        {LAMPPOSTS.map((p, i) => (
-          <View
-            key={i}
-            style={{
-              position: 'absolute',
-              left: `${((p.x - 5) / 402) * 100}%`,
-              top: `${((740 - LIFT - p.h - 12) / 874) * 100}%`,
-            }}>
-            <WarmGlow width={10} height={10} seconds={p.pulse} />
-          </View>
-        ))}
       </View>
     </View>
   );

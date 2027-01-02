@@ -95,15 +95,25 @@ const LAND_TOP = 236;
 function Land() {
   return (
     <>
+      <Defs>
+        <LinearGradient id="skNear" x1="0.9" y1="0" x2="0.4" y2="0.5">
+          <Stop offset="0" stopColor="#4C5C40" />
+          <Stop offset="1" stopColor="#232E26" />
+        </LinearGradient>
+      </Defs>
       {/* the Old King rising out of the mire, faint, behind the hills */}
       <Image href={OLD_KING} x={-14} y={LAND_TOP} width={200} height={254} opacity={0.32} preserveAspectRatio="xMidYMax meet" />
 
       {/* hills */}
       <Polygon points="-30,500 80,380 200,500" fill="#3B3348" />
-      <Polygon points="180,500 300,360 430,500" fill="#3B3348" />
-      <Polygon points="90,500 200,430 310,500" fill="#2E2A3C" />
+      <Polygon points="50,500 168,428 290,500" fill="#2E2A3C" />
       <DeadTree x={92} base={470} h={120} />
-      <DeadTree x={330} base={480} h={90} flip={-1} />
+
+      {/* a bank of moss, which comes in from the right and rises out of the mire */}
+      <DeadTree x={362} base={352} h={104} flip={-1} />
+      <Path d="M390 348 C364 342 334 346 288 351 C238 356 214 378 198 418 C182 458 152 494 102 512 C66 524 30 528 0 530 L0 844 L390 844 Z" fill="url(#skNear)" />
+      <Path d="M390 348 C364 342 334 346 288 351 C238 356 214 378 198 418 C188 442 174 464 154 482" stroke="#8FA878" strokeOpacity={0.4} strokeWidth={1.8} fill="none" />
+      <Path d="M234 388q-1 -6 -6 -9M235 388q-1 -7 -3 -11M236 388q0 -8 1 -13M237 388q1 -7 4 -10M238 388q2 -5 7 -8 M350 380q-1 -6 -6 -9M351 380q-1 -7 -3 -11M352 380q0 -8 1 -13M353 380q1 -7 4 -10M354 380q2 -5 7 -8 M194 462q-1 -6 -6 -9M195 462q-1 -7 -3 -11M196 462q0 -8 1 -13M197 462q1 -7 4 -10M198 462q2 -5 7 -8" stroke="#6E8B5A" strokeWidth={1.1} strokeLinecap="round" fill="none" />
 
       {/* the mire: still water with lily pads */}
       <Rect y={492} width={W} height={90} fill="#2A3644" />
@@ -122,14 +132,14 @@ function Land() {
       <Reeds x={360} base={566} />
 
       {/* the mossy stump the companion stands on, with a little lantern */}
-      <Ellipse cx={290} cy={358} rx={62} ry={7} fill="#000" opacity={0.3} />
-      <Rect x={252} y={318} width={76} height={38} rx={4} fill="#4A3A2C" />
-      <Path d="M264 326 L264 352 M282 324 L282 354 M302 326 L302 352 M318 324 L318 354" stroke="#36291F" strokeWidth={2} />
-      <Ellipse cx={290} cy={318} rx={38} ry={8} fill="#6A5440" />
-      <Path d="M252 318 Q258 306 290 307 Q322 306 328 318 Q324 325 316 320 Q308 328 298 321 Q286 327 276 321 Q266 327 258 321 Z" fill="#5E8A4E" />
+      <Path d="M244 359 C262 350 330 348 360 354 C340 367 278 369 244 359 Z" fill="#10160F" opacity={0.45} />
+      <Path d="M253 318 L248 354 Q290 366 332 354 L327 318 Z" fill="#4A3A2C" />
+      <Path d="M264 328 L262 356 M281 330 L280 359 M301 330 L302 359 M317 328 L319 356" stroke="#33271D" strokeWidth={2} strokeLinecap="round" />
+      <Path d="M250 320 C250 306 268 304 290 304 C312 304 330 306 330 320 C330 328 322 328 318 325 C312 335 303 334 298 328 C290 334 281 333 276 327 C270 334 262 333 260 326 C254 329 250 326 250 320 Z" fill="#5E8A4E" />
+      <Path d="M262 309 C274 306 306 306 318 309" stroke="#86AE6C" strokeWidth={2} strokeLinecap="round" fill="none" opacity={0.7} />
       <G>
-        <Rect x={338} y={330} width={14} height={20} rx={3} fill="#2A2A32" />
-        <Circle cx={345} cy={340} r={5} fill="#6FC3FF" opacity={0.85} />
+        <Rect x={340} y={332} width={14} height={22} rx={3} fill="#2A2A32" />
+        <Circle cx={347} cy={343} r={5} fill="#6FC3FF" opacity={0.85} />
       </G>
     </>
   );

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { View } from 'react-native';
-import { Circle, Defs, Ellipse, G, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Circle, Defs, G, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { LayeredSvg } from '@/components/pets/LayeredSvg';
 import { Fx } from '@/components/pets/Fx';
@@ -69,6 +69,10 @@ export const ChristmasScene: React.FC = () => (
           <Stop offset="0" stopColor="#F7DFA0" stopOpacity={0.6} />
           <Stop offset="1" stopColor="#F7DFA0" stopOpacity={0} />
         </RadialGradient>
+        <LinearGradient id="cnear" x1="0.9" y1="0" x2="0.45" y2="0.5">
+          <Stop offset="0" stopColor="#F2F5FA" />
+          <Stop offset="1" stopColor="#B4C6DF" />
+        </LinearGradient>
       </Defs>
       <Rect width={390} height={844} fill="url(#csky)" />
       <G fill="#F2E9D8">
@@ -101,37 +105,43 @@ export const ChristmasScene: React.FC = () => (
 
       {/* far hill and the chapel with its wreath */}
       <Path d="M0 480 C80 450 170 466 240 456 C310 446 350 462 390 452 L390 844 L0 844 Z" fill="#8EA6C8" />
-      <Rect x={292} y={430} width={36} height={28} fill="#5A6A8A" />
-      <Polygon points="288,432 310,412 332,432" fill="#F2F5FA" />
-      <Rect x={305} y={396} width={10} height={20} fill="#5A6A8A" />
-      <Polygon points="303,398 310,380 317,398" fill="#F2F5FA" />
-      <Path d="M310 364 L310 380 M305 369 L315 369" stroke="#F2C462" strokeWidth={2.4} strokeLinecap="round" />
-      <Fx kind="candle">
-        <Rect x={297} y={438} width={6} height={10} rx={3} fill="#F2C462" />
-      </Fx>
-      <Fx kind="candle" delay={500}>
-        <Rect x={317} y={438} width={6} height={10} rx={3} fill="#F2C462" />
-      </Fx>
-      <Circle cx={310} cy={452} r={4} fill="none" stroke="#2F6B4A" strokeWidth={2} />
-      <Circle cx={310} cy={456} r={1.4} fill="#C9433A" />
+      <G transform="translate(-142 8)">
+        <Rect x={292} y={430} width={36} height={28} fill="#5A6A8A" />
+        <Polygon points="288,432 310,412 332,432" fill="#F2F5FA" />
+        <Rect x={305} y={396} width={10} height={20} fill="#5A6A8A" />
+        <Polygon points="303,398 310,380 317,398" fill="#F2F5FA" />
+        <Path d="M310 364 L310 380 M305 369 L315 369" stroke="#F2C462" strokeWidth={2.4} strokeLinecap="round" />
+        <Fx kind="candle">
+          <Rect x={297} y={438} width={6} height={10} rx={3} fill="#F2C462" />
+        </Fx>
+        <Fx kind="candle" delay={500}>
+          <Rect x={317} y={438} width={6} height={10} rx={3} fill="#F2C462" />
+        </Fx>
+        <Circle cx={310} cy={452} r={4} fill="none" stroke="#2F6B4A" strokeWidth={2} />
+        <Circle cx={310} cy={456} r={1.4} fill="#C9433A" />
+      </G>
 
       {/* snowy hills and pines */}
       <Path d="M0 560 C100 524 190 548 270 530 C330 516 365 528 390 522 L390 844 L0 844 Z" fill="#C9D7EA" />
       <Pine x={34} top={446} color="#1E3A3A" big />
       <Pine x={78} top={484} color="#244242" />
-      <Pine x={360} top={440} color="#1E3A3A" big />
+
+      {/* a bank of snow, which comes in from the right, and a pine on it */}
+      <Pine x={378} top={262} color="#1E3A3A" big />
+      <Path d="M390 346 C362 340 330 345 288 350 C240 355 218 380 200 426 C182 470 148 518 92 544 C60 558 28 566 0 570 L0 844 L390 844 Z" fill="url(#cnear)" />
       <Path d="M0 690 C120 672 260 684 390 670 L390 844 L0 844 Z" fill="#E8EEF7" />
       <Path d="M0 740 C140 722 250 734 390 720 L390 844 L0 844 Z" fill="#DCE5F1" />
 
       {/* the snowy stump the companion sits on, and a gift */}
-      <Ellipse cx={290} cy={358} rx={62} ry={7} fill="#000" opacity={0.3} />
-      <Rect x={252} y={318} width={76} height={38} rx={4} fill="#6B4A2A" />
-      <Path d="M264 326 L264 352 M282 324 L282 354 M302 326 L302 352 M318 324 L318 354" stroke="#4A3426" strokeWidth={2} />
-      <Ellipse cx={290} cy={318} rx={38} ry={8} fill="#8A6A45" />
-      <Path d="M252 318 Q258 306 290 307 Q322 306 328 318 Q324 325 316 320 Q308 328 298 321 Q286 327 276 321 Q266 327 258 321 Z" fill="#F2F5FA" />
-      <Rect x={334} y={336} width={22} height={18} rx={2} fill="#C9433A" />
-      <Path d="M345 336 L345 354 M334 345 L356 345" stroke="#F2C462" strokeWidth={3} />
-      <Path d="M345 336 Q338 328 341 334 M345 336 Q352 328 349 334" stroke="#F2C462" strokeWidth={2} fill="none" />
+      <Path d="M246 358 C262 349 322 348 352 354 C334 364 276 368 246 358 Z" fill="#7F99C2" opacity={0.55} />
+      <Path d="M253 318 L249 353 Q290 364 331 353 L327 318 Z" fill="#6B4A2A" />
+      <Path d="M264 328 L262 355 M281 330 L280 358 M301 330 L302 358 M317 328 L319 355" stroke="#4A3426" strokeWidth={2} strokeLinecap="round" />
+      <Path d="M250 320 C250 306 268 303 290 303 C312 303 330 306 330 320 C330 328 322 328 318 325 C312 335 303 334 298 328 C290 334 281 333 276 327 C270 334 262 333 260 326 C254 329 250 326 250 320 Z" fill="#F2F5FA" />
+      <Path d="M250 320 C252 326 255 328 260 326 C262 333 270 334 276 327 C281 333 290 334 298 328 C303 334 312 335 318 325 C322 328 330 328 330 320" stroke="#C3D2E6" strokeWidth={2} fill="none" strokeLinecap="round" />
+      <Rect x={338} y={338} width={22} height={18} rx={2} fill="#C9433A" />
+      <Path d="M349 338 L349 356 M338 347 L360 347" stroke="#F2C462" strokeWidth={3} />
+      <Path d="M349 338 Q342 330 345 336 M349 338 Q356 330 353 336" stroke="#F2C462" strokeWidth={2} fill="none" />
+      <Path d="M334 357 Q349 351 366 355 L366 360 L334 361 Z" fill="#EAF0F8" />
 
       {/* falling snow */}
       <G fill="#FFFFFF">

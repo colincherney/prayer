@@ -75,7 +75,7 @@ export const ThemeScene = React.memo(function ThemeScene({ theme: T }: { theme: 
           </G>
         ))}
         {TUFTS.map(([x, y]) => (
-          <Path key={x} d={`M${x} ${y} q-2 -7 -6 -9 M${x} ${y} q0 -8 1 -12 M${x} ${y} q3 -6 7 -8`} stroke={mixColors(near, T.ink, T.isDark ? 0.25 : 0.3)} strokeWidth={1.7} strokeLinecap="round" fill="none" />
+          <Path key={x} d={`M${x - 2} ${y} q-1 -6 -6 -9 M${x - 1} ${y} q-1 -7 -3 -11 M${x} ${y} q0 -8 1 -13 M${x + 1} ${y} q1 -7 4 -10 M${x + 2} ${y} q2 -5 7 -8`} stroke={mixColors(near, T.ink, T.isDark ? 0.25 : 0.3)} strokeWidth={1.1} strokeLinecap="round" fill="none" />
         ))}
       </Svg>
     </View>

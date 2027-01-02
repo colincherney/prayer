@@ -119,7 +119,7 @@ const FireflyDot: React.FC<{ f: Firefly; moving: boolean }> = ({ f, moving }) =>
 };
 
 export const RainforestVigilScene: React.FC = () => {
-  const { stars, fireflies } = useMemo(buildSeeded, []);
+  const { stars, fireflies } = useMemo(() => buildSeeded(), []);
   const moving = useMotionEnabled(true);
 
   return (
@@ -398,6 +398,18 @@ export const RainforestVigilScene: React.FC = () => {
             fill="#06140f"
             stroke="none"
           />
+        </G>
+
+        {/* A mossy bough that comes in from the right: the companion stands on it */}
+        <G>
+          <Path d="M232 331 Q212 346 206 372 Q228 366 240 336 Z M262 336 Q256 358 268 382 Q284 362 276 338 Z M366 350 Q354 374 364 402 Q386 382 382 356 Z" fill="#1d5a44" />
+          <Path d="M234 333 Q218 348 208 370 M268 338 Q264 360 268 380 M374 352 Q366 376 366 400" stroke="#4f9a74" strokeWidth={1} fill="none" opacity={0.7} />
+          {/* (cords, for its name to hang on) */}
+          <Path d="M290 336 V362 M310 336 V362" stroke="#8a6f4d" strokeWidth={1.4} />
+          <Path d="M402 384 C372 356 340 346 300 343 C262 340 230 336 200 318 C196 313 200 309 206 312 C232 322 262 316 300 313 C340 310 376 308 402 298 Z" fill="#33291f" />
+          <Path d="M402 366 C374 346 342 336 300 334 C276 333 254 331 236 327" stroke="#55453a" strokeWidth={2} strokeLinecap="round" fill="none" />
+          <Path d="M200 318 C196 313 200 309 206 312 C232 322 262 316 300 313 C340 310 376 308 402 298 V326 C392 322 388 332 378 330 C370 328 368 336 358 334 C348 330 344 336 334 334 C324 330 318 334 308 333 C298 329 292 334 282 332 C272 328 264 332 256 329 C236 327 214 326 200 318 Z" fill="#2f7a55" />
+          <Path d="M226 318 C252 320 276 316 300 315 C340 312 372 311 402 302" stroke="#6fbf8c" strokeWidth={2} strokeLinecap="round" fill="none" opacity={0.65} />
         </G>
 
         {/* Bottom-left big leaf */}

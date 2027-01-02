@@ -127,7 +127,8 @@ function Garden() {
       <Rect x={272} y={334} width={3} height={264} fill="#E6D8CC" />
       <Rect x={286} y={334} width={3} height={264} fill="#E6D8CC" />
       <Rect x={300} y={334} width={3} height={264} fill="#E6D8CC" />
-      <Rect x={252} y={318} width={76} height={14} rx={3} fill="#EFE5DC" />
+      <Path d="M250 322 L260 311 H320 L330 322 Z" fill="#FFFBF7" />
+      <Path d="M250 322 H330 V331 Q330 333 328 333 H252 Q250 333 250 331 Z" fill="#EADED3" />
       <Rect x={256} y={330} width={68} height={6} fill="#E3D6CA" />
       <Path d="M266 600 Q280 560 270 520 Q262 480 280 440 Q292 410 284 380" stroke="#7E9A64" strokeWidth={3} fill="none" strokeLinecap="round" />
       {[[270, 520], [279, 446], [266, 572], [286, 392]].map(([x, y], i) => (

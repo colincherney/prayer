@@ -87,7 +87,7 @@ export const WindowSeatScene: React.FC = () => (
           opacity={0.65}
         />
         {/* distant chapel */}
-        <G translateX={248} translateY={512}>
+        <G translateX={176} translateY={514}>
           <Rect x="-12" y="-8" width="24" height="22" fill="#5e3d28" />
           <Path d="M -14 -8 L 14 -8 L 0 -24 Z" fill="#5e3d28" />
           <Rect x="-1" y="-32" width="2" height="10" fill="#5e3d28" />
@@ -103,6 +103,16 @@ export const WindowSeatScene: React.FC = () => (
         stroke="#3a2a18"
         strokeWidth={6}
       />
+      {/* two books on the bar of the window: the companion stands on them */}
+      <G translateX={267} translateY={407}>
+        <Path d="M -36 0 Q -40 0 -40 -5 Q -40 -11 -36 -11 H 38 V -9 H -34 V -2 H 38 V 0 Z" fill="#27384e" />
+        <Rect x="-35" y="-9" width="71" height="7" fill="#f3e6cc" />
+        <Path d="M 22 -2 V 10 L 25 7 L 28 10 V -2 Z" fill="#c25a36" />
+        <Path d="M -29 -11 Q -33 -11 -33 -16 Q -33 -21 -29 -21 H 32 V -19 H -27 V -13 H 32 V -11 Z" fill="#7a4d22" />
+        <Rect x="-28" y="-19" width="58" height="6" fill="#fbf0da" />
+        <Path d="M -31 -21 L -24 -30 H 27 L 32 -21 Z" fill="#9a6530" />
+        <Path d="M -22 -23 L -18 -28 H 21 L 24 -23 Z" stroke="#e3b97a" strokeWidth={1} fill="none" opacity={0.6} />
+      </G>
       {/* sill */}
       <Rect x="44" y="696" width="316" height="14" fill="#54381f" />
       <Rect x="44" y="710" width="316" height="6" fill="#3a2a18" />
