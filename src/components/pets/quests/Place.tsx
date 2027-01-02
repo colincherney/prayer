@@ -17,7 +17,7 @@ import { bedOf, Foot, Head, type Blossom } from './Flowers';
 import { Glow, Ground } from './Land';
 import { Lantern } from './Lantern';
 import { FLOWERS, type Light } from './light';
-import { STOPS, useRoad, type StopId } from './parts';
+import { Near, STOPS, useRoad, type StopId } from './parts';
 import { PICTURES, type Kind } from './Pictures';
 import { across, feetAt, throughPlace, type Side } from './road';
 import { usePlace } from './usePlace';
@@ -148,8 +148,10 @@ export function Place({
   const bed = bedOf(days);
   return (
     <View style={{ width: w, paddingTop: band, paddingBottom: 19 }} onLayout={onLayout}>
-      <Ground id={id} frame={frame} light={light} h={h} mid={mid} feet={feet} side={side} field={field} lit={[walked(id), walked(after(id))]} still={still} fresh={fresh} />
-      <Scene kind={kind} x={side === 'left' ? margin + ASIDE * art : w - margin - ASIDE * art} y={band - 6} scale={art} light={light} done={done} still={still} fresh={fresh} />
+      <Near id={id}>
+        <Ground id={id} frame={frame} light={light} h={h} mid={mid} feet={feet} side={side} field={field} lit={[walked(id), walked(after(id))]} still={still} fresh={fresh} />
+        <Scene kind={kind} x={side === 'left' ? margin + ASIDE * art : w - margin - ASIDE * art} y={band - 6} scale={art} light={light} done={done} still={still} fresh={fresh} />
+      </Near>
       <View style={{ marginLeft: left, width: board }}>
         <Post side={side} light={light} up={POST_UP} />
         <Lantern x={side === 'left' ? board - POST_IN - POST - 38 : POST_IN + POST + 38} y={-POST_UP + 14} lit={lit.has(id)} light={light} still={still} />

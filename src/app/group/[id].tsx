@@ -136,6 +136,7 @@ export default function GroupScreen() {
 
   // Anonymous encouragement notes — one open composer at a time.
   const [noteFor, setNoteFor] = useState<string | null>(null);
+  /** What was written when the box was last taken away (by a look at Yours), so that it is there again. */
   const [note, setNote] = useState('');
   const [noteSending, setNoteSending] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
@@ -149,6 +150,8 @@ export default function GroupScreen() {
   const [joinError, setJoinError] = useState<string | null>(null);
   useSay(joinError);
   const [refreshing, setRefreshing] = useState(false);
+  /** How many prayers are drawn: more as the end comes near, so that a full group opens as light as a small one. */
+  const [drawn, setDrawn] = useState(20);
 
   const load = useCallback(async () => {
     if (!session || !id) return;
@@ -396,12 +399,12 @@ export default function GroupScreen() {
     setNoteError(null);
   };
 
-  const onSendNote = async (prayer: GroupPrayer) => {
-    if (!session || !note.trim() || noteSending) return;
+  const onSendNote = async (prayer: GroupPrayer, text: string) => {
+    if (!session || !text.trim() || noteSending) return;
     Keyboard.dismiss();
     setNoteSending(true);
     setNoteError(null);
-    const content = note.trim();
+    const content = text.trim();
     const { data, error: e } = await supabase.functions.invoke('submit-reflection', {
       body: { prayer_id: prayer.id, content },
     });
@@ -422,7 +425,6 @@ export default function GroupScreen() {
     }
     authHaptic('success');
     say('Your encouragement was delivered.');
-    setNote('');
     setNoteFor(null);
     setNotesSent(prev => {
       const next = new Set(prev);
@@ -521,6 +523,11 @@ export default function GroupScreen() {
         </View>
       ) : (
         <ScrollView
+          scrollEventThrottle={100}
+          onScroll={({ nativeEvent: { contentOffset, layoutMeasurement, contentSize } }) => {
+            const listed = tab === 'circle' ? circlePrayers.length : myPrayers.length;
+            if (drawn < listed && contentOffset.y + layoutMeasurement.height > contentSize.height - 1500) setDrawn(drawn + 20);
+          }}
           contentContainerStyle={{ paddingBottom: 140 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -655,7 +662,7 @@ export default function GroupScreen() {
                 </Animated.View>
               ) : (
                 <View key="circle" style={{ gap: 12 }}>
-                  {circlePrayers.map((p, i) => (
+                  {circlePrayers.slice(0, drawn).map((p, i) => (
                     <Animated.View key={p.id} entering={enter(i)} style={styles.prayerCard}>
                       <Text style={styles.category}>{p.category}</Text>
                       <Text style={styles.prayerText}>{p.text}</Text>
@@ -715,51 +722,7 @@ export default function GroupScreen() {
                         </Animated.View>
                       ) : noteFor === p.id ? (
                         <Animated.View entering={FadeInDown.duration(220).easing(EASE_OUT)} style={styles.noteBox}>
-                          <TextInput
-                            value={note}
-                            onChangeText={setNote}
-                            accessibilityLabel="A short word of hope. It is sent without your name."
-                    placeholder="A short word of hope, anonymously…"
-                            placeholderTextColor={THEME.muted}
-                            selectionColor={THEME.accent}
-                            multiline
-                            autoFocus
-                            maxLength={140}
-                            style={styles.noteInput}
-                          />
-                          <View style={styles.noteFooter}>
-                            <Pressable
-                              onPress={() => setNoteFor(null)}
-                              accessibilityRole="button"
-                              style={{ minHeight: 44, justifyContent: 'center', paddingRight: 12 }}>
-                              <Text style={styles.noteCancel}>Cancel</Text>
-                            </Pressable>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                              <Text style={styles.noteCounter}>{note.length}/140</Text>
-                              <PressScale
-                                onPress={() => onSendNote(p)}
-                                disabled={!note.trim() || noteSending}
-                                accessibilityRole="button"
-                                accessibilityLabel={noteSending ? 'Sending' : 'Send'}
-                                accessibilityState={{ busy: noteSending }}
-                                style={[
-                                  styles.sendNoteBtn,
-                                  { backgroundColor: note.trim() && !noteSending ? THEME.accent : THEME.line },
-                                ]}>
-                                {noteSending ? (
-                                  <ActivityIndicator size="small" color={onAccent} />
-                                ) : (
-                                  <Text
-                                    style={[
-                                      styles.sendNoteText,
-                                      { color: note.trim() ? onAccent : THEME.inkSoft },
-                                    ]}>
-                                    Send
-                                  </Text>
-                                )}
-                              </PressScale>
-                            </View>
-                          </View>
+                          <NoteField styles={styles} theme={THEME} onAccent={onAccent} sending={noteSending} first={note} onLeave={setNote} onCancel={() => setNoteFor(null)} onSend={text => onSendNote(p, text)} />
                           {noteError ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.noteErrorText}>{noteError}</Text> : null}
                         </Animated.View>
                       ) : null}
@@ -778,7 +741,7 @@ export default function GroupScreen() {
               </Animated.View>
             ) : (
               <View key="yours" style={{ gap: 12 }}>
-                {myPrayers.map((p, i) => {
+                {myPrayers.slice(0, drawn).map((p, i) => {
                   const fresh = newPrayersFor(p);
                   return (
                     <Animated.View key={p.id} entering={enter(i)} style={styles.prayerCard}>
@@ -1200,3 +1163,44 @@ const makeStyles = (THEME: Theme) => {
   joinErrorText: { fontFamily: FONTS.bodySemi, fontSize: 13, color: THEME.ink, textAlign: 'center', marginTop: 8 },
   });
 };
+
+/** The note being written. It keeps its own words, so that a letter typed here draws this box again and not the whole circle. */
+function NoteField({ styles, theme: THEME, onAccent, sending, first, onLeave, onCancel, onSend }: { first: string; onLeave: (text: string) => void; styles: ReturnType<typeof makeStyles>; theme: Theme; onAccent: string; sending: boolean; onCancel: () => void; onSend: (text: string) => void }) {
+  const [note, setNote] = useState(first);
+  const last = useRef(note);
+  useEffect(() => { last.current = note; }, [note]);
+  useEffect(() => () => onLeave(last.current), [onLeave]);
+  return (
+    <>
+      <TextInput
+        value={note}
+        onChangeText={setNote}
+        accessibilityLabel="A short word of hope. It is sent without your name."
+        placeholder="A short word of hope, anonymously…"
+        placeholderTextColor={THEME.muted}
+        selectionColor={THEME.accent}
+        multiline
+        autoFocus
+        maxLength={140}
+        style={styles.noteInput}
+      />
+      <View style={styles.noteFooter}>
+        <Pressable onPress={onCancel} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', paddingRight: 12 }}>
+          <Text style={styles.noteCancel}>Cancel</Text>
+        </Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Text style={styles.noteCounter}>{note.length}/140</Text>
+          <PressScale
+            onPress={() => onSend(note)}
+            disabled={!note.trim() || sending}
+            accessibilityRole="button"
+            accessibilityLabel={sending ? 'Sending' : 'Send'}
+            accessibilityState={{ busy: sending }}
+            style={[styles.sendNoteBtn, { backgroundColor: note.trim() && !sending ? THEME.accent : THEME.line }]}>
+            {sending ? <ActivityIndicator size="small" color={onAccent} /> : <Text style={[styles.sendNoteText, { color: note.trim() ? onAccent : THEME.inkSoft }]}>Send</Text>}
+          </PressScale>
+        </View>
+      </View>
+    </>
+  );
+}

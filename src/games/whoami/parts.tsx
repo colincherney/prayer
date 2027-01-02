@@ -76,6 +76,19 @@ type NameState = 'open' | 'missed' | 'right' | 'rest';
 /** The middle of something, in the window. */
 export type Spot = { x: number; y: number };
 
+/** Once, when it turns out to be the one. */
+function useStamp(right: boolean, reduce: boolean, stamp: SharedValue<number>, words: React.RefObject<React.ComponentRef<typeof View> | null>, onPlace: (at: Spot) => void) {
+  useEffect(() => {
+    if (!right) return;
+    stamp.set(reduce ? 1 : withSpring(1, SPRING_LAND));
+    // where it is now is where it flies from (see Flight)
+    words.current?.measureInWindow?.((x, y, w, h) => {
+      if (w > 0 && h > 0) onPlace({ x: x + w / 2, y: y + h / 2 });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [right]);
+}
+
 function Name({ name, state, tight, away, onPress, onPlace }: { name: string; state: NameState; tight: boolean; away: SharedValue<number>; onPress: () => void; onPlace: (at: Spot) => void }) {
   const { theme } = useTheme();
   const reduce = useReducedMotion();
@@ -87,16 +100,7 @@ function Name({ name, state, tight, away, onPress, onPlace }: { name: string; st
   useEffect(() => {
     cross.set(reduce ? (gone ? 1 : 0) : withTiming(gone ? 1 : 0, { duration: 240, easing: EASE_OUT }));
   }, [gone, reduce, cross]);
-  useEffect(() => {
-    if (!right) return;
-    stamp.set(reduce ? 1 : withSpring(1, SPRING_LAND));
-    // where it is now is where it flies from (see Flight)
-    words.current?.measureInWindow?.((x, y, w, h) => {
-      if (w > 0 && h > 0) onPlace({ x: x + w / 2, y: y + h / 2 });
-    });
-    // (once, when it turns out to be the one)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [right]);
+  useStamp(right, reduce, stamp, words, onPlace);
   const line = useAnimatedStyle(() => ({ opacity: cross.get() > 0 ? 1 : 0, transform: [{ rotate: '-2.5deg' }, { scaleX: cross.get() }] }));
   const tick = useAnimatedStyle(() => ({ opacity: Math.min(1, stamp.get() * 2) * (1 - away.get()), transform: [{ scale: stamp.get() }] }));
   // the card goes with the others. The name on it stays, if it is the one

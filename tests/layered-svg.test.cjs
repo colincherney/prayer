@@ -19,7 +19,7 @@ svg.__esModule = true;
 const anything = () => new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : k === '__esModule' ? true : k === 'prototype' ? {} : anything()), apply: () => anything() });
 const animated = new Proxy({ __esModule: true, default: { createAnimatedComponent: c => Object.assign(() => null, { of: c }) } }, { get: (t, k) => (k in t ? t[k] : anything()) });
 
-const REAL = /^src\/components\/(pets\/(svgSplit|petMotion|Fx|LayeredSvg|PetFrame|PetExtras|PipLamb|Dove|Dragon|Ember|Lion|Pumpkin|HolidayPets|ZodiacPets|zodiacArt|tint|NookArt|NookScene|nookData|collection\w+|trinketArt|LyingPets|lying\w+|petLooks|\w+Keepsakes)|saint\/(monthlyScenes|HalloweenScene|ThanksgivingScene|ChristmasScene))\.tsx?$/;
+const REAL = /^src\/components\/(pets\/(svgSplit|petMotion|Fx|LayeredSvg|PetFrame|PetExtras|PipLamb|Dove|Dragon|Ember|Lion|Pumpkin|HolidayPets|ZodiacPets|zodiacArt|tint|NookArt|NookScene|nookData|collection\w+|trinketArt|LyingPets|lying\w+|JournalArt|petLooks|\w+Keepsakes)|saint\/(monthlyScenes|HalloweenScene|ThanksgivingScene|ChristmasScene))\.tsx?$/;
 let belovedForm = 'marble';
 const cache = new Map();
 function load(file) {
@@ -29,6 +29,7 @@ function load(file) {
   const js = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React, esModuleInterop: true } }).outputText;
   new Function('require', 'module', 'exports', '__DEV__', js)(name => {
     if (name === 'react') return React;
+    if (name === '@/lib/pet') return { ...anything(), usePetProgress: () => ({ petId: 'lamb', progress: { stage: 1 } }) };
     if (name === '@/lib/belovedForm') return { useBelovedForm: () => belovedForm };
     if (name === 'react-native-svg') return svg;
     if (name === 'react-native-reanimated') return animated;
@@ -367,4 +368,19 @@ test('a pivot goes to React Native as numbers: written as text, a rounding lefto
   assert.ok(dusty.length > 0, 'the leftovers this guards against do happen');
   const code = fs.readFileSync(path.join(SRC, 'components', 'pets', 'LayeredSvg.tsx'), 'utf8');
   assert.deepStrictEqual([...code.matchAll(/transformOrigin: (.+?) \}/g)].map(m => m[1]), ['[0, 0, 0]', '[origin[0], origin[1], 0]']);
+});
+
+test('the desk in the journal stands still around what moves on it', () => {
+  const Journal = pets('JournalArt.tsx');
+  const { LayeredSvg } = pets('LayeredSvg.tsx');
+  const drawings = (n, out = []) => {
+    if (Array.isArray(n)) n.forEach(c => drawings(c, out));
+    else if (n?.props) { if (n.type === LayeredSvg) out.push(n.props); drawings(n.props.children, out); }
+    return out;
+  };
+  const [desk] = drawings(Journal.JournalDesk({ width: 361, accent: '#6A4C93', entryCount: 12 }));
+  const cut = S.splitDrawing(desk.children, S.viewBoxMatrix(desk.viewBox, desk.width, desk.height, false), desk.width, desk.height);
+  assert.ok(cut, 'not cut: the whole desk is painted again 30 times a second');
+  const again = S.repainted(cut.layers, desk.width, desk.height);
+  assert.ok(again < 0.03, `${Math.round(again * 100)}% of the desk is painted again on every step`);
 });

@@ -223,6 +223,7 @@ export function Table({ round, first, level, onSay, onLevel, onDone }: {
                       front={front}
                       pull={pull}
                       top={i === at}
+                      bare={i === at + 3}
                       covered={choosing}
                       pullable={i === at && !leaving && !choosing && (!told || open)}
                       said={i === at ? said : undefined}

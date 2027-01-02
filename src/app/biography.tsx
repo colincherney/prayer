@@ -27,6 +27,7 @@ import { useFocusEffect } from 'expo-router';
 import { router } from '@/lib/nav';
 import { say } from '@/lib/say';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { Resting } from '@/components/pets/anim';
 import { JournalDesk, JournalEmptyArt, JournalFlourish } from '@/components/pets/JournalArt';
 import { useAppDisplay } from '@/components/saint/appDisplay';
 import { authHaptic } from '@/components/saint/authHaptics';
@@ -1055,6 +1056,9 @@ export default function BiographyScreen() {
   const insets = useSafeAreaInsets();
   const { width: screenW } = useWindowDimensions();
   const [view, setView] = useState<'list' | 'detail' | 'new' | 'edit'>('list');
+  // Whether the desk at the top has been scrolled away, so that it can rest, and where it ends.
+  const [pastDesk, setPastDesk] = useState(false);
+  const deskEnd = useRef(Infinity);
   const [openEntry, setOpenEntry] = useState<Entry | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(false);
@@ -1201,11 +1205,14 @@ export default function BiographyScreen() {
     <View style={{ flex: 1, backgroundColor: THEME.bg }}>
       <StatusBar barStyle={THEME.isDark ? 'light-content' : 'dark-content'} />
 
+      {/* (a page to write or read on is drawn over this one) */}
+      <Resting on={view !== 'list'}>
       <ScrollView
         style={{ flex: 1 }}
         scrollEventThrottle={100}
         onScroll={e => {
           const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+          setPastDesk(contentOffset.y > deskEnd.current);
           if (drawn < filtered.length && contentOffset.y + layoutMeasurement.height > contentSize.height - 1500) setDrawn(drawn + ENTRIES_AT_A_TIME);
         }}
         contentContainerStyle={[{ paddingTop: insets.top + 8, paddingBottom: simple ? insets.bottom + 28 : 110 }, simple && styles.simpleColumn]}
@@ -1236,9 +1243,11 @@ export default function BiographyScreen() {
         </View>
 
         {/* The study: your companion keeps you company at the desk while you write. */}
-        <View style={{ paddingHorizontal: 16 }}>
+        <View style={{ paddingHorizontal: 16 }} onLayout={e => { deskEnd.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height; }}>
           <View style={styles.deskShadow}>
-            <JournalDesk width={screenW - 32} accent={THEME.accent} entryCount={allEntries.length} />
+            <Resting on={pastDesk}>
+              <JournalDesk width={screenW - 32} accent={THEME.accent} entryCount={allEntries.length} />
+            </Resting>
           </View>
         </View>
 
@@ -1337,6 +1346,7 @@ export default function BiographyScreen() {
           </Text>
         </View>}
       </ScrollView>
+      </Resting>
 
       <EntryDetail
         entry={openEntry}

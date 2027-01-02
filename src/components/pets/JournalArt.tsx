@@ -11,7 +11,7 @@ import { keyframe, useLoop, useMotionEnabled } from './anim';
 import { Fx, SoftGlow, TwinkleDot } from './Fx';
 import { LyingPet, lyingFeetOffset } from './LyingPets';
 import { lightingForHour } from './nookData';
-import { markArt } from './svgSplit';
+import { markArt, markLive } from './svgSplit';
 
 // Art for the journal (biography) page: a little study where your companion keeps you company while you write,
 // your companion asleep on a closed journal when there are no entries yet, and a vine flourish for the footer.
@@ -32,6 +32,8 @@ const BOOK_SIZES = [
   { w: 12, h: 29 },
 ];
 
+const WRITTEN = 'M180 110 Q190 108 200 110 T220 110';
+
 /** The line the quill is writing, drawing itself in and starting over. */
 function WritingLine() {
   const enabled = useMotionEnabled(true);
@@ -42,7 +44,7 @@ function WritingLine() {
   }));
   return (
     <APath
-      d="M180 110 Q190 108 200 110 T220 110"
+      d={WRITTEN}
       stroke="#3A2E28"
       strokeWidth={1.4}
       strokeLinecap="round"
@@ -256,3 +258,5 @@ export function JournalFlourish({ color }: { color: string }) {
 
 // LayeredSvg may look inside these (they have no hooks).
 markArt(Window, Shelf, Book);
+// Where the quill's line is drawn. Knowing that, the rest of the desk can stand still.
+markLive(WritingLine, () => <Path d={WRITTEN} stroke="#3A2E28" strokeWidth={1.4} />);

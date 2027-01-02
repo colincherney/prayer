@@ -16,7 +16,6 @@ import {
 import { Pressable } from '@/components/saint/HapticPressable';
 import Animated, {
   cancelAnimation,
-  Easing,
   interpolate,
   useAnimatedStyle,
   useReducedMotion,
@@ -28,7 +27,7 @@ import Animated, {
 import { EASE_OUT } from '@/components/saint/motion';
 import { SafeAreaView } from '@/components/saint/SafeArea';
 
-import { useOnShow } from '@/components/pets/anim';
+import { sway, useLoop, useOnShow } from '@/components/pets/anim';
 import { lyingFeetOffset } from '@/components/pets/LyingPets';
 import { ScreenPet } from '@/components/pets/ScreenPet';
 import {
@@ -470,23 +469,16 @@ const PrayingPhase: React.FC<{ timer: number; partner: Partner; onEnd: () => voi
   const { theme: THEME } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const reduce = useReducedMotion();
-  const breathe = useSharedValue(0);
-  const showing = useOnShow();
+  const round = useLoop(8000, 0, useOnShow()); // (four seconds in, four out)
 
-  useEffect(() => {
-    if (!showing) return;
-    breathe.set(0);
-    breathe.set(
-      withRepeat(withTiming(1, { duration: 4000, easing: Easing.inOut(Easing.ease) }), -1, true),
-    );
-    return () => cancelAnimation(breathe);
-  }, [breathe, showing]);
-
-  const breatheStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(breathe.get(), [0, 1], [0.6, 1]),
-    // Reduce Motion: the glow still brightens and dims with each breath, without swelling.
-    transform: [{ scale: reduce ? 1 : interpolate(breathe.get(), [0, 1], [0.85, 1.1]) }],
-  }));
+  const breatheStyle = useAnimatedStyle(() => {
+    const breath = sway(round.get());
+    return {
+      opacity: 0.6 + 0.4 * breath,
+      // Reduce Motion: the glow still brightens and dims with each breath, without swelling.
+      transform: [{ scale: reduce ? 1 : 0.85 + 0.25 * breath }],
+    };
+  });
 
   const mm = String(Math.floor(timer / 60));
   const ss = String(timer % 60).padStart(2, '0');

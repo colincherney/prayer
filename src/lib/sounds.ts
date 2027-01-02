@@ -94,7 +94,7 @@ export async function preloadSounds(): Promise<void> {
   // Quiet when the phone is on silent, and never stops what somebody is already listening to.
   setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers', allowsRecording: false }).catch(() => {});
   // the effects people meet first are fetched now, so the first tap already has its sound
-  (Object.keys(EFFECTS) as SoundName[]).forEach(loadEffect);
+  if (effectsOn) (Object.keys(EFFECTS) as SoundName[]).forEach(loadEffect);
   AppState.addEventListener('change', syncMusic);
   // Music under a screen reader's voice makes the app hard to hear (WCAG 1.4.2): while VoiceOver or TalkBack is on,
   // the music stays off. Effects are short and stay.
@@ -111,6 +111,7 @@ export async function preloadSounds(): Promise<void> {
 export function setEffectsOn(on: boolean) {
   if (effectsOn === on) return;
   effectsOn = on;
+  if (on && canPlay) (Object.keys(EFFECTS) as SoundName[]).forEach(loadEffect);
   AsyncStorage.setItem(SFX_KEY, on ? '1' : '0').catch(() => {});
   changed();
 }

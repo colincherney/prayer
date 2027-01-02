@@ -61,6 +61,8 @@ type Props = {
   /** How far the top card is pulled, -1 to 1. The two buttons light up with it. */
   pull: SharedValue<number>;
   top: boolean;
+  /** Too deep in the stack to be seen: it goes without the grain of its paper, which is a picture as big as the card. */
+  bare: boolean;
   /** Something lies over the whole stack: screen readers pass it by. */
   covered: boolean;
   /** A finger can take it. Not while it is turning over or leaving: a pull is always an answer, or a goodbye. */
@@ -87,7 +89,7 @@ type Props = {
   onPull?: (side: Side) => void;
 };
 
-export const Card = memo(function Card({ card, i, which, w, h, ink, front, pull, top, covered, pullable, said, byHand, row, third, leaving, reduced, hint, stirs, onLook, onRead, onPull }: Props) {
+export const Card = memo(function Card({ card, i, which, w, h, ink, front, pull, top, bare, covered, pullable, said, byHand, row, third, leaving, reduced, hint, stirs, onLook, onRead, onPull }: Props) {
   const x = useSharedValue(0);
   const y = useSharedValue(0);
   const from = useSharedValue(0);
@@ -249,7 +251,7 @@ export const Card = memo(function Card({ card, i, which, w, h, ink, front, pull,
           accessibilityElementsHidden={answered}
           importantForAccessibility={answered ? 'no-hide-descendants' : 'auto'}
           aria-hidden={answered}>
-          <Paper ink={ink} i={i} small={small}>
+          <Paper ink={ink} i={i} small={small} bare={bare}>
             <Animated.View style={[styles.front, { paddingHorizontal: side, paddingTop: foot, paddingBottom: onLook ? foot + 44 : foot }, words]}>
               <Text allowFontScaling={false} accessibilityLabel={aloud} style={{ maxWidth: evenWidth(card.say, size, w - side * 2), fontFamily: GF.semi, fontSize: size, lineHeight: size * 1.34, color: ink.words, textAlign: 'center' }}>{card.say}</Text>
               <Text maxFontSizeMultiplier={1.2} style={[styles.foot, { color: ink.soft, bottom: small ? 20 : 26 }]}>{hint ?? which}</Text>

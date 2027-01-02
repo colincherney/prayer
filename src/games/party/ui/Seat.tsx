@@ -3,7 +3,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Ellipse, Path } from 'react-native-svg';
 
 import { getPet, Pet, type PetId } from '@/components/pets/registry';
@@ -63,6 +63,19 @@ function Cushion({ tint, size }: { tint: number; size: number }) {
   );
 }
 
+/** Comes in, `arrive` milliseconds from when it is first drawn. */
+function useArrival(arrive: number | undefined, reduce: boolean, shown: SharedValue<number>, y: SharedValue<number>, squash: SharedValue<number>) {
+  useEffect(() => {
+    if (arrive === undefined) return;
+    shown.set(withDelay(arrive, withTiming(1, { duration: reduce ? 220 : 90 })));
+    if (reduce) return;
+    y.set(withDelay(arrive, withTiming(0, { duration: 300, easing: Easing.in(Easing.quad) })));
+    squash.set(withDelay(arrive + 300, withSequence(withTiming(1, { duration: 70 }), withSpring(0, SPRING_LAND))));
+    // (only ever when it is first drawn)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+}
+
 /**
  * The pal and its cushion, `size` wide. Say who it is in words next to it, or on whatever holds it: a pal's own drawing
  * is labelled with its own name, so it is kept from screen readers here.
@@ -106,15 +119,7 @@ export function Seat({
   const bright = useSharedValue(faint ? 0 : 1);
   const soft = useSharedValue(bare ? 0 : 1);
 
-  useEffect(() => {
-    if (arrive === undefined) return;
-    shown.set(withDelay(arrive, withTiming(1, { duration: reduce ? 220 : 90 })));
-    if (reduce) return;
-    y.set(withDelay(arrive, withTiming(0, { duration: 300, easing: Easing.in(Easing.quad) })));
-    squash.set(withDelay(arrive + 300, withSequence(withTiming(1, { duration: 70 }), withSpring(0, SPRING_LAND))));
-    // (only ever when it is first drawn)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useArrival(arrive, reduce, shown, y, squash);
 
   const hopped = useRef(hop);
   useEffect(() => {

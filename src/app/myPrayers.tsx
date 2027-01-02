@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { router } from '@/lib/nav';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -70,13 +70,14 @@ function SearchIcon({ color }: { color: string }) {
   );
 }
 
-function PrayerCard({ prayer, onPress }: { prayer: MyPrayer; onPress: () => void }) {
+const PrayerCard = memo(PrayerCardDrawn);
+function PrayerCardDrawn({ prayer, onOpen }: { prayer: MyPrayer; onOpen: (p: MyPrayer) => void }) {
   const { theme } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const notes = prayer.reflections.filter(note => !isReportedContentHidden('note', note.id)).length;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${STATUS_LABEL[prayer.status]} prayer, ${formatDate(prayer.createdAt)}. ${prayer.text}`}
-      accessibilityHint="Read this prayer, its notes, and updates" onPress={onPress}
+      accessibilityHint="Read this prayer, its notes, and updates" onPress={() => onOpen(prayer)}
       style={({ pressed }) => [styles.prayerCard, pressed && styles.pressed]}>
       <View style={styles.prayerTop}>
         <Text style={styles.smallText}>{formatDate(prayer.createdAt)}</Text>
@@ -101,7 +102,8 @@ function PrayerCard({ prayer, onPress }: { prayer: MyPrayer; onPress: () => void
 }
 
 /** A prayer of somebody else's that you prayed for or wrote to. Tap to open it and write to them. */
-function GivenCard({ prayer, onPress }: { prayer: GivenPrayer; onPress: () => void }) {
+function GivenCard({ prayer, onOpen }: { prayer: GivenPrayer; onOpen: (id: string) => void }) {
+  const onPress = () => onOpen(prayer.id);
   const { theme } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const open = false;
@@ -154,7 +156,7 @@ export default function MyPrayersScreen() {
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [search, setSearch] = useState('');
+  const [cleared, setCleared] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [filter, setFilter] = useState<PrayerFilter>('all');
   const [oldestFirst, setOldestFirst] = useState(false);
@@ -248,11 +250,6 @@ export default function MyPrayersScreen() {
     setGivenIndex(current => current && current.map(without));
   };
 
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [search]);
-
   useFocusEffect(useCallback(() => {
     if (simple) return;
     let cancelled = false;
@@ -318,7 +315,7 @@ export default function MyPrayersScreen() {
     }
   };
 
-  const resetFilters = () => { setSearch(''); setDebouncedSearch(''); setFilter('all'); };
+  const resetFilters = () => { setCleared(n => n + 1); setDebouncedSearch(''); setFilter('all'); };
   const emptyHistory = !debouncedSearch && filter === 'all';
 
   if (!fontsLoaded) return <View style={styles.safe} />;
@@ -443,14 +440,7 @@ export default function MyPrayersScreen() {
 
             <View style={styles.searchBox}>
               <SearchIcon color={theme.inkSoft} />
-              <TextInput accessibilityLabel="Search your prayer history" value={search} onChangeText={setSearch}
-                placeholder="Find an old prayer…" placeholderTextColor={theme.inkSoft} returnKeyType="search"
-                autoCorrect={false} style={styles.searchInput} />
-              {search ? (
-                <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setSearch('')} style={styles.clearSearch}>
-                  <CloseIcon size={15} color={theme.inkSoft} />
-                </Pressable>
-              ) : null}
+              <SearchField cleared={cleared} styles={styles} theme={theme} first={debouncedSearch} onSearch={setDebouncedSearch} />
             </View>
             <View accessibilityRole="tablist" style={styles.filters}>
               {FILTERS.map(f => (
@@ -480,7 +470,7 @@ export default function MyPrayersScreen() {
                 <View style={styles.monthLine} />
               </View>
             ) : null}
-            <GivenCard prayer={item} onPress={() => setGivenTarget(item.id)} />
+            <GivenCard prayer={item} onOpen={setGivenTarget} />
           </>
         ) : (
           <>
@@ -490,7 +480,7 @@ export default function MyPrayersScreen() {
                 <View style={styles.monthLine} />
               </View>
             ) : null}
-            <PrayerCard prayer={item} onPress={() => setUpdateTarget(item)} />
+            <PrayerCard prayer={item} onOpen={setUpdateTarget} />
           </>
         )}
         ListEmptyComponent={view === 'given' ? (givenLoading || givenIndex === null) && !givenError ? (
@@ -1144,3 +1134,27 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   sheetCancel: { minHeight: 50, paddingVertical: 14, paddingHorizontal: 18, borderRadius: 18, borderWidth: 1, borderColor: theme.line, backgroundColor: theme.surface, justifyContent: 'center' },
   sheetCancelText: { fontFamily: FONTS.bodySemi, fontSize: 13, color: theme.inkSoft },
 });
+
+/** What is searched for. The letters stay in here, and the page hears of them once you have stopped typing. */
+function SearchField({ cleared, styles, theme, first, onSearch }: { cleared: number; styles: ReturnType<typeof makeStyles>; theme: Theme; first: string; onSearch: (text: string) => void }) {
+  const [search, setSearch] = useState(first);
+  // 'See all prayers' empties it where it stands, so that the keyboard stays as it is
+  const [was, setWas] = useState(cleared);
+  if (was !== cleared) { setWas(cleared); setSearch(''); }
+  useEffect(() => {
+    const timer = setTimeout(() => onSearch(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search, onSearch]);
+  return (
+    <>
+      <TextInput accessibilityLabel="Search your prayer history" value={search} onChangeText={setSearch}
+        placeholder="Find an old prayer…" placeholderTextColor={theme.inkSoft} returnKeyType="search"
+        autoCorrect={false} style={styles.searchInput} />
+      {search ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setSearch('')} style={styles.clearSearch}>
+          <CloseIcon size={15} color={theme.inkSoft} />
+        </Pressable>
+      ) : null}
+    </>
+  );
+}

@@ -13,7 +13,7 @@ import { ROLL, rolling, tufts } from './Land';
 import { Lantern } from './Lantern';
 import { mix, type Light } from './light';
 import { Bush, Cypress, Halo, Olive, Palm, Sheep } from './Nature';
-import { useRoad, type Spot } from './parts';
+import { Near, useRoad, type Spot } from './parts';
 import { shapeOf, smooth, stitches, STEP, widen, type Frame, type Side } from './road';
 import { usePlace } from './usePlace';
 
@@ -252,7 +252,9 @@ export function Town({ id = 'town', from, steps, label }: { id?: 'town'; /** The
   const { onLayout } = usePlace(id, { side: from, guess: TALL, through: toGate, feet: WAITS, far, slip });
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: w, height: TALL, backgroundColor: theme.bg }} onLayout={onLayout}>
-      <TownArt frame={frame} light={light} steps={steps} page={theme.bg} from={from} lit={walked('town')} still={still} />
+      <Near id="town">
+        <TownArt frame={frame} light={light} steps={steps} page={theme.bg} from={from} lit={walked('town')} still={still} />
+      </Near>
     </View>
   );
 }

@@ -16,13 +16,13 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withRepeat,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { useLoop, useMotionEnabled } from '@/components/pets/anim';
 import { ScreenPet } from '@/components/pets/ScreenPet';
 import { authHaptic, prayerHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
@@ -47,6 +47,12 @@ const LINES = [
   'Rest in being loved.',
 ];
 
+/** To the nearest pixel of a phone's screen. */
+const px = (v: number) => {
+  'worklet';
+  return Math.round(v * 3) / 3;
+};
+
 export default function Hourglass() {
   const fonts = useLabFonts();
   const { theme } = useTheme();
@@ -62,7 +68,7 @@ export default function Hourglass() {
 
   const sand = useSharedValue(0); // 0 = all in the top, 1 = all fallen
   const flip = useSharedValue(0);
-  const stream = useSharedValue(0);
+  const stream = useLoop(500, 0, useMotionEnabled(phase === 'running'));
 
   useEffect(() => {
     AsyncStorage.getItem(KEY).then(v => setTotal(Number(v) || 0)).catch(() => {});
@@ -91,8 +97,6 @@ export default function Hourglass() {
     timers.current = [];
     setPhase('done');
     setLineIx(-1);
-    cancelAnimation(stream);
-    stream.set(withTiming(0, { duration: 400 }));
     // The bell closes the sit, so the candle's match sound stays out of it.
     prayerHaptic(!sound);
     if (sound) ringBell(0.7);
@@ -110,7 +114,6 @@ export default function Hourglass() {
     sand.set(0);
     flip.set(0);
     flip.set(withTiming(1, { duration: reduced ? 0 : 900, easing: Easing.inOut(Easing.cubic) }));
-    stream.set(withRepeat(withTiming(1, { duration: 500, easing: Easing.linear }), -1, false));
     sand.set(withTiming(1, { duration: mins * 60000, easing: Easing.linear }, done => {
       if (done) scheduleOnRN(finish);
     }));
@@ -126,7 +129,6 @@ export default function Hourglass() {
     timers.current.forEach(clearInterval);
     timers.current = [];
     cancelAnimation(sand);
-    cancelAnimation(stream);
     setPhase('ready');
     setLineIx(-1);
     sand.set(withTiming(0, { duration: 500 }));
@@ -135,20 +137,21 @@ export default function Hourglass() {
   // Before it's turned, the glass stands upside down, so the full bulb rests at the bottom; turning it brings the sand
   // to the top. The sand is clipped to the glass, and its level comes from how much glass there is at each height, so
   // it sinks slowly while the bulb is wide and quickly near the neck.
+  // (to one pixel: the same place twice is not drawn again, and the sand sinks a pixel a second)
   const topProps = useAnimatedProps(() => {
     const s = sand.get();
     if (s >= 0.999) return { d: '' };
-    const level = levelFor(ys, areas, (1 - s) * bulb);
+    const level = px(levelFor(ys, areas, (1 - s) * bulb));
     // The middle sinks first, like a funnel.
-    const dip = 6 * Math.min(1, s * 8) * Math.min(1, (1 - s) * 6);
+    const dip = px(6 * Math.min(1, s * 8) * Math.min(1, (1 - s) * 6));
     return { d: `M0 ${level - dip} Q${gw / 2} ${level + dip * 2} ${gw} ${level - dip} L${gw} ${neckY} L0 ${neckY} Z` };
   });
   // The fallen sand: a mound that rises from the floor of the bottom bulb, which is the top bulb upside down.
   const pileProps = useAnimatedProps(() => {
     const s = sand.get();
     if (s <= 0.001) return { d: '' };
-    const surface = gh - levelFor(ys, areas, (1 - s) * bulb);
-    const mound = 7 * Math.min(1, s * 6) * Math.min(1, (1 - s) * 8);
+    const surface = px(gh - levelFor(ys, areas, (1 - s) * bulb));
+    const mound = px(7 * Math.min(1, s * 6) * Math.min(1, (1 - s) * 8));
     return { d: `M0 ${gh} L0 ${surface + mound} Q${gw / 2} ${surface - mound * 2} ${gw} ${surface + mound} L${gw} ${gh} Z` };
   });
   const streamStyle = useAnimatedStyle(() => ({

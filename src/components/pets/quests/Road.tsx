@@ -3,13 +3,14 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { useReducedMotion, type SharedValue } from 'react-native-reanimated';
+import { useAnimatedReaction, useReducedMotion, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import type { PetId } from '@/components/pets/registry';
 import { useTheme } from '@/components/saint/theme';
 
 import { lightAt } from './light';
-import { RoadContext, STOPS, type RoadValue, type Spot, type StopId } from './parts';
+import { NearContext, RoadContext, STOPS, type RoadValue, type Spot, type StopId } from './parts';
 import { frameFor } from './road';
 import { Walker, type Spots, type Walk } from './Walker';
 
@@ -101,6 +102,19 @@ export function Road({
     const t = setTimeout(() => setFresh(false), 60);
     return () => clearTimeout(t);
   }, [begun]);
+  // Where each place begins and ends, and which of them are near the view. To begin with, those at the top and those by the pal.
+  const lines = useMemo(() => STOPS.flatMap(id => (spots[id] ? [{ id, from: spots[id].y, to: spots[id].y + spots[id].h }] : [])), [spots]);
+  const [near, setNear] = useState(() => STOPS.filter((_, i) => !scroll || i < 4 || (at !== null && Math.abs(i - STOPS.indexOf(at)) < 3)).join());
+  useAnimatedReaction(
+    () => {
+      if (!scroll || lines.length < STOPS.length) return null;
+      const top = scroll.get();
+      return lines.filter(l => l.to > top - tall / 2 && l.from < top + tall * 1.5).map(l => l.id).join();
+    },
+    (now, was) => {
+      if (now !== null && now !== was) scheduleOnRN(setNear, now);
+    },
+  );
   const key = lit.join();
   const value = useMemo<RoadValue>(() => {
     const on = new Set(key.split(',') as StopId[]);
@@ -109,7 +123,7 @@ export function Road({
   return (
     <RoadContext.Provider value={value}>
       <View style={{ width, overflow: 'hidden', backgroundColor: light.fields[0] }}>
-        {children}
+        <NearContext.Provider value={near}>{children}</NearContext.Provider>
         <Walker spots={spots} at={at} glad={glad} pal={pal} stage={stage} says={says} scroll={scroll} tall={tall} reduce={reduce} frame={frame} light={light} onWalk={onWalk} />
       </View>
     </RoadContext.Provider>

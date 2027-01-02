@@ -29,6 +29,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { InFront } from '@/components/pets/anim';
 import { authHaptic, softHaptic } from '@/components/saint/authHaptics';
 import { PressScale, SlidingSegments } from '@/components/saint/GroupKit';
 import { ArrowIcon, BackIcon, CloseIcon, PenIcon } from '@/components/saint/Icons';
@@ -82,6 +83,7 @@ export function BiblePassageReader({ references, onClose, backLabel = 'Back to Q
   const [selected, setSelected] = useState<{ chapter: number; verse: number } | null>(null);
   const [notes, setNotes] = useState<BibleNote[]>([]);
   const [notesOpen, setNotesOpen] = useState(false);
+  // (what was written when the notes were last closed, so that it is there when they open again)
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
@@ -287,29 +289,33 @@ export function BiblePassageReader({ references, onClose, backLabel = 'Back to Q
       }
     });
 
-  const saveNote = async () => {
-    const body = draft.trim();
-    if (!body || !book || !noteChapter || saving) return;
+  /** Says whether it was saved. */
+  const saveNote = async (text: string): Promise<boolean> => {
+    const body = text.trim();
+    if (!body || !book || !noteChapter || saving) return false;
+    let done = false;
     setSaving(true);
     setNoteError(null);
+    const verse = selected && selected.chapter === noteChapter ? selected.verse : null;
     try {
       const note = await addNote({
         book,
         chapter: noteChapter,
-        verse: selected && selected.chapter === noteChapter ? selected.verse : null,
+        verse,
         version,
         body,
       });
       setNotes(prev => [note, ...prev]);
       setDraft('');
+      done = true;
       authHaptic('success');
       flash(`Note saved · +${XP.bibleNote} XP`);
     } catch {
       authHaptic('error');
       setNoteError('Couldn’t save your note. Try again.');
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
+    return done;
   };
   const removeNote = (note: BibleNote) => {
     Alert.alert('Delete this note?', 'Its XP goes with it.', [
@@ -329,6 +335,8 @@ export function BiblePassageReader({ references, onClose, backLabel = 'Back to Q
   const title = references.length === 1 ? references[0].replace(/^Psalms /, 'Psalm ') : 'Bible readings';
 
   return (
+    // (a Modal does not take the focus from the page under it: that has to be told to rest while somebody reads)
+    <InFront on>
     <Modal visible animationType="slide" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={onClose}>
       <SafeAreaView style={styles.screen}>
         <View style={styles.header}>
@@ -528,26 +536,7 @@ export function BiblePassageReader({ references, onClose, backLabel = 'Back to Q
                   <CloseIcon size={16} color={theme.inkSoft} />
                 </Pressable>
               </View>
-              <TextInput
-                value={draft}
-                onChangeText={setDraft}
-                placeholder="What is God saying to you here?"
-                placeholderTextColor={theme.muted}
-                selectionColor={theme.accent}
-                keyboardAppearance={theme.isDark ? 'dark' : 'default'}
-                multiline
-                maxLength={2000}
-                style={styles.noteInput}
-                accessibilityLabel="Your note"
-              />
-              <PressScale onPress={saveNote} disabled={!draft.trim() || saving} haptic={null} accessibilityRole="button"
-                style={[styles.saveBtn, !draft.trim() && styles.saveBtnOff]}>
-                {saving ? (
-                  <ActivityIndicator size="small" color={theme.isDark ? theme.bg : theme.accentInk} />
-                ) : (
-                  <Text style={[styles.saveText, !draft.trim() && styles.saveTextOff]}>Save note · +{XP.bibleNote} XP</Text>
-                )}
-              </PressScale>
+              <NoteWriter styles={styles} theme={theme} saving={saving} first={draft} onSave={saveNote} onLeave={setDraft} />
               {noteError ? <Text style={styles.noteError} accessibilityLiveRegion="polite">{noteError}</Text> : null}
               <ScrollView style={styles.noteList} contentContainerStyle={styles.noteListContent} keyboardShouldPersistTaps="handled">
                 {notes.length === 0 ? (
@@ -571,6 +560,7 @@ export function BiblePassageReader({ references, onClose, backLabel = 'Back to Q
         ) : null}
       </SafeAreaView>
     </Modal>
+    </InFront>
   );
 }
 
@@ -679,3 +669,36 @@ const makeStyles = (theme: Theme) => {
     noteDeleteText: { fontFamily: FONTS.bodySemi, fontSize: 12, color: theme.inkSoft, textDecorationLine: 'underline' },
   });
 };
+
+/** Where a note is written. It keeps its own words: a letter typed here does not draw the chapter again. */
+function NoteWriter({ styles, theme, saving, first, onSave, onLeave }: { styles: ReturnType<typeof makeStyles>; theme: Theme; saving: boolean; first: string; onSave: (text: string) => Promise<boolean>; onLeave: (text: string) => void }) {
+  const [draft, setDraft] = useState(first);
+  const last = useRef(draft);
+  useEffect(() => { last.current = draft; }, [draft]);
+  useEffect(() => () => onLeave(last.current), [onLeave]);
+  const save = async () => { if (await onSave(draft)) setDraft(''); };
+  return (
+    <>
+              <TextInput
+                value={draft}
+                onChangeText={setDraft}
+                placeholder="What is God saying to you here?"
+                placeholderTextColor={theme.muted}
+                selectionColor={theme.accent}
+                keyboardAppearance={theme.isDark ? 'dark' : 'default'}
+                multiline
+                maxLength={2000}
+                style={styles.noteInput}
+                accessibilityLabel="Your note"
+              />
+              <PressScale onPress={save} disabled={!draft.trim() || saving} haptic={null} accessibilityRole="button"
+                style={[styles.saveBtn, !draft.trim() && styles.saveBtnOff]}>
+                {saving ? (
+                  <ActivityIndicator size="small" color={theme.isDark ? theme.bg : theme.accentInk} />
+                ) : (
+                  <Text style={[styles.saveText, !draft.trim() && styles.saveTextOff]}>Save note · +{XP.bibleNote} XP</Text>
+                )}
+              </PressScale>
+    </>
+  );
+}

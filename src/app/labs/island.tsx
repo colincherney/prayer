@@ -20,7 +20,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useMotionEnabled, useOnShow } from '@/components/pets/anim';
+import { sway, useLoop, useMotionEnabled, useOnShow } from '@/components/pets/anim';
 import { DEFAULT_NOOK, migrateNook, ROWS, SCENES } from '@/components/pets/nookData';
 import { petFeetOffset, ScreenPet } from '@/components/pets/ScreenPet';
 import { authHaptic, softHaptic } from '@/components/saint/authHaptics';
@@ -85,15 +85,9 @@ const Sprite = memo(function Sprite({ id, trinket, x, y, k, z, delay }: { id?: s
 
 /** Bulbs and fireflies, in two halves that glow out of step. */
 const Twinkles = memo(function Twinkles({ n, on, k, still }: { n: number; on: string[]; k: number; still: boolean }) {
-  const t = useSharedValue(0.5);
-  useEffect(() => {
-    if (still) return;
-    t.set(0.5);
-    t.set(withRepeat(withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.sin) }), -1, true));
-    return () => cancelAnimation(t);
-  }, [still, t]);
-  const a = useAnimatedStyle(() => ({ opacity: 0.4 + 0.6 * t.get() }));
-  const b = useAnimatedStyle(() => ({ opacity: 1 - 0.6 * t.get() }));
+  const t = useLoop(3000, 0, !still, 0, 15);
+  const a = useAnimatedStyle(() => ({ opacity: 0.7 + 0.3 * sway(t.get()) }));
+  const b = useAnimatedStyle(() => ({ opacity: 0.7 - 0.3 * sway(t.get()) }));
   return (
     <>
       <Animated.View style={[StyleSheet.absoluteFill, a]}>
@@ -132,14 +126,8 @@ const Fall = memo(function Fall({ kind, k, still }: { kind: FallKind; k: number;
 });
 
 const Water = memo(function Water({ n, k, still }: { n: number; k: number; still: boolean }) {
-  const t = useSharedValue(0.6);
-  useEffect(() => {
-    if (still) return;
-    t.set(0.6);
-    t.set(withRepeat(withTiming(1, { duration: 2600, easing: Easing.inOut(Easing.sin) }), -1, true));
-    return () => cancelAnimation(t);
-  }, [still, t]);
-  const style = useAnimatedStyle(() => ({ opacity: 0.25 + 0.6 * t.get() }));
+  const t = useLoop(5200, 0, !still, 0, 15);
+  const style = useAnimatedStyle(() => ({ opacity: 0.61 + 0.24 * sway(t.get()) }));
   return (
     <Animated.View style={[StyleSheet.absoluteFill, style]}>
       <Ripples n={n} k={k} />

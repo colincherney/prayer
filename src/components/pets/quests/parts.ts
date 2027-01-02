@@ -1,6 +1,6 @@
 // The Quests page: the names its parts share, and what the page tells each of them.
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 
 import type { Light } from './light';
 import type { Frame } from './road';
@@ -54,3 +54,9 @@ export function useRoad(): RoadValue {
 
 /** The colours of the hour, for words that the page itself puts on the land. */
 export const useLight = (): Light => useRoad().light;
+
+/** The places that are in view or close to it, by name, with commas between them. Apart from the road's own, so that a scroll does not draw every place again. */
+export const NearContext = createContext(STOPS.join());
+
+/** A place's drawings, which are only there while it is near: all of them together are some 40 MB of pictures. */
+export const Near = ({ id, children }: { id: StopId; children: ReactNode }): ReactNode => (useContext(NearContext).split(',').includes(id) ? children : null);

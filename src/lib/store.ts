@@ -189,7 +189,7 @@ export function useOwned() {
       if (currentUser.current !== userId) return;
       const ids = (data ?? []).map(r => r.product_id as string);
       setOwnershipUserId(userId);
-      setOwned(new Set(ids));
+      setOwned(current => (current.size === ids.length && ids.every(id => current.has(id)) ? current : new Set(ids)));
       setLoaded(true);
       // Preserve a valid subscription offline, with its verified expiration.
       writeForUser(LOCAL_KEYS.ownedDetails, userId, (data ?? []).map(row => ({

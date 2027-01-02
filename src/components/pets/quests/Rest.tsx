@@ -12,7 +12,7 @@ import { GF } from '@/games/ui';
 import { Wooden } from './Boards';
 import { Ground, tufts } from './Land';
 import type { Light } from './light';
-import { STOPS, useRoad, type StopId } from './parts';
+import { Near, STOPS, useRoad, type StopId } from './parts';
 import { after, Picture } from './Place';
 import { feetAt, throughPlace, type Side } from './road';
 import { usePlace } from './usePlace';
@@ -66,8 +66,10 @@ export function Rest({ id = 'rest', side, ways }: { id?: 'rest'; side: Side; way
   const stop: StopId = id;
   return (
     <View style={{ width: w, paddingTop: band, paddingBottom: 30 }} onLayout={onLayout}>
-      <Ground id={id} frame={frame} light={light} h={h} mid={mid} feet={feet} side={side} field={STOPS.indexOf(stop)} lit={[walked(stop), walked(after(stop))]} still={still} fresh={fresh} />
-      <Picture kind="rest" x={side === 'left' ? margin + 60 * art : w - margin - 60 * art} y={band - 8} scale={art} light={light} />
+      <Near id={id}>
+        <Ground id={id} frame={frame} light={light} h={h} mid={mid} feet={feet} side={side} field={STOPS.indexOf(stop)} lit={[walked(stop), walked(after(stop))]} still={still} fresh={fresh} />
+        <Picture kind="rest" x={side === 'left' ? margin + 60 * art : w - margin - 60 * art} y={band - 8} scale={art} light={light} />
+      </Near>
       <View style={{ width: wide, marginLeft: side === 'left' ? margin : w - margin - wide, gap: 11 }}>
         <View pointerEvents="none" style={[styles.post, { left: wide / 2 - 6.5, backgroundColor: light.post }]}>
           <View style={[styles.postShade, { backgroundColor: light.postDark }]} />

@@ -208,6 +208,51 @@ export default function MeScreen() {
   return simple ? <SimpleHome /> : <MeContent key={cloudVersion} />;
 }
 
+async function countStats(userId: string): Promise<{ next: Stats; whole: boolean }> {
+          const [offered, shared, sent, received] = await Promise.all([
+            supabase
+              .from('prayer_interactions')
+              .select('id', { count: 'exact', head: true })
+              .eq('user_id', userId)
+              .eq('action', 'prayed'),
+            supabase
+              .from('prayers')
+              .select('id', { count: 'exact', head: true })
+              .eq('user_id', userId),
+            supabase
+              .from('reflections')
+              .select('id', { count: 'exact', head: true })
+              .eq('user_id', userId),
+            supabase
+              .from('reflections')
+              .select('id, prayers!inner(user_id)', { count: 'exact', head: true })
+              .eq('prayers.user_id', userId),
+          ]);
+  return {
+    next: { offered: offered.count ?? 0, shared: shared.count ?? 0, sent: sent.count ?? 0, received: received.count ?? 0 },
+    whole: ![offered, shared, sent, received].some(r => r.error),
+  };
+}
+
+function usePatchNew(settingsOpen: boolean, today: string, devToday: string | null, eventStates: ReturnType<typeof useEvents>['states']): boolean {
+  const [patchNew, setPatchNew] = useState(false);
+  useEffect(() => {
+    if (!settingsOpen) return;
+    let cancelled = false;
+    Promise.all([latestDropDay(today, Object.values(eventStates), __DEV__ ? devToday : null), patchNotesSeenDay()])
+      .then(([latest, seen]) => {
+        if (!cancelled) setPatchNew(!!latest && (!seen || latest > seen));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // the events are read for their start dates only
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settingsOpen, today, devToday]);
+  return patchNew;
+}
+
 function MeContent() {
   const fontsLoaded = useSaintFonts();
   const { theme, name: themeName } = useTheme();
@@ -244,34 +289,10 @@ function MeContent() {
           const userId = session.user.id;
           if (isFresh(lastLoad.current, userId)) return;
           const load = startLoad(userId);
-          const [offered, shared, sent, received] = await Promise.all([
-            supabase
-              .from('prayer_interactions')
-              .select('id', { count: 'exact', head: true })
-              .eq('user_id', userId)
-              .eq('action', 'prayed'),
-            supabase
-              .from('prayers')
-              .select('id', { count: 'exact', head: true })
-              .eq('user_id', userId),
-            supabase
-              .from('reflections')
-              .select('id', { count: 'exact', head: true })
-              .eq('user_id', userId),
-            supabase
-              .from('reflections')
-              .select('id, prayers!inner(user_id)', { count: 'exact', head: true })
-              .eq('prayers.user_id', userId),
-          ]);
+          const { next, whole } = await countStats(userId);
           if (cancelled) return;
-          const next = {
-            offered: offered.count ?? 0,
-            shared: shared.count ?? 0,
-            sent: sent.count ?? 0,
-            received: received.count ?? 0,
-          };
           setStats(next);
-          if (![offered, shared, sent, received].some(r => r.error)) lastLoad.current = load;
+          if (whole) lastLoad.current = load;
           writeForUser(LOCAL_KEYS.nookStats, userId, next);
         } catch (e) {
           console.warn('Me stats failed', e);
@@ -324,21 +345,7 @@ function MeContent() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   // "NEW" on Patch notes when something has dropped since this phone last opened it.
   const { states: eventStates, today, devToday } = useEvents();
-  const [patchNew, setPatchNew] = useState(false);
-  useEffect(() => {
-    if (!settingsOpen) return;
-    let cancelled = false;
-    Promise.all([latestDropDay(today, Object.values(eventStates), __DEV__ ? devToday : null), patchNotesSeenDay()])
-      .then(([latest, seen]) => {
-        if (!cancelled) setPatchNew(!!latest && (!seen || latest > seen));
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-    // the events are read for their start dates only
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settingsOpen, today, devToday]);
+  const patchNew = usePatchNew(settingsOpen, today, devToday, eventStates);
   const [savingSignInCodes, setSavingSignInCodes] = useState(false);
   const [signInCodeError, setSignInCodeError] = useState<string | null>(null);
   const signInCodeSaveInFlight = useRef(false);
@@ -379,10 +386,9 @@ function MeContent() {
       setSignInCodeError(error);
     } catch {
       setSignInCodeError('Could not save this setting. Please try again.');
-    } finally {
-      signInCodeSaveInFlight.current = false;
-      setSavingSignInCodes(false);
     }
+    signInCodeSaveInFlight.current = false;
+    setSavingSignInCodes(false);
   };
 
   // Deleting needs a code emailed to the account (checked by the delete-account function), so it has its own screen.

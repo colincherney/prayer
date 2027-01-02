@@ -400,6 +400,20 @@ export function hostLive({
 
 /* ------------------------------ a guest ------------------------------ */
 
+/** What is in a new room just as it was in the last stays the very same object, so that only what has changed is drawn again. */
+export function same<T>(was: unknown, now: T): T {
+  if (Object.is(was, now) || !was || !now || typeof was !== 'object' || typeof now !== 'object' || Array.isArray(was) !== Array.isArray(now)) return now;
+  const before = was as Record<string, unknown>;
+  const keys = Object.keys(now);
+  let all = keys.length === Object.keys(before).length;
+  const out = (Array.isArray(now) ? [] : {}) as Record<string, unknown>;
+  for (const k of keys) {
+    out[k] = same(before[k], (now as Record<string, unknown>)[k]);
+    if (!(k in before) || !Object.is(out[k], before[k])) all = false;
+  }
+  return (all ? was : out) as T;
+}
+
 /** The room with something this person has just done already in it, so that a tap shows at once. */
 export function withMine(room: Room, act: Act | null, me: string): Room {
   const { stage } = room;
@@ -564,7 +578,7 @@ export function guestLive({
     const news = text !== roomText || !!gone;
     gone = undefined;
     began = clock.now() - (typeof up === 'number' && up > 0 && up < HOUR_MS ? up : 0);
-    room = next;
+    room = same(room, next);
     roomText = text;
     timer.stop('hope');
     const inIt = isIn(next, me);

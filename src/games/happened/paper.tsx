@@ -52,14 +52,14 @@ const Grain = memo(function Grain({ of, color }: { of: number; color: string }) 
   );
 });
 
-/** One side of a card. `plain` leaves out the question marks (the back, and the cards underneath). */
-export function Paper({ ink, i, plain, small, children }: { ink: Ink; i: number; plain?: boolean; small?: boolean; children?: React.ReactNode }) {
+/** One side of a card. `plain` leaves out the question marks (the back, and the cards underneath). `bare` leaves out the grain. */
+export function Paper({ ink, i, plain, small, bare, children }: { ink: Ink; i: number; plain?: boolean; small?: boolean; bare?: boolean; children?: React.ReactNode }) {
   const size = small ? 18 : 22;
   const mark = { color: ink.print, fontSize: size, lineHeight: size * 1.36 };
   const [aside, down] = small ? [18, 12] : [22, 15];
   return (
     <View style={[StyleSheet.absoluteFill, styles.paper, { backgroundColor: ink.paper, borderColor: ink.edge }]}>
-      <Grain of={i % 2} color={ink.grain} />
+      {bare ? null : <Grain of={i % 2} color={ink.grain} />}
       <View pointerEvents="none" style={[styles.frame, { borderColor: ink.print }]} />
       {plain ? null : (
         <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

@@ -170,6 +170,9 @@ export const ReleasesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   /** When the server last answered. */
   const answeredAt = useRef(0);
+  /** The day the clock was last looked at for what is open, and a count that goes up to have it looked at again. */
+  const lookedOn = useRef('');
+  const [tick, setTick] = useState(0);
 
   const refresh = useCallback(async () => {
     const [{ data, error }, win, own] = await Promise.all([
@@ -190,17 +193,19 @@ export const ReleasesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (!win.error && win.data) {
       const byId: Record<string, [string, string][]> = {};
       for (const row of win.data) (byId[row.id as string] ??= []).push([row.opens_at as string, row.closes_at as string]);
-      setWindows(byId);
+      // (the same lists again are not news: nothing has to be drawn for them)
+      setWindows(prev => (JSON.stringify(prev) === JSON.stringify(byId) ? prev : byId));
       AsyncStorage.setItem(WINDOWS_KEY, JSON.stringify(byId)).catch(() => {});
     }
     if (error || !data) return;
     answeredAt.current = Date.now();
     const ids = data.map(r => r.id as string);
-    setReleased(new Set(ids));
+    setReleased(prev => (prev && prev.size === ids.length && ids.every(id => prev.has(id)) ? prev : new Set(ids)));
     AsyncStorage.setItem(CACHE_KEY, JSON.stringify(ids)).catch(() => {});
   }, []);
 
   useEffect(() => {
+    lookedOn.current = new Date().toDateString();
     (async () => {
       try {
         const cached = await AsyncStorage.getItem(CACHE_KEY);
@@ -212,6 +217,12 @@ export const ReleasesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     })();
     // Check again whenever the app comes back to the front, so a release shows up on the day without a restart.
     const sub = AppState.addEventListener('change', state => {
+      // what is open goes by the clock, so a new day is looked at even when the lists are the same
+      const day = new Date().toDateString();
+      if (state === 'active' && day !== lookedOn.current) {
+        lookedOn.current = day;
+        setTick(t => t + 1);
+      }
       const ago = Date.now() - answeredAt.current;
       // (less than nothing: the phone's clock was set back)
       if (state === 'active' && (ago < 0 || ago > FRESH_MS)) refresh();
@@ -239,7 +250,6 @@ export const ReleasesProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [refresh]);
 
   // Re-check when the next window opens or closes (within a day), so an event starts at midnight even with the app open.
-  const [tick, setTick] = useState(0);
   useEffect(() => {
     const now = Date.now();
     const next = Object.values(windows)

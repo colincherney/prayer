@@ -37,7 +37,7 @@ async function open({ online = true } = {}) {
     '@/components/pets/collectionData': { COLLECTION_RELEASES: {} },
     '@/lib/supabase': { supabase },
   });
-  const Who = () => (real.useReleases().isReleased('pet:later') ? 'out' : 'not yet');
+  const Who = () => ((world.value = real.useReleases()).isReleased('pet:later') ? 'out' : 'not yet');
   const tree = runtime.api.createElement(real.ReleasesProvider, null, runtime.api.createElement(Who));
   const showing = async () => { runtime.settle(tree); await breathe(); return runtime.settle(tree); };
   await showing();
@@ -87,4 +87,21 @@ test('somebody else signing in asks at once', async t => {
   assert.equal(world.asked, 3);
   await tell('TOKEN_REFRESHED', null);
   assert.equal(world.asked, 3);
+});
+
+test('the same lists again draw nothing, and a new day is looked at even then', async t => {
+  t.after(done);
+  const { world, back } = await open();
+  let kept = null;
+  const again = async () => { await back(); const { value } = world; const same = value === kept; kept = value; return same; };
+  await again();
+  world.now += MINUTE * 2;
+  assert.equal(await again(), true, 'the same lists');
+  assert.equal(world.asked, 2);
+  const RealDate = Date;
+  // (the day as the phone writes it, a day later)
+  const later = world.now + 24 * 60 * MINUTE;
+  global.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [later])); } static now() { return later; } };
+  t.after(() => { global.Date = RealDate; });
+  assert.equal(await again(), false, 'a new day');
 });

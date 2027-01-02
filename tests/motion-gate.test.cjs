@@ -144,3 +144,24 @@ test('every file with an endless loop asks the gate', () => {
   walk(SRC);
   assert.deepStrictEqual(missing, [], 'these loops keep running out of sight: use useMotionEnabled, and cancelAnimation when it turns false');
 });
+
+test('what covers a whole page lets the page behind it rest', () => {
+  const read = f => fs.readFileSync(path.join(SRC, f), 'utf8');
+  // the Bible reader is a Modal: the page under it does not lose the focus, so somebody has to tell it
+  assert.match(read('components/saint/BiblePassageReader.tsx'), /<InFront on>\s*<Modal visible/, 'people read in it for minutes, over a page full of moving things');
+  // in the journal, writing and reading are drawn over the list, so neither the focus nor InFront knows of them
+  const journal = read('app/biography.tsx');
+  assert.match(journal, /<Resting on=\{view !== 'list'\}>\s*<ScrollView/);
+  assert.match(journal, /<Resting on=\{pastDesk\}>\s*<JournalDesk/);
+});
+
+test('slow fades go by the shared clock, not by every frame of the screen', () => {
+  for (const [file, names] of [['app/labs/island.tsx', ['Twinkles', 'Water']], ['app/labs/sky.tsx', ['Pulse']], ['app/pair.tsx', ['PrayingPhase']]]) {
+    const code = fs.readFileSync(path.join(SRC, file), 'utf8');
+    for (const name of names) {
+      const from = code.search(new RegExp(`(function|const) ${name}\\b`)), body = code.slice(from, from + 1500).split(/\n\}\)?;?\n/)[0];
+      assert.match(body, /useLoop\(/, `${file}: ${name}`);
+      assert.doesNotMatch(body, /withRepeat\(/, `${file}: ${name}`);
+    }
+  }
+});

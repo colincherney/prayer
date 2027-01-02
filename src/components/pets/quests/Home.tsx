@@ -11,7 +11,7 @@ import { spot } from './brush';
 import { Glow, RoadArt, tufts } from './Land';
 import { mix, SKY_MIDDLE, type Light } from './light';
 import { Bush, Cypress, Halo, Olive, Shade, Sheep } from './Nature';
-import { useRoad, type Spot } from './parts';
+import { Near, useRoad, type Spot } from './parts';
 import { shapeOf, smooth, stitches, widen, type Frame } from './road';
 import { usePlace } from './usePlace';
 
@@ -173,7 +173,9 @@ export function Home({
   const part = Math.round(Math.max(0, Math.min(1, xp / Math.max(1, of))) * 100);
   return (
     <View style={{ width: w, height: tall }} onLayout={onLayout}>
-      <HomeArt frame={frame} top={top} light={light} lit={walked('prayer')} still={still} />
+      <Near id="home">
+        <HomeArt frame={frame} top={top} light={light} lit={walked('prayer')} still={still} />
+      </Near>
       {/* (the line follows the title, so that large letters push it down and do not run into it) */}
       <View style={[styles.head, at.title, { right: at.line.left }]}>
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[styles.title, w < 350 ? styles.titleSmall : null, { color: light.ink }]}>{title}</Text>

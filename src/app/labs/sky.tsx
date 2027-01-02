@@ -8,7 +8,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  cancelAnimation,
   Easing,
   FadeIn,
   useAnimatedProps,
@@ -16,14 +15,13 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   withDelay,
-  withRepeat,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { useMotionEnabled } from '@/components/pets/anim';
+import { useLoop, useMotionEnabled } from '@/components/pets/anim';
 import { petFeetOffset, ScreenPet } from '@/components/pets/ScreenPet';
 import { authHaptic, softHaptic } from '@/components/saint/authHaptics';
 import { PressScale } from '@/components/saint/GroupKit';
@@ -131,15 +129,12 @@ function MiniShape({ c, found, size }: { c: Constellation; found: boolean; size:
 
 /** The ring that breathes round the star to touch next. */
 function Pulse({ x, y, still }: { x: number; y: number; still: boolean }) {
-  const p = useSharedValue(0);
-  const moving = useMotionEnabled(!still);
-  useEffect(() => {
-    if (!moving) return;
-    p.set(0);
-    p.set(withRepeat(withTiming(1, { duration: 1500, easing: Easing.out(Easing.quad) }), -1, false));
-    return () => cancelAnimation(p);
-  }, [moving, p]);
-  const style = useAnimatedStyle(() => ({ opacity: still ? 0.6 : 0.75 * (1 - p.get()), transform: [{ scale: still ? 1 : 0.55 + 0.9 * p.get() }] }));
+  const p = useLoop(1500, 0, useMotionEnabled(!still));
+  const style = useAnimatedStyle(() => {
+    if (still) return { opacity: 0.6, transform: [{ scale: 1 }] };
+    const out = 1 - (1 - p.get()) ** 2; // quick at first, then slower
+    return { opacity: 0.75 * (1 - out), transform: [{ scale: 0.55 + 0.9 * out }] };
+  });
   return <Animated.View pointerEvents="none" style={[styles.pulse, { left: x - 22, top: y - 22 }, style]} />;
 }
 

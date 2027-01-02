@@ -25,6 +25,16 @@ import { answerWidth, forFun, gotIt, meFirst, TOO_LATE, WAITS_FOR_HOST } from '.
 
 type Asked = Extract<Stage, { at: 'ask' | 'shown' }>;
 
+/** Felt once for each page, whatever else changes on it. */
+function useTurnOfPage(out: boolean, round: number, right: boolean) {
+  useEffect(() => {
+    if (!out) softHaptic();
+    else if (right) authHaptic('success');
+    else softHaptic();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [out, round]);
+}
+
 export function QuestionStage({ party, room, stage, onLeave }: { party: Party; room: Room; stage: Asked; onLeave: () => void }) {
   const { theme } = useTheme();
   const c = useGameColors(room.game);
@@ -64,13 +74,7 @@ export function QuestionStage({ party, room, stage, onLeave }: { party: Party; r
   const playing = stage.at === 'shown' ? Object.keys(stage.gained).length : 0;
   const news = out ? gotIt(winners.map(p => callOut(p, me)), playing) : waiting ? `${count - waiting} of ${count} have answered.` : 'Everyone is in.';
   useSay(out ? `${ask.answer === undefined ? '' : `The answer: ${ask.options[ask.answer]}. `}${ask.why ?? ''} ${news}` : ask.show === 'clues' ? ask.lines?.[ask.lines.length - 1] : ask.show === 'words' ? ask.text : 'Which story is this?');
-  useEffect(() => {
-    if (!out) softHaptic();
-    else if (right) authHaptic('success');
-    else softHaptic();
-    // (once for each page, whatever else changes on it)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [out, round]);
+  useTurnOfPage(out, round, right);
 
   const choose = (option: number) => {
     if (out || mine !== undefined) return;

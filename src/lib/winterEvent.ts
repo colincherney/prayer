@@ -100,18 +100,21 @@ const COMMUNITY_TTL = 60_000;
 /** The Long Winter kept its original cache key, so phones that already have it don't start empty. */
 const cacheKey = (id: EventId) => (id === WINTER_EVENT_ID ? 'winter.state' : `event.state.${id}`);
 
+const FAR_TTL = 6 * 60 * 60_000;
+const running = (s: WinterState) => s.event.is_active && phaseFor(s.event, eventToday(s, null)) === 'live';
+
 type Entry = { current: WinterState | null; lastFetch: number; inFlight: Promise<WinterState | null> | null };
 const entries = new Map<EventId, Entry>(EVENT_IDS.map(id => [id, { current: null, lastFetch: 0, inFlight: null }]));
 const entry = (id: EventId) => entries.get(id)!;
 /** Bumped when the account changes (clearWinter), so a request started for the last account is thrown away. */
 let generation = 0;
 
-type Snapshot = { states: Record<EventId, WinterState | null>; devToday: string | null };
+type Snapshot = { states: Record<EventId, WinterState | null>; devToday: string | null; day: string };
 const listeners = new Set<() => void>();
 let snapshot: Snapshot = makeSnapshot();
 
 function makeSnapshot(): Snapshot {
-  return { states: Object.fromEntries(EVENT_IDS.map(id => [id, entry(id).current])) as Record<EventId, WinterState | null>, devToday };
+  return { states: Object.fromEntries(EVENT_IDS.map(id => [id, entry(id).current])) as Record<EventId, WinterState | null>, devToday, day: eventDayFor(new Date(), deviceTimeZone()) };
 }
 function emit() {
   snapshot = makeSnapshot();
@@ -145,7 +148,7 @@ export async function preloadWinter(): Promise<void> {
  */
 export function refreshEvent(id: EventId, force = false): Promise<WinterState | null> {
   const en = entry(id);
-  if (!force && en.current && Date.now() - en.lastFetch < COMMUNITY_TTL) return Promise.resolve(en.current);
+  if (!force && en.current && Date.now() - en.lastFetch < (running(en.current) ? COMMUNITY_TTL : FAR_TTL)) return Promise.resolve(en.current);
   if (en.inFlight) return en.inFlight;
   const gen = generation;
   en.inFlight = (async () => {
@@ -158,10 +161,15 @@ export function refreshEvent(id: EventId, force = false): Promise<WinterState | 
       // Started for the account before a sign-out or switch: not this account's.
       if (gen !== generation) return en.current;
       if (error || !data?.found) return en.current;
-      en.current = { event: data.event, progress: data.progress ?? null, community: data.community };
+      // (the time of the answer is in it, which is new each time and read by nobody)
+      const next: WinterState = { event: data.event, progress: data.progress ? { ...data.progress, updated_at: undefined } : null, community: data.community };
       en.lastFetch = Date.now();
-      AsyncStorage.setItem(cacheKey(id), JSON.stringify(en.current)).catch(() => {});
-      emit();
+      const text = JSON.stringify(next);
+      if (text !== JSON.stringify(en.current)) {
+        en.current = next;
+        AsyncStorage.setItem(cacheKey(id), text).catch(() => {});
+        emit();
+      }
       // A dev date left on the phone after testing ends: once every event has loaded and none is in testing mode,
       // go back to the real date.
       if (__DEV__ && devToday && EVENT_IDS.every(e => entry(e).current && !entry(e).current!.event.config.allow_test_dates)) {
@@ -272,7 +280,10 @@ function useRefreshing(ids: readonly EventId[], poll?: boolean) {
     const list = key.split(',') as EventId[];
     list.forEach(id => refreshEvent(id, !!poll));
     const sub = AppState.addEventListener('change', s => {
-      if (s === 'active') list.forEach(id => refreshEvent(id));
+      if (s !== 'active') return;
+      // what is on is worked out from the day, so a new day is told to everybody, whatever the server says
+      if (snapshot.day !== eventDayFor(new Date(), deviceTimeZone())) emit();
+      list.forEach(id => refreshEvent(id));
     });
     const timer = poll ? setInterval(() => list.forEach(id => refreshEvent(id)), COMMUNITY_TTL) : null;
     return () => {
