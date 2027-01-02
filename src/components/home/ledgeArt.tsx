@@ -14,6 +14,8 @@ type Art = { look: HomeLook; size: number };
 /** Fire is the same color in every room. */
 const FIRE = '#F5A33A';
 const HEART = '#FFE7A3';
+/** The light of a candle on what is near it. */
+export const LIGHT = '#FFD58A';
 const BRASS = ['#F0CB82', '#C9954A', '#7E5524'] as const;
 
 /* ------------------------------ the box of letters ------------------------------ */
@@ -147,15 +149,17 @@ export const Flame = React.memo(function Flame({ k }: { k: number }) {
   );
 });
 
-/** The light round a flame. */
-export const Glow = React.memo(function Glow({ size, strength }: { size: number; strength: number }) {
+/** The light round a flame. By day it is paler and there is less of it: a yellow one over a blue sky would be a muddy disc. */
+export const Glow = React.memo(function Glow({ look, size, strength }: Art & { strength: number }) {
+  const color = mixColors('#FFFFFF', '#FFC772', look.glow);
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100">
       <Defs>
         <RadialGradient id="candleGlow" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor="#FFD98C" stopOpacity={strength} />
-          <Stop offset="0.35" stopColor="#FFC566" stopOpacity={strength * 0.42} />
-          <Stop offset="1" stopColor="#FFB84D" stopOpacity={0} />
+          <Stop offset="0" stopColor={mixColors(color, '#FFFFFF', 0.3)} stopOpacity={strength * look.glow} />
+          <Stop offset="0.3" stopColor={color} stopOpacity={strength * look.glow * 0.46} />
+          <Stop offset="0.65" stopColor={color} stopOpacity={strength * look.glow * 0.12} />
+          <Stop offset="1" stopColor={color} stopOpacity={0} />
         </RadialGradient>
       </Defs>
       <Circle cx={50} cy={50} r={50} fill="url(#candleGlow)" />
@@ -196,14 +200,21 @@ export const Bowl = React.memo(function Bowl({ look, size, crumbs }: Art & { cru
 export const Lights = React.memo(function Lights({ look, size, lit }: Art & { lit: number }) {
   return (
     <Small size={size}>
+      <Defs>
+        <RadialGradient id="smallGlow" cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor={LIGHT} stopOpacity={0.6} />
+          <Stop offset="1" stopColor={LIGHT} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
       <Ellipse cx={20} cy={37} rx={17} ry={1.8} fill="#000" opacity={0.35} />
       {[0, 1, 2, 3].map(i => {
-        const x = 6.2 + i * 9.2;
+        const x = 7.4 + i * 8.4;
         const on = i < lit;
         const wax = mixColors(look.plate, '#FFF1D2', 0.5);
         return (
           <G key={i}>
-            {on ? <Circle cx={x} cy={14} r={8.5} fill="#FFC566" opacity={0.3} /> : null}
+            {/* (no wider than the distance to the edge of the picture, or it would be cut off there) */}
+            {on ? <Circle cx={x} cy={14} r={7.4} fill="url(#smallGlow)" /> : null}
             <Rect x={x - 2.9} y={20} width={5.8} height={14} rx={1.1} fill={on ? mixColors(wax, HEART, 0.5) : mixColors(wax, look.wood, 0.08)} />
             <Rect x={x - 2.9} y={20} width={1.8} height={14} rx={0.9} fill={look.woodDeep} opacity={0.16} />
             <Path d={`M${x} 20 V17`} stroke={on ? '#3A2A1C' : mixColors(wax, look.wood, 0.45)} strokeWidth={1.2} strokeLinecap="round" />

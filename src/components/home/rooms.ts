@@ -43,13 +43,16 @@ const LOW: Hanging = { low: 0.04, zoom: 1 };
 const NEARER: Hanging = { low: 0, zoom: 1.08 };
 const HUNG: Partial<Record<PrayerRoomName, Hanging>> = {
   window: { low: 0, zoom: 1, sky: 0.235 },
-  lamp: { low: -0.068, zoom: 1 },
-  winter: NEARER, beloved: { ...NEARER, sky: 0.222 }, swamp: NEARER, sword: { ...NEARER, sky: 0.22, across: 0.43 }, jungle: NEARER,
+  lamp: { low: -0.068, zoom: 1, veil: 0.68 },
+  winter: { ...NEARER, sky: 0.325, veil: 0.25 }, beloved: { ...NEARER, sky: 0.222 }, swamp: { ...NEARER, sky: 0.295 }, sword: { ...NEARER, sky: 0.22, across: 0.43, veil: 0.76 }, jungle: NEARER,
+  m2027apr: { ...LOW, veil: 0.7 },
+  stars: { ...LOW, across: 0.7 },
 };
 
 /**
- * `sky`: how far down the picture there is nothing but sky, where that ends above your pal. `plain`: that sky is one quiet
- * color, and words can stand on it as it is. `across`: how much of the page's width is sky, where that is not all of it.
+ * `sky`: how far down the picture there is nothing but sky, where something other than your pal comes up into it. `across`: how much
+ * of the page's width is sky, where that is not all of it. `veil`: how much of the room's own sky color is laid over the top of
+ * the picture, where the words would not read on it as it is (in most rooms they do).
  */
-export type Hanging = { low: number; zoom: number; sky?: number; across?: number; plain?: true };
+export type Hanging = { low: number; zoom: number; sky?: number; across?: number; veil?: number };
 export const hangingOf = (room: PrayerRoomName): Hanging => HUNG[room] ?? LOW;

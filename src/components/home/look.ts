@@ -18,13 +18,22 @@ export type HomeLook = {
   woodTop: string;
   woodEdge: string;
   woodDeep: string;
+  /** The back of the shelf under the board. */
+  woodBack: string;
+  /** Words on the wood: in full, the names of the four doors, and what stands under those. */
   woodInk: string;
+  woodName: string;
   woodSoft: string;
   /** The two name plates, and the paper of the letters on the ledge. */
   plate: string;
   plateShade: string;
   plateInk: string;
   plateSoft: string;
+  /** The second of the two, on older paper, and the soft words on that. */
+  plateTwo: string;
+  plateTwoSoft: string;
+  /** How much light a candle gives in here, 0 to 1: by day there is little to see of it. */
+  glow: number;
   /** The wax seal on a letter. */
   wax: string;
 };
@@ -61,10 +70,12 @@ function make(from: { dark: boolean; ground: string; ink: string; inkSoft: strin
   // (painted in a cold color it is a paler paint, or it would look like plastic)
   const s = Math.min(hue > 165 && hue < 325 ? 0.27 : 0.42, strength * 0.6);
   // In a dark room the ledge is nearer to black; in a light one it is a lighter wood that does not weigh the page down.
-  const l = from.dark ? 0.165 : 0.29;
+  const l = from.dark ? 0.165 : 0.33;
   const wood = shade(hue, s, l);
-  const woodDeep = shade(hue, s, l * 0.56);
+  // (its hollows are a deep tone of the same wood and not black, or in a light room they would be a strip of another page)
+  const woodDeep = shade(hue, s, l * (from.dark ? 0.62 : 0.72));
   const woodTop = shade(hue, s * 0.95, l + 0.13);
+  const plateTwo = mixColors(from.plate, '#F0CF96', 0.22);
   // the sky behind the words, and the same with a pale cloud going by
   const sky = [from.ground, mixColors(from.ground, from.ink, 0.16)];
   return {
@@ -78,12 +89,17 @@ function make(from: { dark: boolean; ground: string; ink: string; inkSoft: strin
     woodTop,
     woodEdge: shade(hue, s * 0.9, l + 0.3),
     woodDeep,
+    woodBack: mixColors(wood, woodDeep, 0.8),
     woodInk: CREAM,
+    woodName: mixColors(CREAM, wood, 0.1),
     woodSoft: readable(mixColors(CREAM, wood, 0.3), CREAM, [woodDeep, mixColors(wood, woodTop, 0.6)]),
     plate: from.plate,
     plateShade: mixColors(from.plate, wood, 0.42),
     plateInk: from.plateInk,
     plateSoft: readable(from.plateSoft, from.plateInk, [from.plate], 5),
+    plateTwo,
+    plateTwoSoft: readable(from.plateSoft, from.plateInk, [plateTwo], 5),
+    glow: from.dark ? 1 : 0.5,
     // (the red of sealing wax, where a room has only gold to offer)
     wax: golden(hueAndStrength(from.wax)[0]) ? shade(8, 0.5, 0.38) : from.wax,
   };

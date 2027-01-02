@@ -24,6 +24,7 @@ export const LOCAL_KEYS = {
   bibleLastRead: 'bible.lastRead',
   legal: 'legal.v1',
   reportedContent: 'reports.hidden.v1',
+  eventsAway: 'home.eventsAway',
 } as const;
 
 type LocalKey = (typeof LOCAL_KEYS)[keyof typeof LOCAL_KEYS];

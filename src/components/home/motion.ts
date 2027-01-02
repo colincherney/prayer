@@ -1,19 +1,16 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { DURATION, EASE_OUT } from '@/components/saint/motion';
 
-/** The ledge comes up into its place, once, as soon as the page knows how tall it will be (`ready`). */
-export function useArrival(ready: boolean) {
+/** The ledge comes up into its place, once, as the page opens. It waits for nothing: the two ways to pray are on it. */
+export function useArrival() {
   const reduce = useReducedMotion();
-  const [known, setKnown] = useState(ready);
-  if (ready && !known) setKnown(true);
-  const come = useSharedValue(0);
+  const come = useSharedValue(reduce ? 1 : 0);
   useEffect(() => {
-    if (!known) return;
     come.set(reduce ? 1 : withTiming(1, { duration: 520, easing: EASE_OUT }));
-  }, [known, reduce, come]);
-  return useAnimatedStyle(() => ({ opacity: Math.min(1, come.get() * 1.6), transform: [{ translateY: 34 * (1 - come.get()) }] }));
+  }, [reduce, come]);
+  return useAnimatedStyle(() => ({ opacity: Math.min(1, come.get() * 1.6), transform: [{ translateY: 18 * (1 - come.get()) }] }));
 }
 
 /** Something that has been moved to another height on the page glides there from where it was. */

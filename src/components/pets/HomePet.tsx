@@ -54,7 +54,9 @@ export function spotOnPage(variant: HomePetVariant, page: { width: number; heigh
   const k = Math.max(page.width / art.w, page.height / art.h);
   const top = (page.height - art.h * k) / 2;
   const at = top + feet * k;
-  return { size: size * k, x: (page.width - art.w * k) / 2 + x * k, feet: at, top: at - (size * k * 260 * FEET) / 240, scale: k, art: { top, height: art.h * k } };
+  // (on a tablet on its side the picture is as wide as the page, and your pal would be taller than it)
+  const big = Math.min(size * k, page.height * 0.37);
+  return { size: big, x: (page.width - art.w * k) / 2 + x * k, feet: at, top: at - (big * 260 * FEET) / 240, scale: k, art: { top, height: art.h * k } };
 }
 
 /** What the companion sits on, where the room art doesn't already give it somewhere to sit. */

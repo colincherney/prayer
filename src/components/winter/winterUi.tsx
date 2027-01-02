@@ -2,9 +2,9 @@ import { PlayfairDisplay_400Regular } from '@expo-google-fonts/playfair-display/
 import { PlayfairDisplay_500Medium } from '@expo-google-fonts/playfair-display/500Medium';
 import { PlayfairDisplay_600SemiBold } from '@expo-google-fonts/playfair-display/600SemiBold';
 import { PlayfairDisplay_700Bold } from '@expo-google-fonts/playfair-display/700Bold';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFonts } from 'expo-font';
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import { useIsFocused } from 'expo-router';
+import React, { createContext, useContext, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 
@@ -23,6 +23,7 @@ import {
 } from '@/components/pets/FrostLordPet';
 import { DriftLayer, Flake, SnowFall, Star, Twinkles } from '@/components/saint/SceneParticles';
 import { BelovedForm, useBelovedForm } from '@/lib/belovedForm';
+import { LOCAL_KEYS, readLocal, writeLocal } from '@/lib/localCache';
 import { supabase } from '@/lib/supabase';
 import { BELOVED_EVENT_ID, EventId, SWAMP_EVENT_ID, SWORD_EVENT_ID, useEvents, WINTER_EVENT_ID } from '@/lib/winterEvent';
 
@@ -548,33 +549,29 @@ export function ProgressBar({ value, color, height = 8 }: { value: number; color
   );
 }
 
-const bannerKey = (id: EventId) => (id === WINTER_EVENT_ID ? 'winter.bannerDismissed' : `event.bannerDismissed.${id}`);
-
 /**
- * What Home has to show of whichever event is running (the ribbon on its ledge, src/components/home/EventRibbon.tsx):
- * only while it's on and switched on in the database, and until it is put away for the rest of the day. Null when there
- * is nothing to show, and undefined for the moment it takes to ask the phone whether it was put away.
+ * What Home has to show of whichever event is running (the ribbon on its ledge, src/components/home/EventRibbon.tsx): only
+ * while it's on and switched on in the database, and until it is put away for the rest of the day. Null when there is
+ * nothing to show.
+ *
+ * The ribbon comes and goes only while nobody is looking. An event that is first heard of with Home in front of you, or a new
+ * day that begins there, waits until you come back to the page: it takes up room, and the two buttons over it would move from
+ * under your finger. It goes at once when you put it away yourself.
  */
 export function useEventOnHome() {
   const { liveId, states, today } = useEvents();
-  const [away, setAway] = useState<{ id: EventId; on: string | null } | null>(null);
-  useEffect(() => {
-    if (!liveId) return;
-    let here = true;
-    AsyncStorage.getItem(bannerKey(liveId)).catch(() => null).then(on => {
-      if (here) setAway({ id: liveId, on });
-    });
-    return () => {
-      here = false;
-    };
-  }, [liveId]);
-  const state = liveId ? states[liveId] : null;
-  if (!liveId || !state) return null;
-  if (away?.id !== liveId) return undefined;
-  if (away.on === today) return null;
+  const looking = useIsFocused();
+  const [away, setAway] = useState(() => readLocal<Partial<Record<EventId, string>>>(LOCAL_KEYS.eventsAway));
+  const due = liveId && away?.[liveId] !== today ? liveId : null;
+  const [shown, setShown] = useState(due);
+  if (!looking && shown !== due) setShown(due);
+  const state = shown && states[shown];
+  if (!shown || !state) return null;
   const putAway = () => {
-    setAway({ id: liveId, on: today });
-    AsyncStorage.setItem(bannerKey(liveId), today).catch(() => {});
+    const now = { ...away, [shown]: today };
+    setAway(now);
+    setShown(null);
+    writeLocal(LOCAL_KEYS.eventsAway, now).catch(() => {});
   };
-  return { skin: SKINS[liveId], state, putAway };
+  return { skin: SKINS[shown], state, putAway };
 }

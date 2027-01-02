@@ -41,7 +41,7 @@ export default function HomeScreen() {
 }
 
 /** (its picture was made for this page) */
-const AS_PAINTED: Hanging = { low: 0, zoom: 1, plain: true };
+const AS_PAINTED: Hanging = { low: 0, zoom: 1 };
 
 /** Theme mode: the cross on its hill, painted in the theme's own colors. */
 function ThemeHomeScreen() {
