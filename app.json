@@ -2,7 +2,7 @@
   "expo": {
     "name": "Saint Central",
     "slug": "saint-central",
-    "version": "7.3.0",
+    "version": "8.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "prayer",
