@@ -97,9 +97,10 @@ function Turning({ ask, round, out, mine }: Shown) {
   const back = useAnimatedStyle(() => ({ opacity: turn.get() < 0.5 ? 0 : 1, transform: [{ perspective: 1200 }, { rotateY: `${turn.get() * 180 - 180}deg` }] }));
   const size = fitSize(ask.text, width - 76, small ? 140 : Math.min(300, clear - 480), 31, 18);
   const right = ask.answer !== undefined && mine === ask.answer;
-  // Both sides are in a box of their own (`collapsable={false}`: without it an iPhone puts them among the answers and
-  // everything else on the page, sorts all of that by depth while the card turns, and boxes flicker over the answers).
-  // The box fades in, and the sides do not: what an animation says of their opacity would be lost under the fade.
+  // Both sides are in a box of their own, with nothing else in it. Without `collapsable={false}` an iPhone leaves the box
+  // out and puts them among the answers and everything else on the page, where it draws what turns in depth, and what is
+  // near it, in the wrong order (facebook/react-native#43763). The box fades in, and the sides do not: two animations of
+  // one opacity work against each other.
   return (
     <Animated.View collapsable={false} entering={enterFade(DURATION.enter)} style={StyleSheet.absoluteFill}>
       <Animated.View style={[StyleSheet.absoluteFill, front]} accessibilityElementsHidden={out} importantForAccessibility={out ? 'no-hide-descendants' : 'auto'} aria-hidden={out}>

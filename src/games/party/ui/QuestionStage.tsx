@@ -106,7 +106,7 @@ export function QuestionStage({ party, room, stage, onLeave }: { party: Party; r
       <TimeLine key={round} seconds={stage.at === 'ask' ? stage.seconds : 1} up={up} waits={isHost} running={!out} color={c.main} />
       <Question ask={ask} round={round} rounds={room.rounds} out={out} mine={mine} marks={Array.from({ length: room.rounds }, (_, i) => marks[i] ?? null)} color={c} middle={page.middle} news={page.news ? undefined : news} />
       <Options ask={ask} out={out} mine={mine} page={page} onPick={choose} />
-      {page.news ? <Text maxFontSizeMultiplier={1.3} numberOfLines={2} accessibilityLiveRegion="polite" style={[styles.news, { color: out ? theme.ink : theme.inkSoft }]}>{news}</Text> : null}
+      {page.news ? <Text maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit accessibilityLiveRegion="polite" style={[styles.news, { color: out ? theme.ink : theme.inkSoft }]}>{news}</Text> : null}
       <Bench players={room.players} me={me} answered={out ? null : new Set(room.players.map(p => p.id).filter(answered))} gained={stage.at === 'shown' ? stage.gained : undefined} pal={page.pal} />
     </RoomPage>
   );
@@ -156,18 +156,23 @@ function Option({ label, state, wide, high, onPress }: { label: string; state: '
   const { size, lead, pad } = answerText(label, high);
   // (`flexGrow` and never `flex: 1`, here and on the two around it: on a phone that begins at no height at all, and a row
   // that is as high as what is in it would have none. All the answers would lie on top of each other.)
-  const face = (
-    <View style={[styles.option, { minHeight: high, paddingVertical: pad, borderColor: edge, backgroundColor: fill, opacity: state === 'dim' ? 0.55 : 1 }]}>
-      <Text maxFontSizeMultiplier={ANSWER_GROWS} adjustsFontSizeToFit numberOfLines={3} style={[styles.optionText, { fontSize: size, lineHeight: lead, color: theme.ink, maxWidth: answerWidth(label, size * Math.min(big, ANSWER_GROWS), wide - ASIDE) }]}>{label}</Text>
-    </View>
-  );
+  const open = state === 'open';
+  // It is the same button all along, and only stops being one: another in its place, in the middle of the tap, would cut
+  // its spring short. And the face keeps its words inside (`collapsable={false}`), which an iPhone otherwise moves in and
+  // out of it each time it dims.
   return (
     <Animated.View style={[{ width: wide }, shake]}>
-      {state === 'open' ? (
-        <PressScale haptic="select" accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.grows}>{face}</PressScale>
-      ) : (
-        <View accessible accessibilityLabel={`${label}${state === 'right' ? ', right' : state === 'wrong' ? ', not this one' : state === 'picked' ? ', your answer' : ''}`} style={styles.grows}>{face}</View>
-      )}
+      <PressScale
+        haptic={open ? 'select' : null}
+        scaleTo={open ? 0.97 : 1}
+        accessibilityRole={open ? 'button' : 'text'}
+        accessibilityLabel={`${label}${state === 'right' ? ', right' : state === 'wrong' ? ', not this one' : state === 'picked' ? ', your answer' : ''}`}
+        onPress={open ? onPress : undefined}
+        style={styles.grows}>
+        <View collapsable={false} style={[styles.option, { minHeight: high, paddingVertical: pad, borderColor: edge, backgroundColor: fill, opacity: state === 'dim' ? 0.55 : 1 }]}>
+          <Text maxFontSizeMultiplier={ANSWER_GROWS} adjustsFontSizeToFit numberOfLines={3} style={[styles.optionText, { fontSize: size, lineHeight: lead, color: theme.ink, maxWidth: answerWidth(label, size * Math.min(big, ANSWER_GROWS), wide - ASIDE) }]}>{label}</Text>
+        </View>
+      </PressScale>
     </Animated.View>
   );
 }

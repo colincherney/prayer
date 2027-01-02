@@ -224,11 +224,14 @@ export function answerWidth(label: string, size: number, wide: number): number {
 /** A letter of Playfair SemiBold is this wide at most, for its size, taken over a whole word. */
 const WIDE_LETTER = 0.66;
 
-/** Who had it right. `names` are in the order they should be said, with "you" first; `of` is how many were asked. */
+/**
+ * Who had it right. `names` are in the order they should be said, with "you" first; `of` is how many were asked. Two
+ * names at most: three take a second line, and then the answers would jump up just as the card turns.
+ */
 export function gotIt(names: readonly string[], of: number): string {
   if (!names.length) return 'Nobody got that one. Sneaky.';
   if (names.length === of && of > 2) return 'Everyone got it.';
-  if (names.length > 3) return names[0] === 'you' ? `You and ${names.length - 1} others got it.` : `${names.length} of ${of} got it.`;
+  if (names.length > 2) return names[0] === 'you' ? `You and ${names.length - 1} others got it.` : `${names.length} of ${of} got it.`;
   return `${capital(together(names))} got it.`;
 }
 

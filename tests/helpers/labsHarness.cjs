@@ -335,10 +335,18 @@ function makeMocks(env, R) {
     const { me, wrong } = onAPhone(around, style, { scroll, horizontal: props.horizontal, content: flat(props.contentContainerStyle) });
     const who = `<${name}>${props.accessibilityLabel ? ` "${String(props.accessibilityLabel).slice(0, 40)}"` : ''}`;
     if (wrong) env.problem(`${who} has ${wrong}`);
-    if (turnsInDepth(style) && !around.layer) env.problem(`${who} turns in depth among its neighbours: give it a box of its own (collapsable={false})`);
+    const turns = turnsInDepth(style);
+    if (turns && !around.layer) env.problem(`${who} turns in depth among its neighbours: give it a box of its own (collapsable={false})`);
     // (something to press is one thing to a screen reader, and that alone makes it a layer)
     const button = /Press|Touchable/.test(name) && props.accessible !== false;
-    return { ...me, layer: scroll || button || ownLayer(style, props) };
+    const layer = scroll || button || ownLayer(style, props);
+    // And nothing flat is in that box with it, or the two would cut through each other there. (The letter in Labs folds
+    // over its own paper, and every part of it turns towards you and not through anything.)
+    const box = around.box ?? {};
+    if (turns) box.turns = who;
+    else if (layer || style.backgroundColor) box.flat = who;
+    if (box.turns && box.flat && !/letter\.tsx/.test(env.where())) env.problem(`${box.turns} turns in depth in one box with ${box.flat}`);
+    return { ...me, layer, box: layer ? {} : box };
   };
   const view = name =>
     function View(props) {
@@ -356,6 +364,12 @@ function makeMocks(env, R) {
       checkStyle(env, name, props.style);
       return React.createElement(React.Fragment, null, props.children);
     };
+  const Pressed = view('PressScale');
+  /** How many of them were taken away is counted: a button that only looks different now should still be the same one. */
+  const PressScale = props => {
+    R.useEffect(() => () => void env.gone.PressScale++, []);
+    return React.createElement(Pressed, props);
+  };
   const nothing = () => null;
   const sv = init => {
     let v = init;
@@ -516,7 +530,7 @@ function makeMocks(env, R) {
     'expo-linear-gradient': { __esModule: true, LinearGradient: view('LinearGradient') },
     'expo-keep-awake': { __esModule: true, activateKeepAwakeAsync: async () => {}, deactivateKeepAwake: async () => {}, useKeepAwake: () => {} },
     'expo-haptics': { __esModule: true, impactAsync: async () => {}, notificationAsync: async () => {}, selectionAsync: async () => {}, ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy', Soft: 'soft', Rigid: 'rigid' }, NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' } },
-    '@/components/saint/GroupKit': { __esModule: true, PressScale: view('PressScale') },
+    '@/components/saint/GroupKit': { __esModule: true, PressScale },
     // The app's own Bible, with the place it was opened at and the way back. It is a page of its own over the one that
     // opened it: while it is there, nothing under it can be touched.
     '@/components/saint/BiblePassageReader': {
@@ -713,6 +727,8 @@ function makeWorld(env) {
   const problems = [];
   let where = '';
   env.storage = env.storage || {};
+  env.gone = { PressScale: 0 };
+  env.where = () => where;
   env.problem = msg => {
     const line = `${where}: ${msg}`;
     if (!problems.includes(line)) problems.push(line);
@@ -875,7 +891,7 @@ function makeWorld(env) {
     mount.did = did;
     return text;
   }
-  return { load, render, mount, problems, React };
+  return { load, render, mount, problems, React, hooks: R, gone: env.gone };
 }
 
 /** Run `fn` with the clock fixed at an hour of the day (screens that follow the hour read the time when they draw). */

@@ -153,6 +153,9 @@ test('who had it right is told, and who had it wrong is not', () => {
   assert.equal(W.gotIt(['you', 'the blue lamb'], 2), 'You and the blue lamb got it.');
   assert.equal(W.gotIt(['you', 'a', 'b', 'c'], 8), 'You and 3 others got it.');
   assert.equal(W.gotIt(['a', 'b', 'c', 'd'], 8), '4 of 8 got it.');
+  // three names take two lines, and the answers would jump up as the card turns
+  assert.equal(W.gotIt(['you', 'the blue lamb', 'the green dove'], 8), 'You and 2 others got it.');
+  assert.equal(W.gotIt(['a', 'b', 'c'], 8), '3 of 8 got it.');
   assert.match(W.gotIt([], 4), /^Nobody/);
 });
 
@@ -529,6 +532,33 @@ test('with the answer out, those who had it right are told, and nobody else is n
   const other = (await see(room, 'p1')).text;
   assert.match(other, /got it\./);
   assert.doesNotMatch(other, /did not|missed|too late|No answer/i);
+});
+
+test('an answer that was tapped, and then turns out right or wrong, is the same button all along', async () => {
+  const w = makeWorld({ ...PHONES[0], questsDone: 1, event: false, data: 'empty', tiny: true });
+  const { PartyPages } = w.load(PAGES);
+  const asking = roomOf(3, { game: 'happened', stage: { at: 'ask', ask: FACT, picks: {}, seconds: 20 } });
+  const gone = {};
+  function Playing() {
+    const [room, setRoom] = w.hooks.useState(asking);
+    const act = a => {
+      if (a.do !== 'pick') return;
+      setRoom(roomOf(3, { game: 'happened', stage: { at: 'ask', ask: FACT, picks: { p1: 1 }, seconds: 20 } }));
+      setTimeout(() => setRoom(roomOf(3, { game: 'happened', stage: { at: 'shown', ask: answerOf(FACT), picks: { p1: 1 }, gained: { p1: 0 } } })), 50);
+    };
+    const at = `${room.stage.at} ${Object.keys(room.stage.picks).length}`;
+    w.hooks.useEffect(() => void (gone[at] = w.gone.PressScale), [at]);
+    return w.React.createElement(PartyPages, { party: { ...partyOf(room, 'p1'), act }, asked: {}, onExit() {} });
+  }
+  await w.mount('a round', w.React.createElement(Playing), { presses: 8 });
+  assert.deepEqual(w.problems, []);
+  assert.deepEqual(gone, { 'ask 0': 0, 'ask 1': 0, 'shown 1': 0 });
+});
+
+test('the line under the answers is one line, whoever had it right: a second one would move the answers', () => {
+  const page = fs.readFileSync(path.join(root, 'src/games/party/ui/QuestionStage.tsx'), 'utf8');
+  const line = page.split('\n').find(l => l.includes('styles.news') && l.includes('{news}'));
+  assert.match(line, /numberOfLines=\{1\} adjustsFontSizeToFit/);
 });
 
 test('a tap on an answer is sent once, with the round it was for', async () => {
