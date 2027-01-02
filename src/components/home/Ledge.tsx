@@ -57,8 +57,8 @@ export function Ledge({ look, sizes: s, fontScale, lines, doors, event, tied, cr
   look: HomeLook;
   sizes: Sizes;
   fontScale: number;
-  /** What is said under the two names. */
-  lines: { others: string; paired: string };
+  /** What is said under the two names, and of each to a screen reader (words.ts). */
+  lines: { others: string; paired: string; saidOthers: string; saidPaired: string };
   doors: readonly Door[];
   event: EventOnHome | null;
   /** Whether there is a place for its ribbon. */
@@ -106,9 +106,9 @@ export function Ledge({ look, sizes: s, fontScale, lines, doors, event, tied, cr
           <Grain look={look} />
           <View pointerEvents="none" style={[styles.edge, { backgroundColor: look.woodEdge }]} />
           <Plate look={look} roomy={roomy} height={s.plate} size={s.title} reach={letters} title="Pray for others" line={lines.others}
-            said={`Pray for others. Read what people have asked for, and pray for them. ${lines.others}`} {...others} />
+            said={lines.saidOthers} {...others} />
           <Plate look={look} roomy={roomy} height={s.plate} size={s.title} reach={candle} title="Pray right now" line={lines.paired}
-            said="Pray right now. You are paired anonymously with somebody who wants to pray too." {...paired} />
+            said={lines.saidPaired} {...paired} />
         </LinearGradient>
       </Animated.View>
 

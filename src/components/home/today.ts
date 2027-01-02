@@ -1,9 +1,8 @@
-// What the four small doors on the Home page know about today. None of it is needed to draw them: until something is known
-// (signed out, no connection, the first day) each of them says what is true anyway.
+// What the Home page knows about today. None of it is needed to draw the page: until something is known (signed out, no
+// connection, the first day) each line says what is true anyway (words.ts).
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 
 import { parseSaved } from '@/experiments/saved';
 import { localDay } from '@/games/day';
@@ -14,13 +13,14 @@ import { useAuth } from '@/lib/auth';
 import { BIBLE_BOOKS } from '@/lib/bibleBooks';
 import { isFresh, type Load, startLoad } from '@/lib/freshness';
 import { afterLaunch } from '@/lib/launch';
-import { LOCAL_KEYS, readLocal } from '@/lib/localCache';
+import { LOCAL_KEYS, readForUser, readLocal, writeForUser } from '@/lib/localCache';
 import { supabase } from '@/lib/supabase';
 
 import type { Door } from './Ledge';
+import { type Done, doorsFor, isKept } from './words';
 
-/** Today's Manna, or the next of today's games once it is over (src/games/homeLine.ts). `now` is new each time the page is come back to. */
-export function useManna(now: Date): HomeLine {
+/** Today's Manna, as the phone has it. `now` is new each time the page is come back to. */
+function useManna(now: Date): HomeLine {
   const played = usePlayed();
   const [kept, setKept] = useState<Round | null>(null);
   useEffect(() => {
@@ -35,97 +35,77 @@ export function useManna(now: Date): HomeLine {
   return homeLine(played, kept, localDay(now));
 }
 
-/** The name on the door, and the few words under it. */
-export function mannaWords({ route, crumbs, few }: HomeLine): { name: string; line: string } {
-  if (route === '/games') return { name: 'Games', line: 'Done today' };
-  if (route !== '/games/manna') return { name: few.replace(/\?$/, ''), line: 'Also today' };
-  const left = 6 - (crumbs === 'heap' ? 6 : crumbs);
-  return { name: 'Manna', line: left === 6 ? 'New today' : left === 1 ? '1 try left' : `${left} tries left` };
+/* ------------------------------ what was done today ------------------------------ */
+
+type OfDay = Done & { day: string };
+const nothingKnown = (day: string): OfDay => ({ day, lit: null, prayed: null, wrote: null });
+/** The last answer, which is kept on the phone so that the page opens with it. Not another day's, nor another person's. */
+function keptFor(who: string | undefined, now: Date): OfDay {
+  const kept = who ? readForUser<OfDay>(LOCAL_KEYS.homeToday, who) : undefined;
+  return kept?.day === localDay(now) ? kept : nothingKnown(localDay(now));
 }
 
-/* ------------------------------ how many of the day's four quests are done ------------------------------ */
-
-type Lit = { who: string; day: string; lit: number };
-let known: Lit | null = null;
 let last: Load | null = null;
-const watching = new Set<() => void>();
-const watch = (fn: () => void) => {
-  watching.add(fn);
-  return () => void watching.delete(fn);
-};
+/** Who it is asked for, and on which day: an answer is not good for another one of either. */
+const askedFor = (who: string) => `${who} ${localDay()}`;
 
-/** Monday of this week: the same few rows as the Quests page asks for (src/lib/quests.ts). */
-function monday(now: Date): string {
-  return localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)));
+/** Asks the server for the three counts, and for no rows. What could not be asked stays as it was. */
+async function ask(who: string): Promise<OfDay | null> {
+  const opening = !last;
+  const load = (last = startLoad(askedFor(who)));
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  const day = localDay(midnight);
+  const ofMine = (table: string) => supabase.from(table).select('id', { count: 'exact', head: true }).eq('user_id', who);
+  const [lit, prayed, wrote] = await Promise.all([
+    ofMine('quest_completions').eq('day', day).eq('tier', 'n').neq('category', 'journey'),
+    ofMine('prayer_interactions').eq('action', 'prayed').gte('created_at', midnight.toISOString()),
+    // (as the app opens, what was known when it was closed will do)
+    opening ? null : ofMine('biography_entries').gte('created_at', midnight.toISOString()),
+  ]);
+  if (last !== load) return null; // it has been asked again since
+  if (lit.error || prayed.error || wrote?.error) last = null;
+  const was = keptFor(who, midnight);
+  const today = { day, lit: lit.count ?? was.lit, prayed: prayed.count ?? was.prayed, wrote: wrote?.count ?? was.wrote };
+  writeForUser(LOCAL_KEYS.homeToday, who, today);
+  return today;
 }
 
-async function count(who: string) {
-  const load = startLoad(who);
-  const now = new Date();
-  const day = localDay(now);
-  const { data, error } = await supabase
-    .from('quest_completions')
-    .select('quest_id, category, tier, xp, day')
-    .eq('user_id', who)
-    .gte('day', monday(now));
-  // with no connection, what is known stays
-  if (error) return;
-  const done = (data ?? []) as { category: string; tier: string; day: string }[];
-  const kinds = new Set(done.filter(c => c.day === day && c.tier === 'n' && c.category !== 'journey').map(c => c.category));
-  last = load;
-  known = { who, day, lit: Math.min(4, kinds.size) };
-  watching.forEach(fn => fn());
-}
-
-/** Of today's four, or null while that is not known. Opening Home again within a minute asks for nothing (freshness.ts). */
-export function useLit(now: Date): number | null {
+/** Coming back within a minute asks for nothing, unless something was saved in the meantime (freshness.ts). */
+function useDone(now: Date): Done {
   const { session } = useAuth();
   const who = session?.user.id;
-  const snap = useSyncExternalStore(watch, () => known, () => known);
-  useFocusEffect(
-    useCallback(() => {
-      if (!who) return;
-      return afterLaunch(() => {
-        if (!isFresh(last, who) || known?.day !== localDay()) void count(who).catch(() => {});
-      });
-    }, [who]),
-  );
-  return snap && snap.who === who && snap.day === localDay(now) ? snap.lit : null;
+  const [told, setTold] = useState<{ who: string; today: OfDay } | null>(null);
+  useEffect(() => {
+    if (!who) return;
+    return afterLaunch(() => {
+      if (isFresh(last, askedFor(who))) return;
+      ask(who).then(today => today && setTold({ who, today })).catch(() => (last = null));
+    });
+  }, [who, now]);
+  return told && told.who === who && told.today.day === localDay(now) ? told.today : keptFor(who, now);
 }
-
-export function questWords(lit: number | null): string {
-  if (!lit) return 'Four today';
-  return lit >= 4 ? 'All done' : `${lit} of 4 done`;
-}
-
-/* ------------------------------ the Bible ------------------------------ */
 
 /** Where the Bible was last open on this phone. `now` is only there so that it is read again when you come back. */
-export function lastPlace(now: Date): string | null {
+function lastPlace(now: Date): string | null {
   const place = now && readLocal<{ book: number; chapter: number }>(LOCAL_KEYS.bibleLastRead);
   const book = place && BIBLE_BOOKS[place.book];
   return book ? `${book.name.replace(/^Psalms$/, 'Psalm')} ${place.chapter}` : null;
 }
-/** Names longer than this ("2 Thessalonians 3") would not fit on the door. */
-const DOOR = 13;
-export const bibleWords = (place: string | null): string => (!place ? 'Open it' : place.length <= DOOR ? place : 'Read on');
 
-/* ------------------------------ all of it ------------------------------ */
-
-export type Day = { doors: readonly Door[]; crumbs: number | 'heap'; lit: number };
+export type Day = {
+  doors: readonly Door[];
+  /** How the crumbs of Manna lie, and how many of the quests' candles burn. */
+  crumbs: number | 'heap';
+  lit: number;
+  /** For how many people you have prayed, where that is known. */
+  prayed: number | null;
+  /** All of it is done. */
+  kept: boolean;
+};
 /** What the page shows of today. `now` is new each time the page is come back to. */
 export function useDay(now: Date): Day {
   const manna = useManna(now);
-  const lit = useLit(now);
-  const place = lastPlace(now);
-  return {
-    doors: [
-      { ...mannaWords(manna), said: manna.say, route: manna.route as '/games/manna', art: 'manna' },
-      { name: 'Quests', line: questWords(lit), said: `Quests. ${questWords(lit)}.`, route: '/quests', art: 'quests' },
-      { name: 'Bible', line: bibleWords(place), said: place ? `Bible. Read on from ${place}.` : 'Bible. Open it.', route: '/bible', art: 'bible' },
-      { name: 'Journal', line: 'Write', said: 'Journal. Write something down.', route: '/biography', art: 'journal' },
-    ],
-    crumbs: manna.crumbs,
-    lit: lit ?? 0,
-  };
+  const done = useDone(now);
+  return { doors: doorsFor(manna, done, lastPlace(now)), crumbs: manna.crumbs, lit: done.lit ?? 0, prayed: done.prayed, kept: isKept(manna, done) };
 }

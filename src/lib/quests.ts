@@ -20,6 +20,7 @@ import {
 } from '@/lib/questAdditionRules';
 import { addedQuest, countIn, Quest, questAt, QuestCategory } from '@/lib/questPool';
 import { saveToCloud } from '@/lib/cloudProgress';
+import { isFresh, type Load, startLoad } from '@/lib/freshness';
 import { supabase } from '@/lib/supabase';
 
 // Daily quests from the guide, the week's journey, and the spiritual rhythm rings. Finished quests are saved through
@@ -320,6 +321,8 @@ export function useQuests() {
   const [loaded, setLoaded] = useState(false);
   const loadId = useRef(0);
   const onScreen = useRef(false);
+  /** The last time the server was asked, and the day it was asked about. */
+  const asked = useRef<(Load & { day: string }) | null>(null);
 
   const load = useCallback(async () => {
     const id = ++loadId.current;
@@ -351,6 +354,12 @@ export function useQuests() {
       setLoaded(true);
       return;
     }
+    // Back within a minute, with nothing saved since: the answer is still the same one.
+    if (asked.current?.day === today && isFresh(asked.current, session.user.id)) {
+      setLoaded(true);
+      return;
+    }
+    const asking = { ...startLoad(session.user.id), day: today };
     const since = localDay(weekStart());
     const { data, error } = await supabase
       .from('quest_completions')
@@ -359,7 +368,10 @@ export function useQuests() {
       .or(`day.gte.${since},quest_id.eq.j:${thisWeek}`);
     if (id !== loadId.current) return;
     // With no connection, what is already shown stays: a finished quest does not go back to "not done".
-    if (!error) setCompletions((data ?? []) as Completion[]);
+    if (!error) {
+      setCompletions((data ?? []) as Completion[]);
+      asked.current = asking;
+    }
     setLoaded(true);
   }, [session, seed]);
 
@@ -472,6 +484,8 @@ export function useQuests() {
         p_day: day,
       });
       if (error) {
+        // (it may have been finished on another phone: ask again the next time, however soon that is)
+        asked.current = null;
         const code = Object.keys(ERRORS).find(k => error.message.includes(k));
         return { ok: false, message: code ? ERRORS[code] : 'Could not save that. Please try again.' };
       }

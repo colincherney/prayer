@@ -66,7 +66,7 @@ export function HomePage({ variant, look, words, scene, hanging }: {
 
   const verse = verseFor(words.verses, now);
   const quote = verse.text.replace(/'/g, '\u2019');
-  const season = skyLine(words, event?.state.event.title);
+  const season = skyLine(words, event?.state.event.title, verse.text, day.kept);
   const skyTop = insets.top + 6;
   const room = {
     top: skyTop + 10 + (season ? 38 : 19) * Math.max(1, fontScale), width: Math.min(width - SIDE * 2, 330), letter: saintWidgetFontDesign() === 'serif' ? 0.44 : 0.525,
@@ -103,7 +103,7 @@ export function HomePage({ variant, look, words, scene, hanging }: {
       </Animated.View>
       <View style={{ height: clear }} pointerEvents="none" />
       <Animated.View style={[{ flexGrow: 1 }, arrival]} pointerEvents="box-none">
-        <Ledge look={look} sizes={sizes} fontScale={fontScale} lines={plateLines(words.word)} doors={day.doors} event={event ?? null} tied={tied} crumbs={day.crumbs} lit={day.lit} foot={roomy && !sentence ? 0 : TAB_BAR} />
+        <Ledge look={look} sizes={sizes} fontScale={fontScale} lines={plateLines(day.prayed, width < 350)} doors={day.doors} event={event ?? null} tied={tied} crumbs={day.crumbs} lit={day.lit} foot={roomy && !sentence ? 0 : TAB_BAR} />
         {roomy && !sentence ? (
           <View style={[styles.after, { backgroundColor: look.wood, paddingBottom: TAB_BAR + 24 }]}>
             <Text style={[styles.verse, { color: look.woodInk, fontSize: 21, lineHeight: 27 }]}>{quote}</Text>
