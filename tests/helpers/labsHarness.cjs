@@ -16,6 +16,7 @@ const ts = require('typescript');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 
+const { onAPhone, TOP } = require('./phoneLayout.cjs');
 const { createRuntime } = require('./tinyReact.cjs');
 
 const root = path.join(__dirname, '..', '..');
@@ -324,15 +325,24 @@ function makeMocks(env, R) {
   const data = makeData(env);
   const gestures = makeGestures(env);
   const kids = c => (typeof c === 'function' ? c({ pressed: false }) : c);
+  /** What the element around this one leaves it to go by on a phone (phoneLayout.cjs). */
+  const Around = R.createContext(TOP);
+  const usePlace = (name, props) => {
+    const flat = s => Object.assign({}, ...flattenStyle(s));
+    const { me, wrong } = onAPhone(R.useContext(Around), flat(props.style), { scroll: /ScrollView$/.test(name), horizontal: props.horizontal, content: flat(props.contentContainerStyle) });
+    if (wrong) env.problem(`<${name}>${props.accessibilityLabel ? ` "${String(props.accessibilityLabel).slice(0, 40)}"` : ''} has ${wrong}`);
+    return me;
+  };
   const view = name =>
     function View(props) {
+      const me = usePlace(name, name === 'Modal' ? { style: { position: 'absolute', inset: 0 } } : props);
       checkStyle(env, name, props.style);
       checkStyle(env, name, props.contentContainerStyle);
       const children = kids(props.children);
       checkNoBareText(env, name, children);
       // Anything that can be pressed is noted, so a test can press it.
       if (env.touch) noteTouch(env, name, props, children);
-      return React.createElement(React.Fragment, null, children);
+      return React.createElement(Around.Provider, { value: me }, children);
     };
   const text = name =>
     function Text(props) {

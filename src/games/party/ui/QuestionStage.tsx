@@ -150,6 +150,8 @@ function Option({ label, state, wide, high, onPress }: { label: string; state: '
   const edge = state === 'right' ? RIGHT : state === 'wrong' ? WRONG : state === 'picked' ? theme.accent : theme.line;
   const fill = state === 'right' ? `${RIGHT}30` : state === 'wrong' ? `${WRONG}24` : state === 'picked' ? `${theme.accent}1F` : theme.surface;
   const { size, lead, pad } = answerText(label, high);
+  // (`flexGrow` and never `flex: 1`, here and on the two around it: on a phone that begins at no height at all, and a row
+  // that is as high as what is in it would have none. All the answers would lie on top of each other.)
   const face = (
     <View style={[styles.option, { minHeight: high, paddingVertical: pad, borderColor: edge, backgroundColor: fill, opacity: state === 'dim' ? 0.55 : 1 }]}>
       <Text maxFontSizeMultiplier={ANSWER_GROWS} adjustsFontSizeToFit numberOfLines={3} style={[styles.optionText, { fontSize: size, lineHeight: lead, color: theme.ink, maxWidth: answerWidth(label, size * Math.min(big, ANSWER_GROWS), wide - ASIDE) }]}>{label}</Text>
@@ -158,16 +160,17 @@ function Option({ label, state, wide, high, onPress }: { label: string; state: '
   return (
     <Animated.View style={[{ width: wide }, shake]}>
       {state === 'open' ? (
-        <PressScale haptic="select" accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ flex: 1 }}>{face}</PressScale>
+        <PressScale haptic="select" accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.grows}>{face}</PressScale>
       ) : (
-        <View accessible accessibilityLabel={`${label}${state === 'right' ? ', right' : state === 'wrong' ? ', not this one' : state === 'picked' ? ', your answer' : ''}`} style={{ flex: 1 }}>{face}</View>
+        <View accessible accessibilityLabel={`${label}${state === 'right' ? ', right' : state === 'wrong' ? ', not this one' : state === 'picked' ? ', your answer' : ''}`} style={styles.grows}>{face}</View>
       )}
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  option: { flex: 1, borderRadius: 18, borderWidth: 2, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center' },
+  grows: { flexGrow: 1 },
+  option: { flexGrow: 1, borderRadius: 18, borderWidth: 2, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center' },
   optionText: { fontFamily: GF.semi, textAlign: 'center' },
   news: { fontFamily: GF.semi, fontSize: 15, lineHeight: 20, textAlign: 'center', marginTop: 10, minHeight: 20 },
   foot: { minHeight: 50, justifyContent: 'center' },

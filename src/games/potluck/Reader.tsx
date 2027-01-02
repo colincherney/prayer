@@ -111,10 +111,10 @@ export function FootNote({ onSkip, children }: { onSkip?: () => void; children: 
 }
 
 const styles = StyleSheet.create({
-  page: { flexGrow: 1, flexShrink: 1 },
+  page: { flex: 1 },
   // (drawn over what scrolls, for its shadow)
   top: { paddingTop: 10, zIndex: 1 },
-  middle: { flexGrow: 1, flexShrink: 1, flexBasis: 0, marginHorizontal: -SIDE },
+  middle: { flex: 1, marginHorizontal: -SIDE },
   // (the padding at the foot is where it melts: what fits on the page is not touched by it)
   inside: { flexGrow: 1, paddingHorizontal: SIDE, paddingTop: 14, paddingBottom: MELT, gap: 16 },
   insideTight: { paddingTop: 8, paddingBottom: MELT_TIGHT - 2, gap: 12 },

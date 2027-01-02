@@ -232,7 +232,7 @@ const TableCard = memo(function TableCard({
   );
   return (
     <View style={{ width, transform: [{ rotate: `${TILT[i % TILT.length]}deg` }] }}>
-      <Animated.View style={[{ flex: 1 }, front]} accessibilityElementsHidden={!up} importantForAccessibility={up ? 'auto' : 'no-hide-descendants'} aria-hidden={!up}>
+      <Animated.View style={[styles.grows, front]} accessibilityElementsHidden={!up} importantForAccessibility={up ? 'auto' : 'no-hide-descendants'} aria-hidden={!up}>
         {onPick ? (
           <PressScale
             haptic={mine ? null : 'select'}
@@ -242,11 +242,11 @@ const TableCard = memo(function TableCard({
             accessibilityState={{ selected: on }}
             disabled={!up}
             onPress={press}
-            style={{ flex: 1 }}>
+            style={styles.grows}>
             {face}
           </PressScale>
         ) : (
-          <View accessible accessibilityLabel={label} style={{ flex: 1 }}>{face}</View>
+          <View accessible accessibilityLabel={label} style={styles.grows}>{face}</View>
         )}
       </Animated.View>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { padding: 2 }, back]}>
@@ -261,6 +261,8 @@ const styles = StyleSheet.create({
   all: { flexGrow: 1 },
   cloth: { flexGrow: 1, justifyContent: 'center' },
   row: { flexDirection: 'row', justifyContent: 'center', flexGrow: 1, flexShrink: 0, minHeight: 74 },
+  // (never `flex: 1`: on a phone that begins at no height, and a long card would not make its row any higher)
+  grows: { flexGrow: 1 },
   sheet: { flexGrow: 1, justifyContent: 'center' },
   card: { fontFamily: GF.semi },
   noteRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 5 },

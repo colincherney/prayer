@@ -103,7 +103,7 @@ function Hand({ cards, picked, onPick, width }: { cards: readonly string[]; pick
             const i = r * columns + k;
             return (
               <Animated.View key={`${i}.${card}`} entering={enterUp(i)} style={{ width: wide }}>
-                <View style={{ flex: 1, transform: [{ rotate: `${TILT[i % TILT.length]}deg` }] }}>
+                <View style={{ flexGrow: 1, transform: [{ rotate: `${TILT[i % TILT.length]}deg` }] }}>
                   <HandCard card={card} width={wide} picked={picked === i} i={i} onPick={onPick} />
                 </View>
               </Animated.View>
@@ -131,7 +131,7 @@ const HandCard = memo(function HandCard({ card, width, picked, i, onPick }: { ca
       accessibilityHint={picked ? 'Takes it out again' : 'Tries it in the gap'}
       accessibilityState={{ selected: picked }}
       onPress={() => onPick(i)}
-      style={{ flex: 1 }}>
+      style={{ flexGrow: 1 }}>
       {picked ? (
         // it has gone up into the line; its place is kept for it
         <View style={[styles.place, small && styles.placeTight, { borderColor: c.ink, backgroundColor: c.wash }]}>
