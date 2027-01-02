@@ -53,12 +53,12 @@ export const ledgeHeight = (s: Sizes, ribbon: boolean) => s.top + s.beam + s.hol
 
 export type Door = { name: string; line: string; said: string; route: '/games/manna' | '/quests' | '/bible' | '/biography'; art: 'manna' | 'quests' | 'bible' | 'journal' };
 
-export function Ledge({ look, sizes: s, fontScale, word, doors, event, tied, crumbs, lit, foot }: {
+export function Ledge({ look, sizes: s, fontScale, lines, doors, event, tied, crumbs, lit, foot }: {
   look: HomeLook;
   sizes: Sizes;
   fontScale: number;
-  /** The last word of "Lift others. Find ___." */
-  word: string;
+  /** What is said under the two names. */
+  lines: { others: string; paired: string };
   doors: readonly Door[];
   event: EventOnHome | null;
   /** Whether there is a place for its ribbon. */
@@ -105,9 +105,9 @@ export function Ledge({ look, sizes: s, fontScale, word, doors, event, tied, cru
         <LinearGradient colors={[mixColors(look.wood, look.woodTop, 0.5), look.wood, mixColors(look.wood, look.woodDeep, 0.3)]} locations={[0, 0.4, 1]} style={[styles.beam, { minHeight: s.beam }, stacked && { flexDirection: 'column' }]}>
           <Grain look={look} />
           <View pointerEvents="none" style={[styles.edge, { backgroundColor: look.woodEdge }]} />
-          <Plate look={look} roomy={roomy} height={s.plate} size={s.title} reach={letters} title="Pray for others" line={`Lift others. Find ${word}.`}
-            said={`Pray for others. Read what people have asked for, and pray for them. Lift others. Find ${word}.`} {...others} />
-          <Plate look={look} roomy={roomy} height={s.plate} size={s.title} reach={candle} title="Pray right now" line="Paired anonymously."
+          <Plate look={look} roomy={roomy} height={s.plate} size={s.title} reach={letters} title="Pray for others" line={lines.others}
+            said={`Pray for others. Read what people have asked for, and pray for them. ${lines.others}`} {...others} />
+          <Plate look={look} roomy={roomy} height={s.plate} size={s.title} reach={candle} title="Pray right now" line={lines.paired}
             said="Pray right now. You are paired anonymously with somebody who wants to pray too." {...paired} />
         </LinearGradient>
       </Animated.View>

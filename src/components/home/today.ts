@@ -17,6 +17,8 @@ import { afterLaunch } from '@/lib/launch';
 import { LOCAL_KEYS, readLocal } from '@/lib/localCache';
 import { supabase } from '@/lib/supabase';
 
+import type { Door } from './Ledge';
+
 /** Today's Manna, or the next of today's games once it is over (src/games/homeLine.ts). `now` is new each time the page is come back to. */
 export function useManna(now: Date): HomeLine {
   const played = usePlayed();
@@ -107,3 +109,23 @@ export function lastPlace(now: Date): string | null {
 /** Names longer than this ("2 Thessalonians 3") would not fit on the door. */
 const DOOR = 13;
 export const bibleWords = (place: string | null): string => (!place ? 'Open it' : place.length <= DOOR ? place : 'Read on');
+
+/* ------------------------------ all of it ------------------------------ */
+
+export type Day = { doors: readonly Door[]; crumbs: number | 'heap'; lit: number };
+/** What the page shows of today. `now` is new each time the page is come back to. */
+export function useDay(now: Date): Day {
+  const manna = useManna(now);
+  const lit = useLit(now);
+  const place = lastPlace(now);
+  return {
+    doors: [
+      { ...mannaWords(manna), said: manna.say, route: manna.route as '/games/manna', art: 'manna' },
+      { name: 'Quests', line: questWords(lit), said: `Quests. ${questWords(lit)}.`, route: '/quests', art: 'quests' },
+      { name: 'Bible', line: bibleWords(place), said: place ? `Bible. Read on from ${place}.` : 'Bible. Open it.', route: '/bible', art: 'bible' },
+      { name: 'Journal', line: 'Write', said: 'Journal. Write something down.', route: '/biography', art: 'journal' },
+    ],
+    crumbs: manna.crumbs,
+    lit: lit ?? 0,
+  };
+}

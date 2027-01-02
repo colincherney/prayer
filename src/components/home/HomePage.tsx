@@ -17,14 +17,15 @@ import { FONTS } from '@/components/saint/theme';
 import { saintWidgetFontDesign } from '@/components/saint/useFonts';
 import { useEventOnHome } from '@/components/winter/winterUi';
 
-import { BIG_TEXT, type Door, Ledge, ledgeHeight, ledgeSizes } from './Ledge';
+import { BIG_TEXT, Ledge, ledgeHeight, ledgeSizes } from './Ledge';
 import type { HomeLook } from './look';
 import { PalTag } from './PalTag';
 import type { Hanging } from './rooms';
 import { useArrival, useGlide } from './motion';
-import { bibleWords, lastPlace, mannaWords, questWords, useLit, useManna } from './today';
+import { inTheSky } from './sky';
+import { useDay } from './today';
 import { useNow } from './useNow';
-import { dayLine, inTheSky, type RoomWords, verseFor } from './words';
+import { dayLine, plateLines, type RoomWords, skyLine, verseFor } from './words';
 
 /** The native tab bar lies over the foot of the page. */
 const TAB_BAR = 90;
@@ -46,15 +47,7 @@ export function HomePage({ variant, look, words, scene, hanging }: {
   const reduce = useReducedMotion();
   const [tagged, setTagged] = useState(false);
 
-  const manna = useManna(now);
-  const lit = useLit(now);
-  const place = lastPlace(now);
-  const doors: Door[] = [
-    { ...mannaWords(manna), said: manna.say, route: manna.route as '/games/manna', art: 'manna' },
-    { name: 'Quests', line: questWords(lit), said: `Quests. ${questWords(lit)}.`, route: '/quests', art: 'quests' },
-    { name: 'Bible', line: bibleWords(place), said: place ? `Bible. Read on from ${place}.` : 'Bible. Open it.', route: '/bible', art: 'bible' },
-    { name: 'Journal', line: 'Write', said: 'Journal. Write something down.', route: '/biography', art: 'journal' },
-  ];
+  const day = useDay(now);
 
   const roomy = fontScale > BIG_TEXT;
   const sizes = ledgeSizes(width, height, fontScale);
@@ -73,7 +66,7 @@ export function HomePage({ variant, look, words, scene, hanging }: {
 
   const verse = verseFor(words.verses, now);
   const quote = verse.text.replace(/'/g, '\u2019');
-  const season = words.season && words.season !== event?.state.event.title ? words.season : null;
+  const season = skyLine(words, event?.state.event.title);
   const skyTop = insets.top + 6;
   const room = {
     top: skyTop + 10 + (season ? 38 : 19) * Math.max(1, fontScale), width: Math.min(width - SIDE * 2, 330), letter: saintWidgetFontDesign() === 'serif' ? 0.44 : 0.525,
@@ -110,7 +103,7 @@ export function HomePage({ variant, look, words, scene, hanging }: {
       </Animated.View>
       <View style={{ height: clear }} pointerEvents="none" />
       <Animated.View style={[{ flexGrow: 1 }, arrival]} pointerEvents="box-none">
-        <Ledge look={look} sizes={sizes} fontScale={fontScale} word={words.word} doors={doors} event={event ?? null} tied={tied} crumbs={manna.crumbs} lit={lit ?? 0} foot={roomy && !sentence ? 0 : TAB_BAR} />
+        <Ledge look={look} sizes={sizes} fontScale={fontScale} lines={plateLines(words.word)} doors={day.doors} event={event ?? null} tied={tied} crumbs={day.crumbs} lit={day.lit} foot={roomy && !sentence ? 0 : TAB_BAR} />
         {roomy && !sentence ? (
           <View style={[styles.after, { backgroundColor: look.wood, paddingBottom: TAB_BAR + 24 }]}>
             <Text style={[styles.verse, { color: look.woodInk, fontSize: 21, lineHeight: 27 }]}>{quote}</Text>
