@@ -1552,8 +1552,9 @@ select private.stop_filling();
    It works towards 2,000 cards for Did That Happen?, 3,000 clues, 190 for Who Am I?, 100 Emoji Stories, 250 sets of
    baskets, 400 lines and 1,200 cards for Potluck, and 110 stories for Crossroads. 50 cents is the ceiling for all of it,
    however often it is started; `select private.fill_the_shelves(80);` raises it to 80 (200 at most). Started on 2027-01-01
-   at 21:57 UTC. The first six calls each cost 0.7 cents and filled about 4 %, without errors, which makes about 17 cents
-   and an hour for all of it. A night after that should cost about 0.3 cents (worked out, not yet seen).
+   at 21:57 UTC. The first six calls each cost 0.7 cents and filled about 4 %, without errors. It was done before
+   23:40 UTC the same evening: 47 calls and 20.0 cents for all of it. A night after that should cost about 0.3 cents
+   (worked out, not yet seen).
 
 Nothing that is written goes out before the day after tomorrow, so there are always two days to look at it first. The
 words, people and crosswords of the day are written for the days two, three and four days ahead. Until those days come,
