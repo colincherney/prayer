@@ -109,7 +109,12 @@ export function Road({
     () => {
       if (!scroll || lines.length < STOPS.length) return null;
       const top = scroll.get();
-      return lines.filter(l => l.to > top - tall / 2 && l.from < top + tall * 1.5).map(l => l.id).join();
+      // A plain loop: a `.map(l => l.id)` here closes the app on a phone (tests/worklets.test.cjs says why).
+      let seen = '';
+      for (let i = 0; i < lines.length; i++) {
+        if (lines[i].to > top - tall / 2 && lines[i].from < top + tall * 1.5) seen += (seen ? ',' : '') + lines[i].id;
+      }
+      return seen;
     },
     (now, was) => {
       if (now !== null && now !== was) scheduleOnRN(setNear, now);
