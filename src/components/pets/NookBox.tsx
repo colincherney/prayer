@@ -8,7 +8,7 @@ import React, { memo, useContext } from 'react';
 import type { ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { castBounds, DEEP, EYE, farEnd, floorOf, rowAt, WHOLE, type Cast, type Floor, type Opening } from './nookDepth';
+import { castBounds, DEEP, EYE, farEnd, floorOf, halfSize, rowAt, WHOLE, type Cast, type Floor, type Opening } from './nookDepth';
 import type { SceneId } from './nookData';
 import { NookScale } from './nookScale';
 
@@ -103,7 +103,7 @@ function wallLines(back: number, o: Opening): { edge: string; walls: string; sea
 export const NookBox = memo(function NookBox({ scene, opening: o = WHOLE, casts, lamps = 1 }: { scene: SceneId; opening?: Opening; casts?: readonly Cast[]; lamps?: number }) {
   const px = useContext(NookScale);
   return (
-    <Svg pointerEvents="none" width={(o.w * px) / 2} height={(o.h * px) / 2} viewBox={`${o.x} ${o.y} ${o.w} ${o.h}`} style={[SOFT, { left: o.x * px, top: o.y * px }]}>
+    <Svg pointerEvents="none" {...halfSize(o, px)} style={[SOFT, { left: o.x * px, top: o.y * px }]}>
       <BoxArt floor={floorOf(scene)} opening={o} />
       {casts?.length ? <ShadeArt casts={casts} floor={floorOf(scene)} lamps={lamps} /> : null}
     </Svg>

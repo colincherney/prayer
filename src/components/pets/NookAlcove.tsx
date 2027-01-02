@@ -90,14 +90,14 @@ function ArchShade({ width, height }: { width: number; height: number }) {
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <FocusedOnly>
           {/* nothing but a soft shade, so it is painted at half size and shown twice as large: a quarter of the memory */}
-          <Svg width={width / 2} height={height / 2} style={styles.soft}>
+          <Svg width={Math.ceil(width / 2)} height={Math.ceil(height / 2)} style={styles.soft}>
             <Defs>
               <RadialGradient id="alcoveVignette" cx="50%" cy="48%" r="72%">
                 <Stop offset="0.5" stopColor="#000" stopOpacity={0} />
                 <Stop offset="1" stopColor="#000" stopOpacity={0.5} />
               </RadialGradient>
             </Defs>
-            <Rect width={width / 2} height={height / 2} fill="url(#alcoveVignette)" />
+            <Rect width={Math.ceil(width / 2)} height={Math.ceil(height / 2)} fill="url(#alcoveVignette)" />
           </Svg>
         </FocusedOnly>
       </View>

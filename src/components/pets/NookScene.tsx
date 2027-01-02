@@ -746,17 +746,26 @@ function FallingLeaf() {
 
 const AnimG = Animated.createAnimatedComponent(G);
 
+/**
+ * The leaf after `k` of its fall, turning round its own middle. A browser goes by the three names. On a phone a drawing that
+ * is moved like this knows only a matrix, and the leaf would fade away where it hangs: so it says the same again as one.
+ */
+function fallen(k: number) {
+  'worklet';
+  const turn = (170 * k * Math.PI) / 180;
+  const c = Math.cos(turn);
+  const s = Math.sin(turn);
+  const x = 296 + 16 * k;
+  const y = 286 + 60 * k;
+  return { translateX: 16 * k, translateY: 60 * k, rotation: 170 * k, opacity: 1 - k, matrix: [c, s, -s, c, x - 296 * c + 286 * s, y - 296 * s - 286 * c] };
+}
+
 function FallOnce({ children }: { children: React.ReactNode }) {
   const t = useSharedValue(0);
   React.useEffect(() => {
     t.set(withTiming(1, { duration: 1600, easing: Easing.in(Easing.quad) }));
   }, [t]);
-  const animatedProps = useAnimatedProps(() => ({
-    translateX: 16 * t.get(),
-    translateY: 60 * t.get(),
-    rotation: 170 * t.get(),
-    opacity: 1 - t.get(),
-  }));
+  const animatedProps = useAnimatedProps(() => fallen(t.get()));
   return (
     <AnimG animatedProps={animatedProps} originX={296} originY={286}>
       {children}

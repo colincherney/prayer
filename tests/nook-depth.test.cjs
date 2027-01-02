@@ -191,11 +191,48 @@ test('the lists name real pieces', () => {
   assert.deepStrictEqual(SIDE.filter(id => !new RegExp(`\\b${id}: \\[`).test(source)), [], 'every side piece has feet');
 });
 
+test('the picture of the box reaches the frame on a phone, where a drawing has whole points only', () => {
+  // (react-native-svg cuts a width of 150.5 down to 150, which left a line of the scene along the right wall)
+  const openings = [D.WHOLE, { x: 20, y: 8, w: 301, h: 387.64, round: 150 }, { x: -12.5, y: 0, w: 367.3, h: 795.8, round: 0 }];
+  for (const o of openings) for (const px of [0.62, 0.88, 1, 1.149, 1.3]) {
+    const { width, height, viewBox } = D.halfSize(o, px);
+    const [x, y, w, h] = viewBox.split(' ').map(Number);
+    for (const [size, seen] of [[width, o.w], [height, o.h]]) {
+      assert.strictEqual(parseInt(size, 10), size, 'nothing is cut off');
+      assert.ok(size * 2 >= seen * px - 0.05 && size * 2 < seen * px + 2, `${size * 2} for ${seen * px}`);
+    }
+    // it is not moved and not stretched against the things that stand in it
+    assert.deepStrictEqual([x, y], [o.x, o.y]);
+    for (const scale of [width / w, height / h]) assert.ok(Math.abs(scale - px / 2) < 1e-9);
+  }
+  assert.doesNotMatch(read('NookAlcove.tsx'), /<(Svg|Rect) width=\{width \/ 2\}/, 'and so does the shade over it');
+});
+
+test('the leaf of the fig plant falls on a phone too, which only knows a matrix', () => {
+  const source = read('NookScene.tsx').match(/function fallen\([\s\S]*?\n\}/);
+  assert.ok(source, 'fallen() works it out');
+  const fallen = new Function(`${ts.transpileModule(source[0], { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return fallen;`)();
+  for (const k of [0, 0.3, 0.7, 1]) {
+    const at = fallen(k);
+    const [a, b, c, d, e, f] = at.matrix;
+    const put = (x, y) => [a * x + c * y + e, b * x + d * y + f];
+    const near = (p, q) => p.forEach((v, i) => assert.ok(Math.abs(v - q[i]) < 1e-9, `${p} is not ${q}`));
+    // what the browser does with the three names: round the leaf's own middle, and then down
+    const turn = (at.rotation * Math.PI) / 180;
+    near(put(296, 286), [296 + at.translateX, 286 + at.translateY]);
+    near(put(297, 286), [296 + at.translateX + Math.cos(turn), 286 + at.translateY + Math.sin(turn)]);
+    near(put(296, 287), [296 + at.translateX - Math.sin(turn), 286 + at.translateY + Math.cos(turn)]);
+  }
+  assert.deepStrictEqual([fallen(0).opacity, fallen(1).opacity], [1, 0]);
+  assert.ok(fallen(1).translateY > 40);
+});
+
 test('the box and the shadows hold still: painted once, at half size', () => {
   const box = read('NookBox.tsx');
   assert.doesNotMatch(box, /reanimated|Fx|useLoop|setInterval|requestAnimationFrame|filter=/i, 'nothing in them moves or is blurred');
   assert.strictEqual((box.match(/<Svg /g) ?? []).length, 2);
-  assert.strictEqual((box.match(/\* px\) \/ 2/g) ?? []).length, 4, 'both pictures at half size');
+  assert.match(box, /\{\.\.\.halfSize\(o, px\)\}/, 'the box at half size');
+  assert.strictEqual((box.match(/\* px\) \/ 2/g) ?? []).length, 2, 'the shadows at half size');
   assert.match(box, /export const NookBox = memo/);
   assert.match(box, /export const NookShade = memo/);
 });

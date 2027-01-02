@@ -28,6 +28,16 @@ export const farOf = (floor: Floor) => {
 export type Opening = { x: number; y: number; w: number; h: number; round: number };
 export const WHOLE: Opening = { x: 0, y: 0, w: 342, h: 440, round: 28 };
 
+/**
+ * The size of a picture of all that is seen, painted at half size. On a phone a drawing is a whole number of points wide and
+ * high, and what is over is cut off: so it goes up to the next whole one, and as much more of the nook is in it.
+ */
+export function halfSize(o: Opening, px: number) {
+  const width = Math.ceil((o.w * px) / 2 - 0.01);
+  const height = Math.ceil((o.h * px) / 2 - 0.01);
+  return { width, height, viewBox: `${o.x} ${o.y} ${(width * 2) / px} ${(height * 2) / px}` };
+}
+
 /** How much smaller the far end of the box is than its front. */
 export const farEnd = (o: Opening) => 1 - DEEP / (o.w / 2);
 /** Where the ceiling meets the far end. What is higher up in the scene is behind it, and isn't painted. */
