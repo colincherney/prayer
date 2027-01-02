@@ -50,8 +50,10 @@ wallpaper has words that are too faint.
    buttons, and zoom is turned off (1.4.4). This is the largest gap, and a project of its own. The draft statement
    says so honestly.
 3. **No iPhone test yet.** See below.
-4. **Words over painted wallpapers** (Home's title, tagline and verse strips) were measured against the wallpaper's
-   base color, not every part of the picture. On Window Seat some cross the dark window frame and are hard to read.
+4. **Words over painted wallpapers.** Home's title, tagline and moving verses are gone (January 2027). The day and its
+   verse, which stand there now, were measured on the picture itself in all 27 looks at 393 x 852 and 375 x 667 with
+   ordinary text: at least 4.5 to 1, and 3 to 1 for the large letters. On other pages words are still only measured
+   against the wallpaper's base color.
 5. **Some words stop growing or are shortened.** The Pray wheel's labels stop at 120 to 130%, and the Prayer Pals
    filter row shrinks or shortens. Their spoken names are complete.
 6. **Some buttons are smaller than 44 points**: back buttons are about 36 to 40, the nook's move buttons 32 high. All
@@ -68,8 +70,8 @@ press, three fingers to scroll. For each step: does it say what the thing is, an
 
 1. **Sign in (2 min).** Sign out first. Every field has a name, the password can be filled in, and a wrong password is
    spoken.
-2. **Home and Pray (2 min).** Turn two fingers to "Headings" and swipe down: it finds the title. Every item on the
-   wheel has a name. The moving verses are skipped.
+2. **Home and Pray (2 min).** Turn two fingers to "Headings" and swipe down: it finds the day. Then come the
+   verse, your companion, the two ways to pray and the four doors. Every item on the Pray wheel has a name.
 3. **Share a prayer (2 min).** Choose "Just to God" so nothing is posted. It says "Your prayer is offered."
 4. **Pray for others (2 min).** Light a candle: it says "Your candle is lit." Reach the next prayer without swiping the
    card.

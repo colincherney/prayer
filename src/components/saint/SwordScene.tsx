@@ -15,8 +15,9 @@ const WALLPAPER = require('../../../assets/images/gladi/sword-wallpaper.jpg');
 
 const W = 390;
 const H = 844;
+// (none where the words stand on Home)
 const STARS: Star[] = [
-  [24, 120, 1.2, 0], [90, 210, 1, 0.35], [150, 150, 1.2, 0.7], [250, 180, 1, 0.1], [330, 140, 1.3, 0.45],
+  [8, 150, 1.2, 0], [90, 210, 1, 0.35], [290, 96, 1.2, 0.7], [250, 180, 1, 0.1], [330, 140, 1.3, 0.45],
   [370, 260, 1, 0.8], [40, 330, 1.1, 0.2], [356, 380, 1.1, 0.55], [60, 470, 1, 0.9], [330, 500, 1.1, 0.3],
 ].map(([x, y, r, phase]) => [x / W, y / H, r, phase] as Star);
 // light on the water round the blade

@@ -22,7 +22,7 @@ import { evenLines, type Face, fitted } from './sky';
 import { plateLines } from './words';
 
 /** Text bigger than this (the phone's text-size setting) needs more room than one screen has: the page scrolls. */
-export const BIG_TEXT = 1.15;
+const BIG_TEXT = 1.15;
 /** Bigger still, and two plates side by side cannot hold a word like "stranger", nor two doors "3 of 4 done". */
 const HUGE_TEXT = 1.6;
 const VAST_TEXT = 2.1;
@@ -51,7 +51,7 @@ export function ledgeSizes(width: number, height: number, fontScale: number, lin
   const plates = wide - side * 2 - (stacked ? 0 : GAP);
   const room = (stacked ? [plates, plates] : [plates * FIRST, plates * (1 - FIRST)]).map(w => (w - PAD.x * 2 * t) * 0.985);
   // (a title is large as it is: with bigger text it grows half as fast as the words under it)
-  const title = Math.min(...TITLES.map((text, i) => fitted(text, 20 * t * (1 + Math.max(-0.2, fontScale - 1) / 2), room[i], face, 0.8)));
+  const title = Math.min(...TITLES.map((text, i) => fitted(text, 20 * t * (1 + Math.max(-0.2, fontScale - 1) / 2), room[i], face, 0.65)));
   const small = 12 * t * fontScale;
   // (words a little too long for their line are set a little smaller, and longer ones go onto two)
   const sizeOf = (text: string, i: number) => {
@@ -72,7 +72,7 @@ export function ledgeSizes(width: number, height: number, fontScale: number, lin
   const door = { name: 12.5 * t, state: 11 * t, thing: Math.round(36 * (tablet ? k : Math.max(0.9, k))) };
   const columns = large > VAST_TEXT ? 1 : roomy ? 2 : 4;
   return {
-    k, t, tablet, wide, side, stacked, roomy, title, line, said, plate, beam, door, columns,
+    k, t, tablet, wide, side, stacked, roomy, face, title, line, said, plate, beam, door, columns,
     /** The things on the board: how wide each is drawn, and how high the tallest stands over the board. */
     thing,
     above: Math.round((thing * CANDLES.h) / CANDLES.w - top * 0.5),
@@ -87,6 +87,12 @@ export function ledgeSizes(width: number, height: number, fontScale: number, lin
 export type Sizes = ReturnType<typeof ledgeSizes>;
 /** From the back of the board to the foot of the wood. */
 export const ledgeHeight = (s: Sizes, ribbon: boolean) => s.top + s.beam + s.shelf + (ribbon ? RIBBON * s.t : 0);
+/** Where on the page the candles stand, from side to side. (Without them the name of your pal has nothing to keep clear of.) */
+export function candlesOn(s: Sizes, width: number) {
+  if (!s.thing) return { left: Infinity, right: Infinity };
+  const middle = (width + s.wide) / 2 - s.side - ((s.wide - s.side * 2 - GAP) * (1 - FIRST)) / 2;
+  return { left: middle - s.thing * 0.3, right: middle + s.thing * 0.3 };
+}
 
 export type Door = { name: string; line: string; said: string; route: '/games/manna' | '/quests' | '/bible' | '/biography'; art: 'manna' | 'quests' | 'bible' | 'journal' };
 
@@ -111,6 +117,9 @@ export function Ledge({ look, sizes: s, lines, doors, event, crumbs, lit, board,
   // When the ribbon is put away the board comes down onto what is under it.
   const settling = useGlide(board);
   const paired = { onPress: () => router.push('/pair'), ...useReach(candle, 700) };
+  const { fontScale } = useWindowDimensions();
+  // (on the narrowest phones "Deuteronomy 9" is a little wider than its door)
+  const ofDoor = (line: string) => (s.roomy ? s.door.state : fitted(line, s.door.state, ((s.wide - s.side * 2) / 4 - 4) / fontScale, s.face, 0.78));
   const inMiddle = { width: s.wide, alignSelf: 'center' as const, paddingHorizontal: s.side };
 
   return (
@@ -170,7 +179,7 @@ export function Ledge({ look, sizes: s, lines, doors, event, crumbs, lit, board,
               <Thing art={door.art} look={look} crumbs={crumbs} lit={lit} size={s.door.thing} />
               <View style={s.roomy ? styles.wordsRoomy : styles.words}>
                 <Text numberOfLines={s.roomy ? undefined : 1} style={[styles.name, { color: look.woodName, fontSize: s.door.name, lineHeight: 16 * s.t }]}>{door.name}</Text>
-                <Text numberOfLines={s.roomy ? undefined : 1} style={[styles.state, { color: look.woodSoft, fontSize: s.door.state, lineHeight: 14.5 * s.t }]}>{door.line}</Text>
+                <Text numberOfLines={s.roomy ? undefined : 1} style={[styles.state, { color: look.woodSoft, fontSize: ofDoor(door.line), lineHeight: 14.5 * s.t }]}>{door.line}</Text>
               </View>
             </Pressable>
           ))}
@@ -285,10 +294,12 @@ const OnBoard = React.memo(function OnBoard({ look, sizes: s }: { look: HomeLook
   const [w, h, r] = [s.wide, s.top, s.thing];
   // (each of the two stands in the middle over its plate)
   const plates = w - s.side * 2 - GAP;
-  const [box, candles] = [s.side + (plates * FIRST) / 2, w - s.side - (plates * (1 - FIRST)) / 2];
+  // (on a tablet the light reaches further than the things stand)
+  const out = Math.ceil(r * 1.25);
+  const [box, candles] = [out + s.side + (plates * FIRST) / 2, out + w - s.side - (plates * (1 - FIRST)) / 2];
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: s.above, width: w, height: h, alignSelf: 'center' }}>
-      <Svg width={w} height={h}>
+    <View pointerEvents="none" style={{ position: 'absolute', top: s.above, width: w + out * 2, height: h, alignSelf: 'center' }}>
+      <Svg width={w + out * 2} height={h}>
         <Defs>
           <RadialGradient id="onBoard" cx="50%" cy="50%" r="50%">
             <Stop offset="0" stopColor={LIGHT} stopOpacity={0.6 * look.glow} />

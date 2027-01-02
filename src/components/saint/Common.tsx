@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
-  GestureResponderEvent,
   StyleProp,
   StyleSheet,
   Text,
@@ -9,10 +8,8 @@ import {
   ViewStyle,
 } from 'react-native';
 import { Pressable } from '@/components/saint/HapticPressable';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { FONTS, THEME, Theme } from './theme';
-import { useMotionEnabled, useMotionTime } from '@/components/pets/anim';
 
 import { PressScale } from './GroupKit';
 import { BackIcon } from './Icons';
@@ -80,106 +77,6 @@ export const Pill: React.FC<{
     </Text>
   </View>
 );
-
-/* -------------------- RoundIcon -------------------- */
-export const RoundIcon: React.FC<{
-  bg: string;
-  size?: number;
-  onPress?: (e: GestureResponderEvent) => void;
-  children: React.ReactNode;
-  style?: StyleProp<ViewStyle>;
-  /** What a screen reader calls it. Give one whenever it can be pressed. */
-  label?: string;
-}> = ({ bg, size = 44, onPress, children, style, label }) => (
-  <Pressable
-    accessibilityRole={onPress ? 'button' : undefined}
-    accessibilityLabel={label}
-    accessible={onPress || label ? undefined : false}
-    onPress={onPress}
-    style={[
-      {
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: bg,
-        alignItems: 'center',
-        justifyContent: 'center',
-        shadowColor: '#000',
-        shadowOpacity: 0.08,
-        shadowOffset: { width: 0, height: 2 },
-        shadowRadius: 8,
-        elevation: 2,
-      },
-      style,
-    ]}>
-    {children}
-  </Pressable>
-);
-
-/* -------------------- ScriptureTicker (animated marquee) -------------------- */
-export const ScriptureTicker: React.FC<{
-  verses: { text: string; ref: string }[];
-  theme?: Theme;
-  speed?: number; // pixels per second
-}> = ({ verses, theme = THEME, speed = 28 }) => {
-  const text = verses.map(v => `${v.text}  •  ${v.ref}`).join('   •   ');
-  const [textWidth, setTextWidth] = useState(0);
-  // Paused off-screen, and carries on from where it stopped; under Reduce Motion the verses stand still.
-  const time = useMotionTime(useMotionEnabled(textWidth > 0));
-  const tickerStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: textWidth > 0 ? -((time.get() * speed) / 1000) % textWidth : 0 }],
-  }));
-
-  return (
-    // scenery: a screen reader would be given the same verses three times over
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      aria-hidden
-      style={{ width: '100%', overflow: 'hidden', height: 22, justifyContent: 'center' }}>
-      {/* Drawn once into an image the graphics chip slides, so the text doesn't re-render or shimmer as it moves. */}
-      <Animated.View
-        shouldRasterizeIOS
-        renderToHardwareTextureAndroid
-        style={[{ flexDirection: 'row' }, tickerStyle]}>
-        <Text
-          onLayout={e => setTextWidth(e.nativeEvent.layout.width)}
-          numberOfLines={1}
-          style={{
-            fontFamily: FONTS.display,
-            fontSize: 13,
-            color: theme.muted,
-            letterSpacing: 0.3,
-            paddingRight: 40,
-          }}>
-          {text}
-        </Text>
-        <Text
-          numberOfLines={1}
-          style={{
-            fontFamily: FONTS.display,
-            fontSize: 13,
-            color: theme.muted,
-            letterSpacing: 0.3,
-            paddingRight: 40,
-          }}>
-          {text}
-        </Text>
-        <Text
-          numberOfLines={1}
-          style={{
-            fontFamily: FONTS.display,
-            fontSize: 13,
-            color: theme.muted,
-            letterSpacing: 0.3,
-            paddingRight: 40,
-          }}>
-          {text}
-        </Text>
-      </Animated.View>
-    </View>
-  );
-};
 
 /* -------------------- ScreenHeader -------------------- */
 export const ScreenHeader: React.FC<{

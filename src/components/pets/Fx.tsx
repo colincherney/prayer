@@ -244,7 +244,6 @@ const PRESETS = {
   hGlow: { dur: 3400, stops: THREE, poses: [{ o: 0.75 }, { o: 1 }, { o: 0.75 }], rest: 0.5 },
   hRays: { dur: 3400, stops: THREE, poses: [{ o: 0.55 }, { o: 1 }, { o: 0.55 }], rest: 0.5 },
   hSteam: { dur: 2400, stops: THREE, poses: [{ ty: 0 }, { ty: -3 }, { ty: 0 }], rest: 0 },
-  bob4: { dur: 3200, stops: THREE, poses: [{ ty: 0 }, { ty: -4 }, { ty: 0 }], rest: 0 },
   hKite: { dur: 3000, stops: THREE, poses: [{ rot: -8, ty: 0 }, { rot: 8, ty: -6 }, { rot: -8, ty: 0 }], rest: 0.25 },
   hFlap: { dur: 500, stops: THREE, poses: [{ sx: 1 }, { sx: 0.3 }, { sx: 1 }], rest: 0 },
   hWander: { dur: 12000, stops: THREE, poses: [{ tx: 0, ty: 0 }, { tx: 20, ty: -24 }, { tx: 0, ty: 0 }], rest: 0 },

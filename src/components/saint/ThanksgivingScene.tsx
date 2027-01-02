@@ -8,23 +8,21 @@ import { LayeredSvg } from '@/components/pets/LayeredSvg';
 import { Fx } from '@/components/pets/Fx';
 import { markArt } from '@/components/pets/svgSplit';
 
-// Give Thanks — a golden harvest evening: a low sun over rolling fields and a distant chapel, wheat swaying, birds
+// Give Thanks — a golden harvest evening: a low sun over rolling fields and a distant chapel, standing wheat, birds
 // heading south and leaves drifting down. Ported from the "Home · Thanksgiving" design (390x844 artboard), without
 // its mascot: the player's own companion sits on the hay bale instead.
 
-function Wheat({ stalks, heads, delay }: { stalks: string; heads: [number, number][]; delay: number }) {
-  // each bunch sways about the bottom of its stalks
-  const xs = heads.map(h => h[0]);
-  const ox = (Math.min(...xs) + Math.max(...xs)) / 2;
+// (it stands still: on Home it is behind the ledge)
+function Wheat({ stalks, heads }: { stalks: string; heads: [number, number][] }) {
   return (
-    <Fx kind="sheaf" delay={delay} ox={ox} oy={790}>
+    <G>
       <Path d={stalks} stroke="#C9A24B" strokeWidth={2.4} strokeLinecap="round" />
       <G fill="#E8C462">
         {heads.map(([x, y]) => (
           <Ellipse key={`${x}-${y}`} cx={x} cy={y} rx={3.5} ry={8} />
         ))}
       </G>
-    </Fx>
+    </G>
   );
 }
 
@@ -87,9 +85,9 @@ export const ThanksgivingScene: React.FC = () => (
       <Path d="M390 350 C366 344 334 346 286 351 C236 356 212 380 194 426 C176 470 140 516 86 542 C58 554 28 562 0 566 L0 844 L390 844 Z" fill="url(#tnear)" />
       <Path d="M390 388 C330 378 272 402 242 448 C216 490 176 538 96 574 M390 430 C338 424 296 446 270 486 C244 528 204 574 140 606 M390 474 C350 470 322 490 300 524 C278 560 246 600 196 634" stroke="#8A4A28" strokeOpacity={0.45} strokeWidth={2.4} strokeDasharray="9 7" strokeLinecap="round" fill="none" />
       <Path d="M0 700 C120 684 260 694 390 682 L390 844 L0 844 Z" fill="#6E3E24" />
-      <Wheat stalks="M14 780 L18 712 M24 780 L26 708 M34 780 L32 714" heads={[[18, 706], [26, 702], [32, 708]]} delay={0} />
-      <Wheat stalks="M48 790 L50 726 M58 790 L62 722" heads={[[50, 720], [62, 716]]} delay={1100} />
-      <Wheat stalks="M352 790 L350 720 M362 790 L364 716 M372 790 L376 722" heads={[[350, 714], [364, 710], [376, 716]]} delay={2200} />
+      <Wheat stalks="M14 780 L18 712 M24 780 L26 708 M34 780 L32 714" heads={[[18, 706], [26, 702], [32, 708]]} />
+      <Wheat stalks="M48 790 L50 726 M58 790 L62 722" heads={[[50, 720], [62, 716]]} />
+      <Wheat stalks="M352 790 L350 720 M362 790 L364 716 M372 790 L376 722" heads={[[350, 714], [364, 710], [376, 716]]} />
 
       {/* the hay bale the companion sits on, a pumpkin and a cornucopia */}
       <Path d="M232 358 C256 349 346 347 384 354 C356 367 258 369 232 358 Z" fill="#6E3A1E" opacity={0.4} />

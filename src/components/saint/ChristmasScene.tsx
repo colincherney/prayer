@@ -13,16 +13,10 @@ import { markArt } from '@/components/pets/svgSplit';
 // player's own companion sits on the snowy stump instead.
 
 const STARS: [number, number, number, number][] = [
-  [30, 40, 1.3, 0],
-  [96, 118, 1.1, 900],
-  [170, 50, 1.4, 1800],
-  [214, 104, 1, 0],
   [360, 260, 1.3, 900],
   [20, 260, 1.1, 1800],
   [250, 300, 1.2, 0],
   [130, 350, 1, 1800],
-  [236, 36, 1, 900],
-  [64, 200, 1.1, 0],
 ];
 
 // x, radius, delay (ms): two rows of flakes, a new one every 1.25 s

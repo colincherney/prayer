@@ -19,8 +19,9 @@ const FROST_LORD = require('../../../assets/images/winter-lord/frost-3-lord.png'
 
 const W = 390;
 const H = 844;
+// (none where the words stand on Home)
 const STARS: Star[] = [
-  [24, 34, 1.3, 0], [88, 96, 1.1, 0.35], [150, 30, 1.4, 0.7], [206, 84, 1, 0.1], [262, 22, 1.2, 0.45],
+  [24, 34, 1.3, 0], [296, 108, 1.1, 0.35], [150, 30, 1.4, 0.7], [350, 184, 1, 0.1], [262, 22, 1.2, 0.45],
   [330, 64, 1.4, 0.8], [372, 138, 1, 0.2], [18, 180, 1.1, 0.55], [120, 210, 1, 0.9], [352, 250, 1.2, 0.3],
   [60, 300, 1, 0.65], [236, 150, 1.1, 0.15],
 ].map(([x, y, r, phase]) => [x / W, y / H, r, phase] as Star);
@@ -77,7 +78,7 @@ const Ribbon = React.memo(function Ribbon({ d, color, id, peak }: { d: string; c
   );
 });
 
-/** Where the Winter Lord's hat begins: nothing of the land is higher. */
+/** Where the picture of the land begins: nothing of it is higher (the first of it is a snowflake). */
 const LAND_TOP = 172;
 function Land() {
   return (
@@ -96,8 +97,8 @@ function Land() {
       <Flake6 x={30} y={252} r={7} opacity={0.4} />
 
       {/* the Winter Lord rising over the mountains, faint as a figure in the storm */}
-      {/* (the image is 940x1400 with the full hat; same body size as before, feet on the same line) */}
-      <Image href={FROST_LORD} x={-6} y={LAND_TOP} width={203} height={302} opacity={0.38} preserveAspectRatio="xMidYMax meet" />
+      {/* (the image is 940x1400 with the full hat. No larger than this: on Home the day's verse ends right over it) */}
+      <Image href={FROST_LORD} x={8} y={202} width={175} height={260} opacity={0.38} preserveAspectRatio="xMidYMax meet" />
 
       {/* mountains with snowcaps */}
       <Polygon points="-30,500 70,350 170,500" fill="#24396A" />

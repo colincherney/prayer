@@ -7,8 +7,8 @@
  * 0.28, and so on by 0.04. They are the widths of the semibold, which the lighter ones are a little narrower than.
  */
 const WIDTHS = {
-  serif: [' \u2019\u2018', 'j.,;:!\u00B7', 'il()', 'IJft1', '', 'rs57\u201C\u201D', 'cz3?-', 'aevxy249', 'Sbgkoq68', 'FLYZdhnpu', 'ABEPTV0', 'KRUX', 'CGN', 'DOQ', 'Hw', '', 'm\u2014&', 'M', 'W'],
-  default: [' ', 'Iijl\u2019\u2018', '.,;:!\u00B7', 't()', 'fr', '1', '-', '\u201C\u201D', 'JLaksxz7?', 'EFcehnouvy5', 'BPRSZbdgpq023689', 'T4&', 'ACDKUVXY', 'GHNOQ', '', 'w', '', 'Mm', '', '\u2014', 'W'],
+  serif: [' \u00A0\u2019\u2018', 'j.,;:!\u00B7', 'il()', 'IJft1', '', 'rs57\u201C\u201D', 'cz3?-', 'aevxy249', 'Sbgkoq68', 'FLYZdhnpu', 'ABEPTV0', 'KRUX', 'CGN', 'DOQ', 'Hw', '', 'm\u2014&', 'M', 'W'],
+  default: [' \u00A0', 'Iijl\u2019\u2018', '.,;:!\u00B7', 't()', 'fr', '1', '-', '\u201C\u201D', 'JLaksxz7?', 'EFcehnouvy5', 'BPRSZbdgpq023689', 'T4&', 'ACDKUVXY', 'GHNOQ', '', 'w', '', 'Mm', '', '\u2014', 'W'],
 };
 export type Face = keyof typeof WIDTHS;
 const tables = new Map(Object.entries(WIDTHS).map(([face, rows]) => [face, new Map(rows.flatMap((row, i) => [...row].map(c => [c, 0.24 + i * 0.04] as const)))]));
@@ -57,14 +57,15 @@ export const REF = { size: 13, line: 18, air: 6 };
 /** What is tried for the verse, best first: how large, and on how many lines at most. */
 const TRIED = [[28, 1], [25, 1], [28, 2], [25, 2], [23, 2], [26, 3], [23, 3], [23, 1], [20, 1], [20, 2], [20, 3], [23, 4], [20, 4], [18, 5], [16.5, 6]] as const;
 
-export type InTheSky = { size: number; line: number; lines: string[]; foot: number };
+type Room = { top: number; head: number; floor: number; width: number; beside: number; face: Face; k: number; small: number; must: boolean };
+type InTheSky = { size: number; line: number; lines: string[]; foot: number };
 /**
  * How the day's verse is set in the sky, as large as it goes. `top` is where it begins. Above `head`, which is the top of your
  * pal's, it may go right across (`width`); further down it has to keep to the column beside your pal (`beside`). `floor` is
  * where the sky ends. Where it cannot end above that it is null, or, if it `must` be up here, as far up as it can be.
  * `k` is how much larger than usual the verse is set, and `small` the same for its reference.
  */
-export function inTheSky(quote: string, ref: string, { top, head, floor, width, beside, face, k, small, must }: { top: number; head: number; floor: number; width: number; beside: number; face: Face; k: number; small: number; must: boolean }): InTheSky | null {
+function fit(quote: string, ref: string, { top, head, floor, width, beside, face, k, small, must }: Room): InTheSky | null {
   let highest: InTheSky | null = null;
   for (const [base, most] of TRIED) {
     const size = base * k;
@@ -81,4 +82,12 @@ export function inTheSky(quote: string, ref: string, { top, head, floor, width, 
     if (must && !(highest && highest.foot <= foot)) highest = { size, line, lines, foot };
   }
   return highest;
+}
+
+let last: { key: string; set: InTheSky | null } | null = null;
+/** The same, and what it came to is kept: the page is drawn a few times as it opens, each time with the same verse in the same place. */
+export function inTheSky(quote: string, ref: string, room: Room): InTheSky | null {
+  const key = JSON.stringify([quote, ref, room]);
+  if (last?.key !== key) last = { key, set: fit(quote, ref, room) };
+  return last.set;
 }

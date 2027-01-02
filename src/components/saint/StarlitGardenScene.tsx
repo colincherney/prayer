@@ -14,7 +14,7 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 
-import { WarmGlow } from './SceneParticles';
+import { clearOfWords, WarmGlow } from './SceneParticles';
 
 // Seeded RNG so star + grass placement is stable across renders.
 function seeded(seed: number) {
@@ -37,15 +37,16 @@ function buildStars(): Star[] {
       r: big ? 1 + rand() * 1.3 : 0.5 + rand() * 0.8,
       o: 0.35 + rand() * 0.6,
     };
-  });
+  }).filter(clearOfWords);
 }
 
+// (none of them where the words stand on Home, as below)
 const FEATURE_STARS: Array<{ cx: number; cy: number; r: number }> = [
-  { cx: 88, cy: 180, r: 2.2 },
-  { cx: 290, cy: 130, r: 2.4 },
+  { cx: 150, cy: 300, r: 2.2 },
+  { cx: 60, cy: 262, r: 2.4 },
   { cx: 350, cy: 320, r: 1.9 },
   { cx: 60, cy: 380, r: 1.8 },
-  { cx: 200, cy: 90, r: 2.1 },
+  { cx: 362, cy: 48, r: 2.1 },
 ];
 
 /** On the near hill: a few blades in each tuft, and flowers that are open at night. */
@@ -147,17 +148,6 @@ export const StarlitGardenScene: React.FC = () => {
           />
         </G>
 
-        {/* Moon halo + moon */}
-        <G translateX={226} translateY={-50}>
-          <Circle cx="92" cy="170" r={84} fill="url(#moon-halo-st)" />
-          <Circle cx="92" cy="170" r={34} fill="url(#moon-st)" />
-          <G opacity={0.18}>
-            <Circle cx="86" cy="166" r={4} fill="#c9a884" />
-            <Circle cx="100" cy="174" r={3} fill="#c9a884" />
-            <Circle cx="92" cy="182" r={2} fill="#c9a884" />
-          </G>
-        </G>
-
         {/* Star field — static, twinkle isn't supported by SMIL on RN-SVG native */}
         {stars.map((st, i) => (
           <Circle
@@ -193,6 +183,17 @@ export const StarlitGardenScene: React.FC = () => {
             />
           </G>
         ))}
+
+        {/* Moon halo + moon, in front of the stars */}
+        <G translateX={226} translateY={-50}>
+          <Circle cx="92" cy="170" r={84} fill="url(#moon-halo-st)" />
+          <Circle cx="92" cy="170" r={34} fill="url(#moon-st)" />
+          <G opacity={0.18}>
+            <Circle cx="86" cy="166" r={4} fill="#c9a884" />
+            <Circle cx="100" cy="174" r={3} fill="#c9a884" />
+            <Circle cx="92" cy="182" r={2} fill="#c9a884" />
+          </G>
+        </G>
 
         {/* The land, higher than the page has it: Home has a ledge at its foot, and the chapel is seen over that. */}
         <G translateY={-LIFT}>

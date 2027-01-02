@@ -1,5 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { HomePage } from '@/components/home/HomePage';
 import { lookOfRoom, lookOfTheme } from '@/components/home/look';
@@ -64,7 +64,12 @@ function RoomHomeScreen() {
       look={lookOfRoom(palette)}
       words={wordsOfRoom(name)}
       hanging={hangingOf(name)}
-      scene={<><Scene />{OWN_WEATHER.has(name) ? null : <DustMotes count={26} />}</>}
+      scene={<><Scene />{OWN_WEATHER.has(name) ? null : <View pointerEvents="none" style={styles.air}><DustMotes count={18} /></View>}</>}
     />
   );
 }
+
+const styles = StyleSheet.create({
+  // (the dust is in the room, and not behind the ledge, where nobody would see it)
+  air: { position: 'absolute', left: 0, right: 0, top: 0, height: '64%' },
+});

@@ -17,7 +17,7 @@ import Svg, {
 
 import { paceFor, sway, useLoop, useMotionEnabled } from '@/components/pets/anim';
 
-import { CarryOn, WarmGlow } from './SceneParticles';
+import { CarryOn, clearOfWords, WarmGlow } from './SceneParticles';
 
 function seeded(seed: number) {
   let s = seed;
@@ -52,11 +52,12 @@ function buildSeeded() {
       r: big ? 1 + rand() * 1.2 : 0.5 + rand() * 0.8,
       o: 0.4 + rand() * 0.6,
     };
-  });
+  }).filter(clearOfWords);
   const fireflies: Firefly[] = Array.from({ length: 14 }, () => {
     const f = {
       x: 6 + rand() * 88,
-      y: 50 + rand() * 32,
+      // (no lower than the ledge on Home)
+      y: 42 + rand() * 24,
       size: 2.4 + rand() * 1.6,
       duration: 7 + rand() * 7,
       delay: rand() * 12,
@@ -74,9 +75,10 @@ function buildSeeded() {
   return { stars, fireflies };
 }
 
+// (none of them where the words stand on Home)
 const FLARE_STARS: Array<[number, number]> = [
-  [60, 80],
-  [180, 40],
+  [350, 96],
+  [286, 44],
   [360, 300],
   [40, 260],
 ];

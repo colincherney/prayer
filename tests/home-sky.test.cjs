@@ -49,3 +49,7 @@ test('a line never falls out of its column', () => {
     assert.equal(even.join(' '), text);
   }
 });
+
+test('a space that holds two words together is as wide as any other', () => {
+  for (const face of ['serif', 'default']) assert.equal(sky.reach('No\u00A0names', 20, face), sky.reach('No names', 20, face));
+});

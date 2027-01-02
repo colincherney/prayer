@@ -36,7 +36,7 @@ export const LamplitScene: React.FC = () => (
           <Stop offset="0.6" stopColor="#27384e" />
           <Stop offset="1" stopColor="#1a2433" />
         </LinearGradient>
-        <RadialGradient id="lamp-l" cx="0.5" cy="0.42" rx="0.55" ry="0.55" fx="0.5" fy="0.42">
+        <RadialGradient id="lamp-l" cx="0.85" cy="0.63" rx="0.55" ry="0.55" fx="0.85" fy="0.63">
           <Stop offset="0" stopColor="#fff0c8" stopOpacity={0.65} />
           <Stop offset="0.25" stopColor="#f3c97a" stopOpacity={0.38} />
           <Stop offset="0.6" stopColor="#c08148" stopOpacity={0.12} />
@@ -124,7 +124,7 @@ export const LamplitScene: React.FC = () => (
         ))}
       </G>
 
-      {/* warm lamp halo over the upper-center, painted on top of the room */}
+      {/* the light of the lamp, painted on top of the room */}
       <Rect width="402" height="874" fill="url(#lamp-l)" />
 
       {/* floor */}

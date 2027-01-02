@@ -19,17 +19,14 @@ const OLD_KING = require('../../../assets/images/swamp-king/vesper-3-old-king.pn
 
 const W = 390;
 const H = 844;
+// (none where the words stand on Home)
 const STARS: Star[] = [
-  [30, 40, 1.2, 0], [96, 90, 1, 0.35], [160, 28, 1.3, 0.7], [214, 76, 1, 0.1], [268, 30, 1.2, 0.45],
-  [336, 60, 1.3, 0.8], [372, 140, 1, 0.2], [20, 170, 1.1, 0.55], [130, 190, 1, 0.9], [350, 230, 1.1, 0.3],
+  [30, 40, 1.2, 0], [318, 168, 1, 0.35], [160, 28, 1.3, 0.7], [290, 92, 1, 0.1], [268, 30, 1.2, 0.45],
+  [336, 60, 1.3, 0.8], [372, 140, 1, 0.2], [14, 236, 1.1, 0.55], [130, 238, 1, 0.9], [350, 230, 1.1, 0.3],
 ].map(([x, y, r, phase]) => [x / W, y / H, r, phase] as Star);
 // will-o'-the-wisps drifting over the water
 const WISPS: Star[] = [
   [60, 520, 2.6, 0], [150, 545, 2.2, 0.4], [230, 515, 2.8, 0.75], [330, 560, 2.2, 0.2], [100, 600, 2, 0.6],
-].map(([x, y, r, phase]) => [x / W, y / H, r, phase] as Star);
-// fireflies in the reeds
-const FIREFLIES: Star[] = [
-  [40, 640, 1.8, 0.1], [120, 680, 1.6, 0.5], [210, 650, 1.8, 0.85], [300, 700, 1.6, 0.3], [360, 660, 1.8, 0.65],
 ].map(([x, y, r, phase]) => [x / W, y / H, r, phase] as Star);
 
 /** A bare, crooked swamp tree. */
@@ -107,7 +104,6 @@ function Land() {
       {/* hills */}
       <Polygon points="-30,500 80,380 200,500" fill="#3B3348" />
       <Polygon points="50,500 168,428 290,500" fill="#2E2A3C" />
-      <DeadTree x={92} base={470} h={120} />
 
       {/* a bank of moss, which comes in from the right and rises out of the mire */}
       <DeadTree x={362} base={352} h={104} flip={-1} />
@@ -161,6 +157,5 @@ export const SwampKingScene: React.FC = () => (
       </DriftLayer>
     </View>
     <Twinkles stars={WISPS} duration={3400} color="#6FC3FF" />
-    <Twinkles stars={FIREFLIES} duration={2200} color="#F2D27A" />
   </View>
 );

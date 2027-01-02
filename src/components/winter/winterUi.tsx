@@ -28,7 +28,7 @@ import { supabase } from '@/lib/supabase';
 import { BELOVED_EVENT_ID, EventId, SWAMP_EVENT_ID, SWORD_EVENT_ID, useEvents, WINTER_EVENT_ID } from '@/lib/winterEvent';
 
 // The look of each seasonal event ("skin"): its colours, backdrop, companion art, intro clip and wording. Every event
-// screen, the intro clip, the celebrations and the home banner draw from the skin of the event they belong to, so a
+// screen, the intro clip, the celebrations and the ribbon on Home draw from the skin of the event they belong to, so a
 // new event is a new skin plus a row in public.events. All text is Playfair Display, no italics.
 
 export type Palette = {
@@ -145,10 +145,9 @@ export function useWinterFonts(): boolean {
 }
 
 /* ------------------------------------------------ backdrops ------------------------------------------------ */
-// The still parts are SVGs drawn once; the motion is native view transforms (see SceneParticles). `animated={false}`
-// gives a still copy, like the home banner, which sits on a home scene that already moves.
+// The still parts are SVGs drawn once; the motion is native view transforms (see SceneParticles).
 
-type BackdropProps = { hills?: boolean; animated?: boolean };
+type BackdropProps = { hills?: boolean };
 
 const STARS: Star[] = [
   [20, 30, 1.2, 0], [70, 80, 1, 0.35], [130, 20, 1.3, 0.7], [190, 64, 1, 0.1], [250, 26, 1.2, 0.45],
@@ -206,18 +205,18 @@ const WinterHills = React.memo(function WinterHills() {
 });
 
 /** The arctic sky: a navy gradient, a drifting aurora, stars and falling snow. */
-export function AuroraBackdrop({ hills = false, animated = true }: BackdropProps) {
+export function AuroraBackdrop({ hills = false }: BackdropProps) {
   return (
     <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} pointerEvents="none">
       <WinterSky />
       <View style={StyleSheet.absoluteFill}>
-        <DriftLayer reach={22} duration={28000} animated={animated}>
+        <DriftLayer reach={22} duration={28000}>
           <WinterAurora />
         </DriftLayer>
       </View>
-      <Twinkles stars={STARS} animated={animated} />
+      <Twinkles stars={STARS} />
       {hills ? <View style={StyleSheet.absoluteFill}><WinterHills /></View> : null}
-      {animated ? <SnowFall flakes={SNOW} duration={9000} /> : null}
+      <SnowFall flakes={SNOW} duration={9000} />
     </View>
   );
 }
@@ -262,18 +261,18 @@ const FenHills = React.memo(function FenHills() {
 });
 
 /** The fen at dusk: a violet sky with a low sun, drifting mist, stars and blue wisps over the water. */
-export function FenBackdrop({ hills = false, animated = true }: BackdropProps) {
+export function FenBackdrop({ hills = false }: BackdropProps) {
   return (
     <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} pointerEvents="none">
       <FenSky />
-      <Twinkles stars={STARS} animated={animated} />
+      <Twinkles stars={STARS} />
       <View style={StyleSheet.absoluteFill}>
-        <DriftLayer reach={20} duration={30000} breathe={[0.5, 1]} animated={animated}>
+        <DriftLayer reach={20} duration={30000} breathe={[0.5, 1]}>
           <FenMist />
         </DriftLayer>
       </View>
       {hills ? <View style={StyleSheet.absoluteFill}><FenHills /></View> : null}
-      <Twinkles stars={WISPS} duration={3400} color="#6FC3FF" animated={animated} />
+      <Twinkles stars={WISPS} duration={3400} color="#6FC3FF" />
     </View>
   );
 }
@@ -284,11 +283,11 @@ const SWORD_STARS: Star[] = [
 ].map(([x, y, r, phase]) => [x / 390, y / 420, r, phase] as Star);
 
 /** The lake of the sword: the sword wallpaper (its wings and blade in the middle of any crop) and twinkling stars. */
-export function SwordBackdrop({ animated = true }: BackdropProps) {
+export function SwordBackdrop() {
   return (
     <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: SWORD_PALETTE.navy }]} pointerEvents="none">
       <Image source={SWORD_WALLPAPER} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
-      <Twinkles stars={SWORD_STARS} color="#E6F8FF" animated={animated} />
+      <Twinkles stars={SWORD_STARS} color="#E6F8FF" />
     </View>
   );
 }
@@ -351,13 +350,13 @@ const RoseHedge = React.memo(function RoseHedge() {
 });
 
 /** The rose garden by day: a blush sky, a faint marble temple, hearts, sparkles and falling rose petals. */
-export function RoseBackdrop({ hills = false, animated = true }: BackdropProps) {
+export function RoseBackdrop({ hills = false }: BackdropProps) {
   return (
     <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} pointerEvents="none">
       <RoseSky />
-      <Twinkles stars={ROSE_SPARKLES} duration={3000} color="#FFFFFF" animated={animated} />
+      <Twinkles stars={ROSE_SPARKLES} duration={3000} color="#FFFFFF" />
       {hills ? <View style={StyleSheet.absoluteFill}><RoseHedge /></View> : null}
-      {animated ? <SnowFall flakes={PETALS} duration={11000} color="#E8879B" petal /> : null}
+      <SnowFall flakes={PETALS} duration={11000} color="#E8879B" petal />
     </View>
   );
 }
@@ -556,7 +555,8 @@ export function ProgressBar({ value, color, height = 8 }: { value: number; color
  *
  * The ribbon comes and goes only while nobody is looking. An event that is first heard of with Home in front of you, or a new
  * day that begins there, waits until you come back to the page: it takes up room, and the two buttons over it would move from
- * under your finger. It goes at once when you put it away yourself.
+ * under your finger. It goes at once when you put it away yourself. Opening the app again is coming back too: what the events
+ * are on is a new day then, and nobody has been looking since the last one.
  */
 export function useEventOnHome() {
   const { liveId, states, today } = useEvents();
@@ -564,7 +564,11 @@ export function useEventOnHome() {
   const [away, setAway] = useState(() => readLocal<Partial<Record<EventId, string>>>(LOCAL_KEYS.eventsAway));
   const due = liveId && away?.[liveId] !== today ? liveId : null;
   const [shown, setShown] = useState(due);
-  if (!looking && shown !== due) setShown(due);
+  const [seen, setSeen] = useState(today);
+  if (seen !== today || (!looking && shown !== due)) {
+    setSeen(today);
+    setShown(due);
+  }
   const state = shown && states[shown];
   if (!shown || !state) return null;
   const putAway = () => {

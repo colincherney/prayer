@@ -38,6 +38,8 @@ test('one verse a day in every look, another one tomorrow, and never a paragraph
       seen.add(verse);
     }
     assert.ok(seen.size >= 5, `${name}: only ${seen.size} verses in a year`);
+    // (whole, it is too long for the sky: "there am I" is not where it ends)
+    for (const verse of seen) assert.doesNotMatch(verse.text, /\bam I$|,$/, `${name}: "${verse.text}" stops in the middle`);
   }
 });
 
@@ -60,7 +62,7 @@ test('the line over the verse never says what the verse says', () => {
   for (const [name, room] of LOOKS) {
     for (const day of YEAR) {
       const { text } = W.verseFor(room.verses, day);
-      const line = W.skyLine(room, undefined, text, false);
+      const line = W.skyLine(room, undefined, text, false, day);
       if (!room.season) assert.equal(line, null);
       if (line === null) continue;
       for (const part of line.split(' \u00B7 ')) assert.ok(words(part).some(w => !words(text).includes(w)), `${name}: "${line}" over "${text}"`);
@@ -70,7 +72,8 @@ test('the line over the verse never says what the verse says', () => {
   }
   for (const [name, room] of LOOKS) if (room.season) assert.ok(said[name].has(room.season), `${name}: "${room.season}" is said on other days`);
   // the ones that were seen twice, and what is there instead
-  const over = (room, text) => W.skyLine(W.wordsOfRoom(room), undefined, text, false);
+  const MONTH = { m2027mar: 2, m2027apr: 3, m2027may: 4, m2027jun: 5, m2027aug: 7, m2027sep: 8 };
+  const over = (room, text, now = new Date(2027, MONTH[room], 5)) => W.skyLine(W.wordsOfRoom(room), undefined, text, false, now);
   assert.equal(over('m2027aug', 'The Lord is my shepherd'), 'Find rest');
   assert.equal(over('m2027may', 'Consider the lilies of the field'), 'Find peace');
   assert.equal(over('m2027apr', 'He is not here: for he is risen'), 'Eastertide');
@@ -78,7 +81,18 @@ test('the line over the verse never says what the verse says', () => {
   assert.equal(over('m2027jun', 'Be still, and know that I am God'), null);
   assert.equal(over('m2027mar', 'Be strong and of a good courage'), null);
   // the event's own ribbon says its name already
-  assert.equal(W.skyLine(W.wordsOfRoom('winter'), 'The Long Winter', 'He giveth snow like wool', false), null);
+  assert.equal(W.skyLine(W.wordsOfRoom('winter'), 'The Long Winter', 'He giveth snow like wool', false, new Date(2027, 0, 2)), null);
+});
+
+test('a feast is only named in its own season, right under the date as it is', () => {
+  const says = (room, ...date) => W.skyLine(W.wordsOfRoom(room), undefined, 'Casting all your care upon him', false, new Date(...date));
+  assert.equal(says('m2027dec', 2027, 11, 24), 'Advent \u00B7 Come, Emmanuel');
+  assert.equal(says('m2027dec', 2027, 11, 25), 'Come, Emmanuel', 'on Christmas Day');
+  assert.equal(says('halloween', 2026, 9, 31), 'All Hallows\u2019 Eve');
+  assert.equal(says('halloween', 2027, 0, 2), 'Find light');
+  assert.equal(says('m2027jan', 2027, 0, 2), 'New year \u00B7 New mercies');
+  assert.equal(says('m2027jan', 2027, 6, 8), 'New mercies');
+  assert.equal(says('m2027apr', 2027, 6, 8), 'He is risen');
 });
 
 /* ------------------------------ what is said of the day ------------------------------ */
@@ -96,6 +110,7 @@ test('the two plates say what happens, in a line that fits on them', () => {
       assert.equal(/\d/.test(others), !!prayed, 'a number only when there is one');
       assert.equal(/\d/.test(saidOthers), !!prayed);
       assert.match(paired, /no\snames/i);
+      assert.match(paired, /\bask/i, 'that you may bring something of your own is said where it can be seen');
       assert.match(saidPaired, /^Pray right now\. .*nobody gives a name/i);
       // nobody is there at that moment (src/app/pair.tsx), so it may not sound as if somebody were
       assert.doesNotMatch(paired + saidPaired, /together|waiting|online|paired with|!/i);
@@ -134,7 +149,7 @@ test('the day is called kept only when all of it is really done', () => {
   }
   assert.equal(kept, 1);
   // it takes the place of the season's line, and of nothing else
-  for (const [, room] of LOOKS) for (const event of [undefined, room.season]) assert.equal(W.skyLine(room, event, room.verses[0].text, true), CLOSING);
+  for (const [, room] of LOOKS) for (const event of [undefined, room.season]) assert.equal(W.skyLine(room, event, room.verses[0].text, true, YEAR[0]), CLOSING);
 });
 
 /* ------------------------------ on a phone ------------------------------ */

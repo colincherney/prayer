@@ -21,17 +21,14 @@ const BELOVED = require('../../../assets/images/beloved/beloved-3-the-beloved.pn
 
 const W = 390;
 const H = 844;
+// (none where the words stand on Home)
 const SPARKLES: Star[] = [
-  [30, 60, 1.6, 0], [110, 120, 1.2, 0.35], [180, 40, 1.4, 0.7], [250, 96, 1.2, 0.1], [330, 50, 1.6, 0.45],
+  [30, 60, 1.6, 0], [300, 132, 1.2, 0.35], [180, 40, 1.4, 0.7], [250, 96, 1.2, 0.1], [330, 50, 1.6, 0.45],
   [366, 170, 1.2, 0.8], [60, 210, 1.3, 0.2], [210, 190, 1.1, 0.55],
 ].map(([x, y, r, phase]) => [x / W, y / H, r, phase] as Star);
 const PETALS: Flake[] = [
   [14, 3.2, 0], [64, 2.6, 0.14], [118, 3, 0.29], [170, 2.6, 0.43], [222, 3.2, 0.57], [276, 2.6, 0.71], [330, 3, 0.86], [372, 2.6, 0.5],
 ].map(([x, r, phase]) => [x / W, r, phase] as Flake);
-// roses glowing a little in the hedges
-const ROSE_GLINTS: Star[] = [
-  [40, 560, 2, 0.1], [130, 600, 1.8, 0.5], [230, 575, 2, 0.85], [340, 610, 1.8, 0.3], [90, 690, 1.8, 0.65], [300, 700, 2, 0.2],
-].map(([x, y, r, phase]) => [x / W, y / H, r, phase] as Star);
 
 function Sky() {
   return (
@@ -50,7 +47,7 @@ function Sky() {
       </Defs>
       <Rect width={W} height={H} fill="url(#bsSky)" />
       <Circle cx={160} cy={380} r={190} fill="url(#bsSun)" />
-      {[[48, 150, 9, '#E8879B'], [342, 120, 7, '#FFFFFF'], [300, 250, 6, '#E8879B'], [84, 290, 6, '#FFFFFF'], [200, 110, 5, '#F4B6C4']].map(([x, y, s, c], i) => (
+      {[[352, 66, 8, '#E8879B'], [342, 120, 7, '#FFFFFF'], [300, 250, 6, '#E8879B'], [84, 290, 6, '#FFFFFF']].map(([x, y, s, c], i) => (
         <Path key={i} d={heartPath(x as number, y as number, s as number)} fill={c as string} opacity={0.7} />
       ))}
     </>
@@ -151,7 +148,6 @@ export const BelovedScene: React.FC = () => (
         <Haze y={210} opacity={0.35} />
       </DriftLayer>
     </SkyAndLand>
-    <Twinkles stars={ROSE_GLINTS} duration={2600} color="#FFE3EA" />
     <SnowFall flakes={PETALS} duration={12000} color="#E8879B" petal />
   </View>
 );

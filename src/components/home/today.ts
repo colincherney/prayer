@@ -2,7 +2,7 @@
 // connection, the first day) each line says what is true anyway (words.ts).
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { parseSaved } from '@/experiments/saved';
 import { localDay } from '@/games/day';
@@ -23,10 +23,14 @@ import { type Done, doorsFor, isKept } from './words';
 function useManna(now: Date): HomeLine {
   const played = usePlayed();
   const [kept, setKept] = useState<Round | null>(null);
+  const read = useRef<string | null>(null);
   useEffect(() => {
     let here = true;
     AsyncStorage.getItem(KEEP.today).catch(() => null).then(raw => {
-      if (here) setKept(readRound(parseSaved(raw)));
+      // (the same as last time, and the page is not drawn again for it)
+      if (!here || raw === read.current) return;
+      read.current = raw;
+      setKept(readRound(parseSaved(raw)));
     });
     return () => {
       here = false;

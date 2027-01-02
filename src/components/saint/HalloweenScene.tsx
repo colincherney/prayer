@@ -24,10 +24,6 @@ import { markArt } from '@/components/pets/svgSplit';
 // own companion sits on the big pumpkin instead.
 
 const STARS: [number, number, number, number][] = [
-  [30, 40, 1.3, 0],
-  [96, 118, 1.1, 900],
-  [170, 50, 1.4, 1800],
-  [214, 104, 1, 0],
   [360, 40, 1.3, 900],
   [356, 250, 1.1, 1800],
   [20, 260, 1.2, 0],
@@ -191,7 +187,7 @@ export const HalloweenScene: React.FC = () => (
             <Ellipse cx={0} cy={0} rx={4.5} ry={6} fill="#8FC6A9" />
             <Ellipse cx={9} cy={0} rx={4.5} ry={6} fill="#9C84E8" />
           </Fx>
-          <Path d="M4.5 -5 L4.5 6" stroke="#3A2A4A" strokeWidth={1.6} strokeLinecap="round" />
+          <Path d="M4.5 -5 L4.5 6" stroke="#E9DFF5" strokeWidth={1.6} strokeLinecap="round" />
         </Fx>
       </G>
 

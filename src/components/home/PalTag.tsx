@@ -21,10 +21,10 @@ export function PalTag({ look, id, name, level, x, y, beside, zoom }: { look: Ho
   const wide = beside && fontScale <= 1 ? 104 : 148;
   return (
     <View pointerEvents="box-none" style={[styles.at, { top: y - REACH / 2, width: wide, left: beside ? x - wide : x - wide / 2, alignItems: beside ? 'flex-end' : 'center', transform: [{ scale: zoom }], transformOrigin: beside ? 'right' : 'center' }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${name}, level ${level}. Opens its page.`} onPress={() => router.push(`/companion/${id}`)} style={styles.reach}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${name}, your companion, level ${level}. Opens its page.`} onPress={() => router.push(`/companion/${id}`)} style={styles.reach}>
         {({ pressed }) => (
           <View style={[styles.tag, { backgroundColor: look.wood, borderColor: look.woodTop }, pressed && { opacity: 0.8 }]}>
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.5} style={[styles.name, { color: look.woodInk }]}>{name}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={1.5} style={[styles.name, { color: look.woodInk }]}>{name}</Text>
             <Svg width={5} height={9} viewBox="0 0 5 9">
               <Path d="M0.8 1 L4.2 4.5 L0.8 8" stroke={look.woodSoft} strokeWidth={1.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
             </Svg>

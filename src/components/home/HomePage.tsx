@@ -6,18 +6,18 @@
 
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { Platform, ScrollView, StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import { Platform, StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { HomePet, type HomePetVariant, spotOnPage } from '@/components/pets/HomePet';
+import { HomePet, type HomePetVariant, spotOnPage, tagOnPage } from '@/components/pets/HomePet';
 import { FocusedOnly } from '@/components/saint/FocusedOnly';
 import { EASE_OUT } from '@/components/saint/motion';
 import { FONTS } from '@/components/saint/theme';
 import { saintWidgetFontDesign } from '@/components/saint/useFonts';
 import { useEventOnHome } from '@/components/winter/winterUi';
 
-import { Ledge, ledgeHeight, ledgeSizes, type Sizes } from './Ledge';
+import { candlesOn, Ledge, ledgeHeight, ledgeSizes, type Sizes } from './Ledge';
 import type { HomeLook } from './look';
 import type { Hanging } from './rooms';
 import { useArrival, useGlide } from './motion';
@@ -26,9 +26,12 @@ import { useDay } from './today';
 import { useNow } from './useNow';
 import { dayLine, plateLines, type RoomWords, skyLine, verseFor } from './words';
 
-/** The native tab bar lies over the foot of the page. (On Android the page ends where it begins.) */
-const TAB_BAR = Platform.OS === 'android' ? 80 : 49;
-/** What is seen of the shade between the ledge and the tab bar. */
+/**
+ * The native tab bar lies over the foot of the page. (On Android the page ends where it begins. On an iPad it stands at the
+ * top, and in a narrow window there the inset has it.)
+ */
+const TAB_BAR = Platform.OS === 'android' ? 80 : Platform.OS === 'ios' && Platform.isPad && parseInt(String(Platform.Version), 10) >= 18 ? 0 : 49;
+/** What is seen of the wood between the ledge and the tab bar. */
 const BREATH = 15;
 /** Air for your pal's name, under its feet. */
 const TAG = 46;
@@ -71,6 +74,8 @@ export function HomePage({ variant, look, words, scene, hanging }: {
   const sky = hanging.sky ? skyTop + 78 * t - spot.art.top - hanging.sky * spot.art.height : middle ? skyTop + 86 - spot.top : -height;
   // (on a tablet, which is wider, the top of the picture is off the page: it comes down until your pal is under the words)
   const low = tablet ? Math.min(-spot.art.top, Math.max(height * 0.2 - spot.top, sky)) : height * hanging.low;
+  // (under its feet there is always room for its name, over the board)
+  const tagRoom = (middle ? 24 : 8) * spot.scale + 18 * Math.min(1.5, Math.max(1, spot.scale));
   const place = (sizes: Sizes, air: number) => {
     // Where the board begins: as low as it goes with all of the ledge over the tab bar. With bigger text that would leave too
     // little of the room, and it goes lower: but both ways to pray, and the top of what comes after them, are still to be seen,
@@ -81,11 +86,11 @@ export function HomePage({ variant, look, words, scene, hanging }: {
     const clear = board - sizes.above;
     // Where the ledge would come up to your pal's feet, the picture is hung higher.
     const room = clear - spot.feet;
-    return { sizes, board, clear, hung: Math.round(Math.min(low, Math.max(room - air, Math.min(room + (middle ? 40 : -10), sky)))) };
+    return { sizes, board, clear, hung: Math.round(Math.min(low, Math.max(room - air, Math.min(room + Math.min(middle ? 40 : -10, sizes.above - tagRoom), sky)))) };
   };
   let placed = place(whole, TAG);
   // (words as large as they go leave no room for the things on the board as well)
-  if (roomy && spot.top + placed.hung < skyTop) placed = place({ ...whole, thing: 0, above: 0 }, 8);
+  if (roomy && spot.top + placed.hung < skyTop) placed = place({ ...whole, thing: 0, above: 0 }, tagRoom);
   const { sizes, board, clear, hung } = placed;
   const art = { top: Math.round(spot.art.top) + hung, height: Math.ceil(spot.art.height) };
   const settling = useGlide(hung);
@@ -102,13 +107,19 @@ export function HomePage({ variant, look, words, scene, hanging }: {
   // (in a narrow column no word may be longer than the column)
   for (const word of date.split(' ')) size = fitted(word, size, dayWide * 0.96, face, 0.5);
   const verse = verseFor(words.verses, now);
-  const season = sizes.stacked ? null : skyLine(words, event?.state.event.title, verse.text, day.kept);
-  const over = skyTop + (linesIn(today, dayWide, size, face).length + (season ? linesIn(season, dayWide, size, face).length : 0)) * line + 10 * t;
+  const season = sizes.stacked ? null : skyLine(words, event?.state.event.title, verse.text, day.kept, now);
+  const rows = linesIn(today, dayWide, size, face).length;
+  // (where the day just fits over your pal's head, the line after it may have to stand beside your pal)
+  const seasonWide = season && skyTop + (rows + linesIn(season, dayWide, size, face).length) * line <= head ? dayWide : beside;
+  const over = skyTop + (rows + (season ? linesIn(season, seasonWide, size, face).length : 0)) * line + 10 * t;
 
   // (large as it is, it grows half as fast as the words round it)
   const swell = 1 + Math.max(0, fontScale - 1) / 2;
   const quote = verse.text.replace(/'/g, '\u2019');
-  const floor = hanging.sky ? art.top + hanging.sky * art.height : clear;
+  // (and your pal's name, where it hangs beside your pal, is not to be written over)
+  const before = { free: clear - hung, board: board - hung, candles: candlesOn(sizes, width) };
+  const tag = tagOnPage(variant, spot, page.width, before, fontScale);
+  const floor = Math.min(hanging.sky ? art.top + hanging.sky * art.height : clear, tag.beside ? tag.top + hung : height);
   const sentence = inTheSky(quote, verse.ref, {
     top: over, head, beside, face, floor,
     width: Math.min(across, 262 * t, width * (hanging.across ?? 1) - edge), must: !roomy,
@@ -119,7 +130,7 @@ export function HomePage({ variant, look, words, scene, hanging }: {
   const inSky = (
     <Animated.View entering={reduce ? undefined : FadeIn.duration(620).easing(EASE_OUT)} pointerEvents="none" style={[styles.sky, { top: skyTop, left: edge, right: edge }]}>
       <Text accessibilityRole="header" style={[styles.day, { maxWidth: dayWide, color: look.ink, fontSize: size / fontScale, lineHeight: line / fontScale }]}>{today}</Text>
-      {season ? <Text style={[styles.season, { maxWidth: dayWide, color: look.accent, fontSize: size / fontScale, lineHeight: line / fontScale }]}>{season}</Text> : null}
+      {season ? <Text style={[styles.season, { maxWidth: seasonWide, color: look.accent, fontSize: size / fontScale, lineHeight: line / fontScale }]}>{season}</Text> : null}
       {/* (where bigger text leaves no room for it up here, the verse comes after the ledge) */}
       {sentence ? (
         <View accessible accessibilityLabel={`${quote}. ${verse.ref}`} style={{ marginTop: 10 * t }}>
@@ -140,7 +151,7 @@ export function HomePage({ variant, look, words, scene, hanging }: {
       {veil ? <Veil color={look.ground} strength={veil} foot={sentence?.foot ?? over} /> : null}
       {inSky}
       <Animated.View style={[styles.across, { top: hung, height: page.height }, settling]} pointerEvents="box-none">
-        <HomePet variant={variant} page={page} look={look} free={clear - hung} />
+        <HomePet variant={variant} page={page} look={look} before={before} />
       </Animated.View>
       <View style={{ height: clear }} pointerEvents="none" />
       <Animated.View style={[{ flexGrow: 1 }, arrival]} pointerEvents="box-none">
@@ -158,8 +169,28 @@ export function HomePage({ variant, look, words, scene, hanging }: {
   return (
     <View style={{ flex: 1, backgroundColor: look.ground, overflow: 'hidden' }}>
       <StatusBar barStyle={look.statusBar} />
-      {roomy || !sentence ? <ScrollView contentContainerStyle={{ flexGrow: 1, overflow: 'hidden' }} showsVerticalScrollIndicator={false}>{body}</ScrollView> : body}
+      {roomy || !sentence ? <Scrolling top={insets.top} color={look.ground}>{body}</Scrolling> : body}
     </View>
+  );
+}
+
+/** With bigger text the page scrolls: behind the clock, and not through it. What covers it there is only seen once it has moved. */
+function Scrolling({ top, color, children }: { top: number; color: string; children: React.ReactNode }) {
+  const y = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler(e => {
+    y.set(e.contentOffset.y);
+  });
+  const shown = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, y.get() / 16)) }));
+  return (
+    <>
+      {/* The iPhone's tab looks for a scroll view among the first things in it, and would move this page down by the height of
+          the clock, which it has room for already. It gives up at a view with nothing in it. */}
+      <View collapsable={false} />
+      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ flexGrow: 1, overflow: 'hidden' }} showsVerticalScrollIndicator={false}>{children}</Animated.ScrollView>
+      <Animated.View pointerEvents="none" style={[styles.across, { top: 0, height: top + 12 }, shown]}>
+        <LinearGradient colors={[color, color, `${color}00`]} locations={[0, top / (top + 12), 1]} style={StyleSheet.absoluteFill} />
+      </Animated.View>
+    </>
   );
 }
 

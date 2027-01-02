@@ -39,7 +39,7 @@ const SEASONAL: Partial<Record<PrayerRoomName, RoomWords>> = {
 /** "NEW YEAR · NEW MERCIES" as it is said: "New year · New mercies". */
 const NAMES = /\b(lord|emmanuel)\b/g;
 const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-export const spokenCase = (banner: string): string =>
+const spokenCase = (banner: string): string =>
   banner.toLowerCase().replace(NAMES, upper).split(' \u00B7 ').map(upper).join(' \u00B7 ');
 
 export function wordsOfRoom(room: PrayerRoomName | null): RoomWords {
@@ -54,7 +54,8 @@ export function wordsOfRoom(room: PrayerRoomName | null): RoomWords {
 const LONGEST = 66;
 /** One verse a day, and the next one tomorrow. */
 export function verseFor(verses: readonly Verse[], day: Date): Verse {
-  const short = verses.filter(v => v.text.length <= LONGEST);
+  // (whole, Matthew 18:20 is too long for the sky, and cut short it stops in the middle)
+  const short = verses.filter(v => v.text.length <= LONGEST && v.ref !== 'Matthew 18:20');
   const days = Math.round(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) / 86_400_000);
   return short[days % short.length];
 }
@@ -81,8 +82,8 @@ export const isKept = (manna: HomeLine, { lit, prayed }: Done): boolean => manna
 export function plateLines(prayed: number | null, narrow: boolean) {
   return {
     others: !prayed ? 'Read a request. Lift it up.' : narrow ? `${prayed} today. One more?` : `Prayed for ${prayed} today. One more?`,
-    // (an exchange, and not "with" somebody: nobody is there at that moment, see src/app/pair.tsx)
-    paired: 'Trade prayers. No\u00A0names.',
+    // (you write what you need, and get what somebody else wrote. Nobody is there at that moment, see src/app/pair.tsx)
+    paired: 'Ask, and pray. No\u00A0names.',
     saidOthers: `Pray for others. ${prayed ? `You have prayed for ${prayed} today. ` : ''}Read what somebody has asked for, and lift it up in prayer.`,
     saidPaired: 'Pray right now. Write what you would like prayer for, and pray for what a stranger wrote. Nobody gives a name.',
   };
@@ -113,15 +114,22 @@ const KEPT_WELL = 'That is today, well kept. Go in peace.';
 const SMALL = ['a', 'and', 'as', 'be', 'he', 'in', 'is', 'like', 'my', 'of', 'the'];
 /** The words that count, each by how it begins: "courage" is in "courageous", and "thanks" in "thanksgiving". */
 const roots = (s: string) => (s.toLowerCase().match(/[a-z]+/g) ?? []).filter(w => !SMALL.includes(w)).map(w => w.slice(0, 4));
+/** What stands right under the date has to be true of it: a room can be worn all year, but it is not Advent in July. */
+const WHEN: Record<string, (day: Date) => boolean> = {
+  'All Hallows\u2019 Eve': d => d.getMonth() === 9,
+  'New year': d => d.getMonth() === 0,
+  Eastertide: d => d.getMonth() === 3 || d.getMonth() === 4,
+  Advent: d => d.getMonth() === 10 || (d.getMonth() === 11 && d.getDate() < 25),
+};
 /**
  * The season's name, or null. The event's ribbon may say it already, and so may the verse just under it: then there is
  * what the season has to be found in it, if that is not in the verse as well. On a day that is done it says so instead.
  */
-export function skyLine({ season, word }: RoomWords, eventTitle: string | undefined, verse: string, kept: boolean): string | null {
+export function skyLine({ season, word }: RoomWords, eventTitle: string | undefined, verse: string, kept: boolean, now: Date): string | null {
   if (kept) return KEPT_WELL;
   if (!season || season === eventTitle) return null;
   const said = roots(verse);
-  const fresh = season.split(' \u00B7 ').filter(part => !roots(part).every(r => said.includes(r)));
+  const fresh = season.split(' \u00B7 ').filter(part => !roots(part).every(r => said.includes(r)) && (WHEN[part]?.(now) ?? true));
   if (fresh.length) return fresh.join(' \u00B7 ');
   return roots(word).some(r => said.includes(r)) ? null : `Find ${word}`;
 }

@@ -98,3 +98,45 @@ for (const offline of [false, true]) {
     }
   });
 }
+
+test('the ribbon on Home comes and goes while nobody is looking, or with a new day', async () => {
+  const file = path.join(root, 'src/components/winter/winterUi.tsx');
+  const whole = fs.readFileSync(file, 'utf8');
+  const from = whole.indexOf('export function useEventOnHome');
+  assert.ok(from > 0);
+  const source = `import { useState } from 'react';
+import { useIsFocused, useEvents, readLocal, writeLocal, LOCAL_KEYS, SKINS } from 'stand-ins';
+${whole.slice(from, whole.indexOf('\n}\n', from) + 3)}`;
+  const A = 'winter-2026';
+  let world = { looking: true, liveId: null, today: '2027-01-30' };
+  const kept = {};
+  const stand = {
+    useIsFocused: () => world.looking, useEvents: () => ({ liveId: world.liveId, today: world.today, states: { [A]: { event: { title: A } } } }),
+    readLocal: key => kept[key], writeLocal: async (key, value) => { kept[key] = value; }, LOCAL_KEYS: { eventsAway: 'away' }, SKINS: { [A]: 'skin' },
+  };
+  const module = { exports: {} };
+  new Function('module', 'exports', 'require', build(source, file))(module, module.exports, name => (name === 'stand-ins' ? stand : name === 'react' ? React : require(name)));
+  let seen;
+  const Home = ({ use }) => { const value = use(); React.useLayoutEffect(() => { seen = value; }); return null; };
+  const top = createRoot(node());
+  const draw = change => {
+    world = { ...world, ...change };
+    flushSync(() => top.render(React.createElement(Home, { use: () => module.exports.useEventOnHome() })));
+    return seen?.state.event.title ?? null;
+  };
+  try {
+    assert.equal(draw({}), null);
+    assert.equal(draw({ liveId: A }), null, 'heard of with Home in front of you: nothing moves under your finger');
+    draw({ looking: false });
+    assert.equal(draw({ looking: true }), A, 'there when you come back');
+    flushSync(() => seen.putAway());
+    assert.equal(draw({}), null, 'put away: gone at once');
+    draw({ looking: false });
+    assert.equal(draw({ looking: true }), null, 'and for the rest of the day');
+    assert.equal(draw({ today: '2027-01-31' }), A, 'the next morning it is back, also when Home was left open');
+    assert.equal(draw({ today: '2027-02-01', liveId: null }), null, 'the event is over: it does not stay on a Home that was left open');
+  } finally {
+    flushSync(() => top.unmount());
+    await settle();
+  }
+});

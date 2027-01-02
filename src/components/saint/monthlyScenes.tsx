@@ -126,9 +126,6 @@ export const Jan2027Scene: React.FC = () => (
       </Defs>
       <Rect width={390} height={844} fill="url(#hs1)" />
       <G transform="scale(1.625)">
-        <Fx kind="twinkleSoft">
-          <Circle cx={90} cy={46} r={1.6} fill="#F2E9D8" />
-        </Fx>
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={174} cy={20} r={0.8} fill="#F2E9D8" />
         </Fx>
@@ -137,18 +134,6 @@ export const Jan2027Scene: React.FC = () => (
         </Fx>
         <Fx kind="twinkleSoft">
           <Circle cx={101} cy={157} r={0.8} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={900}>
-          <Circle cx={137} cy={62} r={0.8} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={30} cy={119} r={1.6} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft">
-          <Circle cx={25} cy={69} r={0.8} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={900}>
-          <Circle cx={149} cy={116} r={0.8} fill="#F2E9D8" />
         </Fx>
         <Fx kind="twinkleSoft" delay={1800}>
           <Circle cx={219} cy={152} r={0.8} fill="#F2E9D8" />
@@ -159,26 +144,8 @@ export const Jan2027Scene: React.FC = () => (
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={155} cy={157} r={1.6} fill="#F2E9D8" />
         </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={20} cy={64} r={0.8} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft">
-          <Circle cx={150} cy={42} r={1.2} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={900}>
-          <Circle cx={115} cy={44} r={0.8} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={154} cy={86} r={1} fill="#F2E9D8" />
-        </Fx>
         <Fx kind="twinkleSoft">
           <Circle cx={34} cy={156} r={1} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={900}>
-          <Circle cx={103} cy={32} r={0.8} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={152} cy={23} r={1} fill="#F2E9D8" />
         </Fx>
         <Fx kind="twinkleSoft">
           <Circle cx={135} cy={182} r={1.6} fill="#F2E9D8" />
@@ -186,17 +153,8 @@ export const Jan2027Scene: React.FC = () => (
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={206} cy={88} r={1.6} fill="#F2E9D8" />
         </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={157} cy={124} r={1.2} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft">
-          <Circle cx={84} cy={71} r={1} fill="#F2E9D8" />
-        </Fx>
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={186} cy={70} r={0.8} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={155} cy={84} r={1.6} fill="#F2E9D8" />
         </Fx>
         <Fx kind="twinkleSoft">
           <Circle cx={232} cy={95} r={1.6} fill="#F2E9D8" />
@@ -206,12 +164,6 @@ export const Jan2027Scene: React.FC = () => (
         </Fx>
         <Fx kind="twinkleSoft" delay={1800}>
           <Circle cx={38} cy={139} r={1.6} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft">
-          <Circle cx={50} cy={95} r={1} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={900}>
-          <Circle cx={133} cy={115} r={0.8} fill="#F2E9D8" />
         </Fx>
         <Fx kind="twinkleSoft" delay={1800}>
           <Circle cx={179} cy={27} r={1.2} fill="#F2E9D8" />
@@ -435,38 +387,43 @@ export const Feb2027Scene: React.FC = () => (
           <Stop offset="0.4" stopColor="#DDB7C8" />
           <Stop offset="1" stopColor="#F3E0E8" />
         </LinearGradient>
+        <RadialGradient id="hl2" cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor="#FFD9A0" stopOpacity={0.5} />
+          <Stop offset="0.4" stopColor="#FFD9A0" stopOpacity={0.24} />
+          <Stop offset="1" stopColor="#FFD9A0" stopOpacity={0} />
+        </RadialGradient>
       </Defs>
       <Rect width={390} height={844} fill="url(#hs2)" />
       <G transform="scale(1.625)">
         <Fx kind="twinkleSoft">
-          <Circle cx={99} cy={95} r={1.6} fill="#F7D6E0" />
+          <Circle cx={99} cy={185} r={1.6} fill="#F7D6E0" />
         </Fx>
         <Fx kind="twinkleSoft" delay={900}>
-          <Circle cx={67} cy={27} r={0.8} fill="#F7D6E0" />
+          <Circle cx={67} cy={117} r={0.8} fill="#F7D6E0" />
         </Fx>
         <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={53} cy={27} r={1} fill="#F7D6E0" />
+          <Circle cx={53} cy={117} r={1} fill="#F7D6E0" />
         </Fx>
         <Fx kind="twinkleSoft">
           <Circle cx={176} cy={37} r={0.8} fill="#F7D6E0" />
         </Fx>
         <Fx kind="twinkleSoft" delay={900}>
-          <Circle cx={132} cy={114} r={1} fill="#F7D6E0" />
+          <Circle cx={132} cy={204} r={1} fill="#F7D6E0" />
         </Fx>
         <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={75} cy={44} r={0.8} fill="#F7D6E0" />
+          <Circle cx={75} cy={134} r={0.8} fill="#F7D6E0" />
         </Fx>
         <Fx kind="twinkleSoft">
-          <Circle cx={45} cy={61} r={1.2} fill="#F7D6E0" />
+          <Circle cx={45} cy={151} r={1.2} fill="#F7D6E0" />
         </Fx>
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={164} cy={80} r={1.2} fill="#F7D6E0" />
         </Fx>
         <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={40} cy={96} r={0.8} fill="#F7D6E0" />
+          <Circle cx={40} cy={186} r={0.8} fill="#F7D6E0" />
         </Fx>
         <Fx kind="twinkleSoft">
-          <Circle cx={124} cy={119} r={1.6} fill="#F7D6E0" />
+          <Circle cx={124} cy={209} r={1.6} fill="#F7D6E0" />
         </Fx>
       </G>
       {/* a hill with a fence over it, then the rise the bench stands on, under a lamp */}
@@ -475,8 +432,7 @@ export const Feb2027Scene: React.FC = () => (
       <Path d="M-4 479 Q107 379 210 346 M-4 493 Q107 393 210 360" stroke="#8A5A4C" strokeWidth={3.4} fill="none" />
       <Path d="M0 500 Q120 392 236 364 Q312 346 390 354 V844 H0 Z" fill="url(#hb2)" />
       <Path d="M0 676 Q150 628 390 690 V844 H0 Z" fill="#FBF1F5" />
-      <Circle cx={213} cy={256} r={40} fill="#FFD9A0" opacity={0.14} />
-      <Circle cx={213} cy={256} r={24} fill="#FFD9A0" opacity={0.2} />
+      <Circle cx={213} cy={256} r={48} fill="url(#hl2)" />
       <Path d="M213 384 V268" stroke="#4A2C40" strokeWidth={4.5} strokeLinecap="round" />
       <Path d="M204 268 L206 246 H220 L222 268 Z" fill="#FFE9C0" />
       <Path d="M201 247 H225 L213 235 Z M202 267 H224 V271 H202 Z" fill="#4A2C40" />
@@ -1000,21 +956,6 @@ export const Jun2027Scene: React.FC = () => (
         <Fx kind="twinkleSoft">
           <Circle cx={210} cy={79} r={1.6} fill="#B5F0D8" />
         </Fx>
-        <Fx kind="twinkleSoft" delay={900}>
-          <Circle cx={74} cy={57} r={1.2} fill="#B5F0D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={122} cy={97} r={1.2} fill="#B5F0D8" />
-        </Fx>
-        <Fx kind="twinkleSoft">
-          <Circle cx={28} cy={64} r={0.8} fill="#B5F0D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={900}>
-          <Circle cx={66} cy={128} r={1} fill="#B5F0D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={94} cy={60} r={1.6} fill="#B5F0D8" />
-        </Fx>
         <Fx kind="twinkleSoft">
           <Circle cx={167} cy={8} r={1.6} fill="#B5F0D8" />
         </Fx>
@@ -1026,9 +967,6 @@ export const Jun2027Scene: React.FC = () => (
         </Fx>
         <Fx kind="twinkleSoft">
           <Circle cx={208} cy={59} r={1.6} fill="#B5F0D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={900}>
-          <Circle cx={53} cy={119} r={1.2} fill="#B5F0D8" />
         </Fx>
       </G>
       {/* the far bank, and still water from there to the foot of the picture */}
@@ -1124,14 +1062,8 @@ export const Jul2027Scene: React.FC = () => (
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={13} cy={15} r={0.8} fill="#F2E9D8" />
         </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={142} cy={79} r={1.6} fill="#F2E9D8" />
-        </Fx>
         <Fx kind="twinkleSoft">
           <Circle cx={231} cy={107} r={1} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={900}>
-          <Circle cx={15} cy={136} r={1} fill="#F2E9D8" />
         </Fx>
         <Fx kind="twinkleSoft" delay={1800}>
           <Circle cx={82} cy={264} r={1} fill="#F2E9D8" />
@@ -1154,17 +1086,11 @@ export const Jul2027Scene: React.FC = () => (
         <Fx kind="twinkleSoft" delay={1800}>
           <Circle cx={219} cy={264} r={1} fill="#F2E9D8" />
         </Fx>
-        <Fx kind="twinkleSoft">
-          <Circle cx={144} cy={85} r={0.8} fill="#F2E9D8" />
-        </Fx>
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={231} cy={233} r={1} fill="#F2E9D8" />
         </Fx>
         <Fx kind="twinkleSoft" delay={1800}>
           <Circle cx={163} cy={10} r={1} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft">
-          <Circle cx={52} cy={80} r={1.6} fill="#F2E9D8" />
         </Fx>
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={166} cy={69} r={0.8} fill="#F2E9D8" />
@@ -1176,15 +1102,6 @@ export const Jul2027Scene: React.FC = () => (
           <Circle cx={208} cy={62} r={0.8} fill="#F2E9D8" />
         </Fx>
         <Fx kind="twinkleSoft" delay={900}>
-          <Circle cx={71} cy={105} r={1.2} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={18} cy={58} r={1.6} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft">
-          <Circle cx={151} cy={22} r={0.8} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={121} cy={174} r={1} fill="#F2E9D8" />
         </Fx>
         <Fx kind="twinkleSoft" delay={1800}>
@@ -1193,23 +1110,11 @@ export const Jul2027Scene: React.FC = () => (
         <Fx kind="twinkleSoft">
           <Circle cx={138} cy={281} r={1.6} fill="#F2E9D8" />
         </Fx>
-        <Fx kind="twinkleSoft" delay={900}>
-          <Circle cx={137} cy={134} r={1.2} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={151} cy={111} r={1.6} fill="#F2E9D8" />
-        </Fx>
         <Fx kind="twinkleSoft">
           <Circle cx={43} cy={221} r={0.8} fill="#F2E9D8" />
         </Fx>
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={108} cy={234} r={1.2} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={26} cy={131} r={1.6} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft">
-          <Circle cx={26} cy={116} r={1.2} fill="#F2E9D8" />
         </Fx>
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={208} cy={70} r={1} fill="#F2E9D8" />
@@ -1219,9 +1124,6 @@ export const Jul2027Scene: React.FC = () => (
         </Fx>
         <Fx kind="twinkleSoft">
           <Circle cx={44} cy={137} r={1} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={900}>
-          <Circle cx={127} cy={120} r={0.8} fill="#F2E9D8" />
         </Fx>
         <Fx kind="twinkleSoft" delay={1800}>
           <Circle cx={109} cy={257} r={1} fill="#F2E9D8" />
@@ -1244,14 +1146,8 @@ export const Jul2027Scene: React.FC = () => (
         <Fx kind="twinkleSoft" delay={1800}>
           <Circle cx={94} cy={291} r={1.6} fill="#F2E9D8" />
         </Fx>
-        <Fx kind="twinkleSoft">
-          <Circle cx={120} cy={17} r={1.6} fill="#F2E9D8" />
-        </Fx>
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={92} cy={272} r={1.2} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={139} cy={40} r={0.8} fill="#F2E9D8" />
         </Fx>
         <Fx kind="twinkleSoft">
           <Circle cx={209} cy={125} r={0.8} fill="#F2E9D8" />
@@ -1618,56 +1514,23 @@ export const Nov2027Scene: React.FC = () => (
         <Fx kind="twinkleSoft">
           <Circle cx={189} cy={69} r={0.8} fill="#F7E3B5" />
         </Fx>
-        <Fx kind="twinkleSoft" delay={900}>
-          <Circle cx={49} cy={75} r={0.8} fill="#F7E3B5" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={54} cy={59} r={1.2} fill="#F7E3B5" />
-        </Fx>
         <Fx kind="twinkleSoft">
           <Circle cx={168} cy={86} r={1} fill="#F7E3B5" />
         </Fx>
         <Fx kind="twinkleSoft" delay={900}>
-          <Circle cx={82} cy={122} r={1} fill="#F7E3B5" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={77} cy={96} r={0.8} fill="#F7E3B5" />
-        </Fx>
-        <Fx kind="twinkleSoft">
-          <Circle cx={72} cy={17} r={0.8} fill="#F7E3B5" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={12} cy={195} r={1} fill="#F7E3B5" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={139} cy={129} r={1} fill="#F7E3B5" />
-        </Fx>
-        <Fx kind="twinkleSoft">
-          <Circle cx={122} cy={35} r={1.6} fill="#F7E3B5" />
         </Fx>
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={176} cy={134} r={1.6} fill="#F7E3B5" />
         </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={137} cy={86} r={1} fill="#F7E3B5" />
-        </Fx>
-        <Fx kind="twinkleSoft">
-          <Circle cx={66} cy={95} r={1} fill="#F7E3B5" />
-        </Fx>
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={221} cy={188} r={1} fill="#F7E3B5" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={111} cy={96} r={0.8} fill="#F7E3B5" />
         </Fx>
         <Fx kind="twinkleSoft">
           <Circle cx={222} cy={41} r={0.8} fill="#F7E3B5" />
         </Fx>
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={26} cy={168} r={1.2} fill="#F7E3B5" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={118} cy={49} r={0.8} fill="#F7E3B5" />
         </Fx>
       </G>
       {/* the lit cabin across the valley, then the bank of fallen leaves under the crate */}
@@ -1786,17 +1649,11 @@ export const Dec2027Scene: React.FC = () => (
       </Defs>
       <Rect width={390} height={844} fill="url(#hs12)" />
       <G transform="scale(1.625)">
-        <Fx kind="twinkleSoft">
-          <Circle cx={55} cy={88} r={1.2} fill="#F2E9D8" />
-        </Fx>
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={122} cy={9} r={1.2} fill="#F2E9D8" />
         </Fx>
         <Fx kind="twinkleSoft" delay={1800}>
           <Circle cx={101} cy={176} r={1.2} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft">
-          <Circle cx={70} cy={25} r={1.2} fill="#F2E9D8" />
         </Fx>
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={63} cy={190} r={1} fill="#F2E9D8" />
@@ -1807,17 +1664,8 @@ export const Dec2027Scene: React.FC = () => (
         <Fx kind="twinkleSoft">
           <Circle cx={29} cy={251} r={1.2} fill="#F2E9D8" />
         </Fx>
-        <Fx kind="twinkleSoft" delay={900}>
-          <Circle cx={136} cy={110} r={1} fill="#F2E9D8" />
-        </Fx>
         <Fx kind="twinkleSoft" delay={1800}>
           <Circle cx={137} cy={10} r={0.8} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft">
-          <Circle cx={75} cy={53} r={1} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft" delay={900}>
-          <Circle cx={110} cy={29} r={1.6} fill="#F2E9D8" />
         </Fx>
         <Fx kind="twinkleSoft" delay={1800}>
           <Circle cx={13} cy={161} r={1.2} fill="#F2E9D8" />
@@ -1834,9 +1682,6 @@ export const Dec2027Scene: React.FC = () => (
         <Fx kind="twinkleSoft">
           <Circle cx={192} cy={261} r={1} fill="#F2E9D8" />
         </Fx>
-        <Fx kind="twinkleSoft" delay={900}>
-          <Circle cx={80} cy={82} r={0.8} fill="#F2E9D8" />
-        </Fx>
         <Fx kind="twinkleSoft" delay={1800}>
           <Circle cx={219} cy={270} r={1.6} fill="#F2E9D8" />
         </Fx>
@@ -1848,9 +1693,6 @@ export const Dec2027Scene: React.FC = () => (
         </Fx>
         <Fx kind="twinkleSoft" delay={1800}>
           <Circle cx={219} cy={125} r={0.8} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft">
-          <Circle cx={15} cy={29} r={1} fill="#F2E9D8" />
         </Fx>
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={171} cy={192} r={0.8} fill="#F2E9D8" />
@@ -1864,9 +1706,6 @@ export const Dec2027Scene: React.FC = () => (
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={133} cy={143} r={0.8} fill="#F2E9D8" />
         </Fx>
-        <Fx kind="twinkleSoft" delay={1800}>
-          <Circle cx={124} cy={43} r={0.8} fill="#F2E9D8" />
-        </Fx>
         <Fx kind="twinkleSoft">
           <Circle cx={176} cy={277} r={0.8} fill="#F2E9D8" />
         </Fx>
@@ -1875,9 +1714,6 @@ export const Dec2027Scene: React.FC = () => (
         </Fx>
         <Fx kind="twinkleSoft" delay={1800}>
           <Circle cx={215} cy={46} r={1.2} fill="#F2E9D8" />
-        </Fx>
-        <Fx kind="twinkleSoft">
-          <Circle cx={68} cy={113} r={1} fill="#F2E9D8" />
         </Fx>
         <Fx kind="twinkleSoft" delay={900}>
           <Circle cx={197} cy={243} r={1.6} fill="#F2E9D8" />

@@ -104,6 +104,9 @@ function TwinklingStar({ star, clock, color }: { star: Star; clock: SharedValue<
 }
 
 /** Stars that twinkle (opacity only, the cheapest thing a view can animate). */
+/** On Home the day and its verse stand in this corner of the picture (402 x 874): a star there would sit on the letters. */
+export const clearOfWords = ({ cx, cy }: { cx: number; cy: number }) => cx >= 260 || cy <= 25 || cy >= 232;
+
 export function Twinkles({ stars, duration = 2600, color = '#FBF4E6', animated = true }: { stars: Star[]; duration?: number; color?: string; animated?: boolean }) {
   // from 0.25 to 1 and back once a round
   const clock = useClock(duration, animated, 0.25, 0, (0.75 * Math.PI * 1000) / duration);
@@ -133,17 +136,16 @@ export function CarryOn({ children }: { children: React.ReactNode }) {
  * A full-size layer (usually an SVG of aurora ribbons or mist) that drifts side to side, and optionally breathes in
  * opacity. Moving the whole layer is a native transform, so the SVG inside is drawn once and never redrawn.
  */
-export function DriftLayer({ children, reach = 24, duration = 28000, breathe, animated = true }: {
+export function DriftLayer({ children, reach = 24, duration = 28000, breathe }: {
   children: React.ReactNode;
   /** How far it drifts each way, in dp. */
   reach?: number;
   duration?: number;
   /** [lowest, highest] opacity to breathe between, once per loop. */
   breathe?: [number, number];
-  animated?: boolean;
 }) {
   const round = (2 * Math.PI * 1000) / duration;
-  const clock = useClock(duration, animated, 0.25, Math.abs(reach) * round, breathe ? ((breathe[1] - breathe[0]) / 2) * round : 0);
+  const clock = useClock(duration, true, 0.25, Math.abs(reach) * round, breathe ? ((breathe[1] - breathe[0]) / 2) * round : 0);
   const style = useAnimatedStyle(() => {
     const wave = Math.sin(clock.get() * Math.PI * 2);
     return {

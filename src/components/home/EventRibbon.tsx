@@ -9,8 +9,8 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Pressable } from '@/components/saint/HapticPressable';
 import { laidOver, readable } from '@/components/saint/contrast';
-import { mixColors } from '@/components/saint/theme';
-import { SkinContext, StageImage, useWinterFonts, WF, type useEventOnHome } from '@/components/winter/winterUi';
+import { FONTS, mixColors } from '@/components/saint/theme';
+import { SkinContext, StageImage, type useEventOnHome } from '@/components/winter/winterUi';
 import { router } from '@/lib/nav';
 import { realStart, shortDate } from '@/lib/winterEvent';
 
@@ -23,7 +23,6 @@ export const RIBBON = 44;
 const WOOD = 5;
 
 export function EventRibbon({ event: { skin, state, putAway }, sizes: { t, side, wide, roomy } }: { event: EventOnHome; sizes: Sizes }) {
-  useWinterFonts();
   const P = skin.palette;
   const { title, ends_on, config } = state.event;
   const all = config.challenges.length;
@@ -54,7 +53,7 @@ export function EventRibbon({ event: { skin, state, putAway }, sizes: { t, side,
             style={({ pressed }) => [styles.open, { minHeight: RIBBON * t }, pressed && { opacity: 0.75 }]}>
             <StageImage stage={Math.max(1, stage)} height={26 * t} dim={stage < 1} />
             <View style={roomy ? { flex: 1, paddingVertical: 8 } : styles.words}>
-              <Text numberOfLines={roomy ? undefined : 1} style={[styles.title, { color: P.cream, fontSize: 14.5 * t, lineHeight: 19 * t }]}>{title}</Text>
+              <Text numberOfLines={roomy ? undefined : 1} adjustsFontSizeToFit={!roomy} minimumFontScale={0.85} style={[styles.title, { color: P.cream, fontSize: 14.5 * t, lineHeight: 19 * t }]}>{title}</Text>
               <Text numberOfLines={roomy ? undefined : 1} style={[styles.dates, { color: soft, fontSize: 11.5 * t, lineHeight: 15 * t }]}>{dates}</Text>
             </View>
           </Pressable>
@@ -76,8 +75,8 @@ const styles = StyleSheet.create({
   row: { paddingBottom: 2, flexDirection: 'row', alignItems: 'center', alignSelf: 'center' },
   open: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 },
   words: { flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 },
-  title: { flexShrink: 1, fontFamily: WF.bold },
-  dates: { fontFamily: WF.medium },
+  title: { flexShrink: 1, fontFamily: FONTS.bodyBold },
+  dates: { flexShrink: 0, fontFamily: FONTS.bodyMed },
   away: { width: 44, alignItems: 'center', justifyContent: 'center' },
   stitches: { position: 'absolute', alignSelf: 'center', bottom: 3, flexDirection: 'row', gap: 5 },
   stitch: { flex: 1, height: 1.5, borderRadius: 1 },
