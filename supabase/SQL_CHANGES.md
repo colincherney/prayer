@@ -1774,3 +1774,65 @@ drop function if exists public.party_is_open(text);
 drop table if exists private.party_room_codes;
 delete from private.rate_events where kind in ('room', 'room_miss');
 ```
+
+## Daily limits, sizes, and a quicker look at the time zone (applied 2027-01-02)
+
+Run on the live project on 2027-01-02 as the migration `daily_limits`, after its test had passed there with 15 checks (the
+change and the test were sent as one piece that undoes itself).
+
+**What and why:**
+
+- **The time zone.** `private.safe_tz()` read `pg_timezone_names` for every prayer while an event is on, and that opens every
+  zone file on the disk. The names are in `private.tz_names` now (1,194 of them). On a test database a look went from about 10
+  thousandths of a second to less than one hundredth of one. It gives the same answer for every name.
+- **How much one account can add in a day** (24 hours back): 300 prayers for others, 100 journal entries, 200 Bible notes,
+  1,000 highlights, 400 chapters read. The most that a person ever did in a day: 47, 5, 1, 3 and 5. One trigger for all five,
+  `daily_limit`. The scheduled jobs and the server's own functions are not counted. Past the limit the answer is the error
+  `too_many`, and the app says that it could not be saved. It is a limit for an account and not for a person: another account
+  starts at nothing.
+- The time at which something was added is the server's and not the phone's, and it stays as it is when a journal entry, a note
+  or a highlight is changed.
+- **A prayer that was prayed stays as it is:** `authenticated` can add to `prayer_interactions` and read it. No version of the
+  app ever changed or deleted a row there. Deleting a prayer, a circle or an account still takes its rows along.
+- **Sizes:** a journal title up to 1,000 characters and its text up to 100,000 (the longest so far has 8,233), a note up to 4,000
+  with its spaces. They are `not valid`, which means that what is there already is left alone.
+
+**Apply:** run `supabase/migrations/20270103_daily_limits.sql` in the SQL editor, as one piece. Safe to run more than once. If it
+says `could not obtain lock`, a table was busy and nothing was changed: run it again.
+
+**Check:** `supabase/tests/daily_limits.test.sql`, also in the SQL editor. It makes two people up, does what the app does and what
+it should not be able to do, and always ends in an error so that nothing is kept: `DAILY LIMIT TESTS PASSED (15 checks)`.
+
+**After an upgrade of Postgres** (new time zones come perhaps once a year), or in a copy made without its rows:
+
+```sql
+insert into private.tz_names select distinct name from pg_catalog.pg_timezone_names on conflict do nothing;
+```
+
+**Another limit,** for example 500 prayers a day:
+
+```sql
+create or replace trigger daily_limit before insert on public.prayer_interactions for each row execute function private.daily_limit('500');
+```
+
+**Revert (nothing that anybody wrote is lost):**
+
+```sql
+begin;
+drop trigger if exists daily_limit on public.prayer_interactions;
+drop trigger if exists daily_limit on public.biography_entries;
+drop trigger if exists daily_limit on public.bible_notes;
+drop trigger if exists daily_limit on public.bible_highlights;
+drop trigger if exists daily_limit on public.bible_reads;
+drop function if exists private.daily_limit();
+drop index if exists public.biography_entries_user_created;
+alter table public.prayer_interactions drop constraint if exists prayer_interactions_action_short;
+alter table public.bible_notes drop constraint if exists bible_notes_body_size;
+alter table public.biography_entries drop constraint if exists biography_entries_size;
+grant delete, update on public.prayer_interactions to authenticated;
+create or replace function private.safe_tz(p text) returns text language sql stable set search_path to '' as $$
+  select coalesce((select name from pg_catalog.pg_timezone_names where name = p limit 1), 'America/New_York');
+$$;
+drop table if exists private.tz_names;
+commit;
+```
