@@ -786,8 +786,9 @@ function makeWorld(env) {
   /**
    * Open a screen and let it run: draw, run effects, let what it loads arrive, fire its timers twice, then leave.
    * Returns the text on screen at the end. Needs a world made with `tiny`.
+   * `presses`: so many things are tried, each in its turn. `steps`: just these, such as ['New entry', ['Title', 'what is typed']].
    */
-  async function mount(label, element, { presses = 0 } = {}) {
+  async function mount(label, element, { steps = null, presses = steps ? steps.length : 0 } = {}) {
     where = label;
     const did = [];
     const immediate = globalThis.setImmediate;
@@ -846,8 +847,17 @@ function makeWorld(env) {
       const typed = new Set();
       for (let n = 0; n < presses; n++) {
         await measure();
-        const box = env.touch.inputs.find(i => !typed.has(i.label));
-        if (box) {
+        const step = steps?.[n];
+        const box = steps ? Array.isArray(step) && env.touch.inputs.find(i => i.label === step[0]) : env.touch.inputs.find(i => !typed.has(i.label));
+        if (steps && box) {
+          did.push(`type in "${box.label}"`);
+          box.type(step[1]);
+        } else if (steps) {
+          const button = env.touch.presses.find(b => b.label === step);
+          if (!button) throw new Error(`there is no "${step}" to ${Array.isArray(step) ? 'type in' : 'press'}`);
+          did.push(`press "${step}"`);
+          button.press();
+        } else if (box) {
           typed.add(box.label);
           did.push(`type in "${box.label}"`);
           box.type(TYPED[typed.size % TYPED.length]);
@@ -891,7 +901,8 @@ function makeWorld(env) {
     mount.did = did;
     return text;
   }
-  return { load, render, mount, problems, React, hooks: R, gone: env.gone };
+  // (mocks: a test that looks at one screen closely can put its own stand-in for a module in there before it loads the screen)
+  return { load, render, mount, problems, React, hooks: R, gone: env.gone, mocks };
 }
 
 /** Run `fn` with the clock fixed at an hour of the day (screens that follow the hour read the time when they draw). */

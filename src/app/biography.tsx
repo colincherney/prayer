@@ -702,6 +702,10 @@ function VersePicker({ version, onConfirm, onClose }: {
 }
 
 // ── New entry composer ────────────────────────────────────────────────────────
+// (the same sizes as in supabase/migrations/20270103_daily_limits.sql)
+const LONGEST_TITLE = 1000;
+const LONGEST_ENTRY = 100000;
+
 function NewEntryComposer({
   visible, onClose, onSave, bibleVersion, editEntry,
 }: {
@@ -781,6 +785,7 @@ function NewEntryComposer({
             placeholderTextColor={THEME.muted}
             selectionColor={THEME.accent}
             accessibilityLabel="Title"
+            maxLength={LONGEST_TITLE}
             keyboardAppearance={simple && THEME.isDark ? 'dark' : 'default'}
             editable={visible}
             style={[styles.composerTitleInput, { color: THEME.ink }]}
@@ -792,6 +797,7 @@ function NewEntryComposer({
             placeholderTextColor={THEME.muted}
             selectionColor={THEME.accent}
             accessibilityLabel="Journal entry"
+            maxLength={LONGEST_ENTRY}
             keyboardAppearance={simple && THEME.isDark ? 'dark' : 'default'}
             multiline
             editable={visible}
@@ -1122,6 +1128,7 @@ export default function BiographyScreen() {
     if (editId) {
       // Update existing entry
       const numericId = editId.replace('bio-', '');
+      const before = entries.find(e => e.id === editId);
       const updated: Partial<Entry> = {
         theme: data.theme,
         title: data.title || 'Untitled entry',
@@ -1132,12 +1139,26 @@ export default function BiographyScreen() {
       setOpenEntry(prev => prev?.id === editId ? { ...prev, ...updated } as Entry : prev);
       setView('detail');
       if (session) {
-        await supabase.from('biography_entries').update({
+        const { error } = await supabase.from('biography_entries').update({
           title: data.title || 'Untitled entry',
           body: data.body,
           theme: data.theme,
           verse_ref: data.verseRef || null,
         }).eq('id', numericId);
+        if (error) {
+          // It is not saved, so it must not look as if it is: either once more with the same words, or back to what it was.
+          Alert.alert('Couldn’t save your changes', 'Check your connection and try again.', [
+            {
+              text: 'Undo my changes', style: 'cancel',
+              onPress: () => {
+                if (!before) return;
+                setEntries(prev => prev.map(e => e.id === editId ? before : e));
+                setOpenEntry(prev => prev?.id === editId ? before : prev);
+              },
+            },
+            { text: 'Try again', onPress: () => { handleSave(data, editId).catch(() => {}); } },
+          ], { cancelable: false });
+        }
       }
       return;
     }
@@ -1145,7 +1166,7 @@ export default function BiographyScreen() {
     // Create new entry
     const now = new Date().toISOString();
     const optimistic: Entry = {
-      id: 'pending-' + Math.random().toString(36).slice(2),
+      id: `pending-${now}`,
       date: 'Today',
       dateLong: formatEntryDateLong(now),
       theme: data.theme,
@@ -1169,9 +1190,12 @@ export default function BiographyScreen() {
       }).select('id, created_at').single();
 
       if (error || !row) {
-        // Don't let it look saved and then vanish: take it back off the list and say so.
+        // Don't let it look saved and then vanish: take it back off the list and say so. The words are still here for another try.
         setEntries(prev => prev.filter(e => e.id !== optimistic.id));
-        Alert.alert('Couldn’t save your entry', 'Check your connection and try again.');
+        Alert.alert('Couldn’t save your entry', 'Check your connection and try again.', [
+          { text: 'Throw it away', style: 'destructive' },
+          { text: 'Try again', onPress: () => { handleSave(data).catch(() => {}); } },
+        ], { cancelable: false });
         return;
       }
       // Journal entries count toward event challenges: show it on the event straight away.
